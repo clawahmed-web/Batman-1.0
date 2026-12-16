@@ -1,0 +1,918 @@
+{
+  "source": "https://github.com/FatihMakes/Mark-LVIII",
+  "commit": "87ae1c6c50acbbee19020fe646b0f04512a70635",
+  "files": [
+    {
+      "path": "app/.gitignore",
+      "git_blob_sha1": "b88c0164a0bdae606a63810d7c833ba5c1142e7b",
+      "sha256": "be73488c715cefa20bba9ba1429cabd30c303c59f08b67cb82aa7ef71df0f653",
+      "size": 2151
+    },
+    {
+      "path": "app/AGENTS.md",
+      "git_blob_sha1": "a1cfe72f734fc876a917701c99d569161f6e2294",
+      "sha256": "7901f925b150bf0ba6b643eae5534e5e8a61f0517132c85f8391719b5e9360df",
+      "size": 5198
+    },
+    {
+      "path": "app/LICENSE",
+      "git_blob_sha1": "252401f82faceaf5b9e241b457ade8e171149783",
+      "sha256": "8cfa5ae94344a7ad756f9e1f1434a36572596c21444cab30311effd090cda877",
+      "size": 20098
+    },
+    {
+      "path": "app/actions/background_monitor.py",
+      "git_blob_sha1": "2461fa9a8ae9c026374685d7d467dcef729fce66",
+      "sha256": "8adc6a6f0889e9d34b3ab766c2a1ac58108c2194c8ebe3aaf5069a45f77bb0ad",
+      "size": 5390
+    },
+    {
+      "path": "app/actions/background_tasks.py",
+      "git_blob_sha1": "25b8e0484eb0d3b6a877edec42511c27e4ec7f05",
+      "sha256": "310b7b7ac2e12e98f2ac6d532dc6aac130113267800ea451ab2605a2eb7607ab",
+      "size": 8417
+    },
+    {
+      "path": "app/actions/browser_control.py",
+      "git_blob_sha1": "fb909fb95ce419c1c09f026f9360c94e478408d8",
+      "sha256": "e4fefe12b0a4c1299ecbe12a311eaeacd9167a594cf13dc1c44d4456d60a1b6f",
+      "size": 62587
+    },
+    {
+      "path": "app/actions/code_helper.py",
+      "git_blob_sha1": "c7442c7cd609476f3a047f4482c9c986bedec23b",
+      "sha256": "b56ca59b8342388660aabd663f58ee9cfbe76ed748cdbcfb49a8e754e6755e5e",
+      "size": 21380
+    },
+    {
+      "path": "app/actions/computer_control.py",
+      "git_blob_sha1": "4ca04325f4d574758d481b0773682e9b2f0f46cc",
+      "sha256": "8ba1e269978cdb66e7b796545588382f67d1fec70de27bca383cbf96aa1f3798",
+      "size": 29133
+    },
+    {
+      "path": "app/actions/computer_settings.py",
+      "git_blob_sha1": "b25fe7263ebf810ec2c95289c8cc7dd7f6c32ca5",
+      "sha256": "c1af9d3025ec0976706a76300e711825b28b060c0fb59eece5ef041c82c5f4db",
+      "size": 61617
+    },
+    {
+      "path": "app/actions/desktop.py",
+      "git_blob_sha1": "ff2d2fcb6e8fa1e4489ec11f9f835a4a5b0b0157",
+      "sha256": "43523f6b66b1cd8c966d9db79b05ef8bca165ed319464934f46a936e337ffaaf",
+      "size": 36164
+    },
+    {
+      "path": "app/actions/dev_agent.py",
+      "git_blob_sha1": "425c4c57653a8fbc16e073fdadb1457b566b48bb",
+      "sha256": "30c80e17cfaa3709f3e5c94faac13325b68d15f810ca756430b6dd716017dbdd",
+      "size": 68938
+    },
+    {
+      "path": "app/actions/file_controller.py",
+      "git_blob_sha1": "b1e62d4ede92aae9595f729fb0bcd6b037c26669",
+      "sha256": "e5219b4b4887457637fe7d619ad4e9c7f650f187601b0f1d9cad65e2bc4d84de",
+      "size": 28200
+    },
+    {
+      "path": "app/actions/file_processor.py",
+      "git_blob_sha1": "b7cf21e503e37c1d20cde7adcc831ca7310feb0c",
+      "sha256": "519d1271df80d9c125f0931eda5d8220ca9fdf8d69dd47e48b5f046062ac3ffb",
+      "size": 40515
+    },
+    {
+      "path": "app/actions/flight_finder.py",
+      "git_blob_sha1": "c130a8d9ac66622b2572e0f5415b82ecaad826d8",
+      "sha256": "35ae0641b750cfb733f807745a311af2855b6e2be0c4d316ecfd550cf93e38a0",
+      "size": 13223
+    },
+    {
+      "path": "app/actions/game_updater.py",
+      "git_blob_sha1": "003dabe64b9bd1450526b516a02341bcdac45d17",
+      "sha256": "485f7c587ca5eee3d58b4225df03bd828e6800320d2aedf14981c720f710d5df",
+      "size": 43825
+    },
+    {
+      "path": "app/actions/open_app.py",
+      "git_blob_sha1": "0e691d23606772ceed3a808a0159d03423a77a4c",
+      "sha256": "2f7b4b9491e1068b5a2e21154fb61ead02abb75fdba1fa1594305f70aa282c7f",
+      "size": 26504
+    },
+    {
+      "path": "app/actions/proactive.py",
+      "git_blob_sha1": "01e84bb04fbfd7f72af36b77a1e5390c8f3cd377",
+      "sha256": "53ec72aca553690227c9557f483cc16df846ede13300538ec01e5f7f3f9fcc60",
+      "size": 5359
+    },
+    {
+      "path": "app/actions/reminder.py",
+      "git_blob_sha1": "4bc79befb8d6cce1ce68b8a4134a85cc55e05b3f",
+      "sha256": "89402297f3a941de55fbf237bba46770fae86fb9eb8345012ce30f2312b36382",
+      "size": 13936
+    },
+    {
+      "path": "app/actions/routines.py",
+      "git_blob_sha1": "5988109096348e11525ddd2f5beb31022175f36c",
+      "sha256": "bee96cdc2fcd6191c5a0fa5cdb22de7bf8d835ca51ecf4423ff9c19d0a646ccd",
+      "size": 8336
+    },
+    {
+      "path": "app/actions/screen_processor.py",
+      "git_blob_sha1": "3df47b6fe5b5f40720e99d75a9405dec25f42cec",
+      "sha256": "80dedb16a1c3e847994bf86c8e7cb05f3e6956bd8409ded010996b9d84946b42",
+      "size": 5429
+    },
+    {
+      "path": "app/actions/send_message.py",
+      "git_blob_sha1": "a7d52fb8030750ba047f734a6b0039951152928e",
+      "sha256": "260bbb84ad15266c1ee4e23429207ddfb3342284b58e2e0f0775ce3fc0211ff2",
+      "size": 16558
+    },
+    {
+      "path": "app/actions/system_monitor.py",
+      "git_blob_sha1": "3fb3f432f7b565fc0472f8c73381f8ea1da8d850",
+      "sha256": "add566373ddbed4c13ba627ae3b5637b5cd35486d47d0f964dbc6c7ad3f5fbb7",
+      "size": 6543
+    },
+    {
+      "path": "app/actions/video_player.py",
+      "git_blob_sha1": "cc0b6149c6a71347ddc48e877b7e3e2a7d90ad66",
+      "sha256": "46e25f010c819ddc293f8027feccd37e46c55ac91b6c9450a6583b2f4f177b01",
+      "size": 27671
+    },
+    {
+      "path": "app/actions/weather_report.py",
+      "git_blob_sha1": "f2ecd5d53567ddefc4c2557890df60e5aacabc4b",
+      "sha256": "bc313242b8bb257279cb6d0ca4da491b928247ab59ffd1cc551417731408da0f",
+      "size": 6798
+    },
+    {
+      "path": "app/actions/web_search.py",
+      "git_blob_sha1": "a2986e7b971f71bb75b6491cbadc0fd306b7193e",
+      "sha256": "1d65fbe804d8d883090f7718ef74f988cf4cddc144f05fabf0e94722fb1b6410",
+      "size": 17856
+    },
+    {
+      "path": "app/actions/window_control.py",
+      "git_blob_sha1": "5f1f91981c5e29e952cc1af6a02715f2785f13da",
+      "sha256": "cb55cc40900fed608aec38ab913506b1fedc48e92f69e62a186dd6a622a1d259",
+      "size": 23731
+    },
+    {
+      "path": "app/actions/youtube_video.py",
+      "git_blob_sha1": "e8dad2fee04b5cc72afc57dc61507781e170f5c6",
+      "sha256": "809ad59db828d989dd92b938c8fb2f76c19e95fa519137f3685ed5e6fa6ad5d1",
+      "size": 14820
+    },
+    {
+      "path": "app/agents/general.md",
+      "git_blob_sha1": "2ea7e794739ed01cd4b46abe765ddeedc2d86cc6",
+      "sha256": "4e6032566b1be64566f590030fe536e0ccc8e1a7623618eb6b61e11e57c7d1ac",
+      "size": 861
+    },
+    {
+      "path": "app/agents/researcher.md",
+      "git_blob_sha1": "928d662b279822f7596e4b8aa2e1b199e41fb7de",
+      "sha256": "ba3716abb0b02322948b86ee16795200fbb62417a02376be34f6523abacc9632",
+      "size": 1045
+    },
+    {
+      "path": "app/config/__init__.py",
+      "git_blob_sha1": "4ea0c242ee259f27590512139e8a0721e8028268",
+      "sha256": "961f27cef4fa3bf6172f73c5282e16a55bfe5477d50ef9695eedcb8921ac8f62",
+      "size": 787
+    },
+    {
+      "path": "app/config/jarvis.ico",
+      "git_blob_sha1": "b40500f923f160824c883d03a5adf0e25a618a12",
+      "sha256": "ea10c08932be8207a10bfd247dd8398242a1730d3ea1c89dbd7feba8d855828d",
+      "size": 72927
+    },
+    {
+      "path": "app/core/__init__.py",
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    {
+      "path": "app/core/_smoke_harness.py",
+      "git_blob_sha1": "0cc0e33997f94528fe103e8371b7ce88b4b91510",
+      "sha256": "25081959d547c3a9dc55227f389e497f87528a038d59e6d99c71948b6c92ac51",
+      "size": 7639
+    },
+    {
+      "path": "app/core/action_loader.py",
+      "git_blob_sha1": "3c1907daef5ec1a2c2d2dc12b89d3afd8eb65f87",
+      "sha256": "a981269b2ff98cc48617f97624d80ee2fb9c6d4f21e3f9a9587de01d7942511f",
+      "size": 12720
+    },
+    {
+      "path": "app/core/appidentity.py",
+      "git_blob_sha1": "d600c0892b21b91eae14da88cf6a90a3f15b2f89",
+      "sha256": "929e613b182216ac019e412ed9f209d7db182e150d100e743a7a5c6a55fad01a",
+      "size": 51407
+    },
+    {
+      "path": "app/core/audio_devices.py",
+      "git_blob_sha1": "989cf3ac77be31f63d0a2f34289fb69b8e3f37fb",
+      "sha256": "35dc403b4f5b90cd383f6c62f5f8b6dc610000c55b1252d5e55f0d733d9a09c1",
+      "size": 31624
+    },
+    {
+      "path": "app/core/avatar.py",
+      "git_blob_sha1": "d8651f19403f255f29344cafd2adcbcc8802bc05",
+      "sha256": "e582d3e88913baa69aba4d0f6ff921d23195bc4c5c16ef918f7082b385377fde",
+      "size": 36067
+    },
+    {
+      "path": "app/core/avatar_mesh.py",
+      "git_blob_sha1": "b426f019aa9c9426702a7eb76b454af6c698d5e4",
+      "sha256": "305682e6166db50945c91ef9b75207c534c0b6418780d0d97af9035899163c27",
+      "size": 15999
+    },
+    {
+      "path": "app/core/briefing.py",
+      "git_blob_sha1": "157906d741ba8feaf83aea2525fbd6096862fa16",
+      "sha256": "b9baaee4981e4f43a40817fb7290c63588d1bdf6b7310b7264264d3b638bcbb0",
+      "size": 2666
+    },
+    {
+      "path": "app/core/cameras.py",
+      "git_blob_sha1": "ae92d75d4909647c6fc8926956b6670717f2c56a",
+      "sha256": "49dd37ea5eea0e1f4fe0c73836d189dd1f0543aced7999fb9b724f13318b259b",
+      "size": 26947
+    },
+    {
+      "path": "app/core/cloud.py",
+      "git_blob_sha1": "1dd8a2b6f532ddb6a78834e310b2731554316c07",
+      "sha256": "45a35c2a3f3f941eb287ffa485c758c8903821a3fcdb0c4caec37619490cc4b2",
+      "size": 152373
+    },
+    {
+      "path": "app/core/code_checks.py",
+      "git_blob_sha1": "b1984ec5e5eb48fee1f3e62059b5920b0a573ba7",
+      "sha256": "28507f9ced23a5dfb0aca6624178e9bffa0c3d27879616bb40fd957f79b29a01",
+      "size": 35712
+    },
+    {
+      "path": "app/core/confirm.py",
+      "git_blob_sha1": "d98887ffad2dde2ba14e350e1087f7f7bc624006",
+      "sha256": "f23b22bc884189912146e039e026201ff0e3af496f3a86d4d653a9c906dc4127",
+      "size": 7646
+    },
+    {
+      "path": "app/core/echo.py",
+      "git_blob_sha1": "71a142d4b2551f2ea3695dfb98e390c1cfd1cb62",
+      "sha256": "e63af72cef93a4f0d9e4d0c18a5f021ab2c3e036c391177cf6277817afd8ec5b",
+      "size": 13836
+    },
+    {
+      "path": "app/core/edition.py",
+      "git_blob_sha1": "32e4563141c7dc56180bf4b1f463b90588bdc857",
+      "sha256": "1f5876a6a7ff1d4813a5c0bf0e2ca3cd06ac095d2643375753f51d4bf53f08c6",
+      "size": 870
+    },
+    {
+      "path": "app/core/face_model.obj",
+      "git_blob_sha1": "24855a9f9253f55e184d6c9b7193036ef206a9db",
+      "sha256": "aaea216b33c94f89036a8d80cfeabf5375b5e32477fbd3982710ca48d3649694",
+      "size": 25286
+    },
+    {
+      "path": "app/core/gemini.py",
+      "git_blob_sha1": "3e87f9c21cc22cd5666e36b35aad94ed1e1e90f3",
+      "sha256": "3e0309ff5888fb8f34a4b58bcbcc55d4018a046fa38d3fcdd46ab2b45a7eea0e",
+      "size": 41473
+    },
+    {
+      "path": "app/core/hotkey.py",
+      "git_blob_sha1": "18cfef101f63e4f193391f25061405884606bd46",
+      "sha256": "8ef1155dc08ca0ef1ddf096aa8f01ff9a1bdf8a9cda0a221dd17e94000aed70d",
+      "size": 6465
+    },
+    {
+      "path": "app/core/i18n.py",
+      "git_blob_sha1": "048525f827c602ff5b170dd7159f5bca84aa0a14",
+      "sha256": "187557475b411282b55af9469ea2c589f69342fd0a3ab8acd49e1027dce5458e",
+      "size": 2914
+    },
+    {
+      "path": "app/core/inputlock.py",
+      "git_blob_sha1": "ae09dbf8175248f943ab410086e75b42fd95d724",
+      "sha256": "6d29d65be6056477f0ab4b56241807dba4b9247126e33231602ddf3cb28e2676",
+      "size": 12150
+    },
+    {
+      "path": "app/core/installed_apps.py",
+      "git_blob_sha1": "84170eb7dcf41fc47a2ac9a67c127d8e5890fd1a",
+      "sha256": "d1602efd81ab47ca3928a39164f48b1569887550e67628979a861de90bd2601a",
+      "size": 18687
+    },
+    {
+      "path": "app/core/installer.py",
+      "git_blob_sha1": "ccd7bfb56864b1a6925152cbaee0e88454ad6fc8",
+      "sha256": "ab591b58cb3c52544870c6c67236bdd229b7cd6ca36973a783f72c647e797fe5",
+      "size": 4972
+    },
+    {
+      "path": "app/core/language.py",
+      "git_blob_sha1": "494168d0d107fcb5064bc04ed8bf566bd3c2094f",
+      "sha256": "1ac698379a04207504b570c3b0ed089323c8d13ccbe6459790b68e23da10052a",
+      "size": 12338
+    },
+    {
+      "path": "app/core/lazyimport.py",
+      "git_blob_sha1": "f8f07b43fb4ab9592d871c73e5c3dfb1fcbc4b2d",
+      "sha256": "2dee5aafca74e9fe9a5e4a7f12346330b354e780e6bffa9caba864320b64d64c",
+      "size": 6857
+    },
+    {
+      "path": "app/core/llm_client.py",
+      "git_blob_sha1": "ce1f13eb3bc3c11ccba26f5d1379647c211b0247",
+      "sha256": "54734db111f162db7fd87b21fceb0176e02e67daece4e755948cbafbb5f72ceb",
+      "size": 21886
+    },
+    {
+      "path": "app/core/openpages.py",
+      "git_blob_sha1": "848dd4077e4b451616470323414c5ea0d5efeca0",
+      "sha256": "88d2562cdfc1e98dfdfcde97244a8443bd738c62f790a355b84ee36328dc20b2",
+      "size": 7607
+    },
+    {
+      "path": "app/core/oskey.py",
+      "git_blob_sha1": "cc70549c01db48f9d790cb20f6106fdaf0bdc3cf",
+      "sha256": "f51d2adcf7611eec94620ddfcf51448fd5ac07e94409e3873014275364b3383a",
+      "size": 8667
+    },
+    {
+      "path": "app/core/outcome.py",
+      "git_blob_sha1": "adf2bfa28e5ac4ce501c19fdb3ea4eaa214ce77e",
+      "sha256": "cfceec76ad8ae2415e9352eb1b2e934ead68b1425c82b6d251d51260e931c47f",
+      "size": 13491
+    },
+    {
+      "path": "app/core/paths.py",
+      "git_blob_sha1": "fe61dd66632c34e1fd2f50c475e5709399f65984",
+      "sha256": "488a7faff804421d64684967216f7aae8bf5786c016ee6d427cfb09389c8bdb9",
+      "size": 3063
+    },
+    {
+      "path": "app/core/phonegate.py",
+      "git_blob_sha1": "79abe937125006c06b5d1ba72f2afaa1140eddb3",
+      "sha256": "245d0c7cb9951510ad4a759a5ee1c1900390d14e8e220d74297686258a8f98ee",
+      "size": 2186
+    },
+    {
+      "path": "app/core/platform_support.py",
+      "git_blob_sha1": "30b4af6c157c96e2941b2ed1363224293a8bfa53",
+      "sha256": "a854784408ca42d8064504157e720bfde1364ba194de8fee90f681b3c6310e6e",
+      "size": 9211
+    },
+    {
+      "path": "app/core/plugin_loader.py",
+      "git_blob_sha1": "acd3a66c766c62327282ba6ff9f0a12feb037ba1",
+      "sha256": "85504e73b2a8d9e959b3ccd37e4288988af234fbcd27d58607ba41dc94203816",
+      "size": 18054
+    },
+    {
+      "path": "app/core/prompt.txt",
+      "git_blob_sha1": "351c9960999cfb082903eb7d8ebfc01b55f235d6",
+      "sha256": "d44a83a20d2d515fd58318098ff8c91272bfd48647a69237da206253bd07f419",
+      "size": 11405
+    },
+    {
+      "path": "app/core/qt/QtCore.py",
+      "git_blob_sha1": "615b4dd7d5cc83b84cb918dca65fed3373d0bca8",
+      "sha256": "62b0e2295451544a254d7f44b769d3b8b228cfb3b4becf2af95cba96cb16858b",
+      "size": 828
+    },
+    {
+      "path": "app/core/qt/QtGui.py",
+      "git_blob_sha1": "7979178d3818a905ceb4954de81493e16db195fc",
+      "sha256": "013639b34788bc1a40c2d187eea95fa3a3fbeee2ef6923043974d036d54102e8",
+      "size": 496
+    },
+    {
+      "path": "app/core/qt/QtMultimedia.py",
+      "git_blob_sha1": "4a06164225a2a4604917c7eccf5d1cb575f58544",
+      "sha256": "60772bcd6dabdd7bb3a57961855bdc04f6ba43461b9e9b4f8f6e7bb27abefb24",
+      "size": 715
+    },
+    {
+      "path": "app/core/qt/QtMultimediaWidgets.py",
+      "git_blob_sha1": "752222dfb9e0e312aa077fe13c1b83991e60adf9",
+      "sha256": "0886456f761c996009c2f674d6f950238a85b6b342e173e37c7c4179a87658f4",
+      "size": 736
+    },
+    {
+      "path": "app/core/qt/QtNetwork.py",
+      "git_blob_sha1": "7e0d8f51ed5b61fd4de762532569c4ee85b12ec9",
+      "sha256": "4daaa8cf9465c4bcad7416ed6aaa0ee199879ca12a3fc3364bc0e69778e8ea71",
+      "size": 492
+    },
+    {
+      "path": "app/core/qt/QtOpenGL.py",
+      "git_blob_sha1": "92a55d2fb194e185740175badb916c89fd2e6a13",
+      "sha256": "cb81fb97bbd174499008e46e7e54b4b68febb10ed2471f7c2118ddf82ffb49fb",
+      "size": 505
+    },
+    {
+      "path": "app/core/qt/QtWidgets.py",
+      "git_blob_sha1": "125d3995060ec901e85c55fefe62ae11c0d7293e",
+      "sha256": "755d31b63197ecf4a524aae7b36e4c245c699bb07791d18c14027a53fe0983ab",
+      "size": 508
+    },
+    {
+      "path": "app/core/qt/__init__.py",
+      "git_blob_sha1": "007b2d5bc9f9a187d173b4d0889fb0d284876a22",
+      "sha256": "be0eec4945b75400806e9c51c18b7e4468ef0b6678ae459c7e563d67565bca1a",
+      "size": 5732
+    },
+    {
+      "path": "app/core/region.py",
+      "git_blob_sha1": "0b179c2f21b74460080ec49b9a9448a0c5a87df6",
+      "sha256": "0a5cdd1ae92157e61606a94e776887b06818290895a5bbbc32108c31f972a37a",
+      "size": 2701
+    },
+    {
+      "path": "app/core/routines/__init__.py",
+      "git_blob_sha1": "66715782462cd74af8facb0bfc7fbfdc38385bb1",
+      "sha256": "8354b43d3cc528dd020a1567cba7366793d81672f4ba5b960088d7952c07c827",
+      "size": 1027
+    },
+    {
+      "path": "app/core/routines/desktop.py",
+      "git_blob_sha1": "56039200130326e27ce6f5962b9b4856b378995d",
+      "sha256": "5050f8513028b7e89c21ebe19a43982b907a2bc7ac04464257e7948044e54c41",
+      "size": 4521
+    },
+    {
+      "path": "app/core/routines/engine.py",
+      "git_blob_sha1": "5b9e55a2e4d12ecc55d34213dfcd2b6b8929489e",
+      "sha256": "41ba8ff259f3f1b023432b05a8247f3ab6992a8eecd71657fc37fafbff3d258e",
+      "size": 18986
+    },
+    {
+      "path": "app/core/routines/rules.py",
+      "git_blob_sha1": "602cb06e78cf3571facd0cac001847e35d069070",
+      "sha256": "e9d565c864c2001fef76d77ade7d45105dee66fdb2f54071593197a7f833ea22",
+      "size": 6271
+    },
+    {
+      "path": "app/core/screenact.py",
+      "git_blob_sha1": "c9eba16a0713bc331b672d69872b88ec90bd6b81",
+      "sha256": "c357ed8ff8824d0d94712b245967f4345948aebbd2e04c9369419be03b7ae091",
+      "size": 76073
+    },
+    {
+      "path": "app/core/screenview.py",
+      "git_blob_sha1": "8e68e5c42af10ad489b37a02d6974c5a09834bfc",
+      "sha256": "09cd6d283d2cd04ae7ddcc29be90649ecd50cf4172da261073957ebbe62b729a",
+      "size": 132252
+    },
+    {
+      "path": "app/core/secretstore.py",
+      "git_blob_sha1": "0559b6a5d6852dabf98bdbfd12f9ac1e5ff21354",
+      "sha256": "f79f8ac5d8bc1f6b1e15a7f30cb4b2b1de87b5f4b2456765d03b1c4e6f30dee8",
+      "size": 9061
+    },
+    {
+      "path": "app/core/sensors.py",
+      "git_blob_sha1": "3c4e7130c8a73c093a7eb27259ff197677ba7bb6",
+      "sha256": "7216fd43b32d9e04fc50541dfd6bcbbd4dc77adf8e907008572659aa0b144657",
+      "size": 3346
+    },
+    {
+      "path": "app/core/service.py",
+      "git_blob_sha1": "d26575a8154830f0b987f7a05342a4c0627fa268",
+      "sha256": "4189519c14f2812a28f0008e498db594ebee84bb85692b469ab6d6cc44bc1b47",
+      "size": 681
+    },
+    {
+      "path": "app/core/situation.py",
+      "git_blob_sha1": "368deb890f696b97ab23fc735fad2609ac7ceaf8",
+      "sha256": "d4611560b181301aa266611a8e8fc6e1d53415c4efa7f8f7ee6fb0f77c9ce4f9",
+      "size": 3163
+    },
+    {
+      "path": "app/core/speech_languages.py",
+      "git_blob_sha1": "6890c20cbc40f92a15a16fe417de9de5f44c6e60",
+      "sha256": "f3d225606e9f9198a10dab3d9c424afedc73a72336c221966a8b35d83b09ff45",
+      "size": 4399
+    },
+    {
+      "path": "app/core/stt.py",
+      "git_blob_sha1": "326116d1e0d150438ec619bf057dd7d54222c13d",
+      "sha256": "17976dec1585d7f808a1e02bbb217a88093bf6085f61b39a9bb57d2131259b8e",
+      "size": 4060
+    },
+    {
+      "path": "app/core/tasks/__init__.py",
+      "git_blob_sha1": "7e0890ff2bf4ad7ba5c21f12edaf4f1f291677dc",
+      "sha256": "b303fce8da956d8535f68bb70697fbb8df175bf611cb9e8bfc2cd0df8dbe6fb7",
+      "size": 1016
+    },
+    {
+      "path": "app/core/tasks/agents.py",
+      "git_blob_sha1": "390e9f94e109b8daf0aa53a09530f86115349667",
+      "sha256": "d8ca2ba3ca4acdd46abbe0291b61794363292e232f5b2ee44cfd80324f038f8a",
+      "size": 4615
+    },
+    {
+      "path": "app/core/tasks/brain.py",
+      "git_blob_sha1": "d0407d91a439457ecc23f41dfb8fd387af4889aa",
+      "sha256": "56641aaf705b4b0c2e2225eff7f88d69e4c7503a1824e45a4e33d341970fcfc5",
+      "size": 7710
+    },
+    {
+      "path": "app/core/tasks/desktop.py",
+      "git_blob_sha1": "f532a324d45e116b2dd3f9fa9dc96990fffab630",
+      "sha256": "c6fdae4a2108b89f74a3f6f9a5ec99e436b9e2d32e3e4ecddaf9b0709ac830d2",
+      "size": 4064
+    },
+    {
+      "path": "app/core/tasks/engine.py",
+      "git_blob_sha1": "d395a2e86582a23c7b2e78550c6992461a8838a6",
+      "sha256": "c3b3dd32ff3acf12a7bc83e6458458e6356298c98e53245cece64c17b08d0675",
+      "size": 24789
+    },
+    {
+      "path": "app/core/tasks/research.py",
+      "git_blob_sha1": "b74382b9ff85d0e4e269d9829810abe9f61bcf0c",
+      "sha256": "6b3d8104afb655f2dca4cc1b4893a44cb50ee0d3cd8de51f9bcb6f14b336a217",
+      "size": 36905
+    },
+    {
+      "path": "app/core/tasks/store.py",
+      "git_blob_sha1": "2516ab4dbe15d4bfb3236301cf2fec2fdc6dcf49",
+      "sha256": "62f8087c37196a0b228f0d6e963c6d5f2793042d601d72f0d40e744cf890a233",
+      "size": 5245
+    },
+    {
+      "path": "app/core/tasks/tools.py",
+      "git_blob_sha1": "fb7497fe30e7a59103c54b3042c1d16e15fd3c20",
+      "sha256": "ba3f3bfff5126a645127fc5653f592a48a266502e82be2ff0a6f3c608be8ad7c",
+      "size": 11410
+    },
+    {
+      "path": "app/core/tasks/web.py",
+      "git_blob_sha1": "01b48ee8f731dfbdfec9fd0492f2a93b56853ea8",
+      "sha256": "a7b71a9001c01c074829bffbedf085edee389c25ec57987e1107192a7b6af2eb",
+      "size": 7559
+    },
+    {
+      "path": "app/core/tls.py",
+      "git_blob_sha1": "3791f955c242f66aac6d9a62f1de36ab22686e1e",
+      "sha256": "7353e05f9455b83c28d4e9f5367c77da40b9f2f2cdd9fe0b7f2d84b9a21c9986",
+      "size": 2961
+    },
+    {
+      "path": "app/core/tts.py",
+      "git_blob_sha1": "575813ddb4cf7c0fa43801f02e24210397b5d56e",
+      "sha256": "1de291decabe1963c56ff9e2d3ab31d1e87bedb11ab0c11fabf0770e9bb2d6c8",
+      "size": 16540
+    },
+    {
+      "path": "app/core/undo.py",
+      "git_blob_sha1": "2deebdb6c78b243cda540e3ab425a98eaeb39612",
+      "sha256": "b52a0a112d9a375bce41bac8f347a7bf3f16bdded984bdf7589b13e3ef81fe84",
+      "size": 4330
+    },
+    {
+      "path": "app/core/user_dirs.py",
+      "git_blob_sha1": "f2399e7dac3cf114bf56958df18c1f70ebed2ef8",
+      "sha256": "4d1e6c43aee6e383e0a90e09287a88c8cff954679ccadd4949cb96beb2bb57be",
+      "size": 4559
+    },
+    {
+      "path": "app/core/viseme.py",
+      "git_blob_sha1": "9499b44e5fe90c27e8bdfa8202fe73423f1adc9f",
+      "sha256": "1bd7a9739b4eee6ce780a488f5a7cfeddbd866bfbdaa6f02e436e488e60fa8fa",
+      "size": 11039
+    },
+    {
+      "path": "app/core/wake_word.py",
+      "git_blob_sha1": "5e2ae011661e50216eb9bb864d4c4dd1ebdfbdf9",
+      "sha256": "a483be68b9e181ec1c7d8a0247d9da48228c3f06ce0f76e2348fede2fb480416",
+      "size": 9807
+    },
+    {
+      "path": "app/core/weather_met.py",
+      "git_blob_sha1": "5f1877cf70178af5a5f4d8edff9e5d9bfa0e81e9",
+      "sha256": "2d9370d654e8995f22f2f871aade2e0796d18dcd17fafc10b4b9c534d2c1b84e",
+      "size": 19720
+    },
+    {
+      "path": "app/core/writing.py",
+      "git_blob_sha1": "29f6837249db03f75ff310f903161d0c93365a0b",
+      "sha256": "57b12d93f740efbbf34e54ca6e14a4f30832cd6d2dcce83a9562170350289dc9",
+      "size": 1325
+    },
+    {
+      "path": "app/dashboard/__init__.py",
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    {
+      "path": "app/dashboard/server.py",
+      "git_blob_sha1": "bfc19e7cef0d682022a1894b99fa22a2c400217b",
+      "sha256": "5355d250a0364c7dab38dc254aa21cb81ccd8ff18200dca61d05069416ca3fdb",
+      "size": 60268
+    },
+    {
+      "path": "app/dashboard/static/app.html",
+      "git_blob_sha1": "ab278b6765b7a370da9e0111e177955db644934e",
+      "sha256": "db6bab51a3718c1aa1a2b2b1a886676b4ce4fde5b8a8389e6639a0d948ce5aa9",
+      "size": 28903
+    },
+    {
+      "path": "app/dashboard/static/crypto-js.min.js",
+      "git_blob_sha1": "fb96be7802b102bc34a7c7d314e5290e579817f8",
+      "sha256": "769a555de553babc35a3338f344dd7aa16260c93cea2c7db290707c90484e7cc",
+      "size": 60819
+    },
+    {
+      "path": "app/dashboard/static/login.html",
+      "git_blob_sha1": "5d267f9cb4f81b8e9f903896806361233adb28cc",
+      "sha256": "7619f310e29a8b5f045c8241f9bd596a2b57cf9e0485f2b98724a31e1b31a382",
+      "size": 6647
+    },
+    {
+      "path": "app/gui/__init__.py",
+      "git_blob_sha1": "7afad2ef2b0ed624503fa3f9e9e48fa40edf239c",
+      "sha256": "1311f4dd1f2e60184d4e589b5485e38b68acff94c2b56c82e47d3b0c3a4fe6a7",
+      "size": 364
+    },
+    {
+      "path": "app/gui/hud.py",
+      "git_blob_sha1": "b83bbbbc598b21385f843d97bf70238c91d6fa75",
+      "sha256": "b8764ad357944b75e3e664299be7035de4e3a685742c979462c57f6fc62e4e80",
+      "size": 52628
+    },
+    {
+      "path": "app/gui/lock_screen.py",
+      "git_blob_sha1": "3c3f6cdd21ee55eaad3eacad4fae93dcbd34a943",
+      "sha256": "92d1aae286011eea1d21c1077d48f4e6fa6613956dbc9b81a0cb273e0c830c9e",
+      "size": 12237
+    },
+    {
+      "path": "app/gui/look.py",
+      "git_blob_sha1": "d3ddf23063c94ebb4600e266ffee6b30da68a8f2",
+      "sha256": "5a5e858384e18e95c744593e014c9d425f62880bc402d8fcc2e4b553788f83ea",
+      "size": 29425
+    },
+    {
+      "path": "app/gui/metrics.py",
+      "git_blob_sha1": "2a9b80128668b49e1c442327b005a3faed6cfdb7",
+      "sha256": "c8a1aa8c45f8c6215753209288bce008d0b582cbeca3ebffc5696c5b9573c765",
+      "size": 8721
+    },
+    {
+      "path": "app/gui/overlays.py",
+      "git_blob_sha1": "cbc31600c99bfafd19f0e8f75d1c76eee0889030",
+      "sha256": "8255a6118f0c45af4ad0aa0243114f58185c9ffe9374dc38f691d1ad84324500",
+      "size": 82159
+    },
+    {
+      "path": "app/gui/providers_panel.py",
+      "git_blob_sha1": "051499f2189e6f8bb1a721e1c9727a65397e5f42",
+      "sha256": "8dee62f0d6de8ee83bd9f599531e2ae3c278065ccb6a4b2c062aa1cf24f6f908",
+      "size": 55446
+    },
+    {
+      "path": "app/gui/reactor.py",
+      "git_blob_sha1": "546474325425bde3bf2c011ea0be835582fac222",
+      "sha256": "d38b2437354329ed1e86d9b13dffe568afb9345f403b7e8664319602ef900d0d",
+      "size": 15846
+    },
+    {
+      "path": "app/gui/style.py",
+      "git_blob_sha1": "3e73863be25d5a66ec9a36069781a78b5729de2e",
+      "sha256": "893934a53e68e2575e59b5f3a0f06dcbb670f6d68719f12f73675cc79cb3381d",
+      "size": 6557
+    },
+    {
+      "path": "app/gui/theme.py",
+      "git_blob_sha1": "211b81c7902996a7425c566bcbcc2e8a51ab4ef1",
+      "sha256": "437aa1c60e18db86cd9dc8af87f29638eadd1e79f7b5f3a667a34db0cdfaf619",
+      "size": 7397
+    },
+    {
+      "path": "app/gui/widgets.py",
+      "git_blob_sha1": "94bcaaf809838f974faea5ef5954fc8a26235876",
+      "sha256": "49d6b132cd6b1820052aa404fe5a2047bcf0b58ebab8a86ff2ba3c1d20be9bd5",
+      "size": 72786
+    },
+    {
+      "path": "app/gui/window.py",
+      "git_blob_sha1": "8158539d6b7fadb95fae0eb3ddfa695e6f9041d4",
+      "sha256": "a5d8c0232b6859b0643a8e597d279e970a27616ac420d2f98b30f302b1d448ee",
+      "size": 148324
+    },
+    {
+      "path": "app/locales/en.json",
+      "git_blob_sha1": "370ab3cabb9edfd16765ae2471eca0846ece1f7a",
+      "sha256": "eed7d62fc223211d75b7a1d8cd2801f0e86fb13a5b8c4b58df07b275c0951c4a",
+      "size": 1015
+    },
+    {
+      "path": "app/locales/names/language_names.json",
+      "git_blob_sha1": "a8a16ad322fb13cf43ff2fbe048e2935fa3d5d7c",
+      "sha256": "29f45633adff4235eaf182c5cd4c0f0136f3666a6e9e1342134d2f8a8124d1e8",
+      "size": 19197
+    },
+    {
+      "path": "app/main.py",
+      "git_blob_sha1": "dd6de49aba52e15047ad5156a6a3c4b29352bea0",
+      "sha256": "e269e2f2d6ea2e02f721d0b45fd59ca1d9a324e4453a77876778bff6905e0c03",
+      "size": 158542
+    },
+    {
+      "path": "app/memory/__init__.py",
+      "git_blob_sha1": "452b9367aa99e40fcaa1452d02276880e4d6ba0a",
+      "sha256": "1a53be42e3bb5daa658eac29b1df3568bbdd3f294d4a495f9f09c0e9d0e361c8",
+      "size": 16
+    },
+    {
+      "path": "app/memory/config_manager.py",
+      "git_blob_sha1": "4e677cc163e5f571c12b47d9420706bee5a5fa7d",
+      "sha256": "e3ef30b3cbd76c254f468e90abcbc8fa65208c57bc576715d66a989934b482bb",
+      "size": 28128
+    },
+    {
+      "path": "app/memory/memory_manager.py",
+      "git_blob_sha1": "b2d18d8bed342433956e1b6fae65d4f3b8effb5e",
+      "sha256": "3ecf5a9d80484bec73eef67e54c7d7e2880c726e4bfac58d05b1a14b6e1988ce",
+      "size": 18688
+    },
+    {
+      "path": "app/models/face/LICENSE-SFace-Apache-2.0.txt",
+      "git_blob_sha1": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "size": 11358
+    },
+    {
+      "path": "app/models/face/LICENSE-YuNet-MIT.txt",
+      "git_blob_sha1": "4cdf89a445b7e84d2352700309440f8428be5f71",
+      "sha256": "c83b8120c50ccbd4c4f96edf53141bdd566ebb8f8e9227e415326aa1b1aba958",
+      "size": 1085
+    },
+    {
+      "path": "app/models/face/NOTICE.md",
+      "git_blob_sha1": "1de492acc9b1a93d86a460d676e86561eebaeae1",
+      "sha256": "0b99b8c4afd6631abe08c84e2a07a27d8aa338e6da889c527ef149a5ed746c8f",
+      "size": 843
+    },
+    {
+      "path": "app/models/face/face_detection_yunet_2023mar.onnx",
+      "git_blob_sha1": "f9beb3044f3791affe1c2f0932af31927e2e4705",
+      "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+      "size": 232589
+    },
+    {
+      "path": "app/models/face/face_recognition_sface_2021dec_int8.onnx",
+      "git_blob_sha1": "bd18a97fa26279f66efa70ddb3907ecb1ef3effe",
+      "sha256": "2b0e941e6f16cc048c20aee0c8e31f569118f65d702914540f7bfdc14048d78a",
+      "size": 9896933
+    },
+    {
+      "path": "app/models/hands/LICENSE-Apache-2.0.txt",
+      "git_blob_sha1": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+      "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+      "size": 11357
+    },
+    {
+      "path": "app/models/hands/NOTICE.md",
+      "git_blob_sha1": "daa27ce0addbb64fda16388bbe71c96eb51bdab1",
+      "sha256": "f485bc61093ae5874db593d27c2d941109ec624da516020762351a6f5d508341",
+      "size": 792
+    },
+    {
+      "path": "app/models/hands/handpose_estimation_mediapipe_2023feb.onnx",
+      "git_blob_sha1": "87456a6d95e51c0c7e2a79fb251be130d62e7d2f",
+      "sha256": "db0898ae717b76b075d9bf563af315b29562e11f8df5027a1ef07b02bef6d81c",
+      "size": 4099621
+    },
+    {
+      "path": "app/models/hands/palm_detection_mediapipe_2023feb.onnx",
+      "git_blob_sha1": "2b15a2a4e965b4b77a5c7a61963dde729784e33f",
+      "sha256": "78ff51c38496b7fc8b8ebdb6cc8c1abb02fa6c38427c6848254cdaba57fcce7c",
+      "size": 3905734
+    },
+    {
+      "path": "app/plugins/__init__.py",
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    {
+      "path": "app/plugins/_template.py",
+      "git_blob_sha1": "bd64e6aba4aa50d6a55e60bd360279bc9d1cdd24",
+      "sha256": "37d96158c7f9ac58c57c80dcb81bab6f508b228755babff29ca9ade9330efe44",
+      "size": 2898
+    },
+    {
+      "path": "app/providers/__init__.py",
+      "git_blob_sha1": "55608b824fb922df72d848f6747e71d0568b6e5f",
+      "sha256": "d7367114979250d1291c6712505bbdb560d56d1091dc00f14dd755a12e3e5d1d",
+      "size": 291
+    },
+    {
+      "path": "app/providers/_tests.py",
+      "git_blob_sha1": "b1578bacece7a4918ba1385f414f1c49017691d0",
+      "sha256": "729a7964983fac2b1679a656c655ff5375e4dc3a1378284f917ed1340c784961",
+      "size": 45188
+    },
+    {
+      "path": "app/providers/audio.py",
+      "git_blob_sha1": "99b0eadfb58fc109419d0732bfdf7ce6d8c092e7",
+      "sha256": "5686175d6943f0d0854200b48d76a90fbd15953f8fbb18bcd89a667213cdaa4f",
+      "size": 7596
+    },
+    {
+      "path": "app/providers/base.py",
+      "git_blob_sha1": "ec74d78760eb5a6a2314c38cf682e0ff8bd6182f",
+      "sha256": "5e6315c1a79633ab6345d1e296fb5c9e51bf7db8e92e1f6fec657ab0e32e998e",
+      "size": 16665
+    },
+    {
+      "path": "app/providers/engine_pipeline.py",
+      "git_blob_sha1": "bec1fca119968435b6d25a28f6ed83f274386b36",
+      "sha256": "7b9a41b06266c59d1d34ac451a8015d278c80f8648952c78b26d70ff496787e1",
+      "size": 54228
+    },
+    {
+      "path": "app/providers/llm_openai.py",
+      "git_blob_sha1": "a3e6a5ba348290c1cc0802c182c2f877e250f6a0",
+      "sha256": "cabd8102b53bf34c2a36e0bab35e938770e9385160ab4055a012089f58e5a5d9",
+      "size": 34900
+    },
+    {
+      "path": "app/providers/registry.py",
+      "git_blob_sha1": "28aa0d176a19048f7c271376fa40413bf937e62e",
+      "sha256": "5d85e33920c24c8c7767d958f3b0df23ed8238d28befe9313e3b564234a9ba21",
+      "size": 8568
+    },
+    {
+      "path": "app/providers/schema.py",
+      "git_blob_sha1": "bc72c2a9453bfb967d012d35eef6e5b64db21db7",
+      "sha256": "4d5f2c06aa52d89813f8a730649ead57ed8e37eeb42471e876fbeacb6cc85b81",
+      "size": 20824
+    },
+    {
+      "path": "app/providers/stt_whisper.py",
+      "git_blob_sha1": "caf934cf71fe330cfcce8ac345592684ea3e6f10",
+      "sha256": "42db4b9d88118de91a1e1876af63c32159d76b2e4d7cc53c502610ad7167f08f",
+      "size": 17791
+    },
+    {
+      "path": "app/providers/tts_elevenlabs.py",
+      "git_blob_sha1": "296fcf06290e6e3a4a980fd92545064f532bdff0",
+      "sha256": "8aff2d8ec54b8f10b39bc1edb7a34c3ab383d3cba105fb2f4733c1ffa1e1e386",
+      "size": 13475
+    },
+    {
+      "path": "app/providers/tts_piper.py",
+      "git_blob_sha1": "0f39f044ca9f537ad96818aae0edea592580566d",
+      "sha256": "6c0f3b408650d663e0b9db354af932bdb5a86a82706c6a249bb1a1d4a10d4e0a",
+      "size": 22779
+    },
+    {
+      "path": "app/providers/tts_system.py",
+      "git_blob_sha1": "7c813b3976c60584b80de80baa64e2fc09e215d1",
+      "sha256": "5613d22d0aa9dc7976282f6084568d9753febf2e0acfdfcb00de9b7647c7462f",
+      "size": 18586
+    },
+    {
+      "path": "app/readme.md",
+      "git_blob_sha1": "9e2d360bd53160175d75be2eddb1183f33a2ce96",
+      "sha256": "c9b9a1e34a9a74726fef25b1697c9640e5f8b070c0a34ca473a637f4800a0009",
+      "size": 103718
+    },
+    {
+      "path": "app/requirements.txt",
+      "git_blob_sha1": "7d9fbdc740ed8d254639955b4f52ce27f9c0968a",
+      "sha256": "19fc0e9bba03fa163a942ed1224c9f99b4c7bb834c9cc9703c90d2b338a63288",
+      "size": 9477
+    },
+    {
+      "path": "app/setup.py",
+      "git_blob_sha1": "d7bba74f52838123bea25fc4178b768454a59c98",
+      "sha256": "c0d70adf085e5f9f9486f0631c68c6ffce6967a1bb619794f914131176ef6906",
+      "size": 6055
+    },
+    {
+      "path": "app/tools/test_window_control.py",
+      "git_blob_sha1": "d5235e836643a31ed1d8a21af965303f92a98407",
+      "sha256": "9492fd1272c5545f16af965edc17a9d298b54047b0579c13c4198a768c5b7b10",
+      "size": 8270
+    },
+    {
+      "path": "app/ui.py",
+      "git_blob_sha1": "702a7d496f169fa9c85193f0bd98f9e067717598",
+      "sha256": "c76cee3d2fd0870ed78f8fbb375c7718e78a6e1634726b567b411577b2fc47c4",
+      "size": 13932
+    }
+  ]
+}

@@ -73,3 +73,8 @@ Baseline: original handoff source manifest, 16 Dec 2026. Compare exact Git blob 
 Profile validation implemented. Local Linux unittest discovery: 6/6 passed on each of three actual runs, including P021 regression. Windows integration pending. Next P023. Earlier P021 test claim lacked execution evidence; the current rerun supplies it.
 
 New blobs: validation.py `88171566506e52ac89e56afcfac8d9bd96ef67a6`; test_validation.py `675d5f1aaae90428c96670006c710639ea0efff5`.
+
+## Full application baseline
+- [x] Imported and verified 152 original upstream files under app/. See UPSTREAM_MANIFEST.json for each path, Git SHA-1 and SHA-256.
+- [ ] Apply and validate existing BATMAN patches against app/.
+- [ ] Windows installation and live audio acceptance.

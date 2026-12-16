@@ -7,3 +7,6 @@ Read AGENTS.md, HANDOFF.md, PATCHES.md and NEXT_PATCH.md first. Latest prepared 
 ## Import status
 Source import completed: all 35 original manifest files match their expected Git blob IDs, and handoff/020.md restored. See [CONTENTS_CHECKLIST.md](CONTENTS_CHECKLIST.md) and [import report](handoff/IMPORT-VERIFICATION.md). 46 local regression tests passed; Windows and live integration acceptance remains pending. Original local Git history is recorded but not imported. No P021 development started.
 
+
+## Application baseline
+The complete pinned public MARK LVIII source is in app/. See UPSTREAM_MANIFEST.json and handoff/UPSTREAM-IMPORT.md. Prior patches remain in patches/ and must be integrated and tested before claiming a finished BATMAN application.
