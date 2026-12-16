@@ -78,3 +78,7 @@ New blobs: validation.py `88171566506e52ac89e56afcfac8d9bd96ef67a6`; test_valida
 - [x] Imported and verified 152 original upstream files under app/. See UPSTREAM_MANIFEST.json for each path, Git SHA-1 and SHA-256.
 - [ ] Apply and validate existing BATMAN patches against app/.
 - [ ] Windows installation and live audio acceptance.
+
+
+## P023 update
+Profile persistence implemented; three new tests passed on each of three local Linux runs. App integration and Windows acceptance pending. Next P024. See handoff/023.md.

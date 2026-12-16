@@ -11,3 +11,7 @@ Stable identity module implemented; local tests 3/3 on three runs. Windows integ
 
 ## P022 update
 Profile validation implemented. Local Linux unittest discovery: 6/6 passed on each of three actual runs, including P021 regression. Windows integration pending. Next P023. Earlier P021 test claim lacked execution evidence; the current rerun supplies it.
+
+
+## P023 update
+Profile persistence implemented; three new tests passed on each of three local Linux runs. App integration and Windows acceptance pending. Next P024. See handoff/023.md.
