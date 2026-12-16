@@ -1,0 +1,66 @@
+# BATMAN 1.0 — Contents and acceptance checklist
+
+Baseline: original handoff source manifest, 16 Dec 2026. Compare exact Git blob IDs, not just file names. A checked upload does not mean Windows acceptance. Root documents intentionally may differ from local baseline to reflect migration.
+
+## Root documents
+- [x] `README.md`
+- [x] `AGENTS.md`
+- [x] `HANDOFF.md`
+- [x] `PATCHES.md`
+- [x] `NEXT_PATCH.md`
+- [x] `.gitignore`
+- [ ] `handoff/020.md`
+
+## Source and release manifest
+
+| Imported, exact | Path | Expected Git blob SHA-1 |
+|---|---|---|
+| PENDING | `patches/00-original-installer/Install-Mark.cmd` | `8156f0310e6dd98cb5349a05ab4864c10556eb6c` |
+| PENDING | `patches/00-original-installer/README.txt` | `4448c75a1d0f911311dffe3f0cbe78a828ccc4b5` |
+| PENDING | `patches/00-original-installer/install.py` | `cafc68d3afe68875f8d9c7a628b9ccde53a89955` |
+| PENDING | `patches/01-api-bridge/Add-Bridge.cmd` | `fd7608e72ea1449da101534f65bd4fb5c7a59f59` |
+| PENDING | `patches/01-api-bridge/Install-Mark.cmd` | `8156f0310e6dd98cb5349a05ab4864c10556eb6c` |
+| PENDING | `patches/01-api-bridge/README.txt` | `3ce0955b39a32fb5f85714f7b218c69464ca19f5` |
+| PENDING | `patches/01-api-bridge/TEST_REPORT.txt` | `277b32993d6f6bf63979794611998928fd4c1388` |
+| PENDING | `patches/01-api-bridge/bridge-services.example.json` | `e2c2b20e182d447ea4453a3363507c138250a7f8` |
+| PENDING | `patches/01-api-bridge/bridge_install.py` | `f47ab9bf6255eae3685028c5aa0516e3d372f825` |
+| PENDING | `patches/01-api-bridge/external_api_bridge.py` | `bb0d239e7c007308700c5ffd57725aae818a2261` |
+| PENDING | `patches/01-api-bridge/install.py` | `f5bb90ca5aed9882f88cef573f47e327f2621e70` |
+| PENDING | `patches/01-api-bridge/test_bridge.py` | `7a5e9b18e4ac56ba5e5ea3a2a55bee4a6ea74c48` |
+| PENDING | `patches/02-avatar-manager/Enable-3D.cmd` | `1f53fed94da663a6d5974eb56a4d97a0a20eced2` |
+| PENDING | `patches/02-avatar-manager/Install-Avatar.cmd` | `77f3918ad29b175087bf18ee13009a01df986f92` |
+| PENDING | `patches/02-avatar-manager/README.txt` | `b673d4453b78cab8c47e72da49abfd3589e852c9` |
+| PENDING | `patches/02-avatar-manager/TEST_REPORT.txt` | `0e1c98f1eecb7ddf41b5c81f2e749c057accb2bc` |
+| PENDING | `patches/02-avatar-manager/Undo-Avatar.cmd` | `947bbf1743d3ee51a5654eee203d35159662498b` |
+| PENDING | `patches/02-avatar-manager/avatar_manager.py` | `16562681b19650370d2bfa897a0426100125fe6b` |
+| PENDING | `patches/02-avatar-manager/install_avatar.py` | `4bcd848b68bd4fde7b6876ecbb762be139d67e34` |
+| PENDING | `patches/02-avatar-manager/test_installer.py` | `b02188494208b7a9e92740d3bf415e78f1766529` |
+| PENDING | `patches/P001-P020/Install-Patch.cmd` | `8b5d9009286496460cf67450aa15724badce59c1` |
+| PENDING | `patches/P001-P020/PATCHES.md` | `25a07ffd797dd8d397c31151b45dd28adc614f10` |
+| PENDING | `patches/P001-P020/README.txt` | `aaf4a51e21fa5c5daf281bbd1ae379074e67b83c` |
+| PENDING | `patches/P001-P020/TEST_REPORT.txt` | `c1103c7e51383fb9c2bf8be361c93b0ccf9a53dd` |
+| PENDING | `patches/P001-P020/Undo-Patch.cmd` | `d7d8c55affc666659915eb0060157a3879aa66cd` |
+| PENDING | `patches/P001-P020/bridge-services.example.json` | `e2c2b20e182d447ea4453a3363507c138250a7f8` |
+| PENDING | `patches/P001-P020/external_api_bridge.py` | `be5d07046ad1006e0a7b0e4cc3ae89923a9f3006` |
+| PENDING | `patches/P001-P020/install_patch.py` | `6da89975672a8ee3ba65e15093b2f934aa8524ac` |
+| PENDING | `patches/P001-P020/mark_tools.py` | `7c68e4e1888d3d8484eeee0ac9c182b96bdc83d0` |
+| PENDING | `patches/P001-P020/test_patch.py` | `43fd751b170cab9324d564b9cbfbd06d6d49ca3b` |
+| PENDING | `releases/Mark-LVIII-Avatar-Manager-v0.1.zip` | `2a339418dc38e9e125bcd0e5928a386edf8a2e36` |
+| PENDING | `releases/Mark-LVIII-External-API-Bridge.zip` | `98386dac071d5f261597c1b7ce7fe2ae719991f6` |
+| YES | `releases/Mark-LVIII-Patch-001-020.zip` | `e78cb6ec78497c79b09c9ad7205eff98facb5f2a` |
+| YES | `releases/Mark-LVIII-Windows-Installer.zip` | `9e16023a25709081dcad16d34e0030773b170c01` |
+| PENDING | `releases/SHA256SUMS.txt` | `e59c25cfae7009bca703008b3b23476400dac958` |
+
+## Reviewer acceptance gate
+- [ ] All manifest entries exist and hashes match; no missing source, tests, installers or archives.
+- [ ] Verify ZIP SHA-256 using releases/SHA256SUMS.txt.
+- [ ] Review each original test report; rerun suites separately from their own directories (12 API bridge, 5 avatar installer, 29 P001–020 previously reported).
+- [ ] Test installation and rollback on Windows without erasing configuration, API keys, memory or avatars.
+- [ ] Verify /mark mkdir/create/read/list/stat, URL opening, message-export search, permission denial, bridge services and live weather.
+- [ ] Verify actual GUI, provider routing and natural-language tool invocation; Wrong Entry Method root cause remains open.
+- [ ] Confirm Ollama/Gemini, Whisper/Piper and avatar operation separately.
+- [ ] Verify original six-commit history import or record that GitHub reconstruction is not original history.
+- [ ] Only then mark migration complete and proceed to 021–040.
+
+## Future patch checklist (repeat in handoff/NNN.md)
+- [ ] Scope and acceptance criteria; base SHA; source change; tests and actual results; known limitations; rollback; cumulative archive/hash if applicable; commit SHA; update PATCHES.md, NEXT_PATCH.md, HANDOFF.md, and this manifest. No live credentials. Never assert Windows acceptance without evidence.
