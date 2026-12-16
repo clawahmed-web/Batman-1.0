@@ -4,3 +4,7 @@ First verify the 001–020 package and ask for Windows evidence only if needed; 
 
 ## Import verification (2026-12-16)
 35/35 original files verified plus handoff/020.md; 46 local regression tests pass. Check CONTENTS_CHECKLIST.md and handoff/IMPORT-VERIFICATION.md. Resolve outstanding Windows/live acceptance separately; do not assert completion without evidence. No P021 code has been started yet.
+
+
+## P021 update
+Stable identity module implemented; local tests 3/3 on three runs. Windows integration pending. Next P022. See handoff/021.md.

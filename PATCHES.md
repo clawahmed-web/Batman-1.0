@@ -40,3 +40,6 @@ live messaging APIs and delivery receipts, global permission enforcement, multi-
 141–160: AI Hub.
 161–180: accounts, permissions, performance.
 181–200: tests and final installer.
+
+## P021 update
+Stable identity module implemented; local tests 3/3 on three runs. Windows integration pending. Next P022. See handoff/021.md.

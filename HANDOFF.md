@@ -113,3 +113,7 @@
 
 ## Current import status (2026-12-16)
 All 35 manifest paths and handoff/020.md verified on main. Original source, tests and release ZIPs present. 46 local tests passed; Windows acceptance remains pending. Original six local commits are documented, not imported as identical remote commit IDs. Read CONTENTS_CHECKLIST.md and handoff/IMPORT-VERIFICATION.md for exact evidence. No new patches started during import.
+
+
+## P021 update
+Stable identity module implemented; local tests 3/3 on three runs. Windows integration pending. Next P022. See handoff/021.md.
