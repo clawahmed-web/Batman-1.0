@@ -1,0 +1,7 @@
+# BATMAN 1.0 development rules
+- Target repository: clawahmed-web/Batman-1.0, main only unless owner directs otherwise. Never modify upstream or other projects.
+- Start by reading README.md, HANDOFF.md, PATCHES.md, NEXT_PATCH.md and the last patch's source/test report. Check the actual branch head. Preserve the installed app and all previous extensions.
+- Store every new patch as a separately identifiable commit with source, tests, test evidence, limitations, rollback instructions, and handoff/NNN.md; update PATCHES.md, NEXT_PATCH.md and HANDOFF.md. Build cumulative ZIP installers at tested batch boundaries. Do not mark Windows tests passed without execution evidence.
+- No secrets, actual API keys, personal chat data, local machine settings or proprietary Academy code in Git. Use example config. Respect upstream license; independently implement alternatives.
+- Next target: 021–040 multi-assistant identity, profile manager, rename/display/self-identification, per-persona prompt, engine sharing, isolation and basic selection. Wake word support depends on installed detector. Maintain stable IDs. Multi-user isolation and task orchestration remain future acceptance milestones.
+- Avoid unrestricted computer control; explicit consent for sensitive actions, local scoped permissions and honest results. Use test fixtures and reversible installers. Never assume previous Windows acceptance.
