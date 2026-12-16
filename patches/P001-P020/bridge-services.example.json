@@ -1,0 +1,34 @@
+{
+  "services": {
+    "weather": {
+      "enabled": false,
+      "url": "https://api.open-meteo.com/v1/forecast",
+      "method": "GET",
+      "allowed_fields": [
+        "latitude",
+        "longitude"
+      ],
+      "fixed_fields": {
+        "current": "temperature_2m"
+      }
+    },
+    "openai_models": {
+      "enabled": false,
+      "url": "https://api.openai.com/v1/models",
+      "method": "GET",
+      "key_env": "OPENAI_API_KEY",
+      "allowed_fields": []
+    },
+    "custom_inference": {
+      "enabled": false,
+      "url": "https://example.com/api/inference",
+      "method": "POST",
+      "allow_read_only_post": true,
+      "key_env": "MARK_CUSTOM_API_KEY",
+      "allowed_fields": [
+        "prompt"
+      ],
+      "fixed_fields": {}
+    }
+  }
+}
