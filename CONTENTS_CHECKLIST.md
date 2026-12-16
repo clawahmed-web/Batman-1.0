@@ -68,3 +68,8 @@ Baseline: original handoff source manifest, 16 Dec 2026. Compare exact Git blob 
 
 ## Import verification — 2026-12-16
 35/35 manifest paths present and exact; original handoff/020.md also matches. Root docs intentionally reflect the migration. Original upstream full checkout is not included; these are the existing extension packages. See [import verification](handoff/IMPORT-VERIFICATION.md).
+
+## P022 update
+Profile validation implemented. Local Linux unittest discovery: 6/6 passed on each of three actual runs, including P021 regression. Windows integration pending. Next P023. Earlier P021 test claim lacked execution evidence; the current rerun supplies it.
+
+New blobs: validation.py `88171566506e52ac89e56afcfac8d9bd96ef67a6`; test_validation.py `675d5f1aaae90428c96670006c710639ea0efff5`.

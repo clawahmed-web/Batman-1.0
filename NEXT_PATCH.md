@@ -8,3 +8,6 @@ First verify the 001–020 package and ask for Windows evidence only if needed; 
 
 ## P021 update
 Stable identity module implemented; local tests 3/3 on three runs. Windows integration pending. Next P022. See handoff/021.md.
+
+## P022 update
+Profile validation implemented. Local Linux unittest discovery: 6/6 passed on each of three actual runs, including P021 regression. Windows integration pending. Next P023. Earlier P021 test claim lacked execution evidence; the current rerun supplies it.
