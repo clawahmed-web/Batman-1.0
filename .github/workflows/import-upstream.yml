@@ -1,0 +1,63 @@
+name: Import upstream application source
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-upstream.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: batman-upstream-import
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify pinned original source
+        shell: bash
+        env:
+          UPSTREAM_COMMIT: 87ae1c6c50acbbee19020fe646b0f04512a70635
+        run: |
+          set -euo pipefail
+          if [ -e app ]; then
+            echo 'app already exists; refusing to overwrite application source'
+            exit 1
+          fi
+          git init "$RUNNER_TEMP/mark-upstream"
+          git -C "$RUNNER_TEMP/mark-upstream" fetch --depth=1 https://github.com/FatihMakes/Mark-LVIII.git "$UPSTREAM_COMMIT"
+          test "$(git -C "$RUNNER_TEMP/mark-upstream" rev-parse FETCH_HEAD)" = "$UPSTREAM_COMMIT"
+          mkdir app
+          git -C "$RUNNER_TEMP/mark-upstream" archive "$UPSTREAM_COMMIT" | tar -xf - -C app
+          export UPSTREAM_DIR="$RUNNER_TEMP/mark-upstream"
+          python - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          commit = os.environ["UPSTREAM_COMMIT"]
+          records = subprocess.check_output(["git", "-C", os.environ["UPSTREAM_DIR"], "ls-tree", "-rz", commit]).split(b"\0")
+          manifest = []
+          for record in filter(None, records):
+              meta, name = record.split(b"\t", 1)
+              mode, kind, expected = meta.decode().split()
+              path = pathlib.Path("app") / os.fsdecode(name)
+              if kind != "blob" or mode == "120000":
+                  raise RuntimeError(f"Unexpected upstream object: {path}")
+              data = path.read_bytes()
+              actual = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+              assert actual == expected, str(path)
+              manifest.append({"path": path.as_posix(), "git_blob_sha1": actual, "sha256": hashlib.sha256(data).hexdigest(), "size": len(data)})
+          assert len(manifest) == len([p for p in pathlib.Path("app").rglob("*") if p.is_file()])
+          assert all((pathlib.Path("app") / p).is_file() for p in ["main.py", "setup.py", "requirements.txt", "LICENSE"])
+          pathlib.Path("UPSTREAM_MANIFEST.json").write_text(json.dumps({"source": "https://github.com/FatihMakes/Mark-LVIII", "commit": commit, "files": manifest}, indent=2) + "\n", encoding="utf-8")
+          report = "# Upstream application source import\n\nPinned public upstream commit: " + commit + "\n\nVerified files: " + str(len(manifest)) + "\n\nEvery source blob matches upstream, including binary model assets. Original license and attribution are in app/LICENSE. This is a clean upstream snapshot, not the locally installed version; existing BATMAN patches remain separate and are not yet integrated. No local user credentials or runtime data imported. Windows runtime acceptance remains pending.\n"
+          pathlib.Path("handoff/UPSTREAM-IMPORT.md").write_text(report, encoding="utf-8")
+          with pathlib.Path("CONTENTS_CHECKLIST.md").open("a", encoding="utf-8") as f:
+              f.write("\n## Full application baseline\n- [x] Imported and verified " + str(len(manifest)) + " original upstream files under app/. See UPSTREAM_MANIFEST.json for each path, Git SHA-1 and SHA-256.\n- [ ] Apply and validate existing BATMAN patches against app/.\n- [ ] Windows installation and live audio acceptance.\n")
+          with pathlib.Path("README.md").open("a", encoding="utf-8") as f:
+              f.write("\n## Application baseline\nThe complete pinned public MARK LVIII source is in app/. See UPSTREAM_MANIFEST.json and handoff/UPSTREAM-IMPORT.md. Prior patches remain in patches/ and must be integrated and tested before claiming a finished BATMAN application.\n")
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f app
+          git add UPSTREAM_MANIFEST.json handoff/UPSTREAM-IMPORT.md CONTENTS_CHECKLIST.md README.md
+          git commit -m "Import and verify complete pinned MARK LVIII application source"
+          git push origin HEAD:main
