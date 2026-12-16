@@ -1,0 +1,115 @@
+# BATMAN 1.0 — استكمال الشات / Handoff
+
+**تاريخ التسليم:** 16 ديسمبر 2026. **آخر دفعة:** 001–020 (Preview، لم تعتمد بعد على Windows). **التالي:** 021–040 بعد مراجعة الدفعة السابقة. هذا ملخص تسليم تنفيذي شامل للمحادثة، وليس نسخة حرفية من سجل المحادثة.
+
+## 1. قواعد المشروع
+- المشروع مستقل تماما: https://github.com/FatihMakes/Mark-LVIII (main، المشروع الأصلي لمطور FatihMakes). المستخدم رفض صراحة دمجه في Abshdy أو تعديل أي من مشاريعه الأخرى. لا تكتب إلى مستودع المطور ولا إلى مستودعات المستخدم الأخرى. اسم المستودع المستهدف المعتمد: clawahmed-web/Batman-1.0 (main). تم إنشاء المستودع والتحقق من صلاحية الكتابة. مستندات الاستكمال مرفوعة، لكن حزمة المصدر وتاريخ Git الأصلي ما زالا في انتظار الاستيراد.
+- الهدف تطوير MARK المثبت على Windows، وليس إعادة بنائه من الصفر. سلّم تحديثات ZIP قابلة للتثبيت والتراجع، مع المحافظة على API keys والإعدادات والذاكرة والـAvatar والإضافات السابقة. لا تطلب إعادة تثبيت Python أو Ollama أو MARK إلا إن ثبت ضرورة ذلك.
+- استخدم تعليمات خطوة بخطوة باللهجة المصرية، وزر Next قابل للضغط يرسل أمر استكمال واضح. المستخدم يريد التنفيذ الفعلي، لا خطة متكررة فقط. اذكر ما اختبرته حقيقة وما لم تختبره. لا تعتبر الدفعة ناجحة على جهازه حتى يختبرها. لا تعد بالعمل في الخلفية من دون قدرة فعلية.
+- اقرأ الأرشيفات المرفقة وملفات README وTEST_REPORT وPATCHES قبل تعديلها. لا تفترض تطابق نسخة جهاز المستخدم مع أحدث main؛ تحقق من نقاط الدمج المحلية واطلب نسخة من الملفات اللازمة فقط دون أسرار عند عدم التطابق.
+- الترخيص الذي وثقه المثبت السابق: CC BY-NC 4.0 للاستخدام غير التجاري؛ راجع ملف الترخيص الأصلي قبل التوزيع. بدائل Academy تكتب بشكل مستقل، ولا تنسخ الإضافات المدفوعة أو تتجاوز ترخيصها.
+
+## 2. الجهاز وحالة التثبيت
+- جهاز المستخدم المذكور: Intel Core i7 الجيل 11، RAM 16 GB، RTX 3050 4 GB، SSD. ظهر سابقا استهلاك RAM حوالي 84–87% وDisk 86%. لا تشغل ستة موديلات مستقلة؛ استخدم محركا مشتركا وسياقات مستقلة وطابور تنفيذ محلي، وتوازيا محدودا للـAPI حسب الحصة.
+- Python 3.12 مثبت؛ كان هناك Python Install Manager في البداية، وحُل عبر `py install 3.12` والتحقق بـ `py -3.12 --version`.
+- Ollama مثبت، والموديل `qwen3:4b` محدد في الواجهة (نجاح الاستدلال الفعلي لم يؤكد). الإعداد: Ollama / `http://127.0.0.1:11434/v1` / `qwen3:4b` / API Key فارغ. تشغيل محلي مقترح مع Gemini Online اختياري.
+- MARK مثبت وظهرت واجهته فعليا على جهاز المستخدم. إنشاء اختصار Desktop فشل بسبب OneDrive، لا يمنع تشغيل البرنامج. لم يصلح الاختصار بعد.
+- Faster Whisper: كان غير مثبت؛ أوصى المساعد بتثبيته في venv، واختيار base لتخفيف الذاكرة أو small لدقة أعلى. نجاح التعرف على الكلام لم يؤكد.
+- Piper: تأكد تثبيت المكتبة بظهور `Piper OK`. صوت عربي مقترح `ar_JO-clartts-medium` (أردني لا مصري). تشغيل الصوت نفسه لم يؤكد.
+- Gemini: جرى إرشاد المستخدم للحصول على API Key من https://aistudio.google.com/app/api-keys وحفظه. اتصال Gemini الفعلي غير مؤكد. لا تطلب المفتاح أو تعرضه في صور. الاشتراك في ChatGPT Plus لا يشمل OpenAI API تلقائيا.
+- External API Bridge: ثبت بالفعل على جهاز المستخدم. اختبار مستقل من CMD نجح في عرض `Enabled external services: weather`، ثم أرجع بيانات Open-Meteo حقيقية (11.1°C وقت الاختبار). استدعاء داخل JARVIS لم يؤكد، وظهر خطأ ذكره المستخدم `failed due to wrong entry method` من دون لقطة/سياق يحسم مصدره. لا تدّع أن السبب الأصلي أصلح.
+- Avatar Manager v0.1 سُلّم، لا تأكيد على تثبيته أو تشغيله على جهاز المستخدم.
+- Patch 001–020 سُلّم في آخر رد، لا تأكيد على تثبيته على جهاز المستخدم.
+
+## 3. المسارات والأوامر
+```text
+%LOCALAPPDATA%\Mark-LVIII
+%LOCALAPPDATA%\Mark-LVIII\Launch-Mark.cmd
+%LOCALAPPDATA%\Mark-LVIII\app
+%LOCALAPPDATA%\Mark-LVIII\venv\Scripts\python.exe
+%LOCALAPPDATA%\Mark-LVIII\app\config\api_keys.json
+%LOCALAPPDATA%\Mark-LVIII\app\plugins\external_api_bridge.py
+%LOCALAPPDATA%\Mark-LVIII\bridge-services.json
+%LOCALAPPDATA%\Mark-LVIII\mark-tools-policy.json
+%LOCALAPPDATA%\Mark-LVIII\Workspace
+%LOCALAPPDATA%\Mark-LVIII\patch-backups\MARK-P001-020
+%LOCALAPPDATA%\Mark-LVIII\app\config\custom_avatars
+```
+- افتح MARK بواسطة Win+R ثم مسار Launch-Mark.cmd. لا تشغل Install-Mark.cmd مرة أخرى لمجرد تحديث مكتبة.
+- إعداد المحركات: SETUP → ENGINE & PROVIDERS → MY OWN SETUP، HEARING / THINKING / SPEAKING؛ أو GEMINI LIVE. أسماء الحقول تختلف بحسب الإصدار؛ تحقق من صورة أو الكود.
+- تشخيص Whisper: `"%LOCALAPPDATA%\Mark-LVIII\venv\Scripts\python.exe" -m pip install faster-whisper`
+- تشخيص Piper: `"%LOCALAPPDATA%\Mark-LVIII\venv\Scripts\python.exe" -c "import piper; print('Piper OK')"`
+- لا تجمع أسرار المستخدم أو بيانات العمل الحساسة؛ تجنب إدخال بيانات حساسة في COMMAND أو رفع config الحقيقية.
+
+## 4. الأرشيفات المسلّمة (مرفقة داخل حزمة الاستكمال)
+1. Mark-LVIII-Windows-Installer.zip: المثبت الأول غير الرسمي، يحمل upstream main وقت التثبيت؛ ليس EXE جاهزا ولا يحتوي كامل المصدر. لا حاجة لإعادة تشغيله حاليا.
+2. Mark-LVIII-External-API-Bridge.zip: إضافة REST HTTPS مستقلة، 12/12 اختبارات باستجابات محاكاة. خدمات weather وopenai_models وcustom_inference، مغلقة افتراضيا عند الإنشاء. GET وPOST للاستعلام/الاستدلال المعتمد فقط، حقول مسموحة وثابتة، مفاتيح من environment variables، منع redirects. لا OAuth ولا streaming ولا inbound server. openai_models يعرض الموديلات وليس محرك المحادثة. الاختبار الفعلي من CMD نجح قبل Patch 001–020.
+3. Mark-LVIII-Avatar-Manager-v0.1.zip: Install-Avatar.cmd / Enable-3D.cmd / Undo-Avatar.cmd؛ LOOK → AVATAR MANAGER. PNG/JPG/WebP/GIF، MP4/WebM مبدئيا بحسب Qt codecs، OBJ/GLB هندسي بسيط بحد 2500 مثلث، FBX يحتاج تحويل GLB. حالات DEFAULT/LISTENING/THINKING/SPEAKING/SLEEPING، حجم وحركة صوتية بسيطة، لا textures أصلية ولا skeletal animation ولا lip sync حقيقي. 5/5 اختبارات installer synthetic فقط. تنبيه: Undo-Avatar قد يستبدل gui/window.py وgui/hud.py بنسخ قديمة، فلا تشغله بعد ترقيات لاحقة قبل فحص ترتيب التراجع ودمج التغييرات. لا تفقد Patch 001–020.
+4. Mark-LVIII-Patch-001-020.zip: أحدث دفعة، تشمل كود mark_tools.py وexternal_api_bridge.py وinstall_patch.py وInstall/Undo-Patch.cmd والتوثيق والاختبارات. 29/29 اختبار محلي (شبكة ومتصفح محاكاة؛ Windows GUI/native model tool calling غير مختبر). لم تكن هذه الدفعة منشورة على GitHub عند إعدادها. عشرون بند نطاق داخل دفعة واحدة، لا 20 commit. لا تتجاوز التحقق من توافق الإصدار.
+
+## 5. Patch 001–020: حالة التنفيذ والتحقق
+اقرأ PATCHES.md وREADME.txt داخل الأرشيف. تم تحسين metadata (core tier/brief) وصيغ args للـBridge؛ مسار مباشر للأوامر typed داخل GUI قبل dispatch إلى المحرك؛ worker خلفي مع Qt log signal؛ workspace مقيد، إنشاء فولدرات وملفات، قراءة/list/stat، فتح HTTP(S)، بحث محادثات مُصدرة، سياسة model_read/model_write (false افتراضيا)، audit محدود، تثبيت بتوافق anchor ونسخ احتياطية وتراجع.
+
+إجراءات القبول على جهاز المستخدم: أغلق MARK، فك أحدث ZIP، شغل Install-Patch.cmd، أعد فتح MARK. اختبر من خانة COMMAND داخل MARK وليس Windows CMD:
+```
+/mark help
+/mark mkdir "Test Folder"
+/mark create "Test Folder/note.txt" "Hello"
+/mark read "Test Folder/note.txt"
+/mark list
+/mark stat "Test Folder"
+/mark open_url https://example.com
+/mark services
+/mark weather 30.04 31.24
+```
+إذا كانت weather مفعلة، ينبغي ظهور نتيجة حقيقية. إنشاء الملف تحقق من عدم وجوده؛ إعادة الأمر قد تفشل عمدا لمنع overwrite. لا تُعلن أن فتح الرابط ثبت بمجرد قبول طلب المتصفح. بحث الرسائل من ملف UTF-8 مصدّر داخل Workspace: `/mark find_message "chat.txt" "Hello"` ليس قراءة حية للحساب ولا إثبات وصول رسالة. الأوامر المباشرة تظهر في log وليست ردودا صوتية. صلاحيات workspace ليست sandbox شامل للأدوات القديمة. إن ظهر Unsupported GUI revision لا تجبر التثبيت؛ اطلب gui/window.py بلا مفاتيح. Undo-Patch.cmd يرفض استرجاع الكود عند تغييرات لاحقة، ويحفظ إعدادات المستخدم وWorkspace.
+
+مفتوح: إثبات نجاح التثبيت على Windows؛ إصلاح السبب الجذري لـWrong Entry Method؛ استدعاء طبيعي بالعربي والإنجليزي (لا يكتفى بـ/mark)؛ إصلاح اختصار OneDrive؛ اختبار المحركات والصوت؛ اختبار الـAvatar؛ ربط الرسائل الحية وقراءة حالة الإرسال عبر API/واجهة مصرح بها؛ Global permissions؛ Multi-Agent.
+
+## 6. المواصفات المعتمدة للمساعدين المتعددين
+المستخدم طلب عدة مساعدين في نفس التطبيق، شخصيات مستقلة وطريقة رد مميزة، تبديل بينهم، تشغيل متزامن وتوزيع task لكل مساعد، ويتعاملوا مع بعض. مواصفات مقترحة في الشات:
+| Assistant | الشخصية | الدور | اللون المقترح |
+|---|---|---|---|
+| JARVIS | رسمي، هادئ، منظم، يحافظ على أسلوب الأصل | المدير والتوزيع والتحكم | أزرق |
+| EDITH | مرحة واجتماعية | الرسائل والإشعارات والتواصل | سماوي |
+| FRIDAY | عملية وسريعة ومباشرة | التنفيذ والملفات والإنتاجية | برتقالي |
+| ULTRON | رخم، تنح، ساخر وناقد | المراجعة واكتشاف الأخطاء دون ضرر | أحمر |
+| VISION | منطقي ومتزن | التحليل والبيانات | بنفسجي |
+| KAREN | ودودة وصبورة | المواعيد والتذكيرات | أخضر |
+الأربعة الأوائل طلبهم المستخدم صراحة؛ VISION وKAREN وتخصصاتهم وألوانهم اقتراحات المساعد. دعم Custom assistant، الاسم والشخصية واللهجة والصوت والـAvatar والمحرك والذاكرة والصلاحيات والPlugins لكل واحد. واجهة ASSISTANTS في Dock مع تشغيل/إيقاف واختيار ومراقبة مهام؛ Solo/Team/Council/Task/Auto/Custom. Shared Task Dashboard: تعيين مهمة، إيقاف، تعديل، نقل، نتيجة لكل مساعد. فصل ذاكرة كل مساعد عن الذاكرة المشتركة، لا مشاركة أسرار بين حسابات. المستخدمون الحقيقيون مستقلون عن شخصيات المساعد، حسابات وإعدادات وملفات خاصة ومشاركة مصرح بها. خصص لاحقا الحسابات والصلاحيات. خلفية تشغيل المساعدين لا تعني ستة نماذج محلية؛ queue وحصة موارد مشتركة، مع منع تعارض الماوس/الكيبورد والملفات. لا ادعاء نجاح action بلا تحقق.
+
+## 7. توسيع الوظائف وHUD والإضافات
+- الأدوات الأصلية التي تم فحصها: actions/file_controller.py يحتوي create_folder وغيرها؛ actions/browser_control.py يحتوي go_to وget_text وغيرها؛ actions/send_message.py يحتوي send_message ويجب التمييز بين started/done/unverified/failed. ظهور عجز عن إنشاء فولدر أو فتح رابط قد يكون اختيار أداة/ميزانية tool/schema/dispatch وليس عدم وجود الكود.
+- اقرأ core/plugin_loader.py: `PLUGIN` dict مع parameters.type=OBJECT و`run(parameters, player=None, session_memory=None)`؛ `tier` و`brief` metadata. core/action_loader.py: `TOOL` dict مع handler. providers/schema.py يترجم declarations ويقلل الميزانية للمحركات المحلية. main.py يستدعي registry في مسارات live وlocal. ui.py واجهة JarvisUI و`write_log` يستخدم Qt signal. gui/window.py يحتوي `_send` و`_open_appearance`، وgui/hud.py رسم HUD. احرص على أن تدخل التغييرات فوق الموجودة بالفعل، بما في ذلك Avatar Manager.
+- HUD: Avatar Manager Pro، lip sync حقيقي، dynamic HUD، Theme Manager، Floating Avatar، Mini Mode، Dashboard Editor، Plugin Store، Avatar Studio، Voice Studio؛ ألوان وشخصية خاصة لكل مساعد، تحسينات الحركة والأداء.
+- AI: AI Hub (OpenAI/Gemini/Claude/Ollama)، Router، Offline Fallback، Deep Research، Coding/GitHub Manager، إدارة مفاتيح API، تحسين المصرية والذاكرة والـKnowledge Base.
+- Office: Excel/VBA، Word/PowerPoint، PDF/OCR، ترجمة، File Organizer، Downloads، Clipboard، الإشعارات. Workflow Builder، Task Scheduler، Plugin Builder/Store، Update Manager، backups، Performance Manager، Security Center، سجل الإجراءات.
+- Messaging: قراءة الرسائل المصرح بها، تحقق من حالة الإرسال الحقيقية المتاحة، فتح الروابط، إرسال/رد بعد موافقة المستخدم، Email/Calendar، Mobile Dashboard/Phone Link. لا تتجاوز سياسات المنصات ولا ترفع ملفات حساسة إلى API دون موافقة. تقييد الصلاحيات حسب المستخدم والمساعد، موافقات على حذف/إرسال/تثبيت/إجراءات حساسة، ومنع تنفيذ تعليمات خارجية غير موثوقة كأوامر المستخدم.
+- بدائل Academy المقترحة: WhatsApp عبر تكامل مصرح به؛ Telegram Bot API (ليس وصولا عاما لكل رسائل الحساب)، Gmail OAuth، Calendar API، Screen Agent عبر Playwright+OCR+Vision، Face Lock عبر Windows Hello، Gesture Control عبر MediaPipe، Holo Desk، Planet Watch، Game Updater، Smart Lights عبر Home Assistant، 3D Printer عبر OctoPrint. توفر الوظائف وتكاليفها تعتمد على الخدمة والجهاز. ذكر سابقا أن المطور يختبر 28 إضافة Academy لكن القائمة الكاملة غير متاحة علنا. رابط العضوية: https://whop.com/fatihmakes/products/fatihmakes-academy/ . الأسعار السابقة المذكورة $14.99/$29.99/$39.99 شهريا ليست مضمونة حاليا، أعد التحقق إن سئلت عنها. لا تدّع أن البدائل منفذة.
+
+## 8. خارطة الـ200 Patch
+| النطاق | الهدف | الحالة |
+|---|---|---|
+| 001–020 | إصلاح الأخطاء والأدوات وتوسيع التحكم | Preview سُلّم؛ قبول Windows معلق |
+| 021–040 | Multi-Assistant Engine | التالي |
+| 041–060 | الشخصيات والأصوات والذاكرة | مخطط |
+| 061–080 | Task Orchestrator وCouncil Mode | مخطط |
+| 081–100 | HUD وAvatar Studio | مخطط |
+| 101–120 | بدائل Academy Plugins | مخطط |
+| 121–140 | الإنتاجية والتواصل | مخطط |
+| 141–160 | AI Hub والمحركات | مخطط |
+| 161–180 | الحسابات والصلاحيات والأداء | مخطط |
+| 181–200 | اختبارات وتحديثات ومثبت نهائي | مخطط |
+
+## 9. أمر الاستكمال للشات الجديد
+اقرأ ملف HANDOFF كاملا واستخرج الأرشيفات. استكمل MARK LVIII المستقل من Patch 001–020 دون إعادة المشروع أو المساس بمشاريعي الأخرى. راجع ملفات الكود والاختبارات الفعلية، افصل قبول Windows غير المؤكد عن الاختبارات المحلية، أصلح أي تعارض مع Avatar Manager أو External API Bridge، ثم نفذ فعليا Patch 021–040 (Multi-Assistant Engine: الشخصيات الست، اختيار وتفعيل المساعدين، السياقات والذاكرة والإعدادات المستقلة، محرك مشترك، طابور المهام وحدود الصلاحيات). جهز ZIP تراكمي متوافق يحافظ على الدفعة السابقة والبيانات، واختبر كل تغيير بقدر الإمكان. اذكر النتائج والقيود بدقة، وأرفق زر Next لاستكمال 041–060. لا تستخدم بيانات حسابات أو API keys، ولا تدّع تثبيت أو اختبار Windows غير منفذ. لا تكتب في مستودع غير مصرح به. عند ضرورة بيانات من جهاز المستخدم اطلب فقط الملف/الخطأ المحدد دون أسرار. 
+
+
+## قرار التسمية وتخصيص الأسماء (16 ديسمبر 2026)
+- اسم المشروع BATMAN 1.0، المستودع Batman-1.0. اسم المنتج لا يغير مسار تثبيت MARK الحالي في هذه المرحلة.
+- لكل مساعد معرف ثابت لا يتغير عند إعادة التسمية، واسم عرض قابل للتعديل واسم ينطق به ويعرف نفسه به، وشخصية وصوت ولهجة منفصلة.
+- Wake Word مخصص لكل مساعد هدف لاحق؛ يجب فصل اسم العرض عن محرك التنشيط وتوضيح الكلمات المدعومة فعليا.
+- كل باتش جديد يحفظ في المستودع مع كوده واختباره وملف handoff وCommit مستقل؛ حزم ZIP التراكمية عند اكتمال دفعات قابلة للتثبيت.
+
+## Current import gate
+Do not implement P021 until the original source and releases have been imported from Batman-1.0.bundle and checked. The bootstrap commits contain documentation only.
