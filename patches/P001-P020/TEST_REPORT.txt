@@ -1,0 +1,38 @@
+test_approved_fields (test_patch.Bridge.test_approved_fields) ... ok
+test_arg_compat (test_patch.Bridge.test_arg_compat) ... ok
+test_invalid (test_patch.Bridge.test_invalid) ... ok
+test_list (test_patch.Bridge.test_list) ... ok
+test_no_redirect (test_patch.Bridge.test_no_redirect) ... ok
+test_install_undo (test_patch.Installer.test_install_undo) ... ok
+test_repeat (test_patch.Installer.test_repeat) ... ok
+test_undo_modified (test_patch.Installer.test_undo_modified) ... ok
+test_wrong_version (test_patch.Installer.test_wrong_version) ... ok
+test_absolute (test_patch.Tools.test_absolute) ... ok
+test_audit (test_patch.Tools.test_audit) ... ok
+test_bad_url (test_patch.Tools.test_bad_url) ... ok
+test_bridge_direct (test_patch.Tools.test_bridge_direct) ... ok
+test_create_read (test_patch.Tools.test_create_read) ... ok
+test_disallow_binary (test_patch.Tools.test_disallow_binary) ... ok
+test_help (test_patch.Tools.test_help) ... ok
+test_large (test_patch.Tools.test_large) ... ok
+test_list_stat (test_patch.Tools.test_list_stat) ... ok
+test_message (test_patch.Tools.test_message) ... ok
+test_mkdir (test_patch.Tools.test_mkdir) ... ok
+test_model_allow (test_patch.Tools.test_model_allow) ... ok
+test_model_read_default (test_patch.Tools.test_model_read_default) ... ok
+test_model_write_default (test_patch.Tools.test_model_write_default) ... ok
+test_nested (test_patch.Tools.test_nested) ... ok
+test_no_overwrite (test_patch.Tools.test_no_overwrite) ... ok
+test_symlink (test_patch.Tools.test_symlink) ... ok
+test_traversal (test_patch.Tools.test_traversal) ... ok
+test_url (test_patch.Tools.test_url) ... ok
+test_windows_drive (test_patch.Tools.test_windows_drive) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 0.070s
+
+OK
+Installed. Restart MARK. Type /mark help in COMMAND.
+Code restored. User configuration and Workspace retained.
+Installed. Restart MARK. Type /mark help in COMMAND.
+Installed. Restart MARK. Type /mark help in COMMAND.
