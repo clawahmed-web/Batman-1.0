@@ -5,3 +5,4 @@
 - No secrets, actual API keys, personal chat data, local machine settings or proprietary Academy code in Git. Use example config. Respect upstream license; independently implement alternatives.
 - Next target: 021–040 multi-assistant identity, profile manager, rename/display/self-identification, per-persona prompt, engine sharing, isolation and basic selection. Wake word support depends on installed detector. Maintain stable IDs. Multi-user isolation and task orchestration remain future acceptance milestones.
 - Avoid unrestricted computer control; explicit consent for sensitive actions, local scoped permissions and honest results. Use test fixtures and reversible installers. Never assume previous Windows acceptance.
+- Review CONTENTS_CHECKLIST.md and handoff/IMPORT-VERIFICATION.md before changing code. Maintain exact path and Git blob hash manifest, distinguish source import from Windows/live acceptance, and preserve the original archives.

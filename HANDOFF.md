@@ -111,5 +111,5 @@
 - Wake Word مخصص لكل مساعد هدف لاحق؛ يجب فصل اسم العرض عن محرك التنشيط وتوضيح الكلمات المدعومة فعليا.
 - كل باتش جديد يحفظ في المستودع مع كوده واختباره وملف handoff وCommit مستقل؛ حزم ZIP التراكمية عند اكتمال دفعات قابلة للتثبيت.
 
-## Current import gate
-Do not implement P021 until the original source and releases have been imported from Batman-1.0.bundle and checked. The bootstrap commits contain documentation only.
+## Current import status (2026-12-16)
+All 35 manifest paths and handoff/020.md verified on main. Original source, tests and release ZIPs present. 46 local tests passed; Windows acceptance remains pending. Original six local commits are documented, not imported as identical remote commit IDs. Read CONTENTS_CHECKLIST.md and handoff/IMPORT-VERIFICATION.md for exact evidence. No new patches started during import.

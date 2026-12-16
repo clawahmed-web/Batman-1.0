@@ -5,6 +5,5 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 Read AGENTS.md, HANDOFF.md, PATCHES.md and NEXT_PATCH.md first. Latest prepared batch: 001–020; Windows acceptance pending. Next: 021–040, multi-assistant engine and custom names.
 
 ## Import status
-Bootstrap documentation only. The original six-commit Git bundle, source files and release ZIPs still need to be imported before development resumes. Keep the original history and verify source and tests. Never mistake documentation for a completed source upload.
+Source import completed: all 35 original manifest files match their expected Git blob IDs, and handoff/020.md restored. See [CONTENTS_CHECKLIST.md](CONTENTS_CHECKLIST.md) and [import report](handoff/IMPORT-VERIFICATION.md). 46 local regression tests passed; Windows and live integration acceptance remains pending. Original local Git history is recorded but not imported. No P021 development started.
 
-Credentials: use local configuration or GitHub Actions secrets; do not commit live API keys.
