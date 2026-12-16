@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+api_keys.json
+bridge-services.json
+mark-tools-policy.json
+Workspace/
+patch-backups/
+custom_avatars/
+*.log
