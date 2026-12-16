@@ -1,0 +1,3 @@
+# Next: Patch 021–040
+
+First verify the 001–020 package and ask for Windows evidence only if needed; do not restart. Implement a shared-model multi-assistant engine with JARVIS, EDITH, FRIDAY, ULTRON, VISION and KAREN. Support stable profile IDs, custom display/spoken names, persona prompts, independent profile settings and selectable active assistant. Keep separate conversation contexts; do not claim concurrent agents until tested. Save each patch and test evidence in a separate commit; update handoff. Provide a cumulative installer and undo path. Custom wake-word detection is separate from changing a name; validate support before claiming it works.
