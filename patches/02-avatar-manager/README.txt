@@ -1,0 +1,8 @@
+MARK LVIII – Avatar Manager v0.1 (local add-on)
+1. Close MARK. Extract all files, run Install-Avatar.cmd, restart MARK.
+2. Open LOOK > AVATAR MANAGER. Import a DEFAULT avatar, optionally assign separate files for LISTENING, THINKING, SPEAKING and SLEEPING. Save & Apply.
+3. Turn off the checkbox to restore the original centre without uninstalling.
+4. For OBJ/GLB run Enable-3D.cmd first (internet required); import a self-contained mesh with at most 2,500 triangles. Geometry is rendered with simple cyan shading, not original textures or animation. FBX should be exported to GLB with Blender. No skeletal animation, rig or real lip sync. Reactive motion is a small audio-driven size pulse and rotation; GIFs and muted videos loop. Video depends on Qt multimedia/codecs. 2D images retain transparency. Only local files are imported.
+5. Undo-Avatar.cmd restores backed-up gui/hud.py and gui/window.py; do this before further upstream updates (undo would overwrite subsequent changes to those two files). Avatar data remains in app/config/custom_avatars. Imported files are copied, not deleted from source; clearing a slot does not delete its copied asset.
+Compatibility: exact unique integration anchors verified against upstream repository code. Installer refuses unmatched versions. No API settings, keys, other projects or API Bridge files are modified. No admin rights needed.
+Testing: Python syntax and installer unit tests only, on synthetic files. Qt and Windows GUI/runtime media playback not tested in this environment. Use trusted local media only. If a file cannot be rendered, the original centre is shown. Reopen manager to see detected playback errors.

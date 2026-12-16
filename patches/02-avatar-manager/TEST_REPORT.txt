@@ -1,0 +1,13 @@
+test_hud (test_installer.Tests.test_hud) ... ok
+test_install_restore (test_installer.Tests.test_install_restore) ... ok
+test_reject_duplicate (test_installer.Tests.test_reject_duplicate) ... ok
+test_reject_unknown (test_installer.Tests.test_reject_unknown) ... ok
+test_window (test_installer.Tests.test_window) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.009s
+
+OK
+Avatar Manager installed. Open MARK > LOOK > AVATAR MANAGER.
+Avatar Manager installed. Open MARK > LOOK > AVATAR MANAGER.
+Original HUD restored. Avatar settings retained.
