@@ -55,7 +55,7 @@ class Integration(unittest.TestCase):
 
     def test_frozen_root(self):
         with patch.object(paths, 'is_compiled', return_value=True), patch.object(paths.sys, 'executable', str(self.batman / 'Batman.exe')):
-            self.assertEqual(paths.data_dir(), self.batman)
+            self.assertEqual(paths.data_dir(), self.batman.resolve())
             profiles.initialize_profiles()
 
     def test_invalid_save_preserved(self):
