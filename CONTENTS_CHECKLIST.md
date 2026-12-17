@@ -82,3 +82,7 @@ New blobs: validation.py `88171566506e52ac89e56afcfac8d9bd96ef67a6`; test_valida
 
 ## P023 update
 Profile persistence implemented; three new tests passed on each of three local Linux runs. App integration and Windows acceptance pending. Next P024. See handoff/023.md.
+
+
+## P024 update — partial runtime integration
+P021-P023 registry integrated into app/core and initialized at desktop startup. BATMAN portable root retains upstream config/memory layout, with a guard against the known %LOCALAPPDATA%/Mark-LVIII installation. Eight actual isolated Linux tests passed on each of three runs. The full GUI, startup hook, other legacy path consumers, installer, model routing and Windows acceptance remain untested. Historical P021-P023 test claims are not independently verified; P024 tests cover their integrated registry behavior. Next P025: active profile selection and complete path/installer audit. See handoff/024.md.

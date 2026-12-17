@@ -7,9 +7,8 @@ import sys
 
 
 def get_base_dir() -> Path:
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).parent
-    return Path(__file__).resolve().parent.parent
+    from core.paths import data_dir
+    return data_dir()
 
 
 BASE_DIR         = get_base_dir()

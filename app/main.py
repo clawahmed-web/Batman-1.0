@@ -1,3 +1,6 @@
+from core.paths import assert_isolated_install
+assert_isolated_install()
+
 import platform as _platform
 import subprocess as _subprocess
 
@@ -3074,6 +3077,8 @@ def _exit_process(code: int = 0) -> None:
 
 
 def main():
+    from core.assistant_profiles import initialize_profiles
+    initialize_profiles()
     ui = JarvisUI("face.png")
     holder: dict = {}
 

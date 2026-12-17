@@ -1,0 +1,91 @@
+"""BATMAN runtime registry, integrating P021-P023 without MARK migration."""
+import json
+import os
+import re
+import tempfile
+import unicodedata
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from core.paths import assert_isolated_install, config_dir
+
+
+@dataclass(frozen=True)
+class Profile:
+    id: str
+    display_name: str
+    persona: str
+
+
+DEFAULTS = (
+    Profile('jarvis', 'JARVIS', 'Formal manager'),
+    Profile('edith', 'EDITH', 'Playful communicator'),
+    Profile('friday', 'FRIDAY', 'Practical productivity assistant'),
+    Profile('ultron', 'ULTRON', 'Skeptical reviewer'),
+    Profile('vision', 'VISION', 'Logical analyst'),
+    Profile('karen', 'KAREN', 'Friendly scheduler'),
+)
+
+
+def defaults():
+    return {p.id: p for p in DEFAULTS}
+
+
+def clean_text(value, limit):
+    if not isinstance(value, str):
+        raise ValueError('Expected text')
+    value = unicodedata.normalize('NFC', value).strip()
+    if not value or len(value) > limit or any(unicodedata.category(c).startswith('C') for c in value):
+        raise ValueError('Invalid profile text')
+    return value
+
+
+def validate_profile(profile):
+    if not isinstance(profile, Profile) or not isinstance(profile.id, str) or not re.fullmatch(r'[a-z][a-z0-9_-]{0,31}', profile.id):
+        raise ValueError('Invalid profile identity')
+    return Profile(profile.id, clean_text(profile.display_name, 64), clean_text(profile.persona, 2000))
+
+
+def load_profiles(path):
+    path = Path(path)
+    if not path.exists():
+        return defaults()
+    rows = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(rows, list):
+        raise ValueError('Expected profile list')
+    result = {}
+    for row in rows:
+        profile = validate_profile(Profile(**row))
+        if profile.id in result:
+            raise ValueError('Duplicate identity')
+        result[profile.id] = profile
+    if not defaults().keys() <= result.keys():
+        raise ValueError('Missing built-in identity')
+    return result
+
+
+def save_profiles(path, profiles):
+    path = Path(path)
+    rows = [validate_profile(p) for p in profiles.values()]
+    if any(k != p.id for k, p in profiles.items()) or not defaults().keys() <= profiles.keys():
+        raise ValueError('Invalid registry')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix='.profiles-')
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as stream:
+            json.dump([asdict(p) for p in rows], stream, ensure_ascii=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def initialize_profiles():
+    """Create the initial registry only; never overwrite unreadable user data."""
+    assert_isolated_install()
+    path = config_dir() / 'batman_profiles.json'
+    profiles = load_profiles(path)
+    if not path.exists():
+        save_profiles(path, profiles)
+    return profiles
