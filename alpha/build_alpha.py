@@ -1,0 +1,79 @@
+"""Build a clean source-based BATMAN Windows Alpha, not a frozen EXE."""
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import zipfile
+
+EXTRA = ('app/core/assistant_profiles.py', 'app/core/active_profile.py',
+         'app/core/profile_editor.py', 'app/profile_cli.py')
+LAUNCHER = r'''@echo off
+setlocal
+cd /d "%~dp0app"
+if not exist "..\.venv\Scripts\python.exe" (
+  py -3.12 -m venv "..\.venv" || goto failed
+)
+"..\.venv\Scripts\python.exe" -m pip install -r requirements.txt || goto failed
+"..\.venv\Scripts\python.exe" main.py
+if errorlevel 1 goto failed
+exit /b 0
+:failed
+echo BATMAN failed. See the messages above.
+pause
+exit /b 1
+'''
+README = '''BATMAN 1.0 source Alpha — not a frozen EXE.
+Extract into a NEW writable folder outside Mark-LVIII. Requires Windows, Python 3.12
+with the py launcher, and internet for dependency installation. No MARK installation
+is required. Run Launch-BATMAN.cmd. Dependencies are installed in this copy's .venv.
+No API keys or user memory are bundled. Model/provider configuration is still needed.
+See app/LICENSE for upstream licensing; non-commercial distribution only.
+Not Windows-accepted until the launch and feature gates pass.
+'''
+
+
+def allowed_path(value):
+    p = PurePosixPath(value)
+    if p.is_absolute() or str(p) != value or '..' in p.parts or '\\' in value or not value.startswith('app/'):
+        raise ValueError(f'Invalid manifest path: {value}')
+    lower = value.lower()
+    if p.parts[1] == 'config' and value not in ('app/config/__init__.py', 'app/config/jarvis.ico'):
+        raise ValueError(f'Runtime configuration is not a distributable asset: {value}')
+    if p.parts[1] == 'memory' and not value.endswith('.py'):
+        raise ValueError(f'Runtime memory is not a distributable asset: {value}')
+    if any(x in lower for x in ('api_keys', '.env', 'credentials', '__pycache__')):
+        raise ValueError(f'Sensitive path: {value}')
+    return p
+
+
+def build(root, output):
+    root = Path(root).resolve()
+    output = Path(output).resolve()
+    manifest = json.loads((root / 'UPSTREAM_MANIFEST.json').read_text(encoding='utf-8'))
+    names = sorted({entry['path'] for entry in manifest['files']} | set(EXTRA))
+    if not {'app/main.py', 'app/LICENSE', 'app/requirements.txt'} <= set(names):
+        raise ValueError('Incomplete upstream manifest')
+    payload = {}
+    for name in names:
+        p = allowed_path(name)
+        src = root.joinpath(*p.parts)
+        if not src.is_file() or src.is_symlink() or not src.resolve().is_relative_to(root / 'app'):
+            raise ValueError(f'Missing or unsafe source: {name}')
+        payload[name] = src.read_bytes()
+    payload['Launch-BATMAN.cmd'] = LAUNCHER.replace('\n', '\r\n').encode('ascii')
+    payload['README-ALPHA.txt'] = README.encode('utf-8')
+    checksums = {name: hashlib.sha256(data).hexdigest() for name, data in payload.items()}
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(output, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, data in payload.items():
+            archive.writestr(name, data)
+        archive.writestr('ALPHA-SHA256.json', json.dumps(checksums, indent=2))
+    return output
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', default='.')
+    parser.add_argument('--output', default='dist/BATMAN-Alpha-source.zip')
+    args = parser.parse_args()
+    print(build(args.root, args.output))

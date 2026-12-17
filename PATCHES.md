@@ -62,3 +62,7 @@ Active profile selection backend with stable ID and atomic persistence. Actual l
 
 ## P026 update
 Validated profile editor and local management CLI (list, active, select, edit), with stable IDs and independent names/personas. Actual Linux tests P024–P026 20/20 on each of three runs (0.141s, 0.119s, 0.119s). CLI is for source use while desktop application is closed; desktop UI and model still use upstream assistant config and do not yet consume active selection. Next P027: unify identity readers and prompt routing, then audit installer/path consumers. Windows build pending. See handoff/026.md.
+
+
+## Alpha-first priority (owner approved)
+See ALPHA_ROADMAP.md. A01 clean source package builder and fixture tests (6/6 three runs); full package/Windows launch pending. Next A02 Windows CI and actual GUI smoke. P027/P028 remain unmerged until reviewed. Preserve the 200-patch scope. See handoff/A01.md.

@@ -10,3 +10,7 @@ Source import completed: all 35 original manifest files match their expected Git
 
 ## Application baseline
 The complete pinned public MARK LVIII source is in app/. See UPSTREAM_MANIFEST.json and handoff/UPSTREAM-IMPORT.md. Prior patches remain in patches/ and must be integrated and tested before claiming a finished BATMAN application.
+
+
+## Alpha-first priority (owner approved)
+See ALPHA_ROADMAP.md. A01 clean source package builder and fixture tests (6/6 three runs); full package/Windows launch pending. Next A02 Windows CI and actual GUI smoke. P027/P028 remain unmerged until reviewed. Preserve the 200-patch scope. See handoff/A01.md.
