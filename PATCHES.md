@@ -66,3 +66,7 @@ Validated profile editor and local management CLI (list, active, select, edit), 
 
 ## Alpha-first priority (owner approved)
 See ALPHA_ROADMAP.md. A01 clean source package builder and fixture tests (6/6 three runs); full package/Windows launch pending. Next A02 Windows CI and actual GUI smoke. P027/P028 remain unmerged until reviewed. Preserve the 200-patch scope. See handoff/A01.md.
+
+
+## A02 candidate — Windows CI
+Added checksum verification/extraction, actual packaged Qt desktop smoke harness and Windows workflow with three regression and three GUI runs. Local packaging fixture tests A01+A02 passed 12/12 three times (0.051s, 0.035s, 0.038s); GUI harness syntax compiled. Windows CI, full package, screenshots, model and audio acceptance pending. See handoff/A02.md. Do not proceed to A03 until Windows CI is verified.

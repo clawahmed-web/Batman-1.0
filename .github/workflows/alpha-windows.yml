@@ -1,0 +1,75 @@
+name: BATMAN A02 Windows source Alpha
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'alpha/**'
+      - 'tests/**'
+      - 'app/**'
+      - 'UPSTREAM_MANIFEST.json'
+      - '.github/workflows/alpha-windows.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-alpha:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: '1'
+      PYTHONPATH: app
+      QT_LOGGING_RULES: 'qt.multimedia.*=false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile and run regression three times
+        shell: pwsh
+        run: |
+          python -m compileall -q app alpha tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($i in 1..3) {
+            python -m unittest discover -s tests -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Build source Alpha
+        run: python -m alpha.build_alpha
+      - name: Verify and extract three fresh installations
+        shell: pwsh
+        run: |
+          foreach ($i in 1..3) {
+            python -m alpha.verify_alpha dist/BATMAN-Alpha-source.zip "smoke-$i"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Install Windows dependencies
+        shell: pwsh
+        run: |
+          python -m venv smoke-1/.venv
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & smoke-1/.venv/Scripts/python.exe -m pip install -r smoke-1/app/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & smoke-1/.venv/Scripts/python.exe -m pip check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          & smoke-1/.venv/Scripts/python.exe -m pip freeze | Out-File evidence/dependencies.txt -Encoding utf8
+      - name: Launch packaged real desktop UI three times
+        shell: pwsh
+        run: |
+          Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue
+          foreach ($i in 1..3) {
+            & smoke-1/.venv/Scripts/python.exe alpha/capture_ui.py "smoke-$i/app" "evidence/run-$i"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BATMAN-A02-evidence
+          path: evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: BATMAN-Alpha-source-Windows
+          path: dist/BATMAN-Alpha-source.zip
+          if-no-files-found: error
