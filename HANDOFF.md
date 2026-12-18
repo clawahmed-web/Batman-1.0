@@ -157,3 +157,7 @@ Run 50127331607 failed at the first regression pass: 31/32 passed, test_frozen_r
 ## A03 portable EXE candidate
 
 [Packaging and tests](handoff/A03.md) · [Files and hashes](handoff/A03-files.json). All 38 tests passed three times locally. Windows EXE build and three native launches are pending. Check the dedicated standalone Windows workflow before acceptance. Preserve the A02 baseline.
+
+## A03 retry 1
+
+Run 50256907288 built the native ZIP after 38/38 tests three times. The clean runner detected a Python command in the Windows-only PATH and stopped before launch. Give the test an empty search directory and retain all checks on the runtime DLL paths and GUI. Local regression 38/38 on three passes. Source workflow 50256907328 also passed. Await fresh Windows evidence. Revert this test change independently to undo it.

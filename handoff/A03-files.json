@@ -25,9 +25,9 @@
     "git_blob_sha1": "995281525c9fd26c43df67641e9eb5b57c996d31"
   },
   "windows_alpha/smoke.ps1": {
-    "size": 5805,
-    "sha256": "50c659624953ba5e1e66eb788d50b84e8b8f7db20abb6150708e84b9a0b6152f",
-    "git_blob_sha1": "bfea7c9d68c60d4033264819ba6af68b2af03f8d"
+    "size": 6157,
+    "sha256": "bb74b8621e34ba83564d1efc0a2be3d0a09b566143171b56b8ffef41c916255f",
+    "git_blob_sha1": "7c553c34bba3d3bab605482d686c4e8a3288d7e3"
   },
   "tests/test_windows_alpha.py": {
     "size": 3655,

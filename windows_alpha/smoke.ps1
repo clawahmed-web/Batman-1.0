@@ -44,11 +44,15 @@ function Save-BatmanWindow([IntPtr]$Handle, [string]$FileName) {
     } finally { $frame.Dispose() }
 }
 
-$env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+# The hosted image may include py.exe in the Windows directory.
+# Give the test process an empty search directory and inspect the actual loaded DLLs.
+$env:PATH = (New-Item -Type Directory -Path "$env:RUNNER_TEMP/A03-empty-path").FullName
 foreach ($name in 'PYTHONPATH','PYTHONHOME','VIRTUAL_ENV','QT_PLUGIN_PATH','QT_QPA_PLATFORM','pythonLocation') {
     Remove-Item "Env:$name" -ErrorAction SilentlyContinue
 }
-if (Get-Command python.exe,pythonw.exe,py.exe -ErrorAction SilentlyContinue) { throw 'Host Python on PATH' }
+$hostPython = @(Get-Command -Name python.exe,pythonw.exe,py.exe -CommandType Application -ErrorAction SilentlyContinue)
+if ($hostPython.Count) { throw "Host Python on PATH $($hostPython.Source)" }
+Write-Output 'Isolated PATH verified. Testing the extracted native application.'
 foreach ($i in 1..3) {
     $dest = Join-Path $env:RUNNER_TEMP "A03 fresh $i"
     if (Test-Path $dest) { throw "Destination exists $dest" }
