@@ -1,0 +1,42 @@
+{
+  "windows_alpha/build.py": {
+    "size": 5726,
+    "sha256": "34b4c2403ed8b12888b1617a8d96915f2d94799d5f1063995055c4c3f3c65da0",
+    "git_blob_sha1": "ddb7d6a110a62613a1e6fca1bd9904dc36892f91"
+  },
+  "windows_alpha/launcher.cpp": {
+    "size": 1814,
+    "sha256": "a91f11a6a40b2a437592b51de25600e52e24b63442eeb71558ce4287cbfaeb58",
+    "git_blob_sha1": "35d8e434f3efbf1d709e3d71901c0eeac4de6f56"
+  },
+  "windows_alpha/compile.cmd": {
+    "size": 605,
+    "sha256": "73408325305b3f8499fe4bf0c12c8eebda094a81e6acb2cadb311b5f41289bdb",
+    "git_blob_sha1": "22fe6e63ce5406107ede4efcf5295969280e0a07"
+  },
+  "windows_alpha/start_batman.py": {
+    "size": 1276,
+    "sha256": "200c2f7c7feddae14418384a32aae9e8dd1c4bf341652e1a27b632b46f0a4b92",
+    "git_blob_sha1": "5656ae42834cc32b9e0102c0b8f7200f579f1386"
+  },
+  "windows_alpha/README.txt": {
+    "size": 1694,
+    "sha256": "0d07c9f249bf17fc690e14bcc8a87b5ade76061363acf8a2ff50890230282f61",
+    "git_blob_sha1": "995281525c9fd26c43df67641e9eb5b57c996d31"
+  },
+  "windows_alpha/smoke.ps1": {
+    "size": 5805,
+    "sha256": "50c659624953ba5e1e66eb788d50b84e8b8f7db20abb6150708e84b9a0b6152f",
+    "git_blob_sha1": "bfea7c9d68c60d4033264819ba6af68b2af03f8d"
+  },
+  "tests/test_windows_alpha.py": {
+    "size": 3655,
+    "sha256": "dc45bd0785da334b86f2c8dd9966829602e02a1de09aab9796a7c9ee442fcf1e",
+    "git_blob_sha1": "f9a260e0aea8b6f0dca0c1954b552c6023fc3665"
+  },
+  ".github/workflows/standalone-windows.yml": {
+    "size": 3064,
+    "sha256": "bc008d0d1d84e0f3d08ac62c9d0cb5f73611d3b82ecf9a3842a4670061ecc9de",
+    "git_blob_sha1": "d891d373131194805222627eb027deb3cf956821"
+  }
+}

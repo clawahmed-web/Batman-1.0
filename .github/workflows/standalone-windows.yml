@@ -1,0 +1,91 @@
+name: BATMAN A03 Windows x64 portable Alpha
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'windows_alpha/**'
+      - 'app/**'
+      - 'alpha/**'
+      - 'tests/**'
+      - 'UPSTREAM_MANIFEST.json'
+      - 'handoff/evidence/A02/dependencies.txt'
+      - '.github/workflows/standalone-windows.yml'
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    env:
+      PYTHONUTF8: '1'
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+          architecture: x64
+      - name: Compile, run all tests three times and build clean source
+        shell: pwsh
+        env:
+          PYTHONPATH: app
+        run: |
+          python -m compileall -q app alpha tests windows_alpha
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($i in 1..3) {
+            python -m unittest discover -s tests -v
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          python -m alpha.build_alpha
+      - name: Compile native x64 GUI launcher
+        shell: cmd
+        run: call windows_alpha\compile.cmd
+      - name: Install the Windows dependencies verified by A02
+        shell: pwsh
+        run: |
+          python -m venv .build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & ./.build/Scripts/python.exe -m pip install --no-compile -r app/requirements.txt -c handoff/evidence/A02/dependencies.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & ./.build/Scripts/python.exe -m pip check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & ./.build/Scripts/python.exe -m pip freeze --all | Set-Content -Encoding utf8 dist/dependencies.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Bundle isolated CPython, runtime assets, licenses and checksums
+        shell: pwsh
+        run: |
+          & ./.build/Scripts/python.exe -m windows_alpha.build $env:GITHUB_SHA
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item windows_alpha/smoke.ps1 dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BATMAN-Alpha-A03-Windows-x64
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            dist/BATMAN-Alpha-A03-Windows-x64.zip
+            dist/BATMAN-Alpha-A03-Windows-x64.zip.sha256
+            dist/smoke.ps1
+
+  clean-launch:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BATMAN-Alpha-A03-Windows-x64
+          path: candidate
+      - name: Open BATMAN.exe and verify setup, bundled DLLs and normal exit three times
+        shell: pwsh
+        run: ./candidate/smoke.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BATMAN-A03-native-evidence
+          path: evidence/
+          if-no-files-found: warn
