@@ -1,4 +1,11 @@
-# Next: Patch 021–040
+# BATMAN next steps and historical patch plans
+
+## 18 December 2026 · A03 Windows packaging verified
+
+The build at 938eb10 passed 38 tests three times, three native setup launches and clean exits in [run 50257829463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50257829463). The A02 appearance check confirmed the existing animated head and three saved accents. See [A03 evidence and limits](handoff/A03.md), [file hashes](handoff/evidence/A03/verification.json), [A02 captures](handoff/A02.md) and [MARK capabilities](handoff/MARK-CAPABILITIES.md). The next outstanding checks are a clean Windows device and A04 live parity. Keep P027 and P028 separate through review. New avatar and mobile ideas remain proposals. Older entries below are historical.
+
+## Earlier plan for patches 021–040
+
 
 First verify the 001–020 package and ask for Windows evidence only if needed; do not restart. Implement a shared-model multi-assistant engine with JARVIS, EDITH, FRIDAY, ULTRON, VISION and KAREN. Support stable profile IDs, custom display/spoken names, persona prompts, independent profile settings and selectable active assistant. Keep separate conversation contexts; do not claim concurrent agents until tested. Save each patch and test evidence in a separate commit; update handoff. Provide a cumulative installer and undo path. Custom wake-word detection is separate from changing a name; validate support before claiming it works.
 

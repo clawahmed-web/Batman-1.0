@@ -1,0 +1,15 @@
+{
+  "appearance": {
+    "renderer": "HoloAvatar",
+    "style": "face",
+    "accent": "VIOLET",
+    "saved": true
+  },
+  "platform": "win32",
+  "qt": "6.12.1",
+  "title": "JARVIS \u2014 MARK LVIII",
+  "visible": true,
+  "profiles_on_disk": 6,
+  "model_audio_tested": false,
+  "capture": "Qt QWidget.grab"
+}

@@ -2,15 +2,14 @@
 
 Independent, non-commercial Windows extension project based on [FatihMakes/Mark-LVIII](https://github.com/FatihMakes/Mark-LVIII). Never modify upstream or other projects.
 
-Read AGENTS.md, HANDOFF.md, PATCHES.md and NEXT_PATCH.md first. Latest prepared batch: 001–020; Windows acceptance pending. Next: 021–040, multi-assistant engine and custom names.
+## Windows Alpha
 
-## Import status
-Source import completed: all 35 original manifest files match their expected Git blob IDs, and handoff/020.md restored. See [CONTENTS_CHECKLIST.md](CONTENTS_CHECKLIST.md) and [import report](handoff/IMPORT-VERIFICATION.md). 46 local regression tests passed; Windows and live integration acceptance remains pending. Original local Git history is recorded but not imported. No P021 development started.
+[Portable x64 build and setup evidence](handoff/A03.md) · [Source Alpha and LOOK screenshots](handoff/A02.md) · [MARK phone, camera and power review](handoff/MARK-CAPABILITIES.md)
 
+Windows CI verified three launches and clean exits of BATMAN.exe at 938eb10 with its bundled runtime. To try the portable Alpha, extract the full package outside your original MARK installation and open BATMAN.exe. The first screen still reads JARVIS / MARK LVIII. After setup, select **LOOK → FACE → DONE** for the existing animated head. A provider or separately installed model is required for conversation.
 
-## Application baseline
-The complete pinned public MARK LVIII source is in app/. See UPSTREAM_MANIFEST.json and handoff/UPSTREAM-IMPORT.md. Prior patches remain in patches/ and must be integrated and tested before claiming a finished BATMAN application.
+This unsigned Alpha covers startup. Hardware compatibility, real microphone, speech, model responses, provider and dashboard behaviour are pending. Six profiles are stored on disk. Live persona switching and memory isolation remain future work. See [the approved roadmap](ALPHA_ROADMAP.md).
 
+## Development and import history
 
-## Alpha-first priority (owner approved)
-See ALPHA_ROADMAP.md. A01 clean source package builder and fixture tests (6/6 three runs); full package/Windows launch pending. Next A02 Windows CI and actual GUI smoke. P027/P028 remain unmerged until reviewed. Preserve the 200-patch scope. See handoff/A01.md.
+Read AGENTS.md, HANDOFF.md, PATCHES.md and NEXT_PATCH.md before changing the application. The complete pinned public source is in app/ with the original license, portable path changes and profile additions. See [the upstream import](handoff/UPSTREAM-IMPORT.md) and UPSTREAM_MANIFEST.json. Previous extension sources and release archives remain preserved separately. See [the contents checklist](CONTENTS_CHECKLIST.md) and [original verification](handoff/IMPORT-VERIFICATION.md). Extension integration requires separate acceptance.

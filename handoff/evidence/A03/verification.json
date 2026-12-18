@@ -1,0 +1,102 @@
+{
+  "revision": "938eb1078a70ca3dd2a54528d5504754751033c5",
+  "zip_sha256": "3d3ecc8c2935f06e5e974bb6f8d70eb207bc88a754b00988606c41d98811634f",
+  "exe_sha256": "3791945935c3fd77b64ee305b75b8d4fa58bcc61e7aa7a964050cb681c7cf5c5",
+  "outer_sha256": "a34d9ee13d9f20c1ab04e8e54a4d1afa050bc948a8eb1f7f6a59f016aa916071",
+  "hashes_verified": 16287,
+  "zip_bytes": 337924068,
+  "unpacked_bytes": 968729406,
+  "exe_bytes": 116736,
+  "a02_app_identical": true,
+  "run": 50257829463,
+  "package_job": 155008739569,
+  "launch_job": 155010128356,
+  "package_artifact": 17209510822,
+  "unit_tests_passed": [
+    38,
+    38,
+    38
+  ],
+  "windows_setup_launches": 3,
+  "look_run": 50257829388,
+  "physical_device_tested": false,
+  "live_audio_and_model_tested": false,
+  "evidence": {
+    "A03/BATMAN-Alpha-A03-Windows-x64.zip.sha256": {
+      "sha256": "b6993a24116a774e459e374615281c93aeec2cac5be35856cafeee801f38ad65",
+      "git_blob_sha1": "a7747b015ae84ec6214726d648494c09a5832cd1"
+    },
+    "A03/BUILD.json": {
+      "sha256": "bb50e63821ab0084b8352914e3db8edf388f3ce4a7db8fdaa8040f493220b893",
+      "git_blob_sha1": "53ac2f30cc69a9ceff49dae942aa8d7f33267519"
+    },
+    "A03/dependencies.txt": {
+      "sha256": "ecc498b032682d69e435071bd7e12706c666797a4140f72d9f7fe65ad3af9e5d",
+      "git_blob_sha1": "21d9e4f4bacefaee4b22e1b8ad980932119c0988"
+    },
+    "A03/launch-1.json": {
+      "sha256": "df996af9d04a55fa74866aefaf44bbe6f62ee180b6c9c11e16e1f8011add6072",
+      "git_blob_sha1": "9f3e05035067bd5f670a0e9a2a563ef7b8c24724"
+    },
+    "A03/launch-1.png": {
+      "sha256": "0885b235a712df79cf4afbd7f2aa6f3c81c654c6ee5e51d4fcf6364a4b7853fc",
+      "git_blob_sha1": "808ccb38aa0fc30d08554fedf5402037599a9690"
+    },
+    "A03/launch-2.json": {
+      "sha256": "a068a15113006b3519e4eb86324540f8812a9db7f1dedba951fce0005bbc9c6f",
+      "git_blob_sha1": "2c9a17e574f320019441922fab7305351c5e037f"
+    },
+    "A03/launch-2.png": {
+      "sha256": "e46334c930ed8e16468c51cc108a4951bc8ca20de74f5d8a82009fdf198cb8f8",
+      "git_blob_sha1": "aa49584e533388d2efeb0d242b56b6520a84f3de"
+    },
+    "A03/launch-3.json": {
+      "sha256": "91a6b52fcdf10dd4c73d248b004422feaa3fd6853940fec381b8fb32548f42c3",
+      "git_blob_sha1": "4c6ec9ddc3f112e9e8f7cce69795c87bb4b38446"
+    },
+    "A03/launch-3.png": {
+      "sha256": "a8bfc90950dd9aa217772ba8b23fef49da382100c16920cd96b930f2a160d0d4",
+      "git_blob_sha1": "449c0c47be82ae88e1e3ab6f2b0d6690cb366006"
+    },
+    "LOOK/dependencies.txt": {
+      "sha256": "6a0e9ddd5e9f2d801d3325ef1d8c7b6eaba0e7d48bbb58a38fac4a646cdaf3cc",
+      "git_blob_sha1": "17c4e75f6f8ba215011807cd351f1656f240e7d2"
+    },
+    "LOOK/run-1/03-appearance.png": {
+      "sha256": "97fca94c9d933073688b26fdc5d49a43ed27aeb2bd0325ba9adb93f1b179f4c8",
+      "git_blob_sha1": "db45126aacb2cf93c2a3c3e2b1abf3407374d471"
+    },
+    "LOOK/run-1/04-face.png": {
+      "sha256": "0875e10fd3d9a18bd32c9acd98836304bf4f34aa80f53ee0881c09dbb9a3ff42",
+      "git_blob_sha1": "2429b689adacc8ba2d4b0acc9e7407bc6cc27398"
+    },
+    "LOOK/run-1/report.json": {
+      "sha256": "31ef2835bc2fdfb18001e069a65368577d3b1ebd2ba12db5add92e3735a546cf",
+      "git_blob_sha1": "1f225c328ad9ec98ab6616bd343462e5ebaf11e9"
+    },
+    "LOOK/run-2/03-appearance.png": {
+      "sha256": "2a50ea965d32adf9c73c8667f87ea41aae6506e326ec08821dfbe2f7775524d5",
+      "git_blob_sha1": "7c5e127de2b325692233d9f345da272ae59937dc"
+    },
+    "LOOK/run-2/04-face.png": {
+      "sha256": "466c298ef7b2b4ee52b5e297dc80d6afa0c3a798516360bf249f7570af50e2e7",
+      "git_blob_sha1": "8d3248067c9f703c085a66ac84f2469c900053fe"
+    },
+    "LOOK/run-2/report.json": {
+      "sha256": "607f0ba1c8a80f97e1a71bf3c78962dfc5557bedf66d90dcc7cec12f0e65d548",
+      "git_blob_sha1": "790e7b7b2f73cdb8c2ef8341d35e84ba48fd090f"
+    },
+    "LOOK/run-3/03-appearance.png": {
+      "sha256": "79dbc2ee195eb7d4733e04c245b77a640caaac2e9f154bd857b9504d3b08159a",
+      "git_blob_sha1": "a3f6c10f51af36b72fb8df3ce9f3a11daa569b06"
+    },
+    "LOOK/run-3/04-face.png": {
+      "sha256": "dbf52f4c27a7e8a858d9e2d5f066ed3238429b7b6698acb5d6d277c67821657e",
+      "git_blob_sha1": "149a51f3e1e16647f36cbf369007c3d62fb4e65d"
+    },
+    "LOOK/run-3/report.json": {
+      "sha256": "9a8edd1c7db3c927b4bcab05e2aab3b0b7b346f4bae76d41af111757f5e04de8",
+      "git_blob_sha1": "a5e69372bc413e59189a5d8e9cb884bb80f3743b"
+    }
+  }
+}

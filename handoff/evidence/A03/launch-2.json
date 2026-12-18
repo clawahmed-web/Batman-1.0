@@ -1,0 +1,23 @@
+{
+  "launch": 2,
+  "revision": "938eb1078a70ca3dd2a54528d5504754751033c5",
+  "zip_sha256": "3d3ecc8c2935f06e5e974bb6f8d70eb207bc88a754b00988606c41d98811634f",
+  "exe_sha256": "3791945935c3fd77b64ee305b75b8d4fa58bcc61e7aa7a964050cb681c7cf5c5",
+  "pid": 1348,
+  "title": "JARVIS — MARK LVIII",
+  "visible": true,
+  "responding": true,
+  "exit_code": 0,
+  "runtime": [
+    "runtime\\python312.dll",
+    "runtime\\Lib\\site-packages\\PyQt6\\Qt6\\bin\\Qt6Core.dll",
+    "runtime\\Lib\\site-packages\\PyQt6\\Qt6\\plugins\\platforms\\qwindows.dll"
+  ],
+  "profiles": 6,
+  "host_python_on_path": false,
+  "mark_installed": false,
+  "capture": "Win32 PrintWindow",
+  "image_sha256": "E46334C930ED8E16468C51CC108A4951BC8CA20DE74F5D8A82009FDF198CB8F8",
+  "setup_only": true,
+  "audio_model_tested": false
+}
