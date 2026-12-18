@@ -1,0 +1,6 @@
+{
+  ".github/workflows/a04-engine.yml": "7e1f574baf9ef123eff1351aa7d19f4aeff7be1f",
+  "checks/parity.py": "9d3600263fbc7b3c0b360c2ab23c471d25a69e88",
+  "checks/qwen.py": "77a811d3b6b70dca4c113b3c088576247da001aa",
+  "handoff/A04a.md": "beb409d465d2648f8381e93f16ac95bac5b93d00"
+}

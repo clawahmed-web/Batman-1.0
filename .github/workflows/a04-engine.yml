@@ -1,0 +1,91 @@
+name: BATMAN A04 Windows conversation and integration checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'checks/parity.py'
+      - 'checks/qwen.py'
+      - 'app/providers/**'
+      - 'app/memory/memory_manager.py'
+      - '.github/workflows/a04-engine.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PYTHONUTF8: '1'
+  PYTHONPATH: app
+  PIP_DISABLE_PIP_VERSION_CHECK: '1'
+jobs:
+  integration:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - name: Install the same packages as the Windows build
+        run: python -m pip install -r app/requirements.txt -c handoff/evidence/A02/dependencies.txt
+      - name: Run provider, audio, memory, approval and plugin fixtures three times
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path evidence | Out-Null
+          foreach ($i in 1..3) {
+            python checks/parity.py 2>&1 | Tee-Object "evidence/parity-$i.txt"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            python -m providers._tests 2>&1 | Tee-Object "evidence/providers-$i.txt"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BATMAN-A04-fixtures
+          path: evidence/
+  ollama:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+      - name: Fetch and verify the portable Ollama release
+        shell: pwsh
+        run: |
+          python -m pip install httpx==0.29.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          curl.exe -fsSL --retry 3 https://github.com/ollama/ollama/releases/download/v0.40.24/ollama-windows-amd64.zip -o engine.zip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash engine.zip).Hash -ne 'facd06d85ff7375a14e8f32a0b32295357a8325500090b7768ab3d3b05dbda7d') { throw 'Unexpected engine digest' }
+          New-Item -ItemType Directory engine | Out-Null
+          tar.exe -xf engine.zip -C engine
+      - name: Exercise the app provider against actual Qwen3 weights
+        shell: pwsh
+        env:
+          OLLAMA_HOST: '127.0.0.1:11434'
+          OLLAMA_NO_CLOUD: '1'
+          OLLAMA_CONTEXT_LENGTH: '2048'
+        run: |
+          $bin = (Get-ChildItem -Path engine -Filter ollama.exe -Recurse | Select-Object -First 1).FullName
+          $server = Start-Process -FilePath $bin -ArgumentList serve -PassThru -RedirectStandardError ollama-stderr.log
+          try {
+            foreach ($i in 1..45) {
+              try { $ready = Invoke-RestMethod http://127.0.0.1:11434/api/version -TimeoutSec 2; break } catch { Start-Sleep 1 }
+            }
+            if (!$ready) { throw 'Ollama failed to start' }
+            & $bin pull qwen3:4b 2>pull.log
+            if ($LASTEXITCODE) { Get-Content pull.log -Tail 3; throw 'Model pull failed' }
+            python checks/qwen.py
+            if ($LASTEXITCODE) { throw 'Conversation test failed' }
+          } finally {
+            if (!$server.HasExited) { $server.Kill() }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BATMAN-A04-Qwen
+          path: qwen.json
