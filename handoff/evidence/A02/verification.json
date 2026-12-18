@@ -1,0 +1,70 @@
+{
+  "source_commit": "20ade5fbdfb87939481f0d032b2fc84199a67134",
+  "run_id": 50152061775,
+  "job_id": 154652060749,
+  "tests_passed": [
+    32,
+    32,
+    32
+  ],
+  "tests_total_per_run": 32,
+  "pip_check": "No broken requirements found.",
+  "artifacts": [
+    {
+      "name": "BATMAN-A02-evidence",
+      "id": 17160837798,
+      "digest": "sha256:d506fecb0e83bfc1018e9883e999331582e1d24e32f7ac1c81f5c529959693da",
+      "size_in_bytes": 1258504
+    },
+    {
+      "name": "BATMAN-Alpha-source-Windows",
+      "id": 17160078519,
+      "digest": "sha256:2c780599167fd0b773747ca2f6337ae01031cd84cc9702a9eb912a074310eda7",
+      "size_in_bytes": 12888033
+    }
+  ],
+  "source_zip_sha256": "9e6cedec5aca0d6cc073375b78739c15a15285192e968676215f48e32913c61a",
+  "verified_files": 158,
+  "payload": {
+    "dependencies.txt": {
+      "sha256": "f87bfbb9027a13b32b70bebe6d8763322b2f01062c679a922b58e1ee121d2fa2",
+      "git_blob_sha1": "89adca37f37dce32200bd26f3d70a60b789d0c0f"
+    },
+    "run-1/01-first-launch.png": {
+      "sha256": "b6813d9a2bff7ab085d3176fd99b143fcd56d0f1ad25410d88a45a3cab7f9760",
+      "git_blob_sha1": "b87138fc1cc164d1188a338e44914c1c2d897a61"
+    },
+    "run-1/02-desktop.png": {
+      "sha256": "1b03f56ffe2bcdef9353f4c42937841520033d091c79f45f04fee937fe47cd19",
+      "git_blob_sha1": "d911c6371ff72395032fb1741fd4601e38efad20"
+    },
+    "run-1/report.json": {
+      "sha256": "b5d3513ab0c19e7acf82475d3f50829ce701c0247daab43cd3359d04060af9ce",
+      "git_blob_sha1": "d21af098607f02660cf9ac2b9ca4fa3def530e2c"
+    },
+    "run-2/01-first-launch.png": {
+      "sha256": "c58297f2e36e91aa62a102134905496c0a2e0db949e36a8f304adb337fbaadbd",
+      "git_blob_sha1": "5d48f03e6fa52e1cfdd2a330f680f6eaab9342ed"
+    },
+    "run-2/02-desktop.png": {
+      "sha256": "f16f7e5ca87ede32d6f47399f9ed9cdd49cfb1d1f9cabab5125409b4f41ba698",
+      "git_blob_sha1": "ea25f261e0691f42dd201c7289478b587a15b950"
+    },
+    "run-2/report.json": {
+      "sha256": "b5d3513ab0c19e7acf82475d3f50829ce701c0247daab43cd3359d04060af9ce",
+      "git_blob_sha1": "d21af098607f02660cf9ac2b9ca4fa3def530e2c"
+    },
+    "run-3/01-first-launch.png": {
+      "sha256": "ba3629a5e8d1df1cdf81968326939d2d5593c1c44cdd6b281b28d7545fa1fffd",
+      "git_blob_sha1": "3079c4ebaab4723e0bbf0fefb76bd03fa6ae3426"
+    },
+    "run-3/02-desktop.png": {
+      "sha256": "6ac046e279a4251a39135e4e2b3a7bea3c1e207ad2110917fb284f609256ce70",
+      "git_blob_sha1": "d345a3709c480a3175d9e2db0a4565f311d05364"
+    },
+    "run-3/report.json": {
+      "sha256": "b5d3513ab0c19e7acf82475d3f50829ce701c0247daab43cd3359d04060af9ce",
+      "git_blob_sha1": "d21af098607f02660cf9ac2b9ca4fa3def530e2c"
+    }
+  }
+}
