@@ -4,6 +4,14 @@
 
 The build at 938eb10 passed 38 tests three times, three native setup launches and clean exits in [run 50257829463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50257829463). The A02 appearance check confirmed the existing animated head and three saved accents. See [A03 evidence and limits](handoff/A03.md), [file hashes](handoff/evidence/A03/verification.json), [A02 captures](handoff/A02.md) and [MARK capabilities](handoff/MARK-CAPABILITIES.md). The next outstanding checks are a clean Windows device and A04 live parity. Keep P027 and P028 separate through review. New avatar and mobile ideas remain proposals. Older entries below are historical.
 
+## Future review · Explicit content
+
+طلب مؤجّل من صاحب المشروع. عند مراجعة نماذج المحادثة، نختبر أيها يتيح أوسع نطاق فعلي للمحتوى الصريح بين البالغين بالتراضي. نستخدم تجربة صاحب المشروع مع Grok وتطبيقات مشابهة كمرجع للمقارنة، ونشمل نماذج مفتوحة الأوزان تعمل محليًا.
+
+نقارن نفس الطلبات بالمصري والإنجليزي على النموذج الحالي والبدائل، ونسجّل حالات الرفض وجودة الرد والخصوصية والأداء على جهازه. نحدّد مصدر أي قيد في التطبيق أو النموذج أو الخدمة، ونختار وقتها أوسع خيار عملي من غير إضافة قيود غير ضرورية داخل BATMAN. تظل صلاحيات التحكم بالجهاز منفصلة عن إعدادات المحادثة.
+
+هذه ملاحظة للمستقبل فقط. تظل إعدادات النموذج الحالي وترتيب مراحل Alpha كما هي.
+
 ## Earlier plan for patches 021–040
 
 
