@@ -10,7 +10,6 @@ import sqlite3
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
 
 STATUSES = frozenset({
@@ -28,6 +27,14 @@ class TaskHistoryRecord:
     status: str
     created_at: float
     updated_at: float
+
+
+class _ClosingConnection(sqlite3.Connection):
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            return super().__exit__(exc_type, exc, tb)
+        finally:
+            self.close()
 
 
 class TaskHistoryStore:
@@ -57,7 +64,7 @@ class TaskHistoryStore:
         self.recover_incomplete()
 
     def _connect(self):
-        db = sqlite3.connect(str(self.path), timeout=5.0)
+        db = sqlite3.connect(str(self.path), timeout=5.0, factory=_ClosingConnection)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA busy_timeout=5000")
         return db
@@ -70,7 +77,7 @@ class TaskHistoryStore:
 
     @staticmethod
     def _status(value: str) -> str:
-        if value not in STATUSES:
+        if not isinstance(value, str) or value not in STATUSES:
             raise ValueError("Unsupported task status")
         return value
 
