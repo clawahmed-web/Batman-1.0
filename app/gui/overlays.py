@@ -859,6 +859,7 @@ class PermissionManagerOverlay(_HudOverlay):
             label.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
             row.addWidget(label, 1)
             revoke = QPushButton("REVOKE")
+            revoke.setObjectName("permissionRevokeGrant")
             revoke.setFixedHeight(26)
             revoke.setFont(hud_font(7, QFont.Weight.Bold))
             revoke.setCursor(Qt.CursorShape.PointingHandCursor)
