@@ -3224,7 +3224,7 @@ class MainWindow(QMainWindow):
                 from core.agent_runtime import AgentTaskRuntime
                 from core.assistant_dispatch import AssistantDispatcher
 
-                permissions.bind_ui(
+                permissions.bind(
                     show=lambda rid, title, detail, always:
                         self._permission_sig.emit(rid, title, detail, always),
                     hide=lambda: self._permission_hide_sig.emit(),
