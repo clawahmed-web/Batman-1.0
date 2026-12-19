@@ -3056,6 +3056,7 @@ class MainWindow(QMainWindow):
         self._brief_btn.setStyleSheet(btn_css("on" if enabled else "off"))
 
     def _open_customize(self):
+        from memory.config_manager import get_voice
         cfg = _read_full_config()
         if self._customize_overlay:
             try:
@@ -3067,7 +3068,7 @@ class MainWindow(QMainWindow):
             runtime_profile().display_name,
             cfg.get("user_name", ""),
             cfg.get("ui_color", "") or DEFAULT_UI_COLOR,
-            cfg.get("voice_name", ""),
+            get_voice(),
             parent=cw,
         )
         ov.on_preview = self._preview_ui_color
