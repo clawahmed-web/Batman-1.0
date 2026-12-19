@@ -846,7 +846,6 @@ class PermissionManagerOverlay(_HudOverlay):
         from core.assistant_profiles import initialize_profiles
         profiles = initialize_profiles()
         grants = list_grants()
-        print("[PermissionManager] config", __import__("core.paths", fromlist=["config_dir"]).config_dir(), "grants", grants)
         hdr = QLabel("◈  PERMISSION MANAGER")
         hdr.setFont(hud_font(11, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
