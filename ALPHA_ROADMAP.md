@@ -31,3 +31,7 @@ P044 merged as `d43de6660c70c78946b245598e26229052adeb36`. Automated Linux/Windo
 
 ## 19 December 2026 · P045 merged; A03 smoke retest pending
 P045 merged as `a1cc4df27eed0ede4a7e127dba4f3c0b10b32a6d`; its tests passed. The corrected main-branch A03 workflow must still complete three clean launches before the portable Alpha is accepted. P046 makes P044 phone-mic health visible in the mobile dashboard for A04b owner-device testing.
+
+
+## 19 December 2026 · P046 merged; phone input-level diagnostics next
+P046 merged as `021115cf800719bd3149d154023489ac4f33da17`. The mobile dashboard now shows phone-mic ownership and transport health. P047 adds a live input-level meter without recording audio, so the A04b device test can distinguish a connected but silent microphone from actual captured speech. Physical Android acceptance remains separate.

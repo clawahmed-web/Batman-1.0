@@ -23,6 +23,18 @@ class PhoneDashboardAudioTests(unittest.TestCase):
         self.server._tokens[self.token] = time.time()
         self.server._token_keys[self.token] = "ABCDEFGH"
 
+    def _wait_for_status(self, **expected):
+        headers = {"Authorization": f"Bearer {self.token}"}
+        latest = None
+        for _ in range(30):
+            response = self.client.get("/api/phone-audio/status", headers=headers)
+            self.assertEqual(response.status_code, 200)
+            latest = response.json()
+            if all(latest.get(key) == value for key, value in expected.items()):
+                return latest
+            time.sleep(0.01)
+        self.fail(f"Phone audio status did not reach {expected}; latest={latest}")
+
     def test_command_requires_bearer_token(self):
         response = self.client.post("/api/command", json={"text": "hello"})
         self.assertEqual(response.status_code, 401)
@@ -42,6 +54,7 @@ class PhoneDashboardAudioTests(unittest.TestCase):
             f"/ws/phone-audio?token={self.token}"
         ) as ws:
             ws.send_bytes(payload)
+            self._wait_for_status(frames_received=1)
             item = self.server._phone_audio_queue.get_nowait()
             self.assertEqual(item, {"data": payload, "mime_type": "audio/pcm"})
         self.assertIsNone(self.server._phone_audio_queue.get_nowait())
@@ -109,10 +122,35 @@ class PhoneDashboardAudioTests(unittest.TestCase):
             self.server._phone_audio_queue.put_nowait({"data": b"\\x00\\x00", "mime_type": "audio/pcm"})
         with self.client.websocket_connect(f"/ws/phone-audio?token={self.token}") as ws:
             ws.send_bytes(b"\\x01\\x00")
-            response = self.client.get("/api/phone-audio/status", headers=headers)
-            self.assertEqual(response.json()["frames_dropped"], 1)
+            state = self._wait_for_status(frames_dropped=1)
+            self.assertEqual(state["frames_dropped"], 1)
         self.assertIsNone(self.server._phone_audio_queue.get_nowait())
         self.assertEqual(self.server._phone_audio_stats["dropped"], 1)
+
+
+    def test_phone_audio_status_reports_pcm_level_without_storing_audio(self):
+        payload = bytes([255, 127]) * 256
+        headers = {"Authorization": f"Bearer {self.token}"}
+        with self.client.websocket_connect(f"/ws/phone-audio?token={self.token}") as ws:
+            ws.send_bytes(payload)
+            state = self._wait_for_status(frames_received=1)
+            self.assertEqual(state["audio_level"], 100.0)
+            self.assertEqual(state["peak_level"], 100.0)
+            self.assertIsNotNone(state["last_frame_age_ms"])
+            queued = self.server._phone_audio_queue.get_nowait()
+            self.assertEqual(queued["data"], payload)
+        self.assertIsNone(self.server._phone_audio_queue.get_nowait())
+        self.assertEqual(self.server._phone_audio_stats["rms"], 0.0)
+        self.assertIsNone(self.server._phone_audio_stats["last_frame_at"])
+
+    def test_phone_audio_silence_reports_zero_input_level(self):
+        headers = {"Authorization": f"Bearer {self.token}"}
+        with self.client.websocket_connect(f"/ws/phone-audio?token={self.token}") as ws:
+            ws.send_bytes(bytes(512))
+            state = self._wait_for_status(frames_received=1)
+            self.assertEqual(state["audio_level"], 0.0)
+            self.assertEqual(state["peak_level"], 0.0)
+            self.server._phone_audio_queue.get_nowait()
 
 if __name__ == "__main__":
     unittest.main()

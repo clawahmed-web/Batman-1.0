@@ -12,6 +12,9 @@ class DashboardAudioUiTests(unittest.TestCase):
         self.assertIn("state.frames_dropped", source)
         self.assertIn("MIC LIVE", source)
         self.assertIn("MIC BUSY", source)
+        self.assertIn("mic-meter-fill", source)
+        self.assertIn("state.audio_level", source)
+        self.assertIn("state.peak_level", source)
 
     def test_mobile_dashboard_explains_expired_or_busy_phone_stream(self):
         page = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "app.html"
