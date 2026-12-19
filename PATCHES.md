@@ -1,3 +1,37 @@
+# Current mainline status — 19 December 2026
+
+Main: `d41fc84d74307e5c2f0d78f53a33ce1d9deced37` (Batman 1.0).
+
+## Merged
+- P064 — aspect-aware VRM camera fit: PR #37, merge `ad33c228`.
+- P065 — correct per-profile memory disclosure: PR #39, merge `18e640e4`.
+- P066 — per-assistant Gemini Live voice preferences: PR #41, merge `557e7f5f`.
+- P067 — edit assistant persona from Customize: PR #42, merge `d853d59f`.
+- P068 — include profile voice store in source/portable Windows packages: PR #43, merge `652fa4be`.
+- P052 — actual Qwen3 4B acceptance correction: PR #40, merge `d41fc84d`.
+
+## Verified on PR heads
+- P064 Linux and Windows avatar preview suites passed on the final PR head.
+- P065 Linux regression, Windows profile-memory/permissions tests and actual Qt capture passed.
+- P066 Linux regression, Windows voice-isolation tests and actual Qt Customize capture passed.
+- P067 Linux regression, Windows persona tests and actual Qt persona-edit capture passed.
+- P068 A02 source Alpha build plus three fresh GUI launches passed; A03 portable packaging, checksum and three clean launches passed.
+- P052 actual local `qwen3:4b` run passed all nine prompts: three arithmetic, three Arabic Cairo and three context-retention cases. Arabic replies `القاهرة` were accepted; observed Arabic response times were about 224–239 seconds. Ollama cloud was disabled.
+
+## Current post-merge mainline gates
+- A02 Source Alpha: run [50524993898](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50524993898) — in progress.
+- A03 Portable Alpha: run [50524993832](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50524993832) — in progress.
+- A04 integration and actual Qwen3: run [50524993837](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50524993837) — in progress.
+- Do not call the final mainline release gate complete until all three current-main runs finish successfully. P068 PR-head success does not replace the post-merge clean-build runs.
+
+## Product boundaries
+- Each assistant has isolated memory/session-summary storage and a profile-scoped Gemini Live voice.
+- Assistant name/persona changes and profile selection remain restart-to-apply. Live profile switching and simultaneous multi-assistant sessions are not enabled.
+- P032–P034 already provide bounded concurrent task execution and assistant dispatch; audit cross-assistant fan-out/session isolation before expanding it.
+- Physical Android-to-Windows pairing, microphone/speaker behavior and real owner-device acceptance have not been performed in this run.
+
+The historical entries below are retained for audit. Their earlier “in progress” states are superseded by this current status.
+
 ## 19 December 2026 · A04 Qwen provider retry
 
 The first A04 Qwen3 run timed out on its Arabic prompt after the English prompt passed (HTTP read timeout at 180 seconds); this is a test failure, not a passing model result. `checks/qwen.py` now records transient read timeouts and retries each affected prompt once with a 240-second request timeout; the Ollama CI job timeout is 45 minutes. Validation runs [50464930916](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464930916) and [50464935656](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464935656) are in progress. Do not mark A04 accepted until a full Qwen3 run passes. The A04b protocol suite already passed four tests three times in run 50464607097; A02/A03 Windows Alpha and portable clean-launch checks passed in runs 50464453424 and 50464453372.
