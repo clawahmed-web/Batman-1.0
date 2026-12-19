@@ -36,6 +36,8 @@ class AlphaBuildTests(unittest.TestCase):
             self.assertIn('app/core/profile_editor.py', z.namelist())
             self.assertIn('app/core/runtime_identity.py', z.namelist())
             self.assertIn('app/core/avatar_profiles.py', z.namelist())
+            for extension in EXTRA:
+                self.assertIn(extension, z.namelist(), extension)
             self.assertIn(b'..\\.venv', z.read('Launch-BATMAN.cmd'))
 
     def test_ignores_unlisted_secrets(self):

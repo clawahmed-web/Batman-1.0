@@ -364,3 +364,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - A02 run [50508300241](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50508300241) exposed a source packaging omission: the extracted Windows copy lacked `app/core/runtime_identity.py`, causing the real GUI import to fail.
 - P042 branch `qa/p042-alpha-package-runtime-modules` adds the missing runtime module and the P041 appearance profile module to the Alpha allow-list, with fixture assertions.
 - A02 acceptance remains open until a new main-branch clean-package GUI run succeeds three times.
+
+
+## 19 December 2026 · P042 merged; P043 candidate
+- P042 merged as `2c90da54d3791e110b3f8ea25184f680badbaa43`.
+- A02 run [50508757335](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50508757335) confirmed P042's package build, fresh extraction/checksums and dependency install, then failed at the next omitted import, `core.permissions`.
+- P043 branch `qa/p043-complete-alpha-extension-inventory` adds all 13 project-added Python extension modules absent from the pinned upstream manifest and asserts every one is packaged.
+- A02 remains open until the post-merge Windows GUI launches pass three times.

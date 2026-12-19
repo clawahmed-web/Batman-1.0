@@ -4,9 +4,21 @@ import json
 from pathlib import Path, PurePosixPath
 import zipfile
 
-EXTRA = ('app/core/assistant_profiles.py', 'app/core/active_profile.py',
-         'app/core/profile_editor.py', 'app/core/runtime_identity.py',
-         'app/core/avatar_profiles.py', 'app/profile_cli.py')
+EXTRA = (
+    'app/core/active_profile.py',
+    'app/core/agent_hub.py',
+    'app/core/agent_runtime.py',
+    'app/core/agent_task_board.py',
+    'app/core/assistant_dispatch.py',
+    'app/core/assistant_profiles.py',
+    'app/core/avatar_profiles.py',
+    'app/core/permissions.py',
+    'app/core/profile_editor.py',
+    'app/core/runtime_identity.py',
+    'app/core/task_history_store.py',
+    'app/gui/agent_tasks.py',
+    'app/profile_cli.py',
+)
 LAUNCHER = r'''@echo off
 setlocal
 cd /d "%~dp0app"
