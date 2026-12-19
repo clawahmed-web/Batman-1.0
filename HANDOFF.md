@@ -514,3 +514,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P065 corrects the profile selector tooltip and selection log, which incorrectly said memory was shared after P029 had shipped separate stores.
 - The selector remains next-startup only; no live profile switching or concurrent assistant sessions are introduced.
 - Actual UI capture now asserts the separate-memory disclosure. Require three Linux regression runs, three Windows profile-memory runs and three GUI captures before merge.
+
+
+## 19 December 2026 · P052 retest after P065
+
+- P065 merged as `18e640e4f68fef421f942cb3bda1a645b2ec44d3`; the profile selector now correctly states that each assistant has separate memory, and its Linux/Windows/UI suites passed.
+- The previous P052 PR became dirty because both patches appended to the same handoff/roadmap files. P052 has been reapplied on `qa/p052-qwen3-after-p065`, directly based on the P065 mainline.
+- Preserve the Arabic variants matcher, 360-second request timeout, 60-minute Ollama job budget and PR-triggered actual-weight Qwen3 validation. Do not accept A04 until the full local-model job passes.
