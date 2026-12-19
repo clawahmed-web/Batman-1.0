@@ -3069,6 +3069,7 @@ class MainWindow(QMainWindow):
             cfg.get("user_name", ""),
             cfg.get("ui_color", "") or DEFAULT_UI_COLOR,
             get_voice(),
+            runtime_profile().persona,
             parent=cw,
         )
         ov.on_preview = self._preview_ui_color
@@ -3083,17 +3084,27 @@ class MainWindow(QMainWindow):
             retheme_all_widgets(old, current_palette())
 
     def _apply_name_update(self, name: str, user_name: str, ui_color: str = "",
-                           voice: str = ""):
+                           voice: str = "", persona: str = ""):
         """Update all name/theme-dependent UI elements and persist to config."""
         from core.profile_editor import edit_profile
+        current_profile = runtime_profile()
+        new_name = name.strip() or current_profile.display_name
+        new_persona = persona.strip() or current_profile.persona
+        profile_changed = (
+            new_name != current_profile.display_name
+            or new_persona != current_profile.persona
+        )
         try:
-            edit_profile(runtime_profile().id,
-                         display_name=name.strip() or runtime_profile().display_name)
+            edit_profile(
+                current_profile.id,
+                display_name=new_name,
+                persona=new_persona,
+            )
         except (ValueError, OSError, RuntimeError) as exc:
             self._log.append_log(f"ERR: Profile save failed — {exc}")
             return
-        # The process identity is intentionally frozen until restart.
-        self._assistant_name = runtime_profile().display_name
+        # The process identity/persona is intentionally frozen until restart.
+        self._assistant_name = current_profile.display_name
         display = self._assistant_name.upper()
 
         color_changed = False
@@ -3122,7 +3133,12 @@ class MainWindow(QMainWindow):
             if ui_color:
                 fields["ui_color"] = ui_color.strip().lower()
             update_config(**fields)
-            self._log.append_log(f"SYS: Assistant name saved; restart BATMAN to apply — {name.strip()}") if name.strip() != self._assistant_name else self._log.append_log(f"SYS: Identity unchanged — {display}")
+            if profile_changed:
+                self._log.append_log(
+                    f"SYS: Assistant profile saved; restart BATMAN to apply — {new_name}"
+                )
+            else:
+                self._log.append_log(f"SYS: Profile unchanged — {display}")
             if color_changed:
                 self._log.append_log(f"SYS: UI colour applied — {ui_color}")
             if voice_changed:
