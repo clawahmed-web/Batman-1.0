@@ -182,7 +182,7 @@ class AgentTaskPanel(QDialog):
     def _clear_history(self):
         answer = QMessageBox.question(
             self, "Clear task history?",
-            "Delete all saved task metadata? Active tasks continue running.",
+            "Delete this assistant's saved task metadata? Other assistants' history is kept.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )

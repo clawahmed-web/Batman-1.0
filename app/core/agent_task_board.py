@@ -99,7 +99,7 @@ class AgentTaskBoard:
             for task_id in stale:
                 self._tickets.pop(task_id, None)
                 if self._history_store is not None:
-                    self._history_store.delete(task_id)
+                    self._history_store.delete_for_profile(task_id, self._sender)
             return len(stale)
 
     def snapshots(self) -> tuple[TaskSnapshot, ...]:
@@ -156,9 +156,9 @@ class AgentTaskBoard:
     def prune_history(self, *, retention_days: int = 30) -> int:
         if self._history_store is None:
             return 0
-        return self._history_store.prune(retention_days=retention_days)
+        return self._history_store.prune_for_profile(self._sender, retention_days=retention_days)
 
     def clear_history(self) -> int:
         if self._history_store is None:
             return 0
-        return self._history_store.clear()
+        return self._history_store.clear_for_profile(self._sender)

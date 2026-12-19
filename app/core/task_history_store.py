@@ -177,6 +177,27 @@ class TaskHistoryStore:
             )
             return cur.rowcount == 1
 
+    def prune_for_profile(self, sender_profile: str, *, retention_days: int = 30) -> int:
+        if type(retention_days) is not int or not 1 <= retention_days <= 3650:
+            raise ValueError("retention_days must be an integer between 1 and 3650")
+        sender_profile = self._text(sender_profile, "sender_profile")
+        cutoff = time.time() - retention_days * 86400
+        with self._connect() as db:
+            cur = db.execute(
+                "DELETE FROM task_history WHERE sender_profile=? AND updated_at < ? "
+                "AND status NOT IN (?, ?, ?)",
+                (sender_profile, cutoff, *ACTIVE_STATUSES),
+            )
+            return cur.rowcount
+
+    def clear_for_profile(self, sender_profile: str) -> int:
+        sender_profile = self._text(sender_profile, "sender_profile")
+        with self._connect() as db:
+            cur = db.execute(
+                "DELETE FROM task_history WHERE sender_profile=?", (sender_profile,)
+            )
+            return cur.rowcount
+
     def prune(self, *, retention_days: int = 30) -> int:
         if type(retention_days) is not int or not 1 <= retention_days <= 3650:
             raise ValueError("retention_days must be an integer between 1 and 3650")
