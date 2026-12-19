@@ -30,9 +30,10 @@ class PhoneDashboardAudioTests(unittest.TestCase):
 
     def test_phone_audio_rejects_missing_token(self):
         from starlette.websockets import WebSocketDisconnect
-        with self.assertRaises(WebSocketDisconnect):
+        with self.assertRaises(WebSocketDisconnect) as caught:
             with self.client.websocket_connect("/ws/phone-audio?token=invalid"):
                 pass
+        self.assertEqual(caught.exception.code, 4001)
         self.assertTrue(self.server._phone_audio_queue.empty())
 
     def test_phone_audio_accepts_valid_pcm16_frame(self):
@@ -53,8 +54,9 @@ class PhoneDashboardAudioTests(unittest.TestCase):
                     f"/ws/phone-audio?token={self.token}"
                 ) as ws:
                     ws.send_bytes(payload)
-                    with self.assertRaises(WebSocketDisconnect):
+                    with self.assertRaises(WebSocketDisconnect) as caught:
                         ws.receive_bytes()
+                    self.assertEqual(caught.exception.code, 1003)
                 self.assertTrue(self.server._phone_audio_queue.empty())
 
 
