@@ -116,7 +116,7 @@ class PhoneDashboardAudioTests(unittest.TestCase):
 
 
     def test_phone_audio_status_reports_pcm_level_without_storing_audio(self):
-        payload = b"\\xff\\x7f" * 256
+        payload = bytes([255, 127]) * 256
         headers = {"Authorization": f"Bearer {self.token}"}
         with self.client.websocket_connect(f"/ws/phone-audio?token={self.token}") as ws:
             ws.send_bytes(payload)
@@ -134,7 +134,7 @@ class PhoneDashboardAudioTests(unittest.TestCase):
     def test_phone_audio_silence_reports_zero_input_level(self):
         headers = {"Authorization": f"Bearer {self.token}"}
         with self.client.websocket_connect(f"/ws/phone-audio?token={self.token}") as ws:
-            ws.send_bytes(b"\\x00\\x00" * 256)
+            ws.send_bytes(bytes(512))
             response = self.client.get("/api/phone-audio/status", headers=headers)
             self.assertEqual(response.json()["audio_level"], 0.0)
             self.assertEqual(response.json()["peak_level"], 0.0)
