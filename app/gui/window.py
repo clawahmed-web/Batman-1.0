@@ -76,6 +76,8 @@ from gui.overlays import (
     AudioDeviceOverlay,
     ClipboardPanel,
     ConfirmBanner,
+    PermissionBanner,
+    PermissionManagerOverlay,
     CustomizeOverlay,
     MemoryOverlay,
     PluginManagerOverlay,
@@ -118,6 +120,8 @@ class MainWindow(QMainWindow):
     _clipboard_sig  = pyqtSignal(str)        # clipboard text changed (thread-safe)
     _confirm_sig    = pyqtSignal(str, str)   # (title, detail) — irreversible-action gate
     _confirm_hide_sig = pyqtSignal()
+    _permission_sig = pyqtSignal(str, str, str, bool)  # request id, title, detail, persistent option
+    _permission_hide_sig = pyqtSignal()
     _wake_dl_sig    = pyqtSignal(bool, str)  # wake-word install finished (ok, message)
     _quiz_sig       = pyqtSignal(str, object, object)  # (topic, questions, grader)
     _quiz_hide_sig  = pyqtSignal()
@@ -153,6 +157,8 @@ class MainWindow(QMainWindow):
         self.on_voice_change   = None   # callable: () -> None — rebuild session with new voice
         self.on_audio_device_change = None  # callable: () -> None — reopen audio streams
         self._confirm_overlay  = None   # live ConfirmBanner, if one is on screen
+        self._permission_overlay = None
+        self._permission_manager_overlay = None
         self.get_plugins       = None   # callable: () -> list[dict], set by JarvisLive
         self.get_plugin_settings = None # callable: () -> list[dict] settings schemas, set by JarvisLive
         self.on_wake_toggle    = None   # callable: (enable: bool) -> str, set by JarvisLive
@@ -419,6 +425,8 @@ class MainWindow(QMainWindow):
         self._camera_sig.connect(self._show_camera_frame)
         self._confirm_sig.connect(self._show_confirm_banner)
         self._confirm_hide_sig.connect(self._hide_confirm_banner)
+        self._permission_sig.connect(self._show_permission_banner)
+        self._permission_hide_sig.connect(self._hide_permission_banner)
         self._cam_stream_sig.connect(self._on_cam_stream)
         self._cam_frame_sig.connect(self._on_cam_frame)
         self._wake_btns_sig.connect(self._refresh_wake_btns)
@@ -1281,6 +1289,14 @@ class MainWindow(QMainWindow):
         )
         self._profile_pending.setStyleSheet(f"color: {C.AMB}; background: transparent;")
         lay.addWidget(self._profile_pending)
+        permission_btn = QPushButton("PERMISSIONS")
+        permission_btn.setObjectName("permissionManagerButton")
+        permission_btn.setFixedHeight(28)
+        permission_btn.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
+        permission_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        permission_btn.setStyleSheet(btn_css("off"))
+        permission_btn.clicked.connect(self._open_permission_manager)
+        lay.addWidget(permission_btn)
         lay.addStretch()
 
         self._state_chip = StateChip()
@@ -3163,6 +3179,36 @@ class MainWindow(QMainWindow):
             resolve(bool(accepted))
         except Exception as e:
             self._log.append_log(f"ERR: Confirmation failed — {e}")
+
+    def _show_permission_banner(self, request_id: str, title: str, detail: str,
+                               allow_always: bool):
+        self._hide_permission_banner()
+        ov = PermissionBanner(request_id, title, detail, allow_always,
+                              parent=self.centralWidget())
+        ov.answered.connect(self._on_permission_answered)
+        self._centre_overlay(ov)
+        self._permission_overlay = ov
+
+    def _hide_permission_banner(self):
+        ov = getattr(self, "_permission_overlay", None)
+        if ov is not None:
+            ov.hide()
+            ov.deleteLater()
+            self._permission_overlay = None
+
+    def _on_permission_answered(self, request_id: str, choice: str):
+        self._hide_permission_banner()
+        try:
+            from core.permissions import resolve_request
+            resolve_request(request_id, choice)
+        except Exception as exc:
+            self._log.append_log(f"ERR: Permission decision failed — {exc}")
+
+    def _open_permission_manager(self):
+        cw = self.centralWidget()
+        ov = PermissionManagerOverlay(parent=cw)
+        self._show_popup(ov, ov._OW, 520)
+        self._permission_manager_overlay = ov
 
     def _open_plugin_manager(self):
         plugins = self.get_plugins() if self.get_plugins else []
