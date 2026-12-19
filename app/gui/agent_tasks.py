@@ -51,6 +51,14 @@ class AgentTaskPanel(QDialog):
         self.status_label = QLabel("READY")
         actions.addWidget(self.status_label, 1)
         root.addLayout(actions)
+        controls = QHBoxLayout()
+        self.cancel_button = QPushButton("CANCEL PENDING")
+        self.cancel_button.clicked.connect(self._cancel_selected)
+        controls.addWidget(self.cancel_button)
+        self.retry_button = QPushButton("RETRY FAILED")
+        self.retry_button.clicked.connect(self._retry_selected)
+        controls.addWidget(self.retry_button)
+        root.addLayout(controls)
         self.tasks = QListWidget()
         self.tasks.setObjectName("agentTaskResults")
         root.addWidget(self.tasks, 1)
@@ -71,11 +79,42 @@ class AgentTaskPanel(QDialog):
         self.status_label.setText(f"SUBMITTED · {ticket.task_id[:8]}")
         self.refresh()
 
+    def _selected_task_id(self):
+        item = self.tasks.currentItem()
+        return item.data(Qt.ItemDataRole.UserRole) if item is not None else None
+
+    def _cancel_selected(self):
+        task_id = self._selected_task_id()
+        if not task_id:
+            self.status_label.setText("SELECT A TASK")
+            return
+        if self._board.cancel(task_id):
+            self.status_label.setText("CANCELLED · approval withdrawn")
+        else:
+            self.status_label.setText("NOT CANCELLABLE · already running or finished")
+        self.refresh()
+
+    def _retry_selected(self):
+        task_id = self._selected_task_id()
+        if not task_id:
+            self.status_label.setText("SELECT A TASK")
+            return
+        try:
+            ticket = self._board.retry(task_id)
+        except Exception as exc:
+            self.status_label.setText(f"RETRY BLOCKED · {exc}")
+            return
+        self.status_label.setText(f"RETRY SUBMITTED · {ticket.task_id[:8]}")
+        self.refresh()
+
     def refresh(self):
+        self._board.cleanup_stale()
         snapshots = self._board.snapshots()
         self.tasks.clear()
         for item in snapshots:
             line = f"{item.recipient.upper()} · {item.status.upper()} · {item.task_id[:8]}"
             if item.result:
                 line += f"\n{item.result}"
-            self.tasks.addItem(QListWidgetItem(line))
+            row = QListWidgetItem(line)
+            row.setData(Qt.ItemDataRole.UserRole, item.task_id)
+            self.tasks.addItem(row)
