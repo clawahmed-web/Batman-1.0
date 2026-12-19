@@ -102,6 +102,20 @@ class AgentTaskRuntimeTests(unittest.TestCase):
         self.assertEqual(second.status, "awaiting_approval")
         self.assertEqual(third.status, "awaiting_approval")
 
+
+    def test_close_resolves_tasks_waiting_for_consent(self):
+        self.runtime.register("edith", lambda _envelope: "done")
+        captured = {}
+        with patch("core.agent_hub.permissions.request_share",
+                   side_effect=lambda **kw: captured.update(kw) or "approval_pending"):
+            ticket = self.runtime.submit("jarvis", "edith", {"task": "pending"},
+                                         title="Pending task", detail="Awaiting approval")
+        self.assertEqual(ticket.status, "awaiting_approval")
+        self.runtime.close()
+        self.assertEqual(ticket.status, "cancelled")
+        with self.assertRaisesRegex(RuntimeError, "closed before execution"):
+            ticket.future.result(timeout=1)
+
     def test_closed_runtime_rejects_new_tasks(self):
         self.runtime.close()
         with self.assertRaisesRegex(RuntimeError, "closed"):
