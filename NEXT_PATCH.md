@@ -371,3 +371,10 @@ P062 adds RELOAD MODEL controls to the preview dialog and main HUD. The preview 
 
 ## 19 December 2026 · P063 candidate
 P063 auto-frames each imported VRM using its actual world-space bounds. Camera distance, clipping planes, orbit limits and floor footprint adapt to model dimensions; RESET VIEW returns to the fitted view. This avoids relying on one fixed camera distance for every avatar. Linux and Windows validation is pending.
+
+
+## 19 December 2026 · P052 re-established after P065
+
+- P065 merged as `18e640e4f68fef421f942cb3bda1a645b2ec44d3` with Linux regression, Windows memory/permissions and three actual UI captures passing.
+- P052 is now reapplied on `qa/p052-qwen3-after-p065`, based directly on current main to avoid the old PR's documentation conflict.
+- Require the Qwen3 contract workflow and A04 integration plus actual-weight Ollama run to pass on this new PR head. No merge until all pass.
