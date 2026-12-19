@@ -821,17 +821,27 @@ class PermissionBanner(_HudOverlay):
 
 
 class PermissionManagerOverlay(_HudOverlay):
-    """Inspect and revoke assistant-scoped persistent data-sharing grants."""
+    """Inspect and revoke assistant-pair-scoped persistent sharing grants."""
     _OW = 500
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedWidth(self._OW)
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(18, 14, 18, 14)
+        self._layout.setSpacing(8)
         self._rebuild()
 
+    def _clear_layout(self, layout):
+        while layout.count():
+            item = layout.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+            elif item.layout() is not None:
+                self._clear_layout(item.layout())
+
     def _rebuild(self):
-        before = self.geometry()
-        self._clear_layout()
+        self._clear_layout(self._layout)
         from core.permissions import list_grants, revoke_grant
         from core.assistant_profiles import initialize_profiles
         profiles = initialize_profiles()
@@ -839,17 +849,17 @@ class PermissionManagerOverlay(_HudOverlay):
         hdr = QLabel("◈  PERMISSION MANAGER")
         hdr.setFont(hud_font(11, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
-        self._lay.addWidget(hdr)
-        info = QLabel("Persistent grants are limited to one recipient assistant and one data category. They do not grant device or filesystem access. Private adult-fantasy data can never receive a permanent grant.")
+        self._layout.addWidget(hdr)
+        info = QLabel("Persistent grants are limited to one sender assistant, one recipient assistant and one data category. They do not grant device or filesystem access. Private adult-fantasy data can never receive a permanent grant.")
         info.setWordWrap(True)
         info.setFont(hud_font(7))
         info.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
-        self._lay.addWidget(info)
+        self._layout.addWidget(info)
         if not grants:
             empty = QLabel("No persistent sharing grants.")
             empty.setFont(hud_font(9))
             empty.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
-            self._lay.addWidget(empty)
+            self._layout.addWidget(empty)
         for grant in grants:
             sender = profiles[grant["sender"]].display_name
             recipient = profiles[grant["recipient"]].display_name
@@ -868,16 +878,16 @@ class PermissionManagerOverlay(_HudOverlay):
                 lambda _=False, a=grant["sender"], r=grant["recipient"], s=grant["scope"]:
                     (revoke_grant(a, r, s), QTimer.singleShot(0, self._rebuild))
             )
-            row.addWidget(revoke)
-            self._lay.addLayout(row)
+            row_host = QWidget()
+            row_host.setLayout(row)
+            self._layout.addWidget(row_host)
         close = QPushButton("CLOSE")
         close.setFixedHeight(30)
         close.setFont(hud_font(8))
         close.setCursor(Qt.CursorShape.PointingHandCursor)
         close.clicked.connect(self.hide)
-        self._lay.addWidget(close)
-        self._settle(before)
-        QTimer.singleShot(0, lambda g=before: self._settle(g))
+        self._layout.addWidget(close)
+        self.adjustSize()
 
 
 class AudioDeviceOverlay(_HudOverlay):
