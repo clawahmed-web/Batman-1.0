@@ -369,6 +369,7 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("avatarBounds = new THREE.Box3().setFromObject(vrm.scene)", page)
         self.assertIn("const width = Math.max(1, window.innerWidth)", page)
         self.assertIn("const height = Math.max(1, window.innerHeight)", page)
+        self.assertIn("camera.aspect = width / height", page)
         self.assertIn("renderer.setSize(width, height)", page)
         self.assertIn("fitAvatarCamera();", page)
         self.assertIn("controls.maxDistance = Math.max(8, radius * 12, fitDistance * 1.25)", page)
