@@ -23,7 +23,8 @@ def exercise():
         version = client.get('/api/version').raise_for_status().json()['version']
     engine = OpenAICompatLLM({'base_url': URL + '/v1', 'model': MODEL, 'tools': False})
     evidence = {'model': MODEL, 'digest': details['digest'], 'ollama': version,
-                'provider': type(engine).__name__, 'audio': False, 'tests': []}
+                'provider': type(engine).__name__, 'audio': False, 'tests': [],
+                'retries': []}
     cases = [
         ('en', [], 'Compute 19 + 23. Reply with only the number.', r'(?<!\d)42(?!\d)'),
         ('ar', [], 'ما عاصمة مصر؟ أجب بكلمة عربية واحدة فقط.', 'القاهرة'),
@@ -34,7 +35,23 @@ def exercise():
         for name, history, prompt, expected in cases:
             messages = [*history, {'role':'user','content':prompt + ' /no_think'}]
             start = time.monotonic()
-            answer, calls = engine.complete(messages, timeout=180, temperature=0)
+            answer = ''
+            calls = []
+            for attempt in range(1, 3):
+                try:
+                    answer, calls = engine.complete(messages, timeout=240, temperature=0)
+                    break
+                except httpx.ReadTimeout:
+                    retry = dict(run=trial, case=name, attempt=attempt,
+                                 seconds=round(time.monotonic()-start, 3),
+                                 error='ReadTimeout')
+                    evidence['retries'].append(retry)
+                    Path('qwen.json').write_text(json.dumps(evidence, ensure_ascii=False,
+                                                           indent=2), encoding='utf-8')
+                    print({'retrying': retry}, flush=True)
+                    if attempt == 2:
+                        raise
+                    time.sleep(2)
             answer = re.sub(r'<think>.*?</think>', '', answer, flags=re.S).strip()
             ok = not calls and bool(re.search(expected, normalize(answer), re.I))
             result = dict(run=trial, case=name, reply=answer[:250], passed=ok,
