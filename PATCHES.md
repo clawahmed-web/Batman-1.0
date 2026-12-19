@@ -134,7 +134,7 @@ Run [50464935656](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464
 Implemented on `qa/p027-p028-autonomous` in PR [#1](https://github.com/clawahmed-web/Batman-1.0/pull/1). Runtime identity is cached per process and shared by GUI/config reader/Gemini Live prompt. Branding is BATMAN 1.0. Profile-name edits persist and apply after restart. Persona is stylistic only. Tests: all six built-ins and restart boundary. See [handoff/027.md](handoff/027.md).
 
 ## P028 — Six-assistant desktop selector
-Implemented six profile choices in the actual Qt header, persisted by stable ID. The selector clearly communicates restart-to-apply and shared conversation memory. Actual Qt window capture ran three times and verified the selector, selected VISION ID and unchanged runtime JARVIS identity until restart. See [handoff/028.md](handoff/028.md).
+Implemented six profile choices in the actual Qt header, persisted by stable ID. The selector communicates restart-to-apply; at P028 time memory was shared, and P029 subsequently added separate profile-scoped memory and session-summary stores. Actual Qt window capture ran three times and verified the selector, selected VISION ID and unchanged runtime JARVIS identity until restart. See [handoff/028.md](handoff/028.md).
 
 ## P027/P028 CI evidence
 [Run 50467659864](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864) and duplicate PR run [50467664982](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467664982) both passed regression and actual-ui jobs. Each regression run: 44 tests, OK, with four A04-specific dashboard tests skipped by design in this dependency-free suite. Three separate GUI captures succeeded per run. Artifact: [screenshots](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864/artifacts/17300794372). Owner Windows-device acceptance is still distinct from CI.
@@ -489,3 +489,9 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Replaces the fixed camera-distance heuristic with a bounding-sphere fit constrained by both vertical and horizontal field of view.
 - Adapts to portrait/landscape viewport aspect ratios, keeps reset view model-specific, and derives clipping/orbit limits from model bounds.
 - No model/profile data or network behavior changes. Requires Linux regression ×3 and Windows avatar tests ×3. See handoff/064.md.
+
+
+## P065 — correct profile selector memory disclosure
+- Corrects the selector tooltip and selection log: each assistant has a separate conversation-memory store through P029; switching remains next-startup only.
+- Extends the actual Qt capture to assert that the selector accurately explains separate memory.
+- Requires full Linux regression ×3, Windows profile-memory tests ×3 and actual UI captures ×3. Live switching is not introduced.
