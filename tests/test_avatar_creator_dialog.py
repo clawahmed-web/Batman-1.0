@@ -20,6 +20,8 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("AvatarModelStore", source)
         self.assertIn("AvatarCreatorInstaller", source)
         self.assertIn("QDesktopServices.openUrl", source)
+        self.assertIn("AvatarPreviewDialog", source)
+        self.assertIn("QWebEngineView", source)
         self.assertIn("preview_url", source)
 
 
@@ -55,6 +57,34 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         source = path.read_text(encoding="utf-8")
         self.assertLess(source.index("self.models = AvatarModelStore()"),
                         source.index("self.server = AvatarCreatorServer(self.installer, self.models)"))
+
+
+    def test_embedded_preview_dialog_loads_local_url(self):
+        try:
+            from unittest.mock import patch
+            from PyQt6.QtCore import QUrl
+            from PyQt6.QtWidgets import QApplication, QWidget
+            from gui import avatar_creator
+        except ImportError:
+            self.skipTest("PyQt6 is not installed in this test environment")
+
+        app = QApplication.instance() or QApplication([])
+
+        class FakeWebView(QWidget):
+            def setUrl(self, url):
+                self.loaded_url = url
+
+        url = "http://127.0.0.1:43210/preview/?profile=jarvis"
+        with patch.object(avatar_creator, "QWebEngineView", FakeWebView):
+            preview = avatar_creator.AvatarPreviewDialog(url)
+            self.assertIsInstance(preview.browser, FakeWebView)
+            self.assertEqual(preview.browser.loaded_url.toString(), url)
+            preview.set_preview_url("http://127.0.0.1:43210/preview/?profile=edith")
+            self.assertEqual(preview.browser.loaded_url.toString(),
+                             "http://127.0.0.1:43210/preview/?profile=edith")
+            preview.close()
+        app.processEvents()
+
 
 if __name__ == "__main__":
     unittest.main()

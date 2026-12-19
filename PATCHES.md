@@ -417,3 +417,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Fixed P051 initialization order: create `AvatarModelStore` before constructing `AvatarCreatorServer`. Previously AVATAR STUDIO raised `AttributeError` on open.
 - Added a real offscreen PyQt6 dialog-construction and close test, in addition to source contract checks.
 - Clarified preview scope: full-body VRM preview opens in the local browser; main HUD remains head-only. Requires Linux regression ×3 and Windows dialog tests ×3. See handoff/054.md.
+
+
+## P055 — embedded full-body VRM preview (candidate)
+- Adds an in-app Qt WebEngine preview window for imported VRM avatars, using the pinned local Three.js/three-vrm assets and loopback-only model endpoint.
+- Adds PyQt6-WebEngine as an application dependency and verifies the portable Windows bundle contains QtWebEngineCore/Widgets, its process executable and core resource pack.
+- Keeps a browser fallback for source environments without WebEngine. Tests cover local preview URL loading and portable asset requirements.
+- Requires Linux full regression ×3 and Windows dialog/portable-package tests ×3. Main HUD replacement and live facial/body animation remain separate milestones.
