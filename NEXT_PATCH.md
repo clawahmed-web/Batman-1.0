@@ -247,3 +247,12 @@ P037 merged as `0c3169d888a7b82dcb603f6bab1c77b9739450b5` after Linux/Windows re
 P038 adds profile-scoped task-history search, status filtering, and per-record deletion for terminal records only. Active tasks and other profiles' records must remain protected. Require full Linux regression ×3 and focused Windows P038 + task-panel tests ×3 before merge.
 
 Next after P038: P039 should add safe task-history export of metadata only, with explicit user action and no task body or conversation content.
+
+
+## 19 December 2026 · P039 candidate — safe task-history export
+
+- Adds an explicit Save As action for JSON or CSV export of the active assistant's filtered history.
+- Export schema is allow-listed to task ID, sender profile, recipient profile, status, and timestamps only. Task text, prompts, model results, and conversation content are excluded.
+- CSV cells beginning with spreadsheet formula prefixes are escaped to reduce formula injection risk.
+- Implements profile-scoped retention/clear store methods invoked by the P038 board; clearing affects only terminal records owned by the active sender and preserves active work.
+- Requires full Linux regression ×3 and focused Windows export/history + Qt UI tests ×3 before merge.
