@@ -58,7 +58,7 @@ def _known_profile(profile_id: str) -> bool:
 def _validate(sender: str, recipient: str, scope: str) -> None:
     if not _known_profile(sender) or not _known_profile(recipient):
         raise ValueError("Unknown assistant profile")
-    if scope not in ALL_SCOPES:
+    if not isinstance(scope, str) or scope not in ALL_SCOPES:
         raise ValueError("Unknown permission scope")
 
 
@@ -78,13 +78,15 @@ def _read_store() -> dict:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise ValueError("Permission store is unreadable; persistent grants are disabled") from exc
-    if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("grants"), list):
+    if (not isinstance(data, dict) or type(data.get("version")) is not int
+            or data.get("version") != 1 or not isinstance(data.get("grants"), list)):
         raise ValueError("Permission store has an unsupported or invalid format")
     valid = []
     for row in data["grants"]:
         if (isinstance(row, dict)
                 and _known_profile(row.get("sender"))
                 and _known_profile(row.get("recipient"))
+                and isinstance(row.get("scope"), str)
                 and row.get("scope") in PERSISTENT_SCOPES):
             valid.append({"sender": row["sender"], "recipient": row["recipient"],
                           "scope": row["scope"], "created": str(row.get("created", ""))})
@@ -162,7 +164,7 @@ def revoke_grant(sender_profile_id: str, recipient_profile_id: str,
                  scope: str | None = None) -> int:
     if not _known_profile(sender_profile_id) or not _known_profile(recipient_profile_id):
         raise ValueError("Unknown assistant profile")
-    if scope is not None and scope not in PERSISTENT_SCOPES:
+    if scope is not None and (not isinstance(scope, str) or scope not in PERSISTENT_SCOPES):
         raise ValueError("Unknown or non-persistent permission scope")
     with _lock:
         store = _read_store()
@@ -301,6 +303,8 @@ def resolve_request(request_id: str, choice: str) -> bool:
                 _log(f"ERR: Could not save persistent grant; this share is once-only: {exc}")
                 choice = "once"
     if choice in {"once", "always"}:
+        _audit("approved_always" if choice == "always" else "approved_once",
+               p.sender, p.recipient, p.scope)
         _log(f"SYS: Share approved ({'always' if choice == 'always' else 'once'}) — {p.title}")
         _run_approved(p)
         return True
