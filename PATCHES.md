@@ -439,3 +439,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - The local preview animates the VRM `aa` mouth expression while BATMAN is speaking and closes it when speech ends.
 - State is retained if the WebEngine page is still loading and applied on load completion; no audio is recorded, uploaded or analyzed.
 - Requires Linux full regression ×3 and Windows Qt/avatar tests ×3. This is speech-state mouth movement, not phoneme-level lip sync. See handoff/057.md.
+
+
+## P058 — idle full-body avatar animation (candidate)
+- Adds periodic VRM blink expression and subtle chest/spine breathing movement to the local full-body preview.
+- Preserves the P057 speech-reactive `aa` mouth expression and head idle motion.
+- No audio capture, model inference or remote rendering. Animation is local and frame-driven.
+- Requires Linux full regression ×3 and Windows avatar preview tests ×3. See handoff/058.md.

@@ -347,3 +347,7 @@ P056 adds a direct path from AVATAR STUDIO to the main BATMAN HUD: select a prof
 
 ## 19 December 2026 · P057 candidate
 P057 connects BATMAN's existing SPEAKING state to the selected full-body VRM avatar. The local page animates the VRM AA mouth expression while speech is active and closes it when speech ends. No raw audio is captured or stored; this is state-reactive mouth movement, not phoneme-level lip sync. Linux and Windows tests are pending.
+
+
+## 19 December 2026 · P058 candidate
+P058 adds local idle life to the full-body VRM: periodic blinking and subtle chest/spine breathing while preserving the P057 speaking-mouth animation. It is deterministic and does not infer emotion or process audio. Linux and Windows validation is pending.

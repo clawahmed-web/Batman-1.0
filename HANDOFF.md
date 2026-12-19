@@ -454,3 +454,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Animates the VRM `aa` expression while speech is active and resets it at speech end; applies state after WebEngine page load if needed.
 - No audio capture or persistence. This is not phoneme-level lip sync.
 - Requires Linux regression ×3 and Windows avatar widget tests ×3 before merge.
+
+
+## 19 December 2026 · P058 candidate
+- Adds periodic VRM blink expression and subtle breathing motion to the full-body preview.
+- Preserves speech-reactive mouth animation and head idle movement.
+- No raw audio processing, remote rendering or emotion inference.
+- Requires Linux full regression ×3 and Windows avatar preview tests ×3.
