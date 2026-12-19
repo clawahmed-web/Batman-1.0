@@ -1,0 +1,65 @@
+name: BATMAN P069 cross-assistant concurrent delegation
+on:
+  push:
+    branches: [qa/p069-cross-assistant-concurrency]
+    paths:
+      - 'app/core/agent_runtime.py'
+      - 'app/core/assistant_dispatch.py'
+      - 'app/core/agent_task_board.py'
+      - 'tests/test_p032_agent_runtime.py'
+      - 'tests/test_p033_assistant_dispatch.py'
+      - 'tests/test_p034_agent_task_board.py'
+      - '.github/workflows/batman-p069-cross-assistant.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/core/agent_runtime.py'
+      - 'app/core/assistant_dispatch.py'
+      - 'app/core/agent_task_board.py'
+      - 'tests/test_p032_agent_runtime.py'
+      - 'tests/test_p033_assistant_dispatch.py'
+      - 'tests/test_p034_agent_task_board.py'
+      - '.github/workflows/batman-p069-cross-assistant.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            echo "Linux regression run $run"
+            python -m unittest discover -s tests -v
+          done
+  windows-agent-concurrency:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_p033_assistant_dispatch.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p034_agent_task_board.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
