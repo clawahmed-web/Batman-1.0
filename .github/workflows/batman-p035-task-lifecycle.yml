@@ -1,0 +1,73 @@
+name: BATMAN P035 task lifecycle controls
+on:
+  push:
+    branches: [qa/p035-task-lifecycle-controls]
+    paths:
+      - 'app/core/permissions.py'
+      - 'app/core/agent_hub.py'
+      - 'app/core/agent_runtime.py'
+      - 'app/core/agent_task_board.py'
+      - 'app/gui/agent_tasks.py'
+      - 'tests/test_p034_agent_task_board.py'
+      - 'tests/test_p034_agent_tasks_ui.py'
+      - 'tests/test_p035_task_lifecycle.py'
+      - '.github/workflows/batman-p035-task-lifecycle.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/core/permissions.py'
+      - 'app/core/agent_hub.py'
+      - 'app/core/agent_runtime.py'
+      - 'app/core/agent_task_board.py'
+      - 'app/gui/agent_tasks.py'
+      - 'tests/test_p034_agent_task_board.py'
+      - 'tests/test_p034_agent_tasks_ui.py'
+      - 'tests/test_p035_task_lifecycle.py'
+      - '.github/workflows/batman-p035-task-lifecycle.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app
+      - run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s tests -v
+          done
+  windows-integration:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r app/requirements.txt
+      - run: python -m compileall -q app
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_p035_task_lifecycle.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p034_agent_task_board.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p034_agent_tasks_ui.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p033_assistant_dispatch.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
