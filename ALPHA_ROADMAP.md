@@ -47,3 +47,7 @@ P046 merged as `021115cf800719bd3149d154023489ac4f33da17`. The mobile dashboard 
 P044–P048 added authenticated phone microphone lifecycle controls, dashboard health counters, input-level meter and local speaker test tone. Their automated Linux/Windows suites and UI captures passed. Physical Android mic/speaker/Wi-Fi testing remains owner-device acceptance.
 
 P049 begins the full-body humanoid avatar path using a pinned MIT/CC0 VRM Avatar Maker pack, kept optional and separate from the base BATMAN installer. The existing holographic head remains available until the new VRM creator and per-assistant import are integrated.
+
+
+## 19 December 2026 · Full-body avatar creator pack published
+P049 published the optional MIT/CC0 VRM Avatar Maker pack as a GitHub Release. The 136 MB archive is pinned to a fixed upstream commit and checksum. P050 adds safe local installation; P051 will integrate the creator with per-assistant avatar profiles. The pack remains optional and does not increase base BATMAN installer size.

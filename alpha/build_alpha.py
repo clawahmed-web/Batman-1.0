@@ -12,6 +12,7 @@ EXTRA = (
     'app/core/assistant_dispatch.py',
     'app/core/assistant_profiles.py',
     'app/core/avatar_profiles.py',
+    'app/core/avatar_creator_installer.py',
     'app/core/permissions.py',
     'app/core/profile_editor.py',
     'app/core/runtime_identity.py',

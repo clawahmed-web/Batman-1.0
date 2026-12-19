@@ -386,3 +386,15 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Pins MIT editor code and CC0 MakeHuman avatar assets from `ffunch/vrm-avatar-maker` at `1435345c66da752e0e7a3b6cbae2c09bb1766c98`.
 - Adds a reproducible optional pack workflow that validates licenses and publishes a release asset; does not enlarge the base installer.
 - P050 will add checksum-verified local installation; P051 will integrate VRM handoff per assistant. See handoff/049.md.
+
+
+## P049 — pinned full-body avatar creator pack (merged)
+- PR #22 merged as `ce6eee0b32f62dc90a6d879cf3f902c2a0521dc3`.
+- Published release [BATMAN Avatar Creator Pack v1](https://github.com/clawahmed-web/Batman-1.0/releases/tag/avatar-creator-pack-v1).
+- Pack asset: 136,023,544 bytes; SHA-256 `05c2ddf57566fb59ccdc72e8d8820615e477857e0a7a4b550414b42232d85f83`.
+- Pinned VRM Avatar Maker commit `1435345c66da752e0e7a3b6cbae2c09bb1766c98`; MIT editor, CC0 avatar assets, vendor notices retained.
+
+## P050 — checksum-verified avatar creator installer (candidate)
+- Adds explicit, optional download/install of the P049 release; no download at app startup.
+- Verifies the pinned SHA-256, checks licenses and required files, blocks zip traversal/symlinks/oversized archives and atomically installs.
+- Adds the installer module to source and portable package manifests. See handoff/050.md.

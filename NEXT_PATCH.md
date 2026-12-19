@@ -319,3 +319,9 @@ P048 adds a local speaker tone test so the phone owner can verify output without
 P048 PR [#21](https://github.com/clawahmed-web/Batman-1.0/pull/21) merged as `9da7129390620efba1e24b074b84ae0a2f85eca6`. The mobile dashboard now includes a local speaker test tone. Linux, Windows and companion UI tests passed three times.
 
 P049 establishes a pinned, license-audited full-body avatar creator pack from the MIT/CC0 VRM Avatar Maker. The optional pack is about 158 MB uncompressed and stays outside the base installer. P050 will install it locally with checksum verification; P051 will integrate the VRM editor handoff into assistant profiles.
+
+
+## 19 December 2026 · P049 merged; P050 candidate
+P049 PR [#22](https://github.com/clawahmed-web/Batman-1.0/pull/22) merged as `ce6eee0b32f62dc90a6d879cf3f902c2a0521dc3`. The optional VRM Avatar Maker pack was published at [avatar-creator-pack-v1](https://github.com/clawahmed-web/Batman-1.0/releases/tag/avatar-creator-pack-v1). It is 136,023,544 bytes compressed, pinned to the MIT/CC0 upstream source and SHA-256 verified.
+
+P050 adds a safe, user-triggered installer and includes its module in both source and portable package manifests. P051 will add the actual editor launch and per-assistant VRM import.
