@@ -8,6 +8,14 @@ on:
       - 'app/**'
       - 'UPSTREAM_MANIFEST.json'
       - '.github/workflows/alpha-windows.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'alpha/**'
+      - 'tests/**'
+      - 'app/**'
+      - 'UPSTREAM_MANIFEST.json'
+      - '.github/workflows/alpha-windows.yml'
   workflow_dispatch:
 permissions:
   contents: read
