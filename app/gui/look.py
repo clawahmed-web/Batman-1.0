@@ -511,6 +511,7 @@ class AppearanceOverlay(QFrame):
     accent_picked = pyqtSignal(str)       # "#rrggbb"
     custom_colour = pyqtSignal()          # open the colour wheel
     closed = pyqtSignal()
+    avatar_creator_requested = pyqtSignal()
 
     def __init__(self, centre: str, accent: str, parent=None):
         super().__init__(parent)
@@ -663,6 +664,15 @@ class AppearanceOverlay(QFrame):
         reset.clicked.connect(self._reset)
         foot.addWidget(reset)
         foot.addStretch()
+        studio = QPushButton("AVATAR STUDIO")
+        studio.setFixedHeight(26)
+        studio.setCursor(Qt.CursorShape.PointingHandCursor)
+        studio.setFont(px_font(9, QFont.Weight.DemiBold, spacing=1.2))
+        studio.setStyleSheet(f"QPushButton {{ color: {C.PRI}; background: transparent;"
+                             f" border: 1px solid {C.BORDER_A}; padding: 0 10px; }}"
+                             f"QPushButton:hover {{ color: {C.WHITE}; border-color: {C.PRI}; }}")
+        studio.clicked.connect(self.avatar_creator_requested.emit)
+        foot.addWidget(studio)
         bl.addLayout(foot)
         bl.addStretch()
         sc = QScrollArea()

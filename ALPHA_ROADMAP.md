@@ -51,3 +51,7 @@ P049 begins the full-body humanoid avatar path using a pinned MIT/CC0 VRM Avatar
 
 ## 19 December 2026 · Full-body avatar creator pack published
 P049 published the optional MIT/CC0 VRM Avatar Maker pack as a GitHub Release. The 136 MB archive is pinned to a fixed upstream commit and checksum. P050 adds safe local installation; P051 will integrate the creator with per-assistant avatar profiles. The pack remains optional and does not increase base BATMAN installer size.
+
+
+## 19 December 2026 · VRM creator integration
+P050 added the explicit, checksum-verified optional avatar creator installer. P051 adds a desktop AVATAR STUDIO workflow and stores validated VRM files per assistant. The editor runs from a loopback-only local server; no third-party upload is used. P052 will add the in-app full-body renderer, replacing the current head-only visual only after a valid model is available.

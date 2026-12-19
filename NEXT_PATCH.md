@@ -325,3 +325,9 @@ P049 establishes a pinned, license-audited full-body avatar creator pack from th
 P049 PR [#22](https://github.com/clawahmed-web/Batman-1.0/pull/22) merged as `ce6eee0b32f62dc90a6d879cf3f902c2a0521dc3`. The optional VRM Avatar Maker pack was published at [avatar-creator-pack-v1](https://github.com/clawahmed-web/Batman-1.0/releases/tag/avatar-creator-pack-v1). It is 136,023,544 bytes compressed, pinned to the MIT/CC0 upstream source and SHA-256 verified.
 
 P050 adds a safe, user-triggered installer and includes its module in both source and portable package manifests. P051 will add the actual editor launch and per-assistant VRM import.
+
+
+## 19 December 2026 · P050 merged; P051 candidate
+P050 PR [#23](https://github.com/clawahmed-web/Batman-1.0/pull/23) merged as `f071ebd1c0628023027245721cf0f7e7d18791b3`. The optional 136 MB avatar creator installer now verifies the pinned release SHA-256, rejects unsafe ZIP paths/symlinks and atomically installs the editor. It is included in both Alpha source and portable package manifests. Linux/Windows tests passed three times.
+
+P051 adds an AVATAR STUDIO entry from the Appearance panel, a localhost-only editor server and per-assistant VRM import/storage. P052 will render the imported full-body model inside BATMAN.
