@@ -1,7 +1,8 @@
 import json
+import os
 import re
 from datetime import datetime
-from threading import Lock
+from threading import RLock
 from pathlib import Path
 import sys
 
@@ -13,7 +14,7 @@ def get_base_dir() -> Path:
 
 BASE_DIR         = get_base_dir()
 MEMORY_PATH      = BASE_DIR / "memory" / "long_term.json"
-_lock            = Lock()
+_lock            = RLock()
 MAX_VALUE_LENGTH = 380
 
 # ── Why there are two very different numbers here ────────────────────────────
@@ -43,6 +44,58 @@ PROMPT_INDEX_CHARS = 420
 # with forty stored preferences still gets their sister into the prompt.
 PROMPT_MAX_PER_CATEGORY = 6
 
+
+def _memory_root() -> Path:
+    return get_base_dir() / "memory"
+
+
+def _active_profile_id() -> str:
+    from core.runtime_identity import runtime_profile
+    return runtime_profile().id
+
+
+def _profile_memory_path(profile_id: str | None = None) -> Path:
+    """Resolve a registered profile ID to its isolated, portable memory file."""
+    from core.assistant_profiles import initialize_profiles
+    profile_id = _active_profile_id() if profile_id is None else profile_id
+    profiles = initialize_profiles()
+    if not isinstance(profile_id, str) or profile_id not in profiles:
+        raise ValueError("Unknown assistant memory namespace")
+    root = _memory_root()
+    target = root / "profiles" / profile_id / "long_term.json"
+    # Preserve the pre-P029 shared store as a read-only legacy backup. Its
+    # contents belong to the original/default JARVIS profile only; other
+    # assistants start with empty, separate stores.
+    if profile_id == "jarvis":
+        legacy = root / "long_term.json"
+        with _lock:
+            if not target.exists() and legacy.exists():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                tmp = target.with_name(target.name + ".migration.tmp")
+                try:
+                    tmp.write_bytes(legacy.read_bytes())
+                    os.replace(tmp, target)
+                finally:
+                    if tmp.exists():
+                        tmp.unlink()
+    return target
+
+
+def memory_path_for_profile(profile_id: str | None = None) -> Path:
+    """Return the resolved store path for UI/status display."""
+    return _profile_memory_path(profile_id)
+
+
+def _write_memory_file(path: Path, memory: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_text(json.dumps(memory, indent=2, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
 def _empty_memory() -> dict:
     return {
         "identity":      {},
@@ -53,12 +106,13 @@ def _empty_memory() -> dict:
         "notes":         {},
     }
 
-def load_memory() -> dict:
-    if not MEMORY_PATH.exists():
+def load_memory(profile_id: str | None = None) -> dict:
+    path = _profile_memory_path(profile_id)
+    if not path.exists():
         return _empty_memory()
     with _lock:
         try:
-            data = json.loads(MEMORY_PATH.read_text(encoding="utf-8"))
+            data = json.loads(path.read_text(encoding="utf-8"))
             if isinstance(data, dict):
                 base = _empty_memory()
                 for key in base:
@@ -114,16 +168,13 @@ def _trim_to_limit(memory: dict) -> dict:
             pass
     return memory
 
-def save_memory(memory: dict) -> None:
+def save_memory(memory: dict, profile_id: str | None = None) -> None:
     if not isinstance(memory, dict):
         return
     memory = _trim_to_limit(memory)
-    MEMORY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    path = _profile_memory_path(profile_id)
     with _lock:
-        MEMORY_PATH.write_text(
-            json.dumps(memory, indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
+        _write_memory_file(path, memory)
 
 
 def _truncate_value(val: str) -> str:
@@ -155,13 +206,13 @@ def _recursive_update(target: dict, updates: dict) -> bool:
     return changed
 
 
-def update_memory(memory_update: dict) -> dict:
+def update_memory(memory_update: dict, profile_id: str | None = None) -> dict:
     if not isinstance(memory_update, dict) or not memory_update:
-        return load_memory()
-    memory = load_memory()
+        return load_memory(profile_id)
+    memory = load_memory(profile_id)
     if _recursive_update(memory, memory_update):
-        save_memory(memory)
-        print(f"[Memory] 💾 Saved: {list(memory_update.keys())}")
+        save_memory(memory, profile_id)
+        print(f"[Memory] 💾 Saved for {profile_id or _active_profile_id()}: {list(memory_update.keys())}")
     return memory
 
 def _entry_value(entry) -> str:
@@ -346,12 +397,12 @@ def _score(query_words: list[str], cat: str, key: str, value: str) -> int:
     return score
 
 
-def search_memory(query: str, limit: int = 8) -> str:
+def search_memory(query: str, limit: int = 8, profile_id: str | None = None) -> str:
     """Find stored facts matching `query`. Backs the recall_memory tool.
 
     An empty query is treated as "show me everything you know", capped - the
     model asks that when the user says "what do you remember about me?"."""
-    memory = load_memory()
+    memory = load_memory(profile_id)
     words  = [w for w in re.split(r"[^\w]+", (query or "").lower()) if len(w) > 1]
 
     rows: list[tuple[int, str, str, str]] = []
@@ -379,10 +430,10 @@ def search_memory(query: str, limit: int = 8) -> str:
     return head + "\n" + "\n".join(lines) + more
 
 
-def all_entries_for_ui() -> list[dict]:
+def all_entries_for_ui(profile_id: str | None = None) -> list[dict]:
     """Flat list for the memory panel: what JARVIS knows, and when it learned it.
     Sorted newest first so the panel opens on what changed most recently."""
-    memory = load_memory()
+    memory = load_memory(profile_id)
     rows = []
     for cat, items in memory.items():
         if not isinstance(items, dict):
@@ -400,21 +451,21 @@ def all_entries_for_ui() -> list[dict]:
     rows.sort(key=lambda r: (r["updated"] or "0000-00-00"), reverse=True)
     return rows
 
-def remember(key: str, value: str, category: str = "notes") -> str:
+def remember(key: str, value: str, category: str = "notes", profile_id: str | None = None) -> str:
     valid = {"identity", "preferences", "projects", "relationships", "wishes", "notes"}
     if category not in valid:
         category = "notes"
-    update_memory({category: {key: {"value": value}}})
+    update_memory({category: {key: {"value": value}}}, profile_id)
     return f"Remembered: {category}/{key} = {value}"
 
 
-def forget(key: str, category: str = "notes") -> str:
-    memory = load_memory()
+def forget(key: str, category: str = "notes", profile_id: str | None = None) -> str:
+    memory = load_memory(profile_id)
     cat    = memory.get(category, {})
     if key in cat:
         del cat[key]
         memory[category] = cat
-        save_memory(memory)
+        save_memory(memory, profile_id)
         return f"Forgotten: {category}/{key}"
     return f"Not found: {category}/{key}"
 
@@ -427,12 +478,12 @@ forget_memory = forget
 _SESSION_MAX = 3   # safety cap — in practice 0-1 entries after pop
 
 
-def save_session_summary(summary: str, language: str = "") -> None:
+def save_session_summary(summary: str, language: str = "", profile_id: str | None = None) -> None:
     """Append a 1-2 sentence session summary to long_term.json['sessions']."""
     summary = (summary or "").strip()
     if not summary:
         return
-    memory   = load_memory()
+    memory   = load_memory(profile_id)
     sessions = memory.get("sessions", [])
     if not isinstance(sessions, list):
         sessions = []
@@ -444,34 +495,29 @@ def save_session_summary(summary: str, language: str = "") -> None:
         entry["language"] = language
     sessions.append(entry)
     memory["sessions"] = sessions[-_SESSION_MAX:]
+    path = _profile_memory_path(profile_id)
     with _lock:
-        MEMORY_PATH.parent.mkdir(parents=True, exist_ok=True)
-        MEMORY_PATH.write_text(
-            json.dumps(memory, indent=2, ensure_ascii=False),
-            encoding="utf-8",
-        )
+        _write_memory_file(path, memory)
     print(f"[Memory] 📝 Session saved ({entry['date']}): {summary[:60]}…")
 
 
-def pop_last_session() -> dict | None:
+def pop_last_session(profile_id: str | None = None) -> dict | None:
     """
     Return AND remove the most recent session entry.
     Calling this consumes the entry so it is never repeated in future briefings.
     """
+    path = _profile_memory_path(profile_id)
     with _lock:
-        if not MEMORY_PATH.exists():
+        if not path.exists():
             return None
         try:
-            memory   = json.loads(MEMORY_PATH.read_text(encoding="utf-8"))
+            memory   = json.loads(path.read_text(encoding="utf-8"))
             sessions = memory.get("sessions", [])
             if not isinstance(sessions, list) or not sessions:
                 return None
             entry = sessions.pop()          # remove the last entry
             memory["sessions"] = sessions
-            MEMORY_PATH.write_text(
-                json.dumps(memory, indent=2, ensure_ascii=False),
-                encoding="utf-8",
-            )
+            _write_memory_file(path, memory)
             return entry
         except Exception as e:
             print(f"[Memory] ⚠️ pop_last_session error: {e}")

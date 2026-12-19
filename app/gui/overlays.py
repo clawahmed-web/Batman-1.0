@@ -1198,9 +1198,11 @@ class MemoryOverlay(_HudOverlay):
         before = self.geometry()
         self._clear_layout()
 
-        from memory.memory_manager import all_entries_for_ui
+        from memory.memory_manager import all_entries_for_ui, memory_path_for_profile
+        from core.runtime_identity import runtime_profile
+        profile = runtime_profile()
 
-        hdr = QLabel("🧠  WHAT JARVIS REMEMBERS")
+        hdr = QLabel(f"🧠  WHAT {profile.display_name.upper()} REMEMBERS")
         hdr.setFont(hud_font(12, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         self._lay.addWidget(hdr)
@@ -1211,9 +1213,10 @@ class MemoryOverlay(_HudOverlay):
 
         rows = all_entries_for_ui()
 
+        store = memory_path_for_profile(profile.id)
         cap = QLabel(f"{len(rows)} stored facts — newest first. "
                      f"Nothing here is sent anywhere; it lives in "
-                     f"memory/long_term.json on this machine.")
+                     f"{store.relative_to(store.parents[2]).as_posix()} on this machine.")
         cap.setWordWrap(True)
         cap.setFont(hud_font(7))
         cap.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")

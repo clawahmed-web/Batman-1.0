@@ -215,3 +215,14 @@ The `/ws/phone-audio` endpoint now rejects empty PCM frames, odd-byte payloads a
 - Duplicate PR validation run [50467664982](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467664982) also passed both jobs. Screenshot artifact: [BATMAN-P028-real-Qt-screenshots](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864/artifacts/17300794372).
 - Shared conversation memory remains shared; per-profile isolation and multi-agent orchestration are not implemented. Physical Windows owner-device acceptance remains separate.
 - Next implementation unit: P029 — isolate conversation memory by stable assistant profile ID, preserving the existing default memory data and providing a safe, non-destructive migration/rollback path.
+
+
+## 19 December 2026 · P029 profile-memory isolation — CI passed
+
+- PR [#2](https://github.com/clawahmed-web/Batman-1.0/pull/2) implements per-profile memory stores at `memory/profiles/<profile-id>/long_term.json`.
+- All memory APIs now resolve by registered stable profile ID: load/save/update, recall search, memory-panel listing/forget, session-summary save and one-time pop. Default calls use the process-cached active profile, matching the restart boundary from P027/P028.
+- Legacy `memory/long_term.json` is copied atomically into JARVIS's namespace on first JARVIS access; original remains untouched. Other assistants get independent empty stores. Unknown profile IDs are rejected. Profile writes use temporary-file replacement.
+- Initial run [50468041961](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468041961) caught a test query mismatch (underscore vs normalized spaces); the test was corrected to query the normalized key term. No production search behavior was weakened.
+- Passing run [50468115388](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468115388): compile and 49-test suite passed three times (45 passed + 4 intentional A04-specific skips per run); actual Qt MainWindow captured three times. Screenshot artifact [BATMAN-P028-real-Qt-screenshots](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468115388/artifacts/17301024314).
+- No encryption is added; files remain plaintext on the local installation as before. No multi-agent orchestration or automatic memory sharing is implemented.
+- Next P030: permission/consent foundation — per-operation approval, scoped Always Allow by recipient assistant and permission category, revocation, and no silent cross-assistant transfer. Audit existing tool/action paths before enforcement.
