@@ -293,3 +293,13 @@ P033-specific CI passed in [run 50476390399](https://github.com/clawahmed-web/Ba
 - P034 branch: `qa/p034-desktop-agent-task-panel`. Added the desktop ASSISTANT TASKS header action, Qt task panel, bounded task board, and explicit P030 consent UI binding. Tasks remain text-only and route through P032/P031/P030.
 - Validation added: five board tests and one offscreen Qt panel smoke test; full Linux regression ×3 and Windows task-board/dispatch/UI tests ×3 are configured. Do not accept until the workflow completes.
 - Limit: the hosted Qt smoke test is not an owner's physical-device acceptance. No live phone, microphone, or hardware behavior is implied.
+
+
+## 19 December 2026 · P034 merged; P035 candidate
+
+- P034 PR [#7](https://github.com/clawahmed-web/Batman-1.0/pull/7) merged to main as `d1808ddf0db2776e8c772ebe3fbdbbb01efb7535`.
+- P034 Linux full regression and Windows focused suites passed three times in [run 50497637070](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497637070).
+- Companion actual UI capture, Windows memory/permissions, and regression all passed in [run 50497637098](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497637098).
+- P035 branch: `qa/p035-task-lifecycle-controls-main`. Implements permission-request ID propagation, pending-approval cancellation, terminal-only retry, stale terminal history cleanup, and UI controls.
+- Safety boundary: tasks already approved/running cannot be force-cancelled. Retry always creates a fresh consent request.
+- Validation pending: full Linux regression ×3 and Windows lifecycle/dispatch/UI tests ×3. No local laptop or live model execution is claimed.
