@@ -176,3 +176,8 @@ Run the Windows A04 workflow; require all dashboard tests to pass. Then request 
 - Final CI [run 50470576849](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470576849): Linux 69 tests × 3 (four intentional A04 skips per pass); Windows P029/P030/P031/P032 suites 25 tests × 3. Both jobs passed.
 - Runtime supports bounded concurrent tasks, task IDs/status/Futures, queue caps, and pending-task resolution on shutdown. Cross-profile task transfer still goes through explicit P030 consent.
 - P033: inspect provider contract and integrate trusted per-profile model adapters with distinct conversation histories, using actual configured provider capabilities. Keep the active desktop assistant unchanged unless an explicit UI selection is made; do not claim live profile switching until implemented and tested.
+
+
+## P033 candidate — provider-backed assistant dispatch
+
+Branch: `qa/p033-agent-provider-dispatch`. Candidate implementation is in `app/core/assistant_dispatch.py`, with six tests and a dedicated Linux/Windows CI workflow. Review the diff and wait for both CI jobs before merging. P034 should connect the dispatcher to an explicit desktop delegation UI and surface task status/results without bypassing P030 consent or P032 limits.
