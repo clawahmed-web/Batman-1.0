@@ -3,11 +3,15 @@ import time
 import unittest
 from pathlib import Path
 
-from fastapi.testclient import TestClient
+try:
+    from fastapi.testclient import TestClient
+except ImportError:
+    TestClient = None
 
 from dashboard.server import DashboardServer
 
 
+@unittest.skipIf(TestClient is None, "FastAPI test dependencies are installed by the A04 workflow")
 class PhoneDashboardAudioTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
