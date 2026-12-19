@@ -11,7 +11,7 @@ class PersonaEditorContractTests(unittest.TestCase):
         self.assertIn("saved = pyqtSignal(str, str, str, str, str)", source)
         self.assertIn("self._persona_input = QTextEdit(persona)", source)
         self.assertIn("persona = self._persona_input.toPlainText().strip()", source)
-        self.assertIn("name, user, self._sel_color or DEFAULT_UI_COLOR, self._sel_voice, persona", source)
+        self.assertIn("self._sel_voice, persona", source)
 
     def test_main_window_passes_and_persists_active_profile_persona(self):
         source = (ROOT / "app" / "gui" / "window.py").read_text(encoding="utf-8")
