@@ -20,7 +20,7 @@ class TaskSnapshot:
 
 
 class AgentTaskBoard:
-    def __init__(self, runtime: Any, sender_profile_id: str) -> None:
+    def __init__(self, runtime: Any, sender_profile_id: str, history_store: Any = None) -> None:
         if runtime is None or not callable(getattr(runtime, "submit", None)):
             raise ValueError("A configured AgentTaskRuntime is required")
         if not isinstance(sender_profile_id, str) or not sender_profile_id.strip():
