@@ -49,6 +49,12 @@ class InterruptedTaskRecoveryTests(unittest.TestCase):
         self.assertIn("Delegated", title)
         self.assertIn("edith", detail)
         self.assertEqual(ticket.status, "awaiting_approval")
+        self.assertEqual(self.store.get_record("interrupted-1").status, "resubmitted")
+        with self.assertRaises(ValueError):
+            self.board.resubmit_interrupted(
+                "interrupted-1", "Do not submit this a second time."
+            )
+        self.assertEqual(len(self.runtime.calls), 1)
 
     def test_only_interrupted_records_can_be_resubmitted(self):
         self.store.record("completed-1", "jarvis", "edith", "completed")
