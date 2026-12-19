@@ -1,9 +1,9 @@
-## P027/P028 candidate review — 19 December 2026
+## P027–P030 current-main status — 19 December 2026
 
-- The A03 native Windows evidence still shows the window title `JARVIS — MARK LVIII`; BATMAN product branding is not yet applied to the shipped executable. P027 candidate contains the branding and runtime identity changes.
-- P027 candidate `1faa04581023adcbf1782c3f6d045a2876e2b2ba` and P028 candidate `043c5e50f651bb5d31806b0d1b347395a13d60d9` both diverge from current main at base `147e126dbf1fa5212db64a7c70b5013eaa6e9c87` (main is 32 commits ahead). Do not merge/cherry-pick blindly; reapply or reconcile against current main after A04 acceptance.
-- P028's selector correctly discloses that conversation memory is still shared and that profile switching applies after restart. It does not deliver per-assistant memory isolation, live switching, or multi-agent task orchestration.
-- Candidate tests and screenshot workflow have not been executed against current main. Rebase/adapt, then require three test runs and actual GUI evidence before accepting P027/P028.
+- The old P027/P028 candidate commits are historical and 88 commits behind current main; do not cherry-pick them. Their runtime identity, six-profile selector, restart boundary and profile-scoped memory are already present in main.
+- P029 routes memory reads, writes, search, forget and session summaries to separate profile stores. Legacy shared memory is copied non-destructively to JARVIS only; other assistants start isolated. Tests in `tests/test_p029.py` cover these paths and reject invalid profile IDs.
+- The selector is intentionally next-startup only. Live switching and simultaneous multi-assistant sessions are not enabled.
+- P065 corrects two stale UI strings that still claimed memory was shared and adds an actual Qt capture assertion for the separate-memory explanation. Require Linux regression ×3 and actual GUI capture ×3.
 
 ## 19 December 2026 · A04 Qwen provider retry
 
