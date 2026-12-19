@@ -49,7 +49,7 @@ class AvatarCreatorInstaller:
         if root is None:
             from core.paths import config_dir
             root = config_dir() / "avatar_creator"
-        self.install_dir = Path(root).expanduser().resolve()
+        self.install_dir = Path(os.path.abspath(Path(root).expanduser()))
         self.release_base_url = release_base_url.rstrip("/")
         self.expected_sha256 = str(expected_sha256).lower()
         self._opener = opener or urllib.request.urlopen
@@ -194,7 +194,7 @@ class AvatarCreatorInstaller:
             backup.unlink()
         elif backup.exists():
             shutil.rmtree(backup)
-        had_install = self.install_dir.exists()
+        had_install = self.install_dir.exists() or self.install_dir.is_symlink()
         if had_install:
             os.replace(self.install_dir, backup)
         try:
@@ -242,6 +242,8 @@ class AvatarCreatorInstaller:
         try:
             marker = json.loads(marker_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
+            return False
+        if not isinstance(marker, dict) or self.install_dir.is_symlink():
             return False
         return (
             marker.get("pack_version") == PACK_VERSION
