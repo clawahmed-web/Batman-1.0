@@ -144,26 +144,33 @@ def save_assistant_config(assistant_name: str, user_name: str) -> None:
 # ── Assistant voice ──────────────────────────────────────────────────────────
 # Gemini Live prebuilt voices. Names are proper nouns — identical in every
 # language, so this list is safe to show verbatim in any locale.
-AVAILABLE_VOICES = ["Charon", "Puck", "Kore", "Fenrir", "Aoede"]
-DEFAULT_VOICE    = "Charon"
+from core.profile_voice_store import (
+    AVAILABLE_VOICES,
+    DEFAULT_VOICE,
+    get_profile_voice,
+    save_profile_voice,
+)
 
 
-def get_voice() -> str:
-    """Return the configured Live voice, falling back to the default if unset
-    or if the stored value is not a voice we recognise."""
-    v = load_api_keys().get("voice_name", DEFAULT_VOICE) or DEFAULT_VOICE
-    return v if v in AVAILABLE_VOICES else DEFAULT_VOICE
+def get_voice(profile_id: str | None = None) -> str:
+    """Return the selected assistant's Gemini Live voice.
+
+    The old global voice_name remains a fallback for JARVIS only; each other
+    profile has its own built-in default until the user saves an override.
+    """
+    if profile_id is None:
+        from core.runtime_identity import runtime_profile
+        profile_id = runtime_profile().id
+    legacy_voice = load_api_keys().get("voice_name") if profile_id == "jarvis" else None
+    return get_profile_voice(profile_id, legacy_voice=legacy_voice)
 
 
-@_locked
-def save_voice(voice_name: str) -> None:
-    """Persist the chosen Live voice. Unknown names collapse to the default so a
-    bad value can never reach the API and break the session."""
-    ensure_config_dir()
-    data = _read_for_write()
-    v = (voice_name or "").strip()
-    data["voice_name"] = v if v in AVAILABLE_VOICES else DEFAULT_VOICE
-    _write_config(data)
+def save_voice(voice_name: str, profile_id: str | None = None) -> str:
+    """Persist a voice for one profile without changing other assistants."""
+    if profile_id is None:
+        from core.runtime_identity import runtime_profile
+        profile_id = runtime_profile().id
+    return save_profile_voice(profile_id, voice_name)
 
 
 def get_wake_word_enabled() -> bool:
