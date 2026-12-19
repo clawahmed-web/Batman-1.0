@@ -163,3 +163,8 @@ Implemented on PR [#3](https://github.com/clawahmed-web/Batman-1.0/pull/3). Ever
 [Run 50469532976](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469532976): 58 tests × 3 runs (54 pass + 4 A04-specific skips each), and three actual Qt captures of the profile selector, consent banner and permission manager. The UI test approved a scoped grant, revoked it, and verified adult-fantasy has no permanent option. Artifact: [BATMAN-P030-consent-and-profile-UI](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469532976/artifacts/17302276668).
 
 P030 is the policy/UI foundation only. No transfer action is connected yet. Next P031: build the Agent Communication Hub and require request_share for every memory/task/file/context transfer.
+
+
+### P030 final Windows + UI acceptance
+
+Final [run 50469942176](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176) passed all jobs. Windows repeated P029 (5 tests) + P030 (9 tests) three times (42 passing test executions). Linux passed 58 tests × 3 (54 pass + 4 A04 skips each). Actual Qt consent/permission UI passed three captures. Artifact: [BATMAN-P030-consent-and-profile-UI](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176/artifacts/17303150220). Windows console Unicode failure was fixed in production diagnostics by replacing emoji print markers with ASCII.
