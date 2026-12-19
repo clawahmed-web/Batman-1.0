@@ -453,3 +453,11 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - The local preview resets OrbitControls camera position and target without reloading the VRM or restarting the server.
 - Adds a regression test for the JavaScript reset hook and Qt button-to-page call.
 - Requires Linux full regression ×3 and Windows avatar tests ×3. See handoff/059.md.
+
+
+## P060 — persist per-assistant main HUD avatar selection (candidate)
+- Adds an atomic, validated `hud_selection.json` preference map to AvatarModelStore, isolated by assistant profile.
+- USE AS MAIN AVATAR persists the selected profile; RETURN TO HOLOGRAM clears only that profile's selection.
+- BATMAN restores the active runtime profile's saved full-body avatar after startup. Closing the app stops the preview server but preserves the preference.
+- Deleting a VRM clears its HUD selection. Corrupt or unsafe preference files fail closed.
+- Requires Linux full regression ×3 and Windows model-store/dialog tests ×3. See handoff/060.md.

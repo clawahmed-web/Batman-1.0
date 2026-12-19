@@ -284,6 +284,11 @@ class AvatarCreatorDialog(QDialog):
 
     def _use_as_hud(self):
         if self.models.has_model(self._profile_id()) and self.installer.is_installed():
+            try:
+                self.models.set_hud_enabled(self._profile_id(), True)
+            except Exception as exc:
+                QMessageBox.warning(self, "Avatar HUD", str(exc))
+                return
             self.use_as_hud.emit(self._profile_id())
             self.accept()
 

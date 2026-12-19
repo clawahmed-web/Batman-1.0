@@ -139,6 +139,7 @@ class MainWindow(QMainWindow):
         self._agent_task_panel = None
         self._avatar_hud_server = None
         self._avatar_hud_widget = None
+        self._avatar_hud_profile_id = None
         _display = self._assistant_name.upper()
 
         # Apply the saved UI colour BEFORE panels/stylesheets are built
@@ -478,6 +479,7 @@ class MainWindow(QMainWindow):
         LOOK.on_change(lambda _k: self._on_look_changed(_k))
         QTimer.singleShot(0, self._update_connectors)
         QTimer.singleShot(250, self._start_boot)
+        QTimer.singleShot(700, self._load_saved_full_body_avatar)
 
     def _show_camera_frame(self, img_bytes: bytes):
         """Slot — display camera preview overlay (main thread)."""
@@ -2562,7 +2564,7 @@ class MainWindow(QMainWindow):
         if QWebEngineView is None:
             self._log.append_log("SYS: In-app full-body avatars require PyQt6-WebEngine.")
             return
-        self._restore_holographic_head()
+        self._restore_holographic_head(clear_preference=True)
         server = None
         try:
             installer = AvatarCreatorInstaller()
@@ -2571,11 +2573,13 @@ class MainWindow(QMainWindow):
                 raise RuntimeError("Install Avatar Studio and import a VRM for this assistant first.")
             server = AvatarCreatorServer(installer, models)
             server.start()
+            models.set_hud_enabled(profile_id, True)
             url = server.preview_url(profile_id)
             widget = AvatarHudWidget(url, profile_id, self._hud_cam_stack)
             widget.return_requested.connect(self._restore_holographic_head)
             self._avatar_hud_server = server
             self._avatar_hud_widget = widget
+            self._avatar_hud_profile_id = profile_id
             self._hud_cam_stack.addWidget(widget)
             self._hud_cam_stack.setCurrentWidget(widget)
             self._log.append_log(f"SYS: {profile_id.upper()} full-body avatar is now the main HUD visual.")
@@ -2584,9 +2588,11 @@ class MainWindow(QMainWindow):
                 server.stop()
             self._log.append_log(f"ERR: Could not activate full-body avatar — {exc}")
 
-    def _restore_holographic_head(self) -> None:
+    def _restore_holographic_head(self, clear_preference: bool = True) -> None:
+        profile_id = self._avatar_hud_profile_id
         widget = self._avatar_hud_widget
         self._avatar_hud_widget = None
+        self._avatar_hud_profile_id = None
         if widget is not None:
             if self._hud_cam_stack.indexOf(widget) >= 0:
                 self._hud_cam_stack.setCurrentWidget(self.hud)
@@ -2596,6 +2602,27 @@ class MainWindow(QMainWindow):
         self._avatar_hud_server = None
         if server is not None:
             server.stop()
+        if clear_preference and profile_id:
+            try:
+                from core.avatar_model_store import AvatarModelStore
+                AvatarModelStore().set_hud_enabled(profile_id, False)
+            except Exception as exc:
+                self._log.append_log(f"ERR: Could not clear full-body HUD preference — {exc}")
+
+    def _load_saved_full_body_avatar(self) -> None:
+        try:
+            from core.runtime_identity import runtime_profile
+            from core.avatar_model_store import AvatarModelStore
+            profile_id = runtime_profile().id
+            models = AvatarModelStore()
+            if not models.hud_enabled(profile_id):
+                return
+            if not models.has_model(profile_id):
+                models.set_hud_enabled(profile_id, False)
+                return
+            self._show_full_body_avatar(profile_id)
+        except Exception as exc:
+            self._log.append_log(f"ERR: Could not restore saved full-body avatar — {exc}")
 
     def _appearance_closed(self, ov) -> None:
         self._appearance_overlay = None
@@ -3315,7 +3342,7 @@ class MainWindow(QMainWindow):
                 runtime.close(wait=False)
             except Exception:
                 pass
-        self._restore_holographic_head()
+        self._restore_holographic_head(clear_preference=False)
         super().closeEvent(event)
 
     def _open_permission_manager(self):

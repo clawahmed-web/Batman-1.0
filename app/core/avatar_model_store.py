@@ -15,6 +15,7 @@ from pathlib import Path
 PROFILE_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 DEFAULT_PROFILES = frozenset({"jarvis", "edith", "friday", "ultron", "vision", "karen"})
 MAX_VRM_BYTES = 40 * 1024 * 1024
+MAX_HUD_SELECTION_BYTES = 4096
 _JSON_CHUNK = 0x4E4F534A
 _BIN_CHUNK = 0x004E4942
 
@@ -195,13 +196,69 @@ class AvatarModelStore:
 
     def delete(self, profile_id: str) -> bool:
         profile_dir = self.profile_dir(profile_id)
-        if not profile_dir.exists() and not profile_dir.is_symlink():
-            return False
-        if profile_dir.is_symlink() or profile_dir.is_file():
-            profile_dir.unlink()
+        existed = profile_dir.exists() or profile_dir.is_symlink()
+        if existed:
+            if profile_dir.is_symlink() or profile_dir.is_file():
+                profile_dir.unlink()
+            else:
+                shutil.rmtree(profile_dir)
+        self.set_hud_enabled(profile_id, False)
+        return existed
+
+
+    @property
+    def hud_selection_path(self) -> Path:
+        return self.root / "hud_selection.json"
+
+    def _read_hud_selection(self) -> dict:
+        path = self.hud_selection_path
+        if path.is_symlink():
+            raise ValueError("Avatar HUD selection file is not a regular file")
+        if not path.exists():
+            return {}
+        if not path.is_file():
+            raise ValueError("Avatar HUD selection file is not a regular file")
+        if path.stat().st_size > MAX_HUD_SELECTION_BYTES:
+            raise ValueError("Avatar HUD selection file exceeds the size limit")
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("Avatar HUD selection file is unreadable") from exc
+        if not isinstance(value, dict):
+            raise ValueError("Avatar HUD selection must be a profile map")
+        if any(
+            profile_id not in self.allowed_profiles or type(enabled) is not bool
+            for profile_id, enabled in value.items()
+        ):
+            raise ValueError("Avatar HUD selection contains invalid profile data")
+        return {profile_id: True for profile_id, enabled in value.items() if enabled}
+
+    def hud_enabled(self, profile_id: str) -> bool:
+        self.profile_dir(profile_id)
+        return bool(self._read_hud_selection().get(profile_id, False))
+
+    def set_hud_enabled(self, profile_id: str, enabled: bool) -> None:
+        self.profile_dir(profile_id)
+        if type(enabled) is not bool:
+            raise ValueError("Avatar HUD preference must be boolean")
+        selection = self._read_hud_selection()
+        if enabled:
+            if not self.has_model(profile_id):
+                raise ValueError("Import a VRM for this assistant before selecting it for the HUD")
+            selection[profile_id] = True
         else:
-            shutil.rmtree(profile_dir)
-        return True
+            selection.pop(profile_id, None)
+        self.root.mkdir(parents=True, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(prefix=".hud-selection-", dir=self.root)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                json.dump(selection, stream, ensure_ascii=False, sort_keys=True)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, self.hud_selection_path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
 
     def has_model(self, profile_id: str) -> bool:
         return self.path_for(profile_id).is_file()
