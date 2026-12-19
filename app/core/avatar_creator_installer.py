@@ -146,7 +146,7 @@ class AvatarCreatorInstaller:
                 stage_root = stage.resolve()
                 for info in infos:
                     name = info.filename
-                    if not name or "\\" in name or name.startswith("/"):
+                    if not name or "\\" in name or "\x00" in name or ":" in name or name.startswith("/"):
                         raise AvatarCreatorInstallError("Avatar pack contains an unsafe path.")
                     relative = PurePosixPath(name)
                     if relative.is_absolute() or any(part in ("", ".", "..") for part in relative.parts):
