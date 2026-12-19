@@ -147,7 +147,11 @@ class AgentTaskBoard:
             return False
         if record.status in {"requesting_approval", "awaiting_approval", "running"}:
             return False
-        return self._history_store.delete_for_profile(task_id, self._sender)
+        deleted = self._history_store.delete_for_profile(task_id, self._sender)
+        if deleted:
+            with self._lock:
+                self._tickets.pop(task_id, None)
+        return deleted
 
     def prune_history(self, *, retention_days: int = 30) -> int:
         if self._history_store is None:
