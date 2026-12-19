@@ -35,8 +35,8 @@ class CustomAssistantProfileTests(unittest.TestCase):
 
         appearance = AvatarProfileStore(self.root / "appearance")
         models = AvatarModelStore(self.root / "models")
-        self.assertEqual(appearance.path_for("scout"), self.root / "appearance" / "avatars" / "scout.json")
-        self.assertEqual(models.path_for("scout"), self.root / "models" / "scout" / "avatar.vrm")
+        self.assertEqual(appearance.path_for("scout").resolve(), (self.root / "appearance" / "avatars" / "scout.json").resolve())
+        self.assertEqual(models.path_for("scout").resolve(), (self.root / "models" / "scout" / "avatar.vrm").resolve())
 
     def test_custom_profile_selection_is_restart_scoped(self):
         create_profile("scout", "SCOUT", "Curious research assistant")
