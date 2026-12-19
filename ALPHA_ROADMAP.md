@@ -27,3 +27,7 @@ A02 run [50509177461](https://github.com/clawahmed-web/Batman-1.0/actions/runs/5
 
 ## 19 December 2026 · P044 protocol hardening complete
 P044 merged as `d43de6660c70c78946b245598e26229052adeb36`. Automated Linux/Windows protocol suites passed three times, covering auth, expiry, single-stream ownership, malformed PCM16, queue overflow and disconnect cleanup. This does not complete A04b: actual Android browser mic permissions, Wi-Fi pairing, playback and interruption must still be tested on the owner's devices. A03 portable launch is separately gated by P045.
+
+
+## 19 December 2026 · P045 merged; A03 smoke retest pending
+P045 merged as `a1cc4df27eed0ede4a7e127dba4f3c0b10b32a6d`; its tests passed. The corrected main-branch A03 workflow must still complete three clean launches before the portable Alpha is accepted. P046 makes P044 phone-mic health visible in the mobile dashboard for A04b owner-device testing.

@@ -1,0 +1,44 @@
+name: BATMAN P046 phone mic dashboard health UI
+on:
+  push:
+    branches: [qa/p046-phone-mic-dashboard-health]
+    paths: ['app/dashboard/static/app.html', 'tests/test_dashboard_audio_ui.py', '.github/workflows/batman-p046-dashboard-health.yml']
+  pull_request:
+    branches: [main]
+    paths: ['app/dashboard/static/app.html', 'tests/test_dashboard_audio_ui.py', '.github/workflows/batman-p046-dashboard-health.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s tests -v
+          done
+  windows-dashboard:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_dashboard_audio_ui.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
