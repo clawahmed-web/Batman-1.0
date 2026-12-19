@@ -4,7 +4,7 @@ from __future__ import annotations
 from PyQt6.QtCore import QTimer, Qt
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-    QPushButton, QTextEdit, QVBoxLayout, QMessageBox,
+    QPushButton, QTextEdit, QVBoxLayout, QMessageBox, QLineEdit,
 )
 
 from core.assistant_profiles import initialize_profiles
@@ -81,6 +81,23 @@ class AgentTaskPanel(QDialog):
         self.clear_history_button.clicked.connect(self._clear_history)
         retention.addWidget(self.clear_history_button)
         root.addLayout(retention)
+        history_filters = QHBoxLayout()
+        self.history_search = QLineEdit()
+        self.history_search.setPlaceholderText("SEARCH TASK ID OR ASSISTANT")
+        self.history_search.setObjectName("agentTaskHistorySearch")
+        self.history_search.textChanged.connect(self.refresh)
+        history_filters.addWidget(self.history_search, 1)
+        self.history_status = QComboBox()
+        self.history_status.setObjectName("agentTaskHistoryStatus")
+        self.history_status.addItem("ALL STATUS", "all")
+        for status in ("completed", "failed", "denied", "cancelled", "interrupted", "resubmitted"):
+            self.history_status.addItem(status.upper(), status)
+        self.history_status.currentIndexChanged.connect(self.refresh)
+        history_filters.addWidget(self.history_status)
+        self.delete_record_button = QPushButton("DELETE SELECTED")
+        self.delete_record_button.clicked.connect(self._delete_selected_record)
+        history_filters.addWidget(self.delete_record_button)
+        root.addLayout(history_filters)
         self.tasks = QListWidget()
         self.tasks.setObjectName("agentTaskResults")
         root.addWidget(self.tasks, 1)
@@ -175,9 +192,37 @@ class AgentTaskPanel(QDialog):
         self.status_label.setText(f"HISTORY CLEARED · {removed} records")
         self.refresh()
 
+    def _delete_selected_record(self):
+        task_id = self._selected_task_id()
+        if not task_id:
+            self.status_label.setText("SELECT A HISTORY RECORD")
+            return
+        answer = QMessageBox.question(
+            self, "Delete task record?",
+            "Delete this task's saved metadata? This cannot be undone.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        if self._board.delete_history_record(task_id):
+            self.status_label.setText("HISTORY RECORD DELETED")
+        else:
+            self.status_label.setText("DELETE BLOCKED · active or not owned by this assistant")
+        self.refresh()
+
     def refresh(self):
         self._board.cleanup_stale()
         snapshots = self._board.snapshots()
+        query = self.history_search.text().strip().casefold()
+        status = self.history_status.currentData()
+        snapshots = tuple(
+            item for item in snapshots
+            if (status == "all" or item.status == status)
+            and (not query or query in item.task_id.casefold()
+                 or query in item.recipient.casefold()
+                 or query in item.status.casefold())
+        )
         self.tasks.clear()
         for item in snapshots:
             line = f"{item.recipient.upper()} · {item.status.upper()} · {item.task_id[:8]}"

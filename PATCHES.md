@@ -274,3 +274,17 @@ Limits: this adds the provider-backed dispatch service and runtime registration 
 - No task is replayed automatically. Non-interrupted, missing, and cross-profile records are rejected.
 - Adds five focused recovery tests and an assertion for the desktop recovery control.
 - Await Linux full regression ×3 and Windows recovery/UI tests ×3 before merge.
+
+
+## P037 accepted and merged — 19 December 2026
+
+- PR #10 merged to main as `0c3169d888a7b82dcb603f6bab1c77b9739450b5`.
+- Latest-SHA P037 Linux recovery regression and Windows recovery/UI suites passed; companion P034 task-panel and P035 lifecycle Windows/Linux suites passed.
+- Interrupted tasks are never auto-replayed; recovery requires user-entered replacement text and the ordinary P030 consent path.
+
+## P038 — task-history search and per-record deletion (candidate)
+
+- Adds sender-profile-scoped search across task ID, recipient assistant, and status, plus status filtering.
+- Adds individual deletion for owned terminal metadata records. Active tasks and records belonging to another assistant profile cannot be deleted through the board.
+- Persists metadata only; no task body, prompt, result, or conversation content is added to storage.
+- Adds focused search, filter, profile-isolation, and deletion tests plus three-pass Linux/Windows CI.
