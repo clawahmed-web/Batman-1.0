@@ -4,7 +4,7 @@ from __future__ import annotations
 from PyQt6.QtCore import QTimer, Qt
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-    QPushButton, QTextEdit, QVBoxLayout, QMessageBox, QLineEdit,
+    QPushButton, QTextEdit, QVBoxLayout, QMessageBox, QLineEdit, QFileDialog,
 )
 
 from core.assistant_profiles import initialize_profiles
@@ -94,6 +94,9 @@ class AgentTaskPanel(QDialog):
             self.history_status.addItem(status.upper(), status)
         self.history_status.currentIndexChanged.connect(self.refresh)
         history_filters.addWidget(self.history_status)
+        self.export_history_button = QPushButton("EXPORT HISTORY")
+        self.export_history_button.clicked.connect(self._export_history)
+        history_filters.addWidget(self.export_history_button)
         self.delete_record_button = QPushButton("DELETE SELECTED")
         self.delete_record_button.clicked.connect(self._delete_selected_record)
         history_filters.addWidget(self.delete_record_button)
@@ -191,6 +194,30 @@ class AgentTaskPanel(QDialog):
         removed = self._board.clear_history()
         self.status_label.setText(f"HISTORY CLEARED · {removed} records")
         self.refresh()
+
+    def _export_history(self):
+        selected_filter = self.history_status.currentData()
+        path, _selected = QFileDialog.getSaveFileName(
+            self, "Export assistant task metadata", "batman-task-history.json",
+            "JSON metadata (*.json);;CSV metadata (*.csv)",
+        )
+        if not path:
+            return
+        export_format = "csv" if path.lower().endswith(".csv") else "json"
+        if not path.lower().endswith((".csv", ".json")):
+            path += "." + export_format
+        try:
+            payload = self._board.export_history(
+                format=export_format,
+                query=self.history_search.text().strip(),
+                status=selected_filter,
+            )
+            from pathlib import Path
+            Path(path).write_text(payload, encoding="utf-8", newline="")
+        except Exception as exc:
+            self.status_label.setText(f"EXPORT FAILED · {exc}")
+            return
+        self.status_label.setText(f"METADATA EXPORTED · {Path(path).name}")
 
     def _delete_selected_record(self):
         task_id = self._selected_task_id()

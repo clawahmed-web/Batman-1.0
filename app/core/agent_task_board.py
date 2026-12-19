@@ -5,8 +5,12 @@ permissions; every submission still passes through AgentHub/P030.
 """
 from __future__ import annotations
 
+import csv
+import io
+import json
 import threading
 import time
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from typing import Any
 
@@ -152,6 +156,38 @@ class AgentTaskBoard:
             with self._lock:
                 self._tickets.pop(task_id, None)
         return deleted
+
+    def export_history(
+        self, *, format: str = "json", query: str = "", status: str = "all",
+        limit: int = 500,
+    ) -> str:
+        """Serialize this assistant's metadata only; task text/results are never exported."""
+        if self._history_store is None:
+            raise RuntimeError("Persistent task history is unavailable")
+        if format not in {"json", "csv"}:
+            raise ValueError("Export format must be json or csv")
+        rows = self._history_store.list_records(
+            sender_profile=self._sender, query=query, status=status, limit=limit,
+        )
+        fields = ("task_id", "sender_profile", "recipient_profile", "status", "created_at", "updated_at")
+        records = [{name: getattr(row, name) for name in fields} for row in rows]
+        if format == "json":
+            return json.dumps({
+                "schema": "batman.task-history.metadata.v1",
+                "exported_at": datetime.now(timezone.utc).isoformat(),
+                "records": records,
+            }, ensure_ascii=False, indent=2) + "\n"
+        output = io.StringIO(newline="")
+        writer = csv.DictWriter(output, fieldnames=fields, lineterminator="\n")
+        writer.writeheader()
+        for record in records:
+            safe = {}
+            for key, value in record.items():
+                if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")):
+                    value = "'" + value
+                safe[key] = value
+            writer.writerow(safe)
+        return output.getvalue()
 
     def prune_history(self, *, retention_days: int = 30) -> int:
         if self._history_store is None:

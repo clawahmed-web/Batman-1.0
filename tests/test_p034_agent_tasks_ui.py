@@ -32,6 +32,7 @@ class AgentTaskPanelTests(unittest.TestCase):
         self.assertEqual(panel.cancel_button.text(), "CANCEL PENDING")
         self.assertEqual(panel.retry_button.text(), "RETRY FAILED")
         self.assertEqual(panel.recover_button.text(), "RESUBMIT INTERRUPTED")
+        self.assertEqual(panel.export_history_button.text(), "EXPORT HISTORY")
         panel.task_input.setPlainText("Summarize the notes")
         panel._submit()
         self.assertEqual(panel.status_label.text().split(" · ")[0], "SUBMITTED")

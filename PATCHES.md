@@ -288,3 +288,12 @@ Limits: this adds the provider-backed dispatch service and runtime registration 
 - Adds individual deletion for owned terminal metadata records. Active tasks and records belonging to another assistant profile cannot be deleted through the board.
 - Persists metadata only; no task body, prompt, result, or conversation content is added to storage.
 - Adds focused search, filter, profile-isolation, and deletion tests plus three-pass Linux/Windows CI.
+
+
+## 19 December 2026 · P039 candidate — safe task-history export
+
+- Adds an explicit Save As action for JSON or CSV export of the active assistant's filtered history.
+- Export schema is allow-listed to task ID, sender profile, recipient profile, status, and timestamps only. Task text, prompts, model results, and conversation content are excluded.
+- CSV cells beginning with spreadsheet formula prefixes are escaped to reduce formula injection risk.
+- Implements profile-scoped retention/clear store methods invoked by the P038 board; clearing affects only terminal records owned by the active sender and preserves active work.
+- Requires full Linux regression ×3 and focused Windows export/history + Qt UI tests ×3 before merge.

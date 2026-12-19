@@ -198,3 +198,29 @@ class TaskHistoryStore:
         with self._connect() as db:
             cur = db.execute("DELETE FROM task_history")
             return cur.rowcount
+
+
+    def prune_for_profile(self, sender_profile: str, *, retention_days: int = 30) -> int:
+        """Prune old terminal records belonging only to one sender profile."""
+        sender_profile = self._text(sender_profile, "sender_profile")
+        if type(retention_days) is not int or not 1 <= retention_days <= 3650:
+            raise ValueError("retention_days must be an integer between 1 and 3650")
+        cutoff = time.time() - retention_days * 86400
+        with self._connect() as db:
+            cur = db.execute(
+                "DELETE FROM task_history WHERE sender_profile=? AND updated_at < ? "
+                "AND status NOT IN (?, ?, ?)",
+                (sender_profile, cutoff, *ACTIVE_STATUSES),
+            )
+            return cur.rowcount
+
+    def clear_for_profile(self, sender_profile: str) -> int:
+        """Clear terminal records for one sender; active tasks remain intact."""
+        sender_profile = self._text(sender_profile, "sender_profile")
+        marks = ",".join("?" for _ in ACTIVE_STATUSES)
+        with self._connect() as db:
+            cur = db.execute(
+                f"DELETE FROM task_history WHERE sender_profile=? AND status NOT IN ({marks})",
+                (sender_profile, *ACTIVE_STATUSES),
+            )
+            return cur.rowcount
