@@ -221,7 +221,8 @@ def _run_approved(p: _Pending) -> None:
 def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
                   title: str, detail: str, run: Callable[[], str],
                   report: Optional[Callable[[str], None]] = None,
-                  on_cancel: Optional[Callable[[], None]] = None) -> str:
+                  on_cancel: Optional[Callable[[], None]] = None,
+                  on_request: Optional[Callable[[str], None]] = None) -> str:
     """Request one cross-assistant share. A grant can skip the prompt only for
     its exact recipient and scope. Otherwise a human must choose once/always/deny.
     The payload itself is kept only inside the in-memory callback, never persisted.
@@ -263,6 +264,16 @@ def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
                      visible_title[:120], visible_detail[:500], run, report, on_cancel,
                      time.monotonic(), scope in PERSISTENT_SCOPES)
         _pending[request_id] = p
+    if on_request:
+        try:
+            on_request(request_id)
+        except Exception as exc:
+            with _lock:
+                _pending.pop(request_id, None)
+            if on_cancel:
+                on_cancel()
+            _audit("denied_request_tracking_error", sender_profile_id, recipient_profile_id, scope)
+            return f"denied_request_tracking_error: {exc}"
     try:
         _show_cb(request_id, p.title, p.detail, p.allow_always)
     except Exception as exc:
