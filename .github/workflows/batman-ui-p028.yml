@@ -6,6 +6,12 @@ on:
       - 'app/**'
       - 'tests/**'
       - '.github/workflows/batman-ui-p028.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'tests/**'
+      - '.github/workflows/batman-ui-p028.yml'
   workflow_dispatch:
 permissions:
   contents: read
