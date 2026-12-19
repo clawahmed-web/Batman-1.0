@@ -1,0 +1,151 @@
+"""Privacy-minimal, bounded persistence for delegated task lifecycle metadata.
+
+Task text, prompts, provider output, credentials, and conversation content are
+never accepted by this store. Only opaque IDs, profile IDs, status and timestamps
+are persisted. Call recover_incomplete() once during application startup.
+"""
+from __future__ import annotations
+
+import sqlite3
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable
+
+
+STATUSES = frozenset({
+    "requesting_approval", "awaiting_approval", "running",
+    "completed", "failed", "denied", "cancelled", "interrupted",
+})
+ACTIVE_STATUSES = ("requesting_approval", "awaiting_approval", "running")
+
+
+@dataclass(frozen=True)
+class TaskHistoryRecord:
+    task_id: str
+    sender_profile: str
+    recipient_profile: str
+    status: str
+    created_at: float
+    updated_at: float
+
+
+class TaskHistoryStore:
+    """SQLite metadata store with explicit retention and crash recovery."""
+
+    def __init__(self, path: str | Path | None = None, *, max_records: int = 500) -> None:
+        if type(max_records) is not int or not 1 <= max_records <= 10000:
+            raise ValueError("max_records must be an integer between 1 and 10000")
+        if path is None:
+            from core.paths import data
+            path = data("memory", "task_history.sqlite3")
+        self.path = Path(path).expanduser().resolve()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.max_records = max_records
+        with self._connect() as db:
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS task_history (
+                    task_id TEXT PRIMARY KEY,
+                    sender_profile TEXT NOT NULL,
+                    recipient_profile TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    created_at REAL NOT NULL,
+                    updated_at REAL NOT NULL
+                )
+            """)
+            db.execute("CREATE INDEX IF NOT EXISTS idx_task_history_updated ON task_history(updated_at)")
+        self.recover_incomplete()
+
+    def _connect(self):
+        db = sqlite3.connect(str(self.path), timeout=5.0)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA busy_timeout=5000")
+        return db
+
+    @staticmethod
+    def _text(value: str, label: str) -> str:
+        if not isinstance(value, str) or not value.strip() or len(value.strip()) > 128:
+            raise ValueError(f"{label} must contain 1–128 characters")
+        return value.strip()
+
+    @staticmethod
+    def _status(value: str) -> str:
+        if value not in STATUSES:
+            raise ValueError("Unsupported task status")
+        return value
+
+    def record(self, task_id: str, sender_profile: str,
+               recipient_profile: str, status: str) -> None:
+        task_id = self._text(task_id, "task_id")
+        sender_profile = self._text(sender_profile, "sender_profile")
+        recipient_profile = self._text(recipient_profile, "recipient_profile")
+        status = self._status(status)
+        now = time.time()
+        with self._connect() as db:
+            db.execute("""
+                INSERT INTO task_history
+                    (task_id, sender_profile, recipient_profile, status, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(task_id) DO UPDATE SET
+                    sender_profile=excluded.sender_profile,
+                    recipient_profile=excluded.recipient_profile,
+                    status=excluded.status,
+                    updated_at=excluded.updated_at
+            """, (task_id, sender_profile, recipient_profile, status, now, now))
+            db.execute("""
+                DELETE FROM task_history WHERE task_id IN (
+                    SELECT task_id FROM task_history
+                    ORDER BY updated_at DESC LIMIT -1 OFFSET ?
+                )
+            """, (self.max_records,))
+
+    def set_status(self, task_id: str, status: str) -> bool:
+        task_id = self._text(task_id, "task_id")
+        status = self._status(status)
+        with self._connect() as db:
+            cur = db.execute(
+                "UPDATE task_history SET status=?, updated_at=? WHERE task_id=?",
+                (status, time.time(), task_id),
+            )
+            return cur.rowcount == 1
+
+    def recover_incomplete(self) -> int:
+        marks = ",".join("?" for _ in ACTIVE_STATUSES)
+        with self._connect() as db:
+            cur = db.execute(
+                f"UPDATE task_history SET status='interrupted', updated_at=? WHERE status IN ({marks})",
+                (time.time(), *ACTIVE_STATUSES),
+            )
+            return cur.rowcount
+
+    def list_records(self, *, limit: int = 100) -> tuple[TaskHistoryRecord, ...]:
+        if type(limit) is not int or not 1 <= limit <= self.max_records:
+            raise ValueError(f"limit must be between 1 and {self.max_records}")
+        with self._connect() as db:
+            rows = db.execute(
+                """SELECT task_id, sender_profile, recipient_profile, status, created_at, updated_at
+                   FROM task_history ORDER BY updated_at DESC LIMIT ?""", (limit,)
+            ).fetchall()
+        return tuple(TaskHistoryRecord(**dict(row)) for row in rows)
+
+    def prune(self, *, retention_days: int = 30) -> int:
+        if type(retention_days) is not int or not 1 <= retention_days <= 3650:
+            raise ValueError("retention_days must be an integer between 1 and 3650")
+        cutoff = time.time() - retention_days * 86400
+        with self._connect() as db:
+            cur = db.execute(
+                "DELETE FROM task_history WHERE updated_at < ? AND status NOT IN (?, ?, ?)",
+                (cutoff, *ACTIVE_STATUSES),
+            )
+            return cur.rowcount
+
+    def delete(self, task_id: str) -> bool:
+        task_id = self._text(task_id, "task_id")
+        with self._connect() as db:
+            cur = db.execute("DELETE FROM task_history WHERE task_id=?", (task_id,))
+            return cur.rowcount == 1
+
+    def clear(self) -> int:
+        with self._connect() as db:
+            cur = db.execute("DELETE FROM task_history")
+            return cur.rowcount
