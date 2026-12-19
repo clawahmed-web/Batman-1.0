@@ -351,3 +351,7 @@ P057 connects BATMAN's existing SPEAKING state to the selected full-body VRM ava
 
 ## 19 December 2026 · P058 candidate
 P058 adds local idle life to the full-body VRM: periodic blinking and subtle chest/spine breathing while preserving the P057 speaking-mouth animation. It is deterministic and does not infer emotion or process audio. Linux and Windows validation is pending.
+
+
+## 19 December 2026 · P059 candidate
+P059 adds RESET VIEW controls to the in-app full-body avatar preview and main HUD. The control recenters the camera and orbit target locally without reloading the imported model. Linux and Windows validation is pending.

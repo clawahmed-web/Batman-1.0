@@ -62,9 +62,20 @@ class AvatarPreviewDialog(QDialog):
         self.resize(980, 760)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
+        toolbar = QHBoxLayout()
+        toolbar.addStretch()
+        self.reset_button = QPushButton("RESET VIEW")
+        self.reset_button.clicked.connect(self.reset_view)
+        toolbar.addWidget(self.reset_button)
+        layout.addLayout(toolbar)
         self.browser = QWebEngineView(self)
         self.browser.setUrl(QUrl(url))
         layout.addWidget(self.browser)
+
+    def reset_view(self) -> None:
+        self.browser.page().runJavaScript(
+            "if (window.resetBatmanAvatarView) window.resetBatmanAvatarView();"
+        )
 
     def set_preview_url(self, url: str) -> None:
         self.browser.setUrl(QUrl(url))
@@ -88,6 +99,10 @@ class AvatarHudWidget(QWidget):
         title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         header.addWidget(title)
         header.addStretch()
+        self.reset_button = QPushButton("RESET VIEW")
+        self.reset_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.reset_button.clicked.connect(self.reset_view)
+        header.addWidget(self.reset_button)
         self.return_button = QPushButton("RETURN TO HOLOGRAM")
         self.return_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.return_button.clicked.connect(self.return_requested.emit)
@@ -98,6 +113,11 @@ class AvatarHudWidget(QWidget):
         self.browser.loadFinished.connect(self._apply_speaking_state)
         self.browser.setUrl(QUrl(url))
         layout.addWidget(self.browser, 1)
+
+    def reset_view(self) -> None:
+        self.browser.page().runJavaScript(
+            "if (window.resetBatmanAvatarView) window.resetBatmanAvatarView();"
+        )
 
     def set_speaking(self, speaking: bool) -> None:
         self._speaking = bool(speaking)

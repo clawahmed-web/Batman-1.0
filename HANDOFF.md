@@ -461,3 +461,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Preserves speech-reactive mouth animation and head idle movement.
 - No raw audio processing, remote rendering or emotion inference.
 - Requires Linux full regression ×3 and Windows avatar preview tests ×3.
+
+
+## 19 December 2026 · P059 candidate
+- Adds RESET VIEW controls to AVATAR preview and main HUD.
+- Camera position and orbit target reset in the local page; no VRM reload or server restart.
+- Adds JavaScript hook and Qt button regression coverage.
+- Requires Linux regression ×3 and Windows avatar tests ×3.
