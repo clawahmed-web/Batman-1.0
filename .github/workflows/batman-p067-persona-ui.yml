@@ -1,0 +1,59 @@
+name: BATMAN P067 profile persona editor
+on:
+  push:
+    branches: [qa/p067-profile-persona-editor]
+    paths:
+      - 'app/gui/overlays.py'
+      - 'app/gui/window.py'
+      - 'tests/test_p067_persona_ui.py'
+      - 'tests/capture_p067.py'
+      - '.github/workflows/batman-p067-persona-ui.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/gui/overlays.py'
+      - 'app/gui/window.py'
+      - 'tests/test_p067_persona_ui.py'
+      - 'tests/capture_p067.py'
+      - '.github/workflows/batman-p067-persona-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            echo "Linux regression run $run"
+            python -m unittest discover -s tests -v
+          done
+  windows-persona:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_p067_persona_ui.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
