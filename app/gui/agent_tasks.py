@@ -1,0 +1,81 @@
+"""Qt desktop panel for submitting and tracking consent-gated assistant tasks."""
+from __future__ import annotations
+
+from PyQt6.QtCore import QTimer, Qt
+from PyQt6.QtWidgets import (
+    QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
+    QPushButton, QTextEdit, QVBoxLayout,
+)
+
+from core.assistant_profiles import initialize_profiles
+from core.agent_task_board import AgentTaskBoard
+from gui.theme import C
+from gui.style import hud_font
+
+
+class AgentTaskPanel(QDialog):
+    def __init__(self, runtime, sender_profile_id: str, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("BATMAN · ASSISTANT TASKS")
+        self.setMinimumSize(560, 520)
+        self.setModal(False)
+        self._board = AgentTaskBoard(runtime, sender_profile_id)
+        root = QVBoxLayout(self)
+        title = QLabel("ASSISTANT DELEGATION")
+        title.setFont(hud_font(12))
+        title.setStyleSheet(f"color: {C.PRI};")
+        root.addWidget(title)
+        note = QLabel(
+            "Send a text task to another assistant. Cross-assistant tasks remain "
+            "blocked until you approve them in the permission prompt."
+        )
+        note.setWordWrap(True)
+        note.setStyleSheet(f"color: {C.TEXT_MED};")
+        root.addWidget(note)
+        row = QHBoxLayout()
+        row.addWidget(QLabel("RECIPIENT"))
+        self.recipient = QComboBox()
+        for profile in initialize_profiles().values():
+            if profile.id != sender_profile_id:
+                self.recipient.addItem(profile.display_name, profile.id)
+        row.addWidget(self.recipient, 1)
+        root.addLayout(row)
+        self.task_input = QTextEdit()
+        self.task_input.setPlaceholderText("Describe the task to delegate…")
+        self.task_input.setMaximumHeight(110)
+        root.addWidget(self.task_input)
+        actions = QHBoxLayout()
+        self.submit_button = QPushButton("SEND TASK")
+        self.submit_button.clicked.connect(self._submit)
+        actions.addWidget(self.submit_button)
+        self.status_label = QLabel("READY")
+        actions.addWidget(self.status_label, 1)
+        root.addLayout(actions)
+        self.tasks = QListWidget()
+        self.tasks.setObjectName("agentTaskResults")
+        root.addWidget(self.tasks, 1)
+        self._timer = QTimer(self)
+        self._timer.setInterval(500)
+        self._timer.timeout.connect(self.refresh)
+        self._timer.start()
+
+    def _submit(self):
+        task = self.task_input.toPlainText()
+        recipient = self.recipient.currentData()
+        try:
+            ticket = self._board.submit(recipient, task)
+        except Exception as exc:
+            self.status_label.setText(f"NOT SENT · {exc}")
+            return
+        self.task_input.clear()
+        self.status_label.setText(f"SUBMITTED · {ticket.task_id[:8]}")
+        self.refresh()
+
+    def refresh(self):
+        snapshots = self._board.snapshots()
+        self.tasks.clear()
+        for item in snapshots:
+            line = f"{item.recipient.upper()} · {item.status.upper()} · {item.task_id[:8]}"
+            if item.result:
+                line += f"\n{item.result}"
+            self.tasks.addItem(QListWidgetItem(line))
