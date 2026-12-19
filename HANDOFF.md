@@ -255,3 +255,10 @@ The `/ws/phone-audio` endpoint now rejects empty PCM frames, odd-byte payloads a
 - P031 branch `qa/p031-agent-communication-hub` adds the AgentHub routing foundation and six focused tests. All cross-profile transfers route through P030 consent with exact sender, recipient and scope. Payloads are in-memory only, JSON-safe and limited to 64 KiB; recipient registration is rechecked after approval.
 - P031 CI is pending. No production assistant adapters, live multi-agent dispatch, simultaneous tasks, or OS file/device access are claimed.
 - After P031 CI acceptance, P032 should connect trusted runtime adapters to AgentHub and verify independent assistant context plus concurrent task lifecycle. Do not bypass the permission gate.
+
+
+## P031 accepted — 19 December 2026
+
+- Merged to main as `7ace3034ee9e577f883ffecf5eebe5d76905bd81` after [CI run 50470252463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470252463) passed Linux full regression (64 tests × 3; four intentional skips per run) and Windows P029/P030/P031 tests (20 tests × 3).
+- The AgentHub routes all cross-profile message/task/memory/file transfers through P030 consent, validates JSON-safe payloads up to 64 KiB, snapshots before approval and rechecks recipient registration at delivery.
+- No built-in model adapters or autonomous assistant loops are yet wired. P032 is bounded concurrent task scheduling and lifecycle management; later work must connect actual model/provider instances.
