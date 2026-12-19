@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.avatar_model_store import AvatarModelStore
+from core.avatar_model_store import AvatarModelStore, MAX_HUD_SELECTION_BYTES
 
 
 def make_vrm(*, extension=True, skins=True, external_uri=None, magic=b"glTF", version=2):
@@ -82,6 +82,58 @@ class AvatarModelStoreTests(unittest.TestCase):
         self.assertTrue(self.store.has_model("edith"))
         self.assertFalse(self.store.delete("jarvis"))
 
+
+
+    def test_hud_selection_persists_and_isolated_per_profile(self):
+        self.store.save("jarvis", make_vrm())
+        self.store.save("edith", make_vrm())
+        self.store.set_hud_enabled("jarvis", True)
+        reopened = AvatarModelStore(self.root)
+        self.assertTrue(reopened.hud_enabled("jarvis"))
+        self.assertFalse(reopened.hud_enabled("edith"))
+        reopened.set_hud_enabled("jarvis", False)
+        self.assertFalse(self.store.hud_enabled("jarvis"))
+
+    def test_hud_selection_requires_model_and_valid_boolean(self):
+        with self.assertRaises(ValueError):
+            self.store.set_hud_enabled("jarvis", True)
+        self.store.save("jarvis", make_vrm())
+        with self.assertRaises(ValueError):
+            self.store.set_hud_enabled("jarvis", 1)
+        with self.assertRaises(ValueError):
+            self.store.set_hud_enabled("../outside", True)
+
+    def test_deleting_model_clears_hud_selection(self):
+        self.store.save("jarvis", make_vrm())
+        self.store.set_hud_enabled("jarvis", True)
+        self.assertTrue(self.store.delete("jarvis"))
+        self.assertFalse(self.store.hud_enabled("jarvis"))
+
+    def test_corrupt_hud_selection_fails_closed(self):
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.store.hud_selection_path.write_text("{broken", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.store.hud_enabled("jarvis")
+
+
+    def test_oversized_hud_selection_fails_closed(self):
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.store.hud_selection_path.write_text(
+            " " * (MAX_HUD_SELECTION_BYTES + 1), encoding="utf-8"
+        )
+        with self.assertRaises(ValueError):
+            self.store.hud_enabled("jarvis")
+
+    def test_hud_selection_symlink_fails_closed(self):
+        self.root.mkdir(parents=True, exist_ok=True)
+        target = self.root / "outside.json"
+        target.write_text("{}", encoding="utf-8")
+        try:
+            self.store.hud_selection_path.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is unavailable on this runner")
+        with self.assertRaises(ValueError):
+            self.store.hud_enabled("jarvis")
 
 if __name__ == "__main__":
     unittest.main()

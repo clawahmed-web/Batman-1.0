@@ -13,6 +13,8 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("_open_avatar_creator", window)
         self.assertIn("_show_full_body_avatar", window)
         self.assertIn("_restore_holographic_head", window)
+        self.assertIn("_load_saved_full_body_avatar", window)
+        self.assertIn("set_hud_enabled", window)
         self.assertIn("_avatar_hud_widget.set_speaking", window)
 
     def test_dialog_supports_install_open_import_and_preview(self):

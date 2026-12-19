@@ -468,3 +468,11 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Camera position and orbit target reset in the local page; no VRM reload or server restart.
 - Adds JavaScript hook and Qt button regression coverage.
 - Requires Linux regression ×3 and Windows avatar tests ×3.
+
+
+## 19 December 2026 · P060 candidate
+- Adds atomic, profile-scoped full-body HUD preferences in `hud_selection.json`.
+- Restores the current runtime profile's saved VRM on startup.
+- RETURN TO HOLOGRAM disables that profile's full-body selection; app shutdown preserves it.
+- VRM deletion clears the preference. Invalid preference data fails closed.
+- Requires Linux full regression ×3 and Windows model-store/Qt tests ×3.

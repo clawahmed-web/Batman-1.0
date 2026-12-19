@@ -355,3 +355,7 @@ P058 adds local idle life to the full-body VRM: periodic blinking and subtle che
 
 ## 19 December 2026 · P059 candidate
 P059 adds RESET VIEW controls to the in-app full-body avatar preview and main HUD. The control recenters the camera and orbit target locally without reloading the imported model. Linux and Windows validation is pending.
+
+
+## 19 December 2026 · P060 candidate
+P060 persists the full-body HUD selection independently for each assistant. The selected profile is restored on next launch; RETURN TO HOLOGRAM clears the choice, while normal app shutdown preserves it. Removing the VRM also removes its selection. Linux and Windows validation is pending.
