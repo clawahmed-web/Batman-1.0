@@ -83,10 +83,11 @@ def _read_store() -> dict:
     valid = []
     for row in data["grants"]:
         if (isinstance(row, dict)
+                and _known_profile(row.get("sender"))
                 and _known_profile(row.get("recipient"))
                 and row.get("scope") in PERSISTENT_SCOPES):
-            valid.append({"recipient": row["recipient"], "scope": row["scope"],
-                          "created": str(row.get("created", ""))})
+            valid.append({"sender": row["sender"], "recipient": row["recipient"],
+                          "scope": row["scope"], "created": str(row.get("created", ""))})
     return {"version": 1, "grants": valid}
 
 
@@ -133,8 +134,9 @@ def _log(message: str) -> None:
             pass
 
 
-def has_grant(recipient_profile_id: str, scope: str) -> bool:
-    if scope not in PERSISTENT_SCOPES or not _known_profile(recipient_profile_id):
+def has_grant(sender_profile_id: str, recipient_profile_id: str, scope: str) -> bool:
+    if (scope not in PERSISTENT_SCOPES or not _known_profile(sender_profile_id)
+            or not _known_profile(recipient_profile_id)):
         return False
     with _lock:
         try:
@@ -142,7 +144,8 @@ def has_grant(recipient_profile_id: str, scope: str) -> bool:
         except ValueError as exc:
             _log(f"ERR: {exc}")
             return False
-        return any(row["recipient"] == recipient_profile_id and row["scope"] == scope
+        return any(row["sender"] == sender_profile_id
+                   and row["recipient"] == recipient_profile_id and row["scope"] == scope
                    for row in store["grants"])
 
 
@@ -155,8 +158,9 @@ def list_grants() -> list[dict]:
             return []
 
 
-def revoke_grant(recipient_profile_id: str, scope: str | None = None) -> int:
-    if not _known_profile(recipient_profile_id):
+def revoke_grant(sender_profile_id: str, recipient_profile_id: str,
+                 scope: str | None = None) -> int:
+    if not _known_profile(sender_profile_id) or not _known_profile(recipient_profile_id):
         raise ValueError("Unknown assistant profile")
     if scope is not None and scope not in PERSISTENT_SCOPES:
         raise ValueError("Unknown or non-persistent permission scope")
@@ -165,25 +169,27 @@ def revoke_grant(recipient_profile_id: str, scope: str | None = None) -> int:
         before = len(store["grants"])
         store["grants"] = [
             row for row in store["grants"]
-            if not (row["recipient"] == recipient_profile_id
+            if not (row["sender"] == sender_profile_id
+                    and row["recipient"] == recipient_profile_id
                     and (scope is None or row["scope"] == scope))
         ]
         removed = before - len(store["grants"])
         if removed:
             _write_store(store)
-            _audit("revoked", "", recipient_profile_id, scope or "all")
-            _log(f"SYS: Revoked {removed} persistent permission grant(s) for {recipient_profile_id}.")
+            _audit("revoked", sender_profile_id, recipient_profile_id, scope or "all")
+            _log(f"SYS: Revoked {removed} persistent permission grant(s) from {sender_profile_id} to {recipient_profile_id}.")
         return removed
 
 
-def _grant_always(recipient: str, scope: str) -> None:
+def _grant_always(sender: str, recipient: str, scope: str) -> None:
     if scope not in PERSISTENT_SCOPES:
         raise ValueError("This scope only supports per-operation approval")
     with _lock:
         store = _read_store()
-        if not any(row["recipient"] == recipient and row["scope"] == scope
-                   for row in store["grants"]):
+        if not any(row["sender"] == sender and row["recipient"] == recipient
+                   and row["scope"] == scope for row in store["grants"]):
             store["grants"].append({
+                "sender": sender,
                 "recipient": recipient,
                 "scope": scope,
                 "created": datetime.now(timezone.utc).isoformat(),
@@ -195,7 +201,7 @@ def _run_approved(p: _Pending) -> None:
     def worker():
         try:
             result = p.run() or "Done."
-            _audit("approved_once", p.sender, p.recipient, p.scope)
+            _audit("share_executed", p.sender, p.recipient, p.scope)
         except Exception as exc:
             result = f"It failed: {exc}"
             _audit("execution_failed", p.sender, p.recipient, p.scope)
@@ -225,7 +231,7 @@ def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
                      title, detail, run, report, on_cancel, time.monotonic(), False)
         _run_approved(p)
         return "allowed_same_assistant"
-    if has_grant(recipient_profile_id, scope):
+    if has_grant(sender_profile_id, recipient_profile_id, scope):
         p = _Pending("grant", sender_profile_id, recipient_profile_id, scope,
                      title, detail, run, report, on_cancel, time.monotonic(), False)
         _audit("allowed_by_grant", sender_profile_id, recipient_profile_id, scope)
@@ -279,7 +285,7 @@ def resolve_request(request_id: str, choice: str) -> bool:
             choice = "deny"
         else:
             try:
-                _grant_always(p.recipient, p.scope)
+                _grant_always(p.sender, p.recipient, p.scope)
                 _audit("grant_always", p.sender, p.recipient, p.scope)
             except (OSError, ValueError) as exc:
                 # The user's current approval still covers this one operation,
