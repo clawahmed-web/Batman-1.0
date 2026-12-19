@@ -48,7 +48,9 @@ class AssistantPermissionTests(unittest.TestCase):
     def test_default_requires_explicit_one_time_approval_each_operation(self):
         status, ran, _ = self._request()
         self.assertEqual(status, 'approval_pending')
-        request_id, _title, _detail, allow_always = self.shown[-1]
+        request_id, title, detail, allow_always = self.shown[-1]
+        self.assertIn("JARVIS → EDITH", title)
+        self.assertIn("Scope: memory", detail)
         self.assertTrue(allow_always)
         self.assertFalse(ran.is_set())
         self.assertTrue(permissions.resolve_request(request_id, 'once'))
