@@ -182,3 +182,8 @@ Added `app/core/agent_hub.py`: explicit profile-keyed handler registry, message/
 ## P031 accepted and merged
 
 P031 merged to main as `7ace3034ee9e577f883ffecf5eebe5d76905bd81`. CI [run 50470252463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470252463) passed the complete Linux suite (64 tests × 3; four intentional A04 skips each pass) and Windows P029/P030/P031 suites (5 + 9 + 6 tests × 3). The hub enforces P030 consent for message/task/memory/file routes, 64 KiB JSON-safe snapshots and recipient revalidation. See [handoff/031.md](handoff/031.md). Next P032: bounded concurrent task runtime and per-assistant handler lifecycle.
+
+
+## P032 — Bounded concurrent assistant task runtime (candidate)
+
+Added `app/core/agent_runtime.py`: bounded worker pool, explicit per-profile handler registration, task tickets/Future lifecycle, denial handling, and max-outstanding queue limits. Every task goes through P031 AgentHub and P030 consent. Added four focused tests and Linux/Windows three-pass CI. This scheduler is not yet wired to the desktop live model/provider session; no automatic built-in agent adapters are claimed. See [handoff/032.md](handoff/032.md). Await CI.

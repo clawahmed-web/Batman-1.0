@@ -158,3 +158,13 @@ Run the Windows A04 workflow; require all dashboard tests to pass. Then request 
 - CI [run 50470252463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470252463) passed Linux 64-test regression × 3 (four intentional A04 skips per run) and Windows P029/P030/P031 security tests (20 tests × 3).
 - AgentHub now routes message/task/memory/file transfer through P030 consent; payload snapshots are bounded, in-memory and revalidated before delivery.
 - P032: add bounded concurrent task scheduling and explicit per-assistant task lifecycle/cancellation. Preserve per-operation approval; no silent background transfer. Do not claim production model adapters until connected to the actual provider runtime.
+
+
+## 19 December 2026 · P032 implementation candidate
+
+- Branch: `qa/p032-agent-task-runtime`.
+- Added bounded concurrent task runtime (1–16 workers; configurable outstanding queue up to 256), per-task IDs/status/Future, explicit profile handler registration and shutdown behavior.
+- All tasks flow through P031 AgentHub and P030 approval; denied tasks fail with PermissionError. Concurrent work runs only after each transfer is approved or covered by an exact existing grant.
+- Four tests cover approval lifecycle, two simultaneous approved tasks, queue bound/denial, and shutdown.
+- CI: `.github/workflows/batman-p032-agent-runtime.yml` (full Linux suite ×3; P029–P032 security/runtime suites ×3 on Windows). Do not accept until both jobs pass.
+- Limitation: not connected to the desktop live provider session; built-in assistants still need trusted provider adapters. P033 should implement those adapters and connect real profile-specific prompt/context to the provider without sharing conversation history.
