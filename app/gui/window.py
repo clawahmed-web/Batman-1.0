@@ -1260,6 +1260,27 @@ class MainWindow(QMainWindow):
         self._sub_lbl.setStyleSheet(f"color: {C.PRI_DIM}; background: transparent;")
         name_col.addWidget(self._sub_lbl)
         lay.addLayout(name_col)
+        from core.active_profile import get_active_profile, select_profile
+        from core.assistant_profiles import initialize_profiles
+        self._profile_selector = QComboBox(w)
+        self._profile_selector.setObjectName("batmanProfileSelector")
+        self._profile_selector.setAccessibleName("Assistant for next startup")
+        self._profile_selector.setToolTip(
+            "Select assistant for next launch. Restart BATMAN to apply. "
+            "Conversation memory is currently shared."
+        )
+        self._profile_selector.setMinimumWidth(140)
+        for profile in initialize_profiles().values():
+            self._profile_selector.addItem(profile.display_name, profile.id)
+        selected = get_active_profile().id
+        self._profile_selector.setCurrentIndex(self._profile_selector.findData(selected))
+        self._profile_selector.currentIndexChanged.connect(self._select_next_profile)
+        lay.addWidget(self._profile_selector)
+        self._profile_pending = QLabel(
+            "RESTART TO APPLY" if selected != runtime_profile().id else ""
+        )
+        self._profile_pending.setStyleSheet(f"color: {C.AMB}; background: transparent;")
+        lay.addWidget(self._profile_pending)
         lay.addStretch()
 
         self._state_chip = StateChip()
@@ -1281,6 +1302,30 @@ class MainWindow(QMainWindow):
         clock_col.addWidget(self._date_lbl)
         lay.addLayout(clock_col)
         return w
+
+    def _select_next_profile(self, index: int):
+        key = self._profile_selector.itemData(index)
+        if not key:
+            return
+        from core.active_profile import get_active_profile, select_profile
+        try:
+            selected = select_profile(key)
+        except (ValueError, TypeError, OSError, RuntimeError) as exc:
+            self._profile_selector.blockSignals(True)
+            try:
+                self._profile_selector.setCurrentIndex(
+                    self._profile_selector.findData(get_active_profile().id))
+            finally:
+                self._profile_selector.blockSignals(False)
+            self._log.append_log(f"ERR: Assistant selection failed — {exc}")
+            return
+        pending = selected.id != runtime_profile().id
+        self._profile_pending.setText("RESTART TO APPLY" if pending else "")
+        self._log.append_log(
+            f"SYS: {selected.display_name} selected for next launch. "
+            "Current conversation identity unchanged; memory is still shared."
+            if pending else "SYS: Current assistant selected."
+        )
 
     def _tick_clock(self):
         self._clock_lbl.setText(time.strftime("%H:%M:%S"))
