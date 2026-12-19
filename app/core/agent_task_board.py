@@ -6,6 +6,7 @@ permissions; every submission still passes through AgentHub/P030.
 from __future__ import annotations
 
 import threading
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -26,7 +27,7 @@ class AgentTaskBoard:
             raise ValueError("A sender profile ID is required")
         self._runtime = runtime
         self._sender = sender_profile_id.strip()
-        self._tickets: dict[str, tuple[str, Any]] = {}
+        self._tickets: dict[str, tuple[str, Any, str, float]] = {}
         self._lock = threading.RLock()
 
     def submit(self, recipient: str, task: str):
@@ -40,17 +41,50 @@ class AgentTaskBoard:
             detail=f"Send this task to {recipient.strip()} for a text response.",
         )
         with self._lock:
-            self._tickets[ticket.task_id] = (recipient.strip(), ticket)
+            self._tickets[ticket.task_id] = (recipient.strip(), ticket, task.strip(), time.monotonic())
             while len(self._tickets) > 100:
                 oldest = next(iter(self._tickets))
                 self._tickets.pop(oldest, None)
         return ticket
 
+    def cancel(self, task_id: str) -> bool:
+        with self._lock:
+            row = self._tickets.get(task_id)
+        if row is None:
+            return False
+        cancel = getattr(self._runtime, "cancel", None)
+        return bool(callable(cancel) and cancel(task_id))
+
+    def retry(self, task_id: str):
+        """Retry only a finished failed/denied/cancelled task, with fresh consent."""
+        with self._lock:
+            row = self._tickets.get(task_id)
+        if row is None:
+            raise KeyError("Task is no longer in the local task history")
+        recipient, ticket, task, _created = row
+        if not ticket.future.done() or str(ticket.status) not in {"failed", "denied", "cancelled"}:
+            raise ValueError("Only failed, denied, or cancelled tasks can be retried")
+        return self.submit(recipient, task)
+
+    def cleanup_stale(self, *, max_age_seconds: float = 86400.0) -> int:
+        if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, (int, float)) or max_age_seconds <= 0:
+            raise ValueError("max_age_seconds must be positive")
+        cutoff = time.monotonic() - float(max_age_seconds)
+        terminal = {"completed", "failed", "denied", "cancelled"}
+        with self._lock:
+            stale = [
+                task_id for task_id, (_recipient, ticket, _task, created) in self._tickets.items()
+                if created < cutoff and ticket.future.done() and str(ticket.status) in terminal
+            ]
+            for task_id in stale:
+                self._tickets.pop(task_id, None)
+            return len(stale)
+
     def snapshots(self) -> tuple[TaskSnapshot, ...]:
         with self._lock:
             rows = tuple(self._tickets.items())
         result = []
-        for task_id, (recipient, ticket) in rows:
+        for task_id, (recipient, ticket, _task, _created) in rows:
             text = ""
             if ticket.future.done():
                 try:
