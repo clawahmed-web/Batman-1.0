@@ -283,13 +283,13 @@ class HueWheel(QWidget):
 
 
 class CustomizeOverlay(QWidget):
-    """Floating overlay — change assistant name, user name, UI colour and voice."""
+    """Floating overlay — edit assistant identity, persona, voice and appearance."""
 
-    saved = pyqtSignal(str, str, str, str)   # assistant_name, user_name, ui_color, voice
-    _OW, _OH = 400, 588
+    saved = pyqtSignal(str, str, str, str, str)   # name, user, color, voice, persona
+    _OW, _OH = 400, 700
 
     def __init__(self, assistant_name="JARVIS", user_name="",
-                 ui_color=DEFAULT_UI_COLOR, voice="", parent=None):
+                 ui_color=DEFAULT_UI_COLOR, voice="", persona="", parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(f"""
@@ -336,6 +336,24 @@ class CustomizeOverlay(QWidget):
         self._user_input.setFixedHeight(32)
         self._user_input.setStyleSheet(_fs)
         lay.addWidget(self._user_input)
+
+        lay.addSpacing(4)
+        lay.addWidget(_lbl("PERSONA / CHARACTER STYLE", 8, color=C.TEXT_DIM,
+                            align=Qt.AlignmentFlag.AlignLeft))
+        self._persona_input = QTextEdit(persona)
+        self._persona_input.setPlaceholderText(
+            "Describe the assistant's character, tone and working style…"
+        )
+        self._persona_input.setAcceptRichText(False)
+        self._persona_input.setTabChangesFocus(True)
+        self._persona_input.setFont(hud_font(9))
+        self._persona_input.setFixedHeight(76)
+        self._persona_input.setStyleSheet(
+            f"QTextEdit {{ background: #000d12; color: {C.TEXT}; "
+            f"border: 1px solid {C.BORDER}; border-radius: 3px; padding: 5px 8px; }}"
+            f"QTextEdit:focus {{ border: 1px solid {C.PRI}; }}"
+        )
+        lay.addWidget(self._persona_input)
 
         # ── Assistant voice — Gemini prebuilt voices ─────────────────────────
         # Names are language-neutral proper nouns, so the row reads the same in
@@ -494,9 +512,12 @@ class CustomizeOverlay(QWidget):
         self.hide()
 
     def _save(self):
-        name = self._name_input.text().strip() or "JARVIS"
+        name = self._name_input.text().strip()
         user = self._user_input.text().strip()
-        self.saved.emit(name, user, self._sel_color or DEFAULT_UI_COLOR, self._sel_voice)
+        persona = self._persona_input.toPlainText().strip()
+        self.saved.emit(
+            name, user, self._sel_color or DEFAULT_UI_COLOR, self._sel_voice, persona
+        )
         self.hide()
 
 
