@@ -10,3 +10,12 @@ This supersedes feature-first scheduling, not the existing 200-patch scope. Keep
 - A06: resume advanced feature plan to P200, with regression and real performance evidence.
 
 Release gates: three repeatable test runs per patch; actual clean Windows launch; screenshots from running GUI; real user/device voice and model tests separately; no unverified feature parity or EXE claim. Source package requires Python and internet and is explicitly not final standalone delivery. P027 candidate 1faa04581023adcbf1782c3f6d045a2876e2b2ba and P028 candidate 043c5e50f651bb5d31806b0d1b347395a13d60d9 remain unmerged. Review before integration, no force-push.
+
+
+## A04a — Windows fixture and real local-model verification
+
+GitHub Actions run [50329315257](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50329315257) completed successfully on Windows. Integration job: 99/99 fixture assertions passed on each of three separate executions (297 assertions total); same installed Windows dependencies used. This is automated fixture coverage, not physical microphone, speaker, phone or laptop testing. Ollama job fetched and verified portable Ollama, ran the app provider against actual local Qwen3 weights with cloud disabled, and passed three English, three Arabic and three context-retention prompts. Replies: English `42`, Arabic `القاهرة`, context `LIME-27`. Per-run response times ranged approximately 33–155 seconds; owner's RTX 3050 performance remains unmeasured. Artifacts: `BATMAN-A04-fixtures` and `BATMAN-A04-Qwen`. This proves the provider can converse with local Qwen3 in Windows CI; it does not establish production quality, speech input/output, unrestricted content behavior or full MARK parity. Next: A04b live voice and phone dashboard acceptance, then the full-body avatar. User wants a Joi-like full-body humanoid with editable body, clothes and appearance; a rendered hologram effect on a display is separate from physical hologram hardware.
+
+
+## Next focus
+A04b real-device voice and phone dashboard acceptance, then implement the customizable full-body humanoid (body/clothing/face/expressions/pose) and live appearance editor. Do not call a monitor-based hologram a physical free-space hologram.
