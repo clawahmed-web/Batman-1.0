@@ -36,7 +36,7 @@ class PhoneDashboardAudioTests(unittest.TestCase):
         self.assertTrue(self.server._phone_audio_queue.empty())
 
     def test_phone_audio_accepts_valid_pcm16_frame(self):
-        payload = b"\\x01\\x00" * 1024
+        payload = b"\x01\x00" * 1024
         with self.client.websocket_connect(
             f"/ws/phone-audio?token={self.token}"
         ) as ws:
@@ -46,7 +46,7 @@ class PhoneDashboardAudioTests(unittest.TestCase):
 
     def test_phone_audio_rejects_empty_odd_and_oversized_frames(self):
         from starlette.websockets import WebSocketDisconnect
-        invalid = (b"", b"\\x01", b"\\x00" * (64 * 1024 + 2))
+        invalid = (b"", b"\x01", b"\x00" * (64 * 1024 + 2))
         for payload in invalid:
             with self.subTest(size=len(payload)):
                 with self.client.websocket_connect(
