@@ -205,3 +205,19 @@ P035 branch: `qa/p035-task-lifecycle-controls-main`. Adds cancellation of pendin
 CI is pending. Require the complete Linux suite ×3 and Windows lifecycle/dispatch/UI suites ×3 before merging.
 
 Next after P035: P036 should add persistent, privacy-safe task history and recovery semantics with explicit retention controls; never persist raw conversation or task payloads by default.
+
+
+## 19 December 2026 · P035 accepted; P036 candidate
+
+P035 merged to main as `4c4fd0b6c03107d390b72cce636fdd49adec1184`. Its Linux regression and Windows task lifecycle/board/UI/dispatch tests passed three times in [50497997235](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497997235). Companion P034, P031, P032 and P027–P030 workflows also passed.
+
+P036 branch: `qa/p036-private-task-history-main`.
+- Persistent SQLite metadata only: opaque task ID, sender/recipient profile IDs, status, timestamps.
+- Never persist task text, prompts, provider output, conversation content, credentials, or keys.
+- Recover incomplete records as `interrupted` at application startup.
+- Explicit retention selection and clear-history action in the desktop task panel.
+- Bounded store (default 500 records) and tests for recovery, pruning, capacity, clearing and privacy boundary.
+
+Require the full Linux suite ×3 and focused Windows P036 suite ×3 before merging.
+
+Next after P036: P037 should add a user-visible recovery view for interrupted tasks, with an explicit manual re-submit action that always obtains fresh P030 consent. Never automatically replay tasks after restart.
