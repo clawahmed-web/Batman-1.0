@@ -195,3 +195,12 @@ GitHub Actions run [50329315257](https://github.com/clawahmed-web/Batman-1.0/act
 
 ## A04b — phone audio protocol hardening
 The `/ws/phone-audio` endpoint now rejects empty PCM frames, odd-byte payloads and frames above 64 KiB before enqueueing. The normal browser frames (approximately 2–8 KiB) remain within the limit. Added Windows CI tests for unauthenticated command rejection, invalid WebSocket token, valid PCM16 queueing, and malformed/oversized frame rejection. CI must pass before marking A04b complete. No physical phone/microphone test is claimed; the user must run the real-device checklist after the workflow passes.
+
+
+## 19 December 2026 · A04 Qwen3 Windows acceptance result
+
+- Windows run [50464935656](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464935656) completed successfully: all three English arithmetic prompts, all three Arabic Egypt-capital prompts, and all three context-retention prompts passed against actual local Qwen3 weights with Ollama cloud disabled.
+- Observed replies: English `42`; Arabic `القاهرة`; context `LIME-27`. The three Arabic responses took about 128–154 seconds; English about 32–47 seconds; context about 76 seconds. This is hosted Windows CI performance, not the owner's RTX 3050 benchmark.
+- Run [50464930916](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464930916) remains a recorded failure: after a timeout retry, Qwen returned `قاهرة` (without the expected definite article) in all three Arabic cases, so the semantic assertion correctly failed. This was not a timeout-only false alarm.
+- A04 provider validation is now green on run 50464935656. A04b protocol validation is green on run 50464607097. Physical Android pairing, live microphone, interruption and disconnect cleanup remain unverified until tested on the owner's devices.
+- P027/P028 are still candidate changes only. Reconcile them onto current main; do not cherry-pick their stale base. Next execution stage: apply runtime identity and Batman branding (P027), then six-profile restart-boundary selector (P028), with regression and actual Qt evidence.
