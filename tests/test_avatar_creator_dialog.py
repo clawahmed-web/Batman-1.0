@@ -385,7 +385,9 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("const limitingHalfFov = Math.max(0.01, Math.min(verticalHalfFov, horizontalHalfFov))", page)
         self.assertIn("const fitDistance = (radius / Math.sin(limitingHalfFov)) * 1.12", page)
         self.assertIn("controls.minDistance = Math.max(0.25, radius * 0.35)", page)
-        self.assertIn("camera.aspect = window.innerWidth / Math.max(1, window.innerHeight)", page)
+        self.assertIn("camera.aspect = width / height", page)
+        self.assertIn("renderer.setSize(width, height)", page)
+        self.assertIn("fitAvatarCamera();", page)
 
 if __name__ == "__main__":
     unittest.main()
