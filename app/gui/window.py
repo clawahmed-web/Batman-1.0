@@ -684,7 +684,7 @@ class MainWindow(QMainWindow):
         if self._video_item is not None:
             self._video_item.setVisible(True)
         self._video_mute_btn.setVisible(True)
-        self._hud_cam_stack.setCurrentIndex(0)
+        self._hud_cam_stack.setCurrentWidget(self._avatar_hud_widget or self.hud)
         self._sync_mic_for_video()      # gives the microphone back
 
     def _set_video_muted(self, muted: bool) -> None:

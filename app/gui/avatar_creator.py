@@ -7,7 +7,7 @@ from PyQt6.QtCore import QThread, QUrl, Qt, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QMessageBox,
-    QProgressBar, QPushButton, QVBoxLayout,
+    QProgressBar, QPushButton, QVBoxLayout, QWidget,
 )
 
 try:
