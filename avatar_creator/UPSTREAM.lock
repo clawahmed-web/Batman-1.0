@@ -1,0 +1,7 @@
+repository: ffunch/vrm-avatar-maker
+commit: 1435345c66da752e0e7a3b6cbae2c09bb1766c98
+entrypoint: web/editor/index.html
+asset_source: MakeHuman community assets via MPFB 2
+code_license: MIT
+avatar_asset_license: CC0
+vendored_libraries: retain each upstream license in web/vendor/

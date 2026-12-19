@@ -374,3 +374,15 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Adds a tap-to-play low-amplitude 440 Hz tone through the phone browser's local AudioContext.
 - No audio upload, network request or recording is used.
 - Requires Linux full regression ×3 and Windows speaker UI tests ×3. See handoff/048.md.
+
+
+## P048 — mobile speaker self-test (merged)
+- PR #21 merged as `9da7129390620efba1e24b074b84ae0a2f85eca6`.
+- Adds a tap-to-play low-amplitude 440 Hz tone through local browser AudioContext; no network request, upload, recording or persistence.
+- Linux full regression ×3, Windows speaker UI tests ×3 and companion UI capture passed.
+- Physical speaker/Bluetooth routing remains owner-device acceptance.
+
+## P049 — pinned full-body avatar creator pack (candidate)
+- Pins MIT editor code and CC0 MakeHuman avatar assets from `ffunch/vrm-avatar-maker` at `1435345c66da752e0e7a3b6cbae2c09bb1766c98`.
+- Adds a reproducible optional pack workflow that validates licenses and publishes a release asset; does not enlarge the base installer.
+- P050 will add checksum-verified local installation; P051 will integrate VRM handoff per assistant. See handoff/049.md.
