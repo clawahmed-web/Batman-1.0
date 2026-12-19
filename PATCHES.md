@@ -123,3 +123,8 @@ GitHub Actions run [50329315257](https://github.com/clawahmed-web/Batman-1.0/act
 
 ## A04b — phone audio input boundary
 Added authenticated phone-audio WebSocket checks and bounded PCM16 frame validation. Empty, odd-byte and over-64-KiB frames are rejected before queueing; valid frames remain routed to the live audio queue. Automated tests cover bearer-token enforcement and valid/invalid phone audio. These are protocol tests, not microphone or phone hardware acceptance.
+
+
+## 19 December 2026 · A04 Qwen3 Windows result
+
+Run [50464935656](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464935656) passed both integration and Ollama jobs. Actual local Qwen3 weights, Ollama cloud disabled: three English arithmetic prompts returned 42; three Arabic capital prompts returned القاهرة; three context prompts retained LIME-27. Total 9/9 assertions passed. Run [50464930916](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464930916) is retained as failed because the Arabic answer `قاهرة` did not match the expected `القاهرة` in three trials despite the timeout retry. This validates provider capability in Windows CI, not local RTX 3050 speed or physical audio hardware. A04 automated gate passes; physical Android pairing and microphone acceptance remain open.
