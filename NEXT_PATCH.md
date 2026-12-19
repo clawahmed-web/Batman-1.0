@@ -363,3 +363,7 @@ P060 persists the full-body HUD selection independently for each assistant. The 
 
 ## 19 December 2026 · P061 candidate
 P061 connects the existing per-assistant appearance store to the VRM renderer. AVATAR STUDIO can select and persist neutral, happy, thinking, concerned or focused expression presets for each assistant. The full-body preview and main HUD apply the selected preset after page load, while speech mouth movement, blinking and camera reset remain. Linux and Windows tests are pending.
+
+
+## 19 December 2026 · P062 candidate
+P062 adds RELOAD MODEL controls to the preview dialog and main HUD. The preview now reports unavailable WebGL and graphics-context loss instead of failing silently. Reload retries the local page/model without restarting BATMAN or reinstalling the creator. Linux and Windows tests are pending.

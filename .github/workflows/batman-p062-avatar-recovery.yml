@@ -1,0 +1,59 @@
+name: BATMAN P062 avatar preview reload and WebGL recovery
+on:
+  push:
+    branches: [qa/p062-avatar-preview-reload-recovery]
+    paths:
+      - 'app/gui/avatar_creator.py'
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'tests/test_avatar_creator_dialog.py'
+      - '.github/workflows/batman-p062-avatar-recovery.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/gui/avatar_creator.py'
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'tests/test_avatar_creator_dialog.py'
+      - '.github/workflows/batman-p062-avatar-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s tests -v
+          done
+  windows-avatar-recovery:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+      QTWEBENGINE_DISABLE_SANDBOX: '1'
+      QTWEBENGINE_CHROMIUM_FLAGS: '--disable-gpu --no-sandbox'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install PyQt6 PyQt6-WebEngine
+      - run: python -m compileall -q app tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_avatar_creator_dialog.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

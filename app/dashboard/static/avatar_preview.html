@@ -50,7 +50,19 @@ scene.add(fill);
 
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.05, 100);
 camera.position.set(0, 1.25, 3.8);
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+} catch (error) {
+  status.textContent = "WebGL is unavailable on this device. Return to the hologram.";
+  document.getElementById("view").textContent = "3D preview unavailable";
+  console.error(error);
+  throw error;
+}
+renderer.domElement.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  status.textContent = "3D graphics context lost. Use RELOAD MODEL or return to hologram.";
+});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
