@@ -247,3 +247,11 @@ The `/ws/phone-audio` endpoint now rejects empty PCM frames, odd-byte payloads a
 - Windows: P029 memory suite (5 tests) + P030 consent suite (9 tests), both repeated 3 times: 42 successful test executions total. The first Windows run exposed Unicode emoji in memory diagnostic print statements; these were replaced with ASCII-safe diagnostics and the final Windows run passed.
 - Actual Qt: P028 MainWindow + P030 consent/permission manager capture passed 3 times. Artifact [BATMAN-P030-consent-and-profile-UI](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176/artifacts/17303150220).
 - P030 is ready to merge. P031 remains the first patch that wires request_share into actual assistant-to-assistant transfers.
+
+
+## P030 merged and P031 implementation candidate — 19 December 2026
+
+- P030 merged to main: `677d9e04783a9b888021fcb222d3f98bc2195aa0`. Final acceptance run [50469942176](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176) passed Linux, Windows security regression and actual Qt captures.
+- P031 branch `qa/p031-agent-communication-hub` adds the AgentHub routing foundation and six focused tests. All cross-profile transfers route through P030 consent with exact sender, recipient and scope. Payloads are in-memory only, JSON-safe and limited to 64 KiB; recipient registration is rechecked after approval.
+- P031 CI is pending. No production assistant adapters, live multi-agent dispatch, simultaneous tasks, or OS file/device access are claimed.
+- After P031 CI acceptance, P032 should connect trusted runtime adapters to AgentHub and verify independent assistant context plus concurrent task lifecycle. Do not bypass the permission gate.

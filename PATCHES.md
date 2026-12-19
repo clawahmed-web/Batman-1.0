@@ -168,3 +168,12 @@ P030 is the policy/UI foundation only. No transfer action is connected yet. Next
 ### P030 final Windows + UI acceptance
 
 Final [run 50469942176](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176) passed all jobs. Windows repeated P029 (5 tests) + P030 (9 tests) three times (42 passing test executions). Linux passed 58 tests × 3 (54 pass + 4 A04 skips each). Actual Qt consent/permission UI passed three captures. Artifact: [BATMAN-P030-consent-and-profile-UI](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176/artifacts/17303150220). Windows console Unicode failure was fixed in production diagnostics by replacing emoji print markers with ASCII.
+
+
+## P030 merged to main
+
+P030 merged as `677d9e04783a9b888021fcb222d3f98bc2195aa0` after final CI run 50469942176 passed Linux regression, Windows P029/P030 security tests, and three actual Qt captures. See [handoff/030.md](handoff/030.md).
+
+## P031 — Agent Communication Hub (implementation candidate)
+
+Added `app/core/agent_hub.py`: explicit profile-keyed handler registry, message/task/memory/file transfer envelope, mandatory delegation to P030 `permissions.request_share`, 64 KiB JSON-safe payload limit, immutable pre-approval snapshot, and recipient revalidation at delivery. Missing/unregistered recipients fail closed. File scope does not grant filesystem or device access. Added six unit tests and Linux/Windows three-pass CI. This is a routing foundation only; no production assistant handlers or autonomous orchestration are wired yet. See [handoff/031.md](handoff/031.md). P031 awaits CI acceptance.

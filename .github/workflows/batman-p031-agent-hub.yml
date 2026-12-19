@@ -1,0 +1,64 @@
+name: BATMAN P031 agent communication hub
+on:
+  push:
+    branches: [qa/p031-agent-communication-hub]
+    paths:
+      - 'app/core/agent_hub.py'
+      - 'app/core/permissions.py'
+      - 'tests/test_p031_agent_hub.py'
+      - '.github/workflows/batman-p031-agent-hub.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/core/agent_hub.py'
+      - 'app/core/permissions.py'
+      - 'tests/test_p031_agent_hub.py'
+      - '.github/workflows/batman-p031-agent-hub.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile and repeat complete regression suite three times
+        run: |
+          set -e
+          python -m compileall -q app
+          for run in 1 2 3; do
+            echo "Regression run $run"
+            python -m unittest discover -s tests -v
+          done
+  windows-security:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile and repeat profile, consent and agent hub tests three times
+        shell: pwsh
+        run: |
+          python -m compileall -q app
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_p029.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p030_permissions.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p031_agent_hub.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

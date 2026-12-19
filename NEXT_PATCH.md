@@ -141,3 +141,12 @@ Run the Windows A04 workflow; require all dashboard tests to pass. Then request 
 ## P030 final acceptance
 
 [Run 50469942176](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176) passed Linux regression (58 tests × 3), Windows profile-memory/permission regression (14 tests × 3), and three actual Qt captures. Artifact: [BATMAN-P030-consent-and-profile-UI](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176/artifacts/17303150220). P030 is ready to merge. Next P031: implement the Agent Communication Hub and require request_share for every memory/task/file/context transfer.
+
+
+## 19 December 2026 · P030 merged; P031 implementation in CI
+
+- P030 merged to main as `677d9e04783a9b888021fcb222d3f98bc2195aa0` after run [50469942176](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176) passed Linux regression, Windows memory/permission tests, and actual Qt UI captures.
+- P031 branch: `qa/p031-agent-communication-hub`. Adds the in-memory profile-keyed AgentHub and mandatory P030 consent gate for message, task, memory and file transfer scopes. Payloads are JSON-safe, capped at 64 KiB, snapshotted before approval, and not persisted. Recipient is checked again after approval.
+- Six P031 tests cover consent routing, scope mapping, missing recipient, unregister-before-approval, invalid/oversized payloads and payload snapshot integrity.
+- CI workflow: `.github/workflows/batman-p031-agent-hub.yml` (complete Linux suite ×3; Windows P029/P030/P031 security suites ×3). Do not accept P031 until both jobs pass.
+- Limit: no built-in assistant handlers are registered yet; simultaneous task execution, model dispatch and full orchestration remain future patches. Continue with P032 after acceptance: wire trusted assistant runtime adapters to the hub, then test isolation and concurrent task lifecycle.
