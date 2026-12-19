@@ -5,7 +5,7 @@ from concurrent.futures import Future
 from types import SimpleNamespace
 
 try:
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtWidgets import QApplication, QListWidget
     from gui.agent_tasks import AgentTaskPanel
 except ImportError:
     QApplication = None
@@ -28,7 +28,7 @@ class AgentTaskPanelTests(unittest.TestCase):
         self.addCleanup(panel.close)
         self.assertEqual(panel.windowTitle(), "BATMAN · ASSISTANT TASKS")
         self.assertEqual(panel.recipient.count(), 5)
-        self.assertIsNotNone(panel.findChild(object, "agentTaskResults"))
+        self.assertIsNotNone(panel.findChild(QListWidget, "agentTaskResults"))
         panel.task_input.setPlainText("Summarize the notes")
         panel._submit()
         self.assertEqual(panel.status_label.text().split(" · ")[0], "SUBMITTED")
