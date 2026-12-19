@@ -27,6 +27,10 @@ REQUIRED = (
     'runtime/python312._pth', 'runtime/start_batman.py', 'runtime/DLLs/_ssl.pyd',
     'runtime/Lib/encodings/__init__.py', 'runtime/Lib/site-packages/PyQt6/QtCore.pyd',
     'runtime/Lib/site-packages/PyQt6/Qt6/plugins/platforms/qwindows.dll',
+    'runtime/Lib/site-packages/PyQt6/QtWebEngineCore.pyd',
+    'runtime/Lib/site-packages/PyQt6/QtWebEngineWidgets.pyd',
+    'runtime/Lib/site-packages/PyQt6/Qt6/bin/QtWebEngineProcess.exe',
+    'runtime/Lib/site-packages/PyQt6/Qt6/resources/qtwebengine_resources.pak',
     'runtime/Lib/site-packages/sounddevice.py', 'runtime/Lib/site-packages/numpy/__init__.py',
     'README.txt', 'dependencies.txt', 'BUILD.json',
 )

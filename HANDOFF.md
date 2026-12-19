@@ -433,3 +433,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P053 merged as `6be3050050af0311ca8824c2de634711554a0f88`; Linux regression, Windows preview/server/dialog/source/portable suites and companion UI capture passed.
 - Review identified P051 dialog startup bug: `self.server` accessed `self.models` before the store was initialized. P054 corrects the order and adds an actual offscreen Qt dialog construction/close test.
 - P053 preview remains in a local browser window; it is not yet embedded in the main BATMAN HUD.
+
+
+## 19 December 2026 · P055 candidate
+- Adds the in-app full-body VRM preview dialog using PyQt6-WebEngine; no third-party model upload or cloud rendering.
+- Adds the WebEngine dependency and required runtime files to the Windows portable package gate.
+- A browser fallback remains available when WebEngine is missing in a source environment. Linux regression and Windows dialog/portable packaging tests are pending ×3.
+- Main HUD replacement and full-body facial/body animation remain future work.

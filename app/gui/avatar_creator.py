@@ -10,6 +10,11 @@ from PyQt6.QtWidgets import (
     QProgressBar, QPushButton, QVBoxLayout,
 )
 
+try:
+    from PyQt6.QtWebEngineWidgets import QWebEngineView
+except ImportError:  # optional fallback for source environments without WebEngine
+    QWebEngineView = None
+
 from core.avatar_creator_installer import AvatarCreatorInstaller
 from core.avatar_creator_server import AvatarCreatorServer
 from core.avatar_model_store import AvatarModelStore
@@ -46,6 +51,25 @@ class _InstallWorker(QThread):
             self.failed.emit(str(exc))
 
 
+class AvatarPreviewDialog(QDialog):
+    """Full-body VRM preview hosted inside BATMAN using the pinned local WebEngine."""
+
+    def __init__(self, url: str, parent=None):
+        if QWebEngineView is None:
+            raise RuntimeError("Install PyQt6-WebEngine to use the in-app avatar preview.")
+        super().__init__(parent)
+        self.setWindowTitle("BATMAN 1.0 — FULL-BODY AVATAR")
+        self.resize(980, 760)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(4, 4, 4, 4)
+        self.browser = QWebEngineView(self)
+        self.browser.setUrl(QUrl(url))
+        layout.addWidget(self.browser)
+
+    def set_preview_url(self, url: str) -> None:
+        self.browser.setUrl(QUrl(url))
+
+
 class AvatarCreatorDialog(QDialog):
     """Optional creator download plus per-assistant VRM import management."""
 
@@ -61,6 +85,7 @@ class AvatarCreatorDialog(QDialog):
         self.models = AvatarModelStore()
         self.server = AvatarCreatorServer(self.installer, self.models)
         self._worker = None
+        self._preview_dialog = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(22, 20, 22, 20)
@@ -143,8 +168,8 @@ class AvatarCreatorDialog(QDialog):
 
         note = QLabel(
             "The imported VRM is stored separately for the selected assistant. "
-            "PREVIEW VRM opens the full-body model in a local browser window; "
-            "the holographic head remains the main HUD visual for now."
+            "PREVIEW VRM opens the full-body model in a BATMAN window. "
+            "The selected assistant keeps its own saved VRM model."
         )
         note.setWordWrap(True)
         note.setFont(px_font(9))
@@ -258,10 +283,20 @@ class AvatarCreatorDialog(QDialog):
         try:
             self.server.start()
             url = self.server.preview_url(self._profile_id())
-            if not QDesktopServices.openUrl(QUrl(url)):
-                self.status.setText(f"Open this local preview URL in your browser: {url}")
+            if QWebEngineView is None:
+                if not QDesktopServices.openUrl(QUrl(url)):
+                    self.status.setText(f"Install PyQt6-WebEngine or open this local preview URL: {url}")
+                else:
+                    self.status.setText("Full-body VRM preview opened in your browser.")
+                return
+            if self._preview_dialog is None:
+                self._preview_dialog = AvatarPreviewDialog(url, self)
             else:
-                self.status.setText("Full-body VRM preview opened locally. Drag to rotate and scroll to zoom.")
+                self._preview_dialog.set_preview_url(url)
+            self._preview_dialog.show()
+            self._preview_dialog.raise_()
+            self._preview_dialog.activateWindow()
+            self.status.setText("Full-body VRM is open inside BATMAN. Drag to rotate and scroll to zoom.")
         except Exception as exc:
             QMessageBox.warning(self, "VRM Preview", str(exc))
 
@@ -284,5 +319,7 @@ class AvatarCreatorDialog(QDialog):
             )
             event.ignore()
             return
+        if self._preview_dialog is not None:
+            self._preview_dialog.close()
         self.server.stop()
         super().closeEvent(event)

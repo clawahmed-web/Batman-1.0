@@ -49,7 +49,8 @@ class PortableTests(unittest.TestCase):
 
     def test_missing_assets_or_licenses(self):
         for name in ('app/LICENSE', 'app/core/face_model.obj', 'runtime/LICENSE.txt',
-                     'runtime/Lib/site-packages/PyQt6/Qt6/plugins/platforms/qwindows.dll'):
+                     'runtime/Lib/site-packages/PyQt6/Qt6/plugins/platforms/qwindows.dll',
+                     'runtime/Lib/site-packages/PyQt6/QtWebEngineWidgets.pyd'):
             with self.subTest(name=name):
                 (self.root / name).unlink()
                 with self.assertRaises(ValueError):
