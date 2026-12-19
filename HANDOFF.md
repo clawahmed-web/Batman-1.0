@@ -270,3 +270,10 @@ The `/ws/phone-audio` endpoint now rejects empty PCM frames, odd-byte payloads a
 - All task submission passes through P031 AgentHub and P030 consent; queue capacity and worker count are bounded. No persistent task queue or auto-approval.
 - Four tests and a three-pass Linux/Windows CI workflow are added. Acceptance is pending.
 - The scheduler is not yet connected to the desktop live provider; no production multi-assistant model routing is claimed. P033 is provider/runtime adapter integration with profile-specific prompts and isolated contexts.
+
+
+## P032 accepted — 19 December 2026
+
+- Merged to main as `25304f70e9d56563a7bf14f15588a8b88d9668ff` after [CI run 50470576849](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470576849) passed Linux 69 tests × 3 (four intentional A04 skips each pass) and Windows P029–P032 security/runtime tests (25 tests × 3).
+- Scheduler provides bounded concurrent execution, task IDs/status/Futures, queue caps, and shutdown resolution. All cross-profile tasks still require P030/P031 consent.
+- P033 is provider integration: connect trusted per-profile adapters to actual provider instances and isolated conversation context. Live profile switching is not yet claimed.
