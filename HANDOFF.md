@@ -421,3 +421,9 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Pack SHA-256: `05c2ddf57566fb59ccdc72e8d8820615e477857e0a7a4b550414b42232d85f83`; compressed size 136,023,544 bytes.
 - P050 adds the local installer with checksum verification, safe ZIP extraction, atomic replacement and explicit opt-in. Adds module to Alpha and portable manifests.
 - P051 will launch the editor locally and save VRM files by assistant profile.
+
+
+## 19 December 2026 · P050 merged; P051 candidate
+- P050 merged as `f071ebd1c0628023027245721cf0f7e7d18791b3`; checksum-verified pack installer included in source and portable manifests. Linux full regression and Windows installer/build suites ×3 passed.
+- P051 branch `qa/p051-vrm-avatar-creator-integration` adds AVATAR STUDIO, a loopback-only static editor server and per-profile VRM model storage/validation.
+- Imported models are stored separately for six assistant profiles; in-app 3D rendering is the next patch, not yet complete.

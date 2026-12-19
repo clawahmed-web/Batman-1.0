@@ -398,3 +398,16 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Adds explicit, optional download/install of the P049 release; no download at app startup.
 - Verifies the pinned SHA-256, checks licenses and required files, blocks zip traversal/symlinks/oversized archives and atomically installs.
 - Adds the installer module to source and portable package manifests. See handoff/050.md.
+
+
+## P050 — checksum-verified avatar creator installer (merged)
+- PR #23 merged as `f071ebd1c0628023027245721cf0f7e7d18791b3`.
+- Adds explicit install of P049 release with pinned SHA-256 `05c2ddf57566fb59ccdc72e8d8820615e477857e0a7a4b550414b42232d85f83`.
+- Validates release checksum, archive size, CRC, paths, symlinks, licenses and editor files; installs atomically and preserves prior valid installation on failure.
+- Adds installer to Alpha source and portable executable manifests.
+- Linux full regression ×3 and Windows installer/source/portable builder suites ×3 passed.
+
+## P051 — local VRM creator and per-assistant import (candidate)
+- Adds AVATAR STUDIO to the Appearance panel.
+- Installs/opens the local browser editor on loopback only; imports validated VRM files separately for each assistant profile.
+- Imported VRM is stored safely but not yet rendered inside BATMAN. P052 adds the in-app full-body preview. See handoff/051.md.

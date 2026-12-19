@@ -1,0 +1,258 @@
+"""Desktop dialog for installing, launching and importing per-assistant VRM avatars."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from PyQt6.QtCore import QThread, QUrl, Qt, pyqtSignal
+from PyQt6.QtGui import QDesktopServices
+from PyQt6.QtWidgets import (
+    QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QMessageBox,
+    QProgressBar, QPushButton, QVBoxLayout,
+)
+
+from core.avatar_creator_installer import AvatarCreatorInstaller
+from core.avatar_creator_server import AvatarCreatorServer
+from core.avatar_model_store import AvatarModelStore
+from gui.style import px_font
+from gui.theme import C
+
+
+_PROFILES = (
+    ("JARVIS", "jarvis"),
+    ("EDITH", "edith"),
+    ("FRIDAY", "friday"),
+    ("ULTRON", "ultron"),
+    ("VISION", "vision"),
+    ("KAREN", "karen"),
+)
+
+
+class _InstallWorker(QThread):
+    progress = pyqtSignal(int, int)
+    installed = pyqtSignal(str)
+    failed = pyqtSignal(str)
+
+    def __init__(self, installer, parent=None):
+        super().__init__(parent)
+        self.installer = installer
+
+    def run(self):
+        try:
+            path = self.installer.install(
+                progress=lambda done, total: self.progress.emit(done, int(total or 0))
+            )
+            self.installed.emit(str(path))
+        except Exception as exc:
+            self.failed.emit(str(exc))
+
+
+class AvatarCreatorDialog(QDialog):
+    """Optional creator download plus per-assistant VRM import management."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("BATMAN 1.0 — AVATAR STUDIO")
+        self.setMinimumWidth(560)
+        self.setStyleSheet(
+            f"QDialog {{ background: {C.BG}; color: {C.TEXT}; }}"
+            f"QLabel {{ color: {C.TEXT_MED}; background: transparent; }}"
+        )
+        self.installer = AvatarCreatorInstaller()
+        self.server = AvatarCreatorServer(self.installer)
+        self.models = AvatarModelStore()
+        self._worker = None
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(22, 20, 22, 20)
+        layout.setSpacing(12)
+
+        title = QLabel("FULL-BODY HUMANOID AVATAR")
+        title.setFont(px_font(14, spacing=2.2))
+        title.setStyleSheet(f"color: {C.PRI};")
+        layout.addWidget(title)
+
+        intro = QLabel(
+            "Install the optional local creator, build a VRM in your browser, "
+            "export it, then import it into one assistant profile. "
+            "No avatar upload or cloud rendering is used."
+        )
+        intro.setWordWrap(True)
+        intro.setFont(px_font(10))
+        layout.addWidget(intro)
+
+        profile_row = QHBoxLayout()
+        profile_label = QLabel("ASSISTANT")
+        profile_label.setFont(px_font(9, spacing=1.5))
+        self.profile = QComboBox()
+        self.profile.setFont(px_font(10))
+        for label, profile_id in _PROFILES:
+            self.profile.addItem(label, profile_id)
+        self.profile.currentIndexChanged.connect(self._refresh_profile)
+        profile_row.addWidget(profile_label)
+        profile_row.addWidget(self.profile, 1)
+        layout.addLayout(profile_row)
+
+        self.model_status = QLabel()
+        self.model_status.setFont(px_font(10))
+        self.model_status.setWordWrap(True)
+        layout.addWidget(self.model_status)
+
+        actions = QHBoxLayout()
+        self.install_button = QPushButton("INSTALL CREATOR · 136 MB")
+        self.open_button = QPushButton("OPEN CREATOR")
+        self.import_button = QPushButton("IMPORT VRM")
+        self.delete_button = QPushButton("REMOVE VRM")
+        for button in (self.install_button, self.open_button, self.import_button, self.delete_button):
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setFont(px_font(9, spacing=1.0))
+            button.setMinimumHeight(32)
+            button.setStyleSheet(
+                f"QPushButton {{ color: {C.TEXT_MED}; background: transparent;"
+                f" border: 1px solid {C.BORDER_A}; padding: 0 8px; }}"
+                f"QPushButton:hover {{ color: {C.WHITE}; border-color: {C.PRI}; }}"
+                f"QPushButton:disabled {{ color: {C.TEXT_DIM}; border-color: {C.BORDER_A}; }}"
+            )
+            actions.addWidget(button)
+        layout.addLayout(actions)
+
+        self.progress = QProgressBar()
+        self.progress.setRange(0, 100)
+        self.progress.setValue(0)
+        self.progress.hide()
+        layout.addWidget(self.progress)
+
+        self.status = QLabel()
+        self.status.setFont(px_font(9))
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
+
+        note = QLabel(
+            "The imported VRM is stored separately for the selected assistant. "
+            "The existing holographic head remains active until the in-app full-body renderer is enabled."
+        )
+        note.setWordWrap(True)
+        note.setFont(px_font(9))
+        note.setStyleSheet(f"color: {C.TEXT_DIM};")
+        layout.addWidget(note)
+
+        self.install_button.clicked.connect(self._install_pack)
+        self.open_button.clicked.connect(self._open_creator)
+        self.import_button.clicked.connect(self._import_vrm)
+        self.delete_button.clicked.connect(self._delete_vrm)
+        self._refresh()
+
+    def _profile_id(self):
+        return str(self.profile.currentData())
+
+    def _refresh(self):
+        installed = self.installer.is_installed()
+        self.install_button.setVisible(not installed)
+        self.open_button.setEnabled(installed)
+        self.status.setText(
+            "Creator pack installed locally." if installed
+            else "Creator pack is optional and has not been downloaded."
+        )
+        self._refresh_profile()
+
+    def _refresh_profile(self):
+        profile_id = self._profile_id()
+        try:
+            metadata = self.models.metadata(profile_id)
+        except Exception as exc:
+            metadata = None
+            self.status.setText(f"Could not read this profile's avatar metadata: {exc}")
+        if metadata:
+            size_mb = float(metadata.get("size_bytes", 0)) / (1024 * 1024)
+            self.model_status.setText(
+                f"{profile_id.upper()} · VRM saved ({size_mb:.1f} MB) · "
+                f"{metadata.get('mesh_count', 0)} meshes"
+            )
+            self.delete_button.setEnabled(True)
+        else:
+            self.model_status.setText(f"{profile_id.upper()} · No full-body VRM imported")
+            self.delete_button.setEnabled(False)
+
+    def _install_pack(self):
+        if self._worker is not None and self._worker.isRunning():
+            return
+        self.install_button.setEnabled(False)
+        self.progress.setRange(0, 0)
+        self.progress.show()
+        self.status.setText("Downloading and verifying the optional avatar creator pack…")
+        self._worker = _InstallWorker(self.installer, self)
+        self._worker.progress.connect(self._on_progress)
+        self._worker.installed.connect(self._on_installed)
+        self._worker.failed.connect(self._on_failed)
+        self._worker.finished.connect(self._worker_finished)
+        self._worker.start()
+
+    def _on_progress(self, downloaded: int, total: int):
+        if total > 0:
+            self.progress.setRange(0, 100)
+            self.progress.setValue(min(100, int(downloaded * 100 / total)))
+        else:
+            self.progress.setRange(0, 0)
+
+    def _on_installed(self, path: str):
+        self.progress.setValue(100)
+        self.status.setText(f"Avatar creator installed at: {path}")
+        self._refresh()
+
+    def _on_failed(self, message: str):
+        self.status.setText("Avatar creator installation failed.")
+        QMessageBox.warning(self, "Avatar Creator", message)
+
+    def _worker_finished(self):
+        self.progress.hide()
+        self.install_button.setEnabled(True)
+        self._worker = None
+        self._refresh()
+
+    def _open_creator(self):
+        try:
+            url = self.server.start()
+            if not QDesktopServices.openUrl(QUrl(url)):
+                self.status.setText(f"Open this local URL in your browser: {url}")
+            else:
+                self.status.setText("Avatar creator opened locally. Export a .vrm file, then import it here.")
+        except Exception as exc:
+            QMessageBox.warning(self, "Avatar Creator", str(exc))
+
+    def _import_vrm(self):
+        file_name, _ = QFileDialog.getOpenFileName(
+            self, "Import VRM for " + self._profile_id().upper(),
+            str(Path.home()), "VRM avatar (*.vrm)"
+        )
+        if not file_name:
+            return
+        try:
+            metadata = self.models.save(self._profile_id(), Path(file_name).read_bytes())
+            self.status.setText(
+                f"Saved VRM for {self._profile_id().upper()} · "
+                f"{metadata['mesh_count']} meshes · {metadata['size_bytes'] // 1024} KB."
+            )
+            self._refresh_profile()
+        except Exception as exc:
+            QMessageBox.warning(self, "Invalid VRM", str(exc))
+
+    def _delete_vrm(self):
+        profile_id = self._profile_id()
+        answer = QMessageBox.question(
+            self, "Remove VRM",
+            f"Remove the saved full-body model for {profile_id.upper()}?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self.models.delete(profile_id)
+            self._refresh_profile()
+
+    def closeEvent(self, event):
+        if self._worker is not None and self._worker.isRunning():
+            QMessageBox.information(
+                self, "Avatar Creator", "Wait for the pack installation to finish before closing."
+            )
+            event.ignore()
+            return
+        self.server.stop()
+        super().closeEvent(event)

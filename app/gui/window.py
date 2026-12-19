@@ -2541,9 +2541,15 @@ class MainWindow(QMainWindow):
         ov.centre_picked.connect(self._set_hud_style)
         ov.accent_picked.connect(self._set_accent)
         ov.custom_colour.connect(self._open_customize)
+        ov.avatar_creator_requested.connect(self._open_avatar_creator)
         ov.closed.connect(lambda o=ov: self._appearance_closed(o))
         self._appearance_overlay = ov
         self._centre_overlay(ov)
+
+    def _open_avatar_creator(self) -> None:
+        from gui.avatar_creator import AvatarCreatorDialog
+        dialog = AvatarCreatorDialog(self)
+        dialog.exec()
 
     def _appearance_closed(self, ov) -> None:
         self._appearance_overlay = None
