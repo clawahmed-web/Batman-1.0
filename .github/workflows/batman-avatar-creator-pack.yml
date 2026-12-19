@@ -41,7 +41,7 @@ jobs:
           cp -a upstream/web pack/
           cp upstream/LICENSE upstream/ASSETS.md upstream/README.md pack/
           test -f pack/web/editor/index.html
-          test -f pack/web/vendor
+          test -d pack/web/vendor
           SIZE="$(du -sb pack | cut -f1)"
           test "$SIZE" -lt 300000000
           cd pack
