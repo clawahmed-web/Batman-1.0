@@ -45,11 +45,12 @@ class PhoneDashboardAudioTests(unittest.TestCase):
         invalid = (b"", b"\\x01", b"\\x00" * (64 * 1024 + 2))
         for payload in invalid:
             with self.subTest(size=len(payload)):
-                with self.assertRaises(WebSocketDisconnect):
-                    with self.client.websocket_connect(
-                        f"/ws/phone-audio?token={self.token}"
-                    ) as ws:
-                        ws.send_bytes(payload)
+                with self.client.websocket_connect(
+                    f"/ws/phone-audio?token={self.token}"
+                ) as ws:
+                    ws.send_bytes(payload)
+                    with self.assertRaises(WebSocketDisconnect):
+                        ws.receive_bytes()
                 self.assertTrue(self.server._phone_audio_queue.empty())
 
 
