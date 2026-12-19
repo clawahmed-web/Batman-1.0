@@ -137,7 +137,8 @@ def _log(message: str) -> None:
 
 
 def has_grant(sender_profile_id: str, recipient_profile_id: str, scope: str) -> bool:
-    if (scope not in PERSISTENT_SCOPES or not _known_profile(sender_profile_id)
+    if (not isinstance(scope, str) or scope not in PERSISTENT_SCOPES
+            or not _known_profile(sender_profile_id)
             or not _known_profile(recipient_profile_id)):
         return False
     with _lock:
@@ -278,6 +279,8 @@ def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
 
 def resolve_request(request_id: str, choice: str) -> bool:
     """Resolve only the exact live request from a real UI interaction."""
+    if not isinstance(choice, str):
+        choice = "deny"
     with _lock:
         p = _pending.pop(request_id, None)
     if _hide_cb:
