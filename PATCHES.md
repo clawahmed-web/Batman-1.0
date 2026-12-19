@@ -1,36 +1,40 @@
 # Current mainline status — 19 December 2026
 
-Main: `d41fc84d74307e5c2f0d78f53a33ce1d9deced37` (Batman 1.0).
+Runtime code head at this reconciliation: `1af5edf4af58045b10bd6a438278eaee1171f0d5` (P070). This documentation update does not change runtime code.
 
-## Merged
+## Merged patches
+- P052 — actual Qwen3 4B acceptance: PR #40, merge `d41fc84d`.
 - P064 — aspect-aware VRM camera fit: PR #37, merge `ad33c228`.
-- P065 — correct per-profile memory disclosure: PR #39, merge `18e640e4`.
+- P065 — accurate per-profile memory disclosure: PR #39, merge `18e640e4`.
 - P066 — per-assistant Gemini Live voice preferences: PR #41, merge `557e7f5f`.
-- P067 — edit assistant persona from Customize: PR #42, merge `d853d59f`.
+- P067 — persona editing in Customize: PR #42, merge `d853d59f`.
 - P068 — include profile voice store in source/portable Windows packages: PR #43, merge `652fa4be`.
-- P052 — actual Qwen3 4B acceptance correction: PR #40, merge `d41fc84d`.
+- P069 — cross-assistant concurrent delegation and memory-isolation acceptance: PR #45, merge `44cf088f`.
+- P070 — multi-recipient task panel acceptance: PR #46, merge `1af5edf4`.
 
-## Verified on PR heads
-- P064 Linux and Windows avatar preview suites passed on the final PR head.
-- P065 Linux regression, Windows profile-memory/permissions tests and actual Qt capture passed.
-- P066 Linux regression, Windows voice-isolation tests and actual Qt Customize capture passed.
-- P067 Linux regression, Windows persona tests and actual Qt persona-edit capture passed.
-- P068 A02 source Alpha build plus three fresh GUI launches passed; A03 portable packaging, checksum and three clean launches passed.
-- P052 actual local `qwen3:4b` run passed all nine prompts: three arithmetic, three Arabic Cairo and three context-retention cases. Arabic replies `القاهرة` were accepted; observed Arabic response times were about 224–239 seconds. Ollama cloud was disabled.
-
-## Current post-merge mainline gates
-- A02 Source Alpha: run [50524993898](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50524993898) — in progress.
-- A03 Portable Alpha: run [50524993832](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50524993832) — in progress.
-- A04 integration and actual Qwen3: run [50524993837](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50524993837) — in progress.
-- Do not call the final mainline release gate complete until all three current-main runs finish successfully. P068 PR-head success does not replace the post-merge clean-build runs.
+## Final mainline CI gates — all passed
+- A02 Source Alpha: [run 50526179561](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50526179561) — success. Three regression passes, source package, three fresh installs and three actual desktop UI launches.
+- A03 Portable Alpha: [run 50526179571](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50526179571) — success. Portable x64 bundle, checksums and three clean launches with normal exit.
+- A04 integration and actual local Qwen3: [run 50524993837](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50524993837) — success. Provider/audio/memory/approval/plugin fixtures and authenticated phone-audio WebSocket tests passed three times; actual local `qwen3:4b` passed all nine prompts across three trials. Ollama cloud was disabled.
+- P069 cross-assistant concurrency tests passed; EDITH and FRIDAY ran simultaneously on separate workers, with profile-specific memory markers kept isolated.
+- P070 actual Qt task-panel test passed three times: a pending EDITH task and a pending FRIDAY task remained separately visible while each awaited its own approval.
+- P066/P067 actual Qt captures passed; each assistant's Gemini Live voice and persona can be customized independently. Persona and profile changes remain restart-to-apply.
+- P068 fixed the clean-install failure caused by the omitted `app/core/profile_voice_store.py` packaging entry. Both source and portable packages now include the module.
 
 ## Product boundaries
-- Each assistant has isolated memory/session-summary storage and a profile-scoped Gemini Live voice.
-- Assistant name/persona changes and profile selection remain restart-to-apply. Live profile switching and simultaneous multi-assistant sessions are not enabled.
-- P032–P034 already provide bounded concurrent task execution and assistant dispatch; audit cross-assistant fan-out/session isolation before expanding it.
-- Physical Android-to-Windows pairing, microphone/speaker behavior and real owner-device acceptance have not been performed in this run.
+- Concurrent delegated tasks across different assistants are supported and tested; each task remains behind its own P030 consent gate.
+- Full live desktop profile switching and multiple interactive desktop sessions are not enabled. Profile/persona changes apply after restart.
+- P066 voice selection applies to Gemini Live prebuilt voices. Local-model TTS remains provider-dependent.
+- Phone-audio WebSocket CI is not a physical Android-to-Windows device test. Owner-device microphone, speaker, pairing and real-world acceptance remain outstanding.
+
+## Next
+- Runtime CI gates A02/A03/A04 are green on main.
+- Before calling the product owner-device ready, run the packaged build on the actual Windows PC and test Android phone pairing/audio with explicit permissions.
+- Choose P071 scope after that acceptance: custom profile lifecycle or mobile companion integration. Do not enable live profile switching until session and memory isolation are separately designed and tested.
 
 The historical entries below are retained for audit. Their earlier “in progress” states are superseded by this current status.
+
+
 
 ## 19 December 2026 · A04 Qwen provider retry
 
