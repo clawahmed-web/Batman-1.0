@@ -48,7 +48,9 @@ const fill = new THREE.DirectionalLight(0x80bfff, 0.8);
 fill.position.set(-3, 2, -2);
 scene.add(fill);
 
-const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.05, 100);
+const initialViewportWidth = Math.max(1, window.innerWidth);
+const initialViewportHeight = Math.max(1, window.innerHeight);
+const camera = new THREE.PerspectiveCamera(32, initialViewportWidth / initialViewportHeight, 0.05, 100);
 camera.position.set(0, 1.25, 3.8);
 let renderer;
 try {
@@ -64,7 +66,7 @@ renderer.domElement.addEventListener("webglcontextlost", (event) => {
   status.textContent = "3D graphics context lost. Use RELOAD MODEL or return to hologram.";
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(initialViewportWidth, initialViewportHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
