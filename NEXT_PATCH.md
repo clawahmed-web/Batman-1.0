@@ -120,3 +120,11 @@ Run the Windows A04 workflow; require all dashboard tests to pass. Then request 
 - Screenshot artifact: [BATMAN-P028-real-Qt-screenshots](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864/artifacts/17300794372).
 - P027/P028 do not isolate memory or orchestrate multiple agents. Shared memory is disclosed in the UI.
 - Next P029: audit all memory read/write, search, summarization and prompt-injection call sites. Implement per-profile memory namespaces with a backward-compatible default namespace, explicit migration, no destructive moves, and regression tests for cross-profile leakage. Do not begin live assistant switching until memory isolation is complete.
+
+
+## 19 December 2026 · P029 passed; next P030
+
+- PR [#2](https://github.com/clawahmed-web/Batman-1.0/pull/2) isolates memory by stable profile ID, preserving the legacy shared file and copying it only into JARVIS's namespace without deleting the original.
+- [Run 50468115388](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468115388) passed compile, 49 tests in each of three executions (45 passed + 4 A04-specific skips each), and three real Qt window captures. Artifact: [screenshots](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468115388/artifacts/17301024314).
+- First run [50468041961](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468041961) failed only because the test searched an underscored key without applying the existing underscore-to-space normalization. Fixture corrected; production search behavior unchanged.
+- Next P030: build the permission/consent layer. Default each cross-assistant share to one explicit approval; allow optional persistent grant only for a named assistant and named scopes (memory, task, file, conversation context); provide revocation and audit. Never grant file/device access merely because memory sharing was allowed. Private adult-fantasy conversation data is never covered by a persistent grant and requires per-share confirmation.
