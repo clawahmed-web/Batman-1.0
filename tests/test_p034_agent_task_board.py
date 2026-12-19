@@ -84,5 +84,32 @@ class AgentTaskBoardTests(unittest.TestCase):
         self.assertEqual((row.status, row.result), ("completed", "Finished"))
 
 
+    def test_tracks_pending_tasks_for_two_different_assistants(self):
+        from concurrent.futures import Future
+
+        class MultiRuntime:
+            def __init__(self):
+                self.calls = []
+            def submit(self, sender, recipient, payload, *, title, detail):
+                self.calls.append((sender, recipient, payload))
+                future = Future()
+                return SimpleNamespace(
+                    task_id=f"task-{len(self.calls):03d}",
+                    status="awaiting_approval",
+                    future=future,
+                )
+            def cancel(self, _task_id):
+                return False
+
+        runtime = MultiRuntime()
+        board = AgentTaskBoard(runtime, "jarvis")
+        board.submit("edith", "Summarize the first item")
+        board.submit("friday", "Check the second item")
+        snapshots = board.snapshots()
+        self.assertEqual({row.recipient for row in snapshots}, {"edith", "friday"})
+        self.assertEqual({row.status for row in snapshots}, {"awaiting_approval"})
+        self.assertEqual([call[1] for call in runtime.calls], ["edith", "friday"])
+
+
 if __name__ == "__main__":
     unittest.main()

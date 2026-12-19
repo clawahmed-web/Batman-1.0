@@ -105,5 +105,78 @@ class AssistantDispatcherTests(unittest.TestCase):
         self.assertEqual(self.dispatcher.context_size("friday"), 2)
 
 
+    def test_different_assistants_execute_concurrently_with_private_memory(self):
+        import threading
+        from core.agent_runtime import AgentTaskRuntime
+
+        class BarrierLLM:
+            def __init__(self):
+                self.lock = threading.Lock()
+                self.entered = set()
+                self.both_entered = threading.Event()
+                self.release = threading.Event()
+                self.calls = []
+
+            async def chat(self, messages, tools=None, *, stream=False):
+                task = messages[-1]["content"]
+                with self.lock:
+                    self.entered.add(task)
+                    self.calls.append([dict(row) for row in messages])
+                    if len(self.entered) == 2:
+                        self.both_entered.set()
+                if not self.release.wait(3):
+                    raise TimeoutError("cross-assistant concurrency barrier timed out")
+                yield {"text": f"completed-{task}"}
+
+        from memory import memory_manager
+        memory_manager.update_memory(
+            {"notes": {"private": {"value": "EDITH_ONLY_MARKER"}}}, "edith"
+        )
+        memory_manager.update_memory(
+            {"notes": {"private": {"value": "FRIDAY_ONLY_MARKER"}}}, "friday"
+        )
+        llm = BarrierLLM()
+        dispatcher = AssistantDispatcher(llm)
+        runtime = AgentTaskRuntime(AgentHub(), max_workers=2, max_outstanding=3)
+        dispatcher.register(runtime)
+        self.addCleanup(lambda: (llm.release.set(), runtime.close(wait=True)))
+
+        def approved(**kwargs):
+            def worker():
+                try:
+                    result = kwargs["run"]()
+                except Exception as exc:
+                    result = f"It failed: {exc}"
+                kwargs["report"](result)
+            threading.Thread(target=worker, daemon=True).start()
+            return "allowed_by_grant"
+
+        with patch("core.agent_hub.permissions.request_share", side_effect=approved):
+            edith = runtime.submit(
+                "jarvis", "edith", {"task": "EDITH TASK"},
+                title="EDITH task", detail="Run in EDITH context",
+            )
+            friday = runtime.submit(
+                "jarvis", "friday", {"task": "FRIDAY TASK"},
+                title="FRIDAY task", detail="Run in FRIDAY context",
+            )
+
+        self.assertTrue(
+            llm.both_entered.wait(2),
+            "EDITH and FRIDAY should execute at the same time on separate workers",
+        )
+        llm.release.set()
+        self.assertEqual(edith.future.result(timeout=3), "completed-EDITH TASK")
+        self.assertEqual(friday.future.result(timeout=3), "completed-FRIDAY TASK")
+        self.assertEqual(dispatcher.context_size("edith"), 2)
+        self.assertEqual(dispatcher.context_size("friday"), 2)
+
+        prompts = {rows[-1]["content"]: rows[0]["content"] for rows in llm.calls}
+        self.assertIn("EDITH_ONLY_MARKER", prompts["EDITH TASK"])
+        self.assertNotIn("FRIDAY_ONLY_MARKER", prompts["EDITH TASK"])
+        self.assertIn("FRIDAY_ONLY_MARKER", prompts["FRIDAY TASK"])
+        self.assertNotIn("EDITH_ONLY_MARKER", prompts["FRIDAY TASK"])
+
+
 if __name__ == "__main__":
     unittest.main()
