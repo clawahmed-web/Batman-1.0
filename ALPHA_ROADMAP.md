@@ -55,3 +55,7 @@ P049 published the optional MIT/CC0 VRM Avatar Maker pack as a GitHub Release. T
 
 ## 19 December 2026 · VRM creator integration
 P050 added the explicit, checksum-verified optional avatar creator installer. P051 adds a desktop AVATAR STUDIO workflow and stores validated VRM files per assistant. The editor runs from a loopback-only local server; no third-party upload is used. P052 will add the in-app full-body renderer, replacing the current head-only visual only after a valid model is available.
+
+
+## 19 December 2026 · P053 merged; P054 startup repair
+P053 merged with local full-body VRM preview support. P054 fixes a dialog-construction defect found during code review and adds runtime Qt coverage. The main HUD still uses the existing holographic head; embedding the VRM preview into the main window is a later, separate integration step.

@@ -23,5 +23,38 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("preview_url", source)
 
 
+
+    def test_dialog_initializes_model_store_before_server_and_opens(self):
+        try:
+            from unittest.mock import Mock, patch
+            from PyQt6.QtWidgets import QApplication
+            from gui import avatar_creator
+        except ImportError:
+            self.skipTest("PyQt6 is not installed in this test environment")
+
+        app = QApplication.instance() or QApplication([])
+        installer = Mock()
+        installer.is_installed.return_value = False
+        models = Mock()
+        models.metadata.return_value = None
+        server = Mock()
+        with patch.object(avatar_creator, "AvatarCreatorInstaller", return_value=installer), \
+             patch.object(avatar_creator, "AvatarModelStore", return_value=models), \
+             patch.object(avatar_creator, "AvatarCreatorServer", return_value=server) as server_factory:
+            dialog = avatar_creator.AvatarCreatorDialog()
+            server_factory.assert_called_once_with(installer, models)
+            self.assertIs(dialog.models, models)
+            self.assertIs(dialog.server, server)
+            self.assertTrue(dialog.windowTitle().endswith("AVATAR STUDIO"))
+            dialog.close()
+            server.stop.assert_called_once()
+        app.processEvents()
+
+    def test_model_store_is_created_before_avatar_server(self):
+        path = Path(__file__).resolve().parents[1] / "app" / "gui" / "avatar_creator.py"
+        source = path.read_text(encoding="utf-8")
+        self.assertLess(source.index("self.models = AvatarModelStore()"),
+                        source.index("self.server = AvatarCreatorServer(self.installer, self.models)"))
+
 if __name__ == "__main__":
     unittest.main()
