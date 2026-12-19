@@ -204,3 +204,14 @@ The `/ws/phone-audio` endpoint now rejects empty PCM frames, odd-byte payloads a
 - Run [50464930916](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464930916) remains a recorded failure: after a timeout retry, Qwen returned `قاهرة` (without the expected definite article) in all three Arabic cases, so the semantic assertion correctly failed. This was not a timeout-only false alarm.
 - A04 provider validation is now green on run 50464935656. A04b protocol validation is green on run 50464607097. Physical Android pairing, live microphone, interruption and disconnect cleanup remain unverified until tested on the owner's devices.
 - P027/P028 are still candidate changes only. Reconcile them onto current main; do not cherry-pick their stale base. Next execution stage: apply runtime identity and Batman branding (P027), then six-profile restart-boundary selector (P028), with regression and actual Qt evidence.
+
+
+## 19 December 2026 · P027/P028 implementation and CI acceptance
+
+- Implemented on `qa/p027-p028-autonomous`, PR [#1](https://github.com/clawahmed-web/Batman-1.0/pull/1).
+- P027 unifies the selected profile identity across the desktop window, assistant-name reader and Gemini Live system instruction. BATMAN 1.0 branding replaces the upstream MARK LVIII title. Name edits persist by profile ID and apply after restart; persona text is a style preference only and cannot change safety or permissions.
+- P028 adds a six-choice desktop header selector (JARVIS, EDITH, FRIDAY, ULTRON, VISION, KAREN), restart notice, and explicit shared-memory disclosure.
+- CI run [50467659864](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864) passed both jobs. Compile + regression: 44 tests passed in each of three runs (132 successful executions; four A04-specific FastAPI tests intentionally skipped in this dependency-free suite). Actual Qt MainWindow was launched and captured three times; selector count/IDs, persisted VISION selection and frozen current runtime identity all verified.
+- Duplicate PR validation run [50467664982](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467664982) also passed both jobs. Screenshot artifact: [BATMAN-P028-real-Qt-screenshots](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864/artifacts/17300794372).
+- Shared conversation memory remains shared; per-profile isolation and multi-agent orchestration are not implemented. Physical Windows owner-device acceptance remains separate.
+- Next implementation unit: P029 — isolate conversation memory by stable assistant profile ID, preserving the existing default memory data and providing a safe, non-destructive migration/rollback path.
