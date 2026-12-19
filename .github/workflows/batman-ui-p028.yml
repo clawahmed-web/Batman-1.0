@@ -36,6 +36,29 @@ jobs:
             echo "Regression run $run"
             python -m unittest discover -s tests -v
           done
+  windows-memory-permissions:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile application
+        run: python -m compileall -q app
+      - name: Repeat profile-memory and consent tests three times
+        shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "Windows security regression run $run"
+            python -m unittest discover -s tests -p "test_p029.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p030_permissions.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
   actual-ui:
     runs-on: ubuntu-latest
     env:
