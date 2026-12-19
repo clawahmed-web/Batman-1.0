@@ -313,3 +313,13 @@ P033-specific CI passed in [run 50476390399](https://github.com/clawahmed-web/Ba
 - Privacy boundary: persisted fields are task ID, sender/recipient profile IDs, status, and timestamps only. No task payload, prompt, result, conversation, key, or credential is written.
 - Desktop task panel wires the store and exposes retention and clear controls. Six focused storage tests and three-pass Linux/Windows CI are included.
 - Physical owner-device acceptance and real model/voice operation remain separate; hosted CI does not establish those.
+
+
+## 19 December 2026 · P036 merged; P037 candidate
+
+- P036 PR [#9](https://github.com/clawahmed-web/Batman-1.0/pull/9) merged to main as `6f51f56c8fb256ddcd01dce7e6aac2991fe30a66`.
+- P036 Linux and Windows suites passed in [50503702568](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50503702568) and [50503698020](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50503698020); companion task-panel, lifecycle, and UI/security workflows also passed.
+- P037 branch: `qa/p037-interrupted-task-recovery-main`.
+- Adds a manual recovery path for metadata-only interrupted task records. The old task payload is not stored; users must enter replacement text. Resubmission creates a new task and follows the ordinary P030 consent path.
+- Recovery is restricted to interrupted records owned by the active sender profile. No background replay or implicit approval is added.
+- Focused tests and Linux/Windows three-pass workflow are in place. Wait for both jobs before merge.
