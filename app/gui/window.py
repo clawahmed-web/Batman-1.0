@@ -3089,7 +3089,7 @@ class MainWindow(QMainWindow):
         from core.profile_editor import edit_profile
         current_profile = runtime_profile()
         new_name = name.strip() or current_profile.display_name
-        new_persona = persona.strip() or current_profile.persona
+        new_persona = " ".join(persona.split()) or current_profile.persona
         profile_changed = (
             new_name != current_profile.display_name
             or new_persona != current_profile.persona
