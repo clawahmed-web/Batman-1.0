@@ -103,3 +103,11 @@ GitHub Actions run [50329315257](https://github.com/clawahmed-web/Batman-1.0/act
 
 ## A04b — phone audio protocol hardening
 Run the Windows A04 workflow; require all dashboard tests to pass. Then request a real Android phone + Windows laptop acceptance pass for pairing, text command, live mic, interruption, and disconnect cleanup. Continue only after evidence is recorded.
+
+
+## 19 December 2026 · A04 Qwen3 result and next execution point
+
+- PASS: [run 50464935656](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464935656), both `integration` and `ollama` jobs successful. Three trials each passed English (42), Arabic (القاهرة), and context retention (LIME-27): 9/9 model assertions.
+- FAIL retained: [run 50464930916](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464930916), Arabic model answer `قاهرة` failed exact semantic expectation in all three trials after timeout retries. Do not erase this failure from history.
+- A04 automated provider gate is satisfied by the successful run. Physical phone/microphone acceptance is still open.
+- Execution resumes at P027: reapply the runtime identity and branding candidate to latest main, then P028 selector. The candidate commits are based on stale commit `147e126dbf1fa5212db64a7c70b5013eaa6e9c87`; no direct merge/cherry-pick. P028 must continue to state that memory is shared until isolation is implemented.
