@@ -339,3 +339,7 @@ P053 merged as `6be3050050af0311ca8824c2de634711554a0f88` and adds the local ful
 
 ## 19 December 2026 · P055 candidate
 P055 embeds the P053 full-body VRM preview in a BATMAN-owned window through PyQt6-WebEngine. The preview continues to use local vendor libraries and the loopback-only model endpoint. The Windows portable bundle must include WebEngine binaries, process and resource pack; the base installer grows accordingly. The main HUD's holographic head is not replaced by this dialog yet.
+
+
+## 19 December 2026 · P056 candidate
+P056 adds a direct path from AVATAR STUDIO to the main BATMAN HUD: select a profile with an imported VRM, choose USE AS MAIN AVATAR, and the full-body model becomes the central visual. RETURN TO HOLOGRAM restores the existing animated head. The preview server is owned by MainWindow and stopped on return/shutdown. Camera/video overlays retain their existing stack slots. Linux and Windows runtime tests are pending.

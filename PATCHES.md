@@ -424,3 +424,11 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Adds PyQt6-WebEngine as an application dependency and verifies the portable Windows bundle contains QtWebEngineCore/Widgets, its process executable and core resource pack.
 - Keeps a browser fallback for source environments without WebEngine. Tests cover local preview URL loading and portable asset requirements.
 - Requires Linux full regression ×3 and Windows dialog/portable-package tests ×3. Main HUD replacement and live facial/body animation remain separate milestones.
+
+
+## P056 — make an assistant's full-body VRM the main HUD visual (candidate)
+- Adds USE AS MAIN AVATAR to AVATAR STUDIO for a profile with an imported VRM and installed creator pack.
+- Adds a full-body WebEngine widget to the main HUD stack, with RETURN TO HOLOGRAM control.
+- MainWindow owns a separate loopback preview server while the full-body avatar is active and shuts it down when returning to the holographic head or closing BATMAN.
+- Camera/video pages remain available; returning from them restores the selected full-body avatar instead of silently switching to the head.
+- Requires Linux regression ×3 and Windows Qt HUD widget tests ×3. Requires an imported VRM and physical Windows/GPU validation before claiming actual device rendering. See handoff/056.md.

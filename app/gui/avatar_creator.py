@@ -7,7 +7,7 @@ from PyQt6.QtCore import QThread, QUrl, Qt, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QMessageBox,
-    QProgressBar, QPushButton, QVBoxLayout,
+    QProgressBar, QPushButton, QVBoxLayout, QWidget,
 )
 
 try:
@@ -70,8 +70,38 @@ class AvatarPreviewDialog(QDialog):
         self.browser.setUrl(QUrl(url))
 
 
+class AvatarHudWidget(QWidget):
+    """Full-body assistant avatar embedded in the main BATMAN HUD stack."""
+
+    return_requested = pyqtSignal()
+
+    def __init__(self, url: str, profile_id: str, parent=None):
+        if QWebEngineView is None:
+            raise RuntimeError("Install PyQt6-WebEngine to show a full-body HUD avatar.")
+        super().__init__(parent)
+        self.setObjectName("BatmanFullBodyAvatar")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(6, 6, 6, 6)
+        header = QHBoxLayout()
+        title = QLabel(f"{profile_id.upper()} · FULL-BODY AVATAR")
+        title.setFont(px_font(9, spacing=1.2))
+        title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
+        header.addWidget(title)
+        header.addStretch()
+        self.return_button = QPushButton("RETURN TO HOLOGRAM")
+        self.return_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.return_button.clicked.connect(self.return_requested.emit)
+        header.addWidget(self.return_button)
+        layout.addLayout(header)
+        self.browser = QWebEngineView(self)
+        self.browser.setUrl(QUrl(url))
+        layout.addWidget(self.browser, 1)
+
+
 class AvatarCreatorDialog(QDialog):
     """Optional creator download plus per-assistant VRM import management."""
+
+    use_as_hud = pyqtSignal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -128,6 +158,7 @@ class AvatarCreatorDialog(QDialog):
         self.import_button = QPushButton("IMPORT VRM")
         self.delete_button = QPushButton("REMOVE VRM")
         self.preview_button = QPushButton("PREVIEW VRM")
+        self.use_button = QPushButton("USE AS MAIN AVATAR")
         for button in (self.install_button, self.open_button, self.import_button):
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setFont(px_font(9, spacing=1.0))
@@ -142,7 +173,7 @@ class AvatarCreatorDialog(QDialog):
         layout.addLayout(actions)
 
         model_actions = QHBoxLayout()
-        for button in (self.preview_button, self.delete_button):
+        for button in (self.preview_button, self.delete_button, self.use_button):
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setFont(px_font(9, spacing=1.0))
             button.setMinimumHeight(32)
@@ -181,6 +212,7 @@ class AvatarCreatorDialog(QDialog):
         self.import_button.clicked.connect(self._import_vrm)
         self.delete_button.clicked.connect(self._delete_vrm)
         self.preview_button.clicked.connect(self._preview_model)
+        self.use_button.clicked.connect(self._use_as_hud)
         self._refresh()
 
     def _profile_id(self):
@@ -211,10 +243,17 @@ class AvatarCreatorDialog(QDialog):
             )
             self.delete_button.setEnabled(True)
             self.preview_button.setEnabled(self.installer.is_installed())
+            self.use_button.setEnabled(self.installer.is_installed() and QWebEngineView is not None)
         else:
             self.model_status.setText(f"{profile_id.upper()} · No full-body VRM imported")
             self.delete_button.setEnabled(False)
             self.preview_button.setEnabled(False)
+            self.use_button.setEnabled(False)
+
+    def _use_as_hud(self):
+        if self.models.has_model(self._profile_id()) and self.installer.is_installed():
+            self.use_as_hud.emit(self._profile_id())
+            self.accept()
 
     def _install_pack(self):
         if self._worker is not None and self._worker.isRunning():
