@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import unittest
 
 
@@ -7,6 +8,10 @@ class QwenAcceptanceContractTests(unittest.TestCase):
         path = Path(__file__).resolve().parents[1] / "checks" / "qwen.py"
         source = path.read_text(encoding="utf-8")
         self.assertIn("r'(?:ال)?قاهر[ةه]'", source)
+        matcher = re.compile(r"(?:ال)?قاهر[ةه]")
+        for answer in ("قاهرة", "القاهرة", "قاهره", "القاهره"):
+            with self.subTest(answer=answer):
+                self.assertIsNotNone(matcher.fullmatch(answer))
         self.assertIn("timeout=360", source)
         self.assertIn("for trial in range(1, 4)", source)
 
