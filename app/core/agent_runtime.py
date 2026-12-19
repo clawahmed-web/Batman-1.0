@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from core.agent_hub import AgentEnvelope, AgentHub, hub as default_hub
+from core import permissions
 
 
 @dataclass
@@ -34,6 +35,8 @@ class AgentTaskRuntime:
         self._max_outstanding = max_outstanding
         self._lock = threading.RLock()
         self._tickets: dict[str, TaskTicket] = {}
+        self._permission_requests: dict[str, str] = {}
+        self._cancel_requested: set[str] = set()
         self._closed = False
 
     def register(self, profile_id: str,
@@ -66,9 +69,15 @@ class AgentTaskRuntime:
             if not ticket.future.done():
                 ticket.future.set_result(str(result))
 
+        def requested(request_id: str) -> None:
+            with self._lock:
+                self._permission_requests[task_id] = request_id
+
         def cancelled() -> None:
             with self._lock:
-                ticket.status = "denied"
+                ticket.status = "cancelled" if task_id in self._cancel_requested else "denied"
+                self._permission_requests.pop(task_id, None)
+                self._cancel_requested.discard(task_id)
             if not ticket.future.done():
                 ticket.future.set_exception(PermissionError("Assistant task was not approved"))
 
@@ -76,6 +85,7 @@ class AgentTaskRuntime:
             status = self.hub.transfer(
                 sender, recipient, "task", payload,
                 title, detail, report=completed, on_cancel=cancelled,
+                on_request=requested,
             )
             with self._lock:
                 if not ticket.future.done():
@@ -100,6 +110,27 @@ class AgentTaskRuntime:
     def get(self, task_id: str) -> TaskTicket | None:
         with self._lock:
             return self._tickets.get(task_id)
+
+    def cancel(self, task_id: str) -> bool:
+        """Cancel only a task still waiting for human approval.
+
+        Once approved/running, execution is not forcibly interrupted; the caller
+        receives False and the task continues normally.
+        """
+        with self._lock:
+            ticket = self._tickets.get(task_id)
+            request_id = self._permission_requests.get(task_id)
+            if (ticket is None or ticket.status != "awaiting_approval"
+                    or not request_id or ticket.future.done()):
+                return False
+            self._cancel_requested.add(task_id)
+        resolved = permissions.resolve_request(request_id, "deny")
+        if not resolved:
+            with self._lock:
+                self._cancel_requested.discard(task_id)
+                self._permission_requests.pop(task_id, None)
+            return False
+        return True
 
     def close(self, *, wait: bool = True) -> None:
         with self._lock:

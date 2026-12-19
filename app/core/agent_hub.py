@@ -75,7 +75,8 @@ class AgentHub:
         return json.loads(encoded.decode("utf-8"))
 
     def transfer(self, sender: str, recipient: str, kind: str, payload: dict,
-                 title: str, detail: str, report=None, on_cancel=None) -> str:
+                 title: str, detail: str, report=None, on_cancel=None,
+                 on_request=None) -> str:
         """Route one bounded transfer through request_share.
 
         kind is message/task/memory/file and maps to a distinct consent scope.
@@ -116,6 +117,7 @@ class AgentHub:
             run=deliver,
             report=report,
             on_cancel=on_cancel,
+            on_request=on_request,
         )
 
 

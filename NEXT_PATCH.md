@@ -192,3 +192,16 @@ P034 candidate branch: `qa/p034-desktop-agent-task-panel`. The header now expose
 CI is pending. Require the full Linux regression ×3 and Windows task-board, dispatch, and Qt panel smoke tests ×3 before merging.
 
 Next after P034: P035 should harden task lifecycle controls (explicit cancellation, retry rules, and stale-task cleanup) without bypassing consent or exceeding P032 queue bounds.
+
+
+## 19 December 2026 · P034 merged; P035 candidate
+
+P034 merged to main as `d1808ddf0db2776e8c772ebe3fbdbbb01efb7535`. Both validation workflows passed:
+- [P034 Linux/Windows task panel checks — 50497637070](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497637070)
+- [P027–P030 actual UI + Windows permissions + regression — 50497637098](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497637098)
+
+P035 branch: `qa/p035-task-lifecycle-controls-main`. Adds cancellation of pending approval only, retry for terminal failed/denied/cancelled tasks using a fresh consent flow, and stale terminal-history cleanup. Running tasks are not force-killed. Desktop panel exposes CANCEL PENDING and RETRY FAILED.
+
+CI is pending. Require the complete Linux suite ×3 and Windows lifecycle/dispatch/UI suites ×3 before merging.
+
+Next after P035: P036 should add persistent, privacy-safe task history and recovery semantics with explicit retention controls; never persist raw conversation or task payloads by default.
