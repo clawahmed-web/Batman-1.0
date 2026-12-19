@@ -113,7 +113,19 @@ loader.load(
 
 const clock = new THREE.Clock();
 let speaking = false;
+let activeExpression = "neutral";
+const expressionMap = {
+  happy: ["happy", 0.18],
+  thinking: ["surprised", 0.10],
+  concerned: ["sad", 0.12],
+  focused: ["angry", 0.10]
+};
 window.setBatmanSpeaking = (active) => { speaking = Boolean(active); };
+window.setBatmanExpression = (expression) => {
+  activeExpression = Object.prototype.hasOwnProperty.call(expressionMap, expression)
+    ? expression
+    : "neutral";
+};
 function animate() {
   requestAnimationFrame(animate);
   const delta = clock.getDelta();
@@ -129,6 +141,9 @@ function animate() {
         : 0;
       vrm.expressionManager.setValue("aa", mouth);
       vrm.expressionManager.setValue("blink", blink);
+      for (const [preset, [name, weight]] of Object.entries(expressionMap)) {
+        vrm.expressionManager.setValue(name, activeExpression === preset ? weight : 0);
+      }
     }
     if (head) head.rotation.y = Math.sin(clock.elapsedTime * 0.55) * 0.035;
     if (chest) chest.rotation.x = Math.sin(clock.elapsedTime * 1.25) * 0.008;

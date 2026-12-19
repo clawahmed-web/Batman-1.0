@@ -359,3 +359,7 @@ P059 adds RESET VIEW controls to the in-app full-body avatar preview and main HU
 
 ## 19 December 2026 · P060 candidate
 P060 persists the full-body HUD selection independently for each assistant. The selected profile is restored on next launch; RETURN TO HOLOGRAM clears the choice, while normal app shutdown preserves it. Removing the VRM also removes its selection. Linux and Windows validation is pending.
+
+
+## 19 December 2026 · P061 candidate
+P061 connects the existing per-assistant appearance store to the VRM renderer. AVATAR STUDIO can select and persist neutral, happy, thinking, concerned or focused expression presets for each assistant. The full-body preview and main HUD apply the selected preset after page load, while speech mouth movement, blinking and camera reset remain. Linux and Windows tests are pending.

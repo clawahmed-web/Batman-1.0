@@ -461,3 +461,11 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - BATMAN restores the active runtime profile's saved full-body avatar after startup. Closing the app stops the preview server but preserves the preference.
 - Deleting a VRM clears its HUD selection. Corrupt or unsafe preference files fail closed.
 - Requires Linux full regression ×3 and Windows model-store/dialog tests ×3. See handoff/060.md.
+
+
+## P061 — per-assistant VRM facial expression presets (candidate)
+- Connects the existing AvatarProfileStore `expression` setting to AVATAR STUDIO and the full-body renderer.
+- Adds a per-profile selector: neutral, happy, thinking, concerned, focused. Selection is saved independently for each assistant.
+- Preview and main HUD apply the selected expression after WebEngine page load; speech-reactive mouth, blink and camera reset remain active.
+- Maps presets to standard VRM expressions: happy, surprised, sad and angry at low weights; neutral clears preset weights.
+- Requires Linux full regression ×3 and Windows avatar/profile tests ×3. See handoff/061.md.

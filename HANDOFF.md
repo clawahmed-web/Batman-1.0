@@ -476,3 +476,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - RETURN TO HOLOGRAM disables that profile's full-body selection; app shutdown preserves it.
 - VRM deletion clears the preference. Invalid preference data fails closed.
 - Requires Linux full regression ×3 and Windows model-store/Qt tests ×3.
+
+
+## 19 December 2026 · P061 candidate
+- Integrates AvatarProfileStore's per-profile expression setting with AVATAR STUDIO, local preview and main HUD.
+- Adds neutral/happy/thinking/concerned/focused selector; settings persist independently per assistant.
+- Applies standard VRM expression mappings at restrained weights and preserves speech/idle animation.
+- Requires Linux full regression ×3 and Windows avatar/profile tests ×3.
