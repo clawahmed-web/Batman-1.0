@@ -64,6 +64,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: BATMAN-P028-real-Qt-screenshots
+          name: BATMAN-P030-consent-and-profile-UI
           path: ui-evidence/
           if-no-files-found: warn
