@@ -34,6 +34,7 @@ class PortableTests(unittest.TestCase):
         with zipfile.ZipFile(self.output) as z:
             manifest = json.loads(z.read('BATMAN-Alpha/SHA256.json'))
             self.assertEqual(set(manifest), set(build.REQUIRED))
+            self.assertIn('app/core/profile_voice_store.py', manifest)
             for name, digest in manifest.items():
                 self.assertEqual(hashlib.sha256(z.read('BATMAN-Alpha/' + name)).hexdigest(), digest)
         self.assertEqual(self.output.with_suffix('.zip.sha256').read_text().split()[0],
