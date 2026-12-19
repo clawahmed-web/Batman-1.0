@@ -304,3 +304,11 @@ Limits: this adds the provider-backed dispatch service and runtime registration 
 P039 PR [#12](https://github.com/clawahmed-web/Batman-1.0/pull/12) merged to main as `79ff376b847916bdfdb8544d1ce36ac08ddfd438`. Linux full regression and Windows focused history/UI tests passed three times each. JSON/CSV export is metadata-only and requires an explicit Save As action. No physical owner-device acceptance is claimed.
 
 P040 completes task-history status filtering by exposing all lifecycle states, including requesting approval, awaiting approval, and running. Require Linux regression ×3 and Windows task-panel tests ×3 before merge.
+
+
+## P041 — per-assistant humanoid appearance profile foundation (candidate)
+- Adds a strict appearance model for body proportions, face/hair, colors, outfit, expression and pose.
+- Saves independent assistant-specific JSON profiles atomically; supports safe per-profile reset.
+- Rejects unknown assistant IDs, traversal attempts, invalid enums/colors/ranges, malformed documents and profile ownership mismatches.
+- Configuration layer only: no rigged humanoid renderer or visual editor is claimed.
+- Requires full Linux regression ×3 and focused Windows P041 tests ×3 before merge. See handoff/041.md.

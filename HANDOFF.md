@@ -350,3 +350,10 @@ P038 branch: `qa/p038-task-history-search-delete`.
 P039 PR [#12](https://github.com/clawahmed-web/Batman-1.0/pull/12) merged to main as `79ff376b847916bdfdb8544d1ce36ac08ddfd438`. Linux full regression and Windows focused history/UI tests passed three times each. JSON/CSV export is metadata-only and requires an explicit Save As action. No physical owner-device acceptance is claimed.
 
 P040 completes task-history status filtering by exposing all lifecycle states, including requesting approval, awaiting approval, and running. Require Linux regression ×3 and Windows task-panel tests ×3 before merge.
+
+
+## 19 December 2026 · P040 merged; P041 candidate
+- P040 merged as `c0858b9408f25fb587575acf93cd7eb06a01e617`; Linux and Windows test jobs both passed three repetitions.
+- Current branch baseline: `c0858b9408f25fb587575acf93cd7eb06a01e617`.
+- P041 branch `qa/p041-avatar-appearance-foundation` adds a profile-scoped appearance configuration store for the future full-body humanoid editor. It does not add a 3D model or claim rendering.
+- CI gate: Linux full regression ×3 and Windows focused P041 suite ×3. Physical phone/microphone testing remains owner-device acceptance, not a CI claim.
