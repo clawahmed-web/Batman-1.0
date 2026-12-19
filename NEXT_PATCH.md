@@ -371,3 +371,11 @@ P062 adds RELOAD MODEL controls to the preview dialog and main HUD. The preview 
 
 ## 19 December 2026 · P063 candidate
 P063 auto-frames each imported VRM using its actual world-space bounds. Camera distance, clipping planes, orbit limits and floor footprint adapt to model dimensions; RESET VIEW returns to the fitted view. This avoids relying on one fixed camera distance for every avatar. Linux and Windows validation is pending.
+
+
+## 19 December 2026 · P052 retest on current main
+
+- P064 merged as `ad33c22830a2afc2046192827fb0a2755ccff557`; Linux and Windows avatar-preview suites passed on the final P064 head.
+- The A04 run `50519666244` failed only the Arabic output assertion on all three real-Qwen3 trials (`قاهرة` was returned); English arithmetic and context recall passed. Each Arabic request first exceeded the 240-second timeout and passed after retry.
+- Reapply P052 against current main, accepting `قاهرة` and `القاهرة`, raising request timeout to 360 seconds and Ollama job budget to 60 minutes, and executing the real-weight A04 workflow on PRs. Keep A04 open until it passes.
+- Next roadmap gate remains A05: reconcile P027/P028 assistant identity/profile candidates against current main, then test separate memory/session behavior before enabling profile switching. Do not merge the stale historical candidates blindly.
