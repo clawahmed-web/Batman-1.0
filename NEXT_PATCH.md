@@ -150,3 +150,11 @@ Run the Windows A04 workflow; require all dashboard tests to pass. Then request 
 - Six P031 tests cover consent routing, scope mapping, missing recipient, unregister-before-approval, invalid/oversized payloads and payload snapshot integrity.
 - CI workflow: `.github/workflows/batman-p031-agent-hub.yml` (complete Linux suite ×3; Windows P029/P030/P031 security suites ×3). Do not accept P031 until both jobs pass.
 - Limit: no built-in assistant handlers are registered yet; simultaneous task execution, model dispatch and full orchestration remain future patches. Continue with P032 after acceptance: wire trusted assistant runtime adapters to the hub, then test isolation and concurrent task lifecycle.
+
+
+## 19 December 2026 · P031 accepted; P032 next
+
+- P031 merged to main: `7ace3034ee9e577f883ffecf5eebe5d76905bd81`.
+- CI [run 50470252463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470252463) passed Linux 64-test regression × 3 (four intentional A04 skips per run) and Windows P029/P030/P031 security tests (20 tests × 3).
+- AgentHub now routes message/task/memory/file transfer through P030 consent; payload snapshots are bounded, in-memory and revalidated before delivery.
+- P032: add bounded concurrent task scheduling and explicit per-assistant task lifecycle/cancellation. Preserve per-operation approval; no silent background transfer. Do not claim production model adapters until connected to the actual provider runtime.
