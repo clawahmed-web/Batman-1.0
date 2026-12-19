@@ -293,3 +293,9 @@ A03's portable package and isolated runtime bundle built successfully, but its s
 P044 PR [#17](https://github.com/clawahmed-web/Batman-1.0/pull/17) merged as `d43de6660c70c78946b245598e26229052adeb36`. Linux full regression and Windows phone-audio protocol suites passed three times; companion P027–P030 UI regression also passed. Live Android microphone, Wi-Fi, playback and interruption still require owner-device acceptance.
 
 P045 corrects the A03 clean-launch script's stale MARK LVIII title check. The executable had opened the BATMAN 1.0 window; the test was waiting for the wrong title. Require three successful clean portable launches before A03 acceptance.
+
+
+## 19 December 2026 · P045 merged; P046 candidate
+P045 PR [#18](https://github.com/clawahmed-web/Batman-1.0/pull/18) merged as `a1cc4df27eed0ede4a7e127dba4f3c0b10b32a6d`. The stale A03 smoke title check now matches the actual BATMAN window. Its Linux and Windows test suites passed three times, with companion UI regression green. A fresh main-branch A03 run is required to confirm the corrected portable launch.
+
+P046 surfaces the P044 phone-audio health endpoint in the mobile dashboard so the user can see MIC LIVE/OFF/BUSY and dropped/invalid frame counters during A04b testing.

@@ -339,3 +339,14 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Authenticated status diagnostics; token revalidation throughout the WebSocket; one active phone mic stream; malformed/drop counters; buffered audio flush and immediate desktop-mic restoration.
 - Linux full regression ×3 and Windows A04b dashboard protocol tests ×3 passed. P027–P030 companion UI regression passed.
 - Physical Android microphone, Wi-Fi, playback and interruption acceptance remains open. See handoff/044.md.
+
+
+## P045 — portable Alpha smoke-test branding (merged)
+- PR #18 merged as `a1cc4df27eed0ede4a7e127dba4f3c0b10b32a6d`.
+- Corrected the A03 clean-launch title check from legacy `MARK LVIII` to `BATMAN 1.0`; updated the setup README.
+- Linux full regression and Windows portable tests passed three times; companion UI regression passed. A03 still requires a new three-launch clean run.
+
+## P046 — phone microphone health in the mobile dashboard (candidate)
+- Adds a live/off/busy microphone indicator, authenticated status polling, received/dropped/invalid frame counters and queue depth.
+- Displays distinct expiry/concurrent-stream messages and stops polling when voice ends.
+- Requires Linux full regression ×3 and Windows dashboard contract tests ×3. Physical phone acceptance remains separate. See handoff/046.md.

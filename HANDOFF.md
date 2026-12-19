@@ -386,3 +386,9 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Phone audio now reports authenticated stream health, rejects expired tokens and concurrent mic streams, counts dropped/invalid frames, flushes buffered audio on disconnect and restores desktop mic through a sentinel.
 - Physical Android mic, Wi-Fi, speaker playback and interruption remain untested on the owner's devices.
 - P045 updates A03 smoke assertion to match `JARVIS — BATMAN 1.0`.
+
+
+## 19 December 2026 · P045 merged; P046 candidate
+- P045 PR #18 merged as `a1cc4df27eed0ede4a7e127dba4f3c0b10b32a6d`; Linux full regression, Windows portable tests ×3 and companion UI checks passed.
+- P045 corrected the A03 smoke title assertion to `BATMAN 1.0`; a fresh A03 clean launch is still pending.
+- P046 branch `qa/p046-phone-mic-dashboard-health` adds mobile dashboard mic status and counters from the authenticated P044 endpoint.
