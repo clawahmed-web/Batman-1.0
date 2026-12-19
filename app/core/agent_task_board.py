@@ -99,7 +99,7 @@ class AgentTaskBoard:
             for task_id in stale:
                 self._tickets.pop(task_id, None)
                 if self._history_store is not None:
-                    self._history_store.delete(task_id)
+                    self._history_store.delete_for_profile(task_id, self._sender)
             return len(stale)
 
     def snapshots(self) -> tuple[TaskSnapshot, ...]:
@@ -122,7 +122,7 @@ class AgentTaskBoard:
             ))
         if self._history_store is not None:
             known = {row.task_id for row in result}
-            for row in self._history_store.list_records():
+            for row in self._history_store.list_records(sender_profile=self._sender):
                 if row.sender_profile == self._sender and row.task_id not in known:
                     result.append(TaskSnapshot(
                         task_id=row.task_id, recipient=row.recipient_profile,
@@ -130,12 +130,44 @@ class AgentTaskBoard:
                     ))
         return tuple(result)
 
+    def search_history(self, query: str = "", *, status: str = "all", limit: int = 100):
+        """Search only this sender profile's persisted metadata."""
+        if self._history_store is None:
+            return ()
+        return self._history_store.list_records(
+            sender_profile=self._sender, query=query, status=status, limit=limit,
+        )
+
+    def delete_history_record(self, task_id: str) -> bool:
+        """Delete one owned terminal record; active tasks cannot be erased."""
+        if self._history_store is None:
+            return False
+        record = self._history_store.get_record(task_id)
+        if record is None or record.sender_profile != self._sender:
+            return False
+        if record.status in {"requesting_approval", "awaiting_approval", "running"}:
+            return False
+        deleted = self._history_store.delete_for_profile(task_id, self._sender)
+        if deleted:
+            with self._lock:
+                self._tickets.pop(task_id, None)
+        return deleted
+
     def prune_history(self, *, retention_days: int = 30) -> int:
         if self._history_store is None:
             return 0
-        return self._history_store.prune(retention_days=retention_days)
+        return self._history_store.prune_for_profile(self._sender, retention_days=retention_days)
 
     def clear_history(self) -> int:
         if self._history_store is None:
             return 0
-        return self._history_store.clear()
+        removed = self._history_store.clear_for_profile(self._sender)
+        active = {"requesting_approval", "awaiting_approval", "running"}
+        with self._lock:
+            terminal_ids = [
+                task_id for task_id, (_recipient, ticket, _task, _created) in self._tickets.items()
+                if str(ticket.status) not in active
+            ]
+            for task_id in terminal_ids:
+                self._tickets.pop(task_id, None)
+        return removed

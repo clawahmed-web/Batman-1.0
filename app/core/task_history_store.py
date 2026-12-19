@@ -134,17 +134,48 @@ class TaskHistoryStore:
             ).fetchone()
         return TaskHistoryRecord(**dict(row)) if row is not None else None
 
-    def list_records(self, *, limit: int | None = None) -> tuple[TaskHistoryRecord, ...]:
+    def list_records(
+        self, *, limit: int | None = None, sender_profile: str | None = None,
+        status: str | None = None, query: str | None = None,
+    ) -> tuple[TaskHistoryRecord, ...]:
+        """Return bounded metadata records, optionally scoped and filtered."""
         if limit is None:
             limit = min(100, self.max_records)
         if type(limit) is not int or not 1 <= limit <= self.max_records:
             raise ValueError(f"limit must be between 1 and {self.max_records}")
+        clauses = []
+        params: list[object] = []
+        if sender_profile is not None:
+            clauses.append("sender_profile = ?")
+            params.append(self._text(sender_profile, "sender_profile"))
+        if status is not None and status != "all":
+            clauses.append("status = ?")
+            params.append(self._status(status))
+        if query is not None and query.strip():
+            needle = f"%{query.strip()}%"
+            clauses.append("(task_id LIKE ? OR recipient_profile LIKE ? OR status LIKE ?)")
+            params.extend((needle, needle, needle))
+        where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+        params.append(limit)
         with self._connect() as db:
             rows = db.execute(
                 """SELECT task_id, sender_profile, recipient_profile, status, created_at, updated_at
-                   FROM task_history ORDER BY updated_at DESC LIMIT ?""", (limit,)
+                   FROM task_history""" + where + " ORDER BY updated_at DESC LIMIT ?", params
             ).fetchall()
         return tuple(TaskHistoryRecord(**dict(row)) for row in rows)
+
+    def delete_for_profile(self, task_id: str, sender_profile: str) -> bool:
+        """Delete one terminal metadata record owned by the given sender."""
+        task_id = self._text(task_id, "task_id")
+        sender_profile = self._text(sender_profile, "sender_profile")
+        marks = ",".join("?" for _ in ACTIVE_STATUSES)
+        with self._connect() as db:
+            cur = db.execute(
+                f"DELETE FROM task_history WHERE task_id=? AND sender_profile=? "
+                f"AND status NOT IN ({marks})",
+                (task_id, sender_profile, *ACTIVE_STATUSES),
+            )
+            return cur.rowcount == 1
 
     def prune(self, *, retention_days: int = 30) -> int:
         if type(retention_days) is not int or not 1 <= retention_days <= 3650:
