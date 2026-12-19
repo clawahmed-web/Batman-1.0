@@ -303,3 +303,13 @@ P033-specific CI passed in [run 50476390399](https://github.com/clawahmed-web/Ba
 - P035 branch: `qa/p035-task-lifecycle-controls-main`. Implements permission-request ID propagation, pending-approval cancellation, terminal-only retry, stale terminal history cleanup, and UI controls.
 - Safety boundary: tasks already approved/running cannot be force-cancelled. Retry always creates a fresh consent request.
 - Validation pending: full Linux regression ×3 and Windows lifecycle/dispatch/UI tests ×3. No local laptop or live model execution is claimed.
+
+
+## 19 December 2026 · P035 merged; P036 candidate
+
+- P035 PR [#8](https://github.com/clawahmed-web/Batman-1.0/pull/8) merged to main as `4c4fd0b6c03107d390b72cce636fdd49adec1184`.
+- All P035 Linux and Windows lifecycle checks passed in [50497997235](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497997235); companion desktop, runtime, security and UI workflows also passed.
+- P036 branch: `qa/p036-private-task-history-main`. Introduces SQLite-backed metadata-only task history with bounded capacity, startup recovery to `interrupted`, explicit retention pruning, and clear-all control.
+- Privacy boundary: persisted fields are task ID, sender/recipient profile IDs, status, and timestamps only. No task payload, prompt, result, conversation, key, or credential is written.
+- Desktop task panel wires the store and exposes retention and clear controls. Six focused storage tests and three-pass Linux/Windows CI are included.
+- Physical owner-device acceptance and real model/voice operation remain separate; hosted CI does not establish those.

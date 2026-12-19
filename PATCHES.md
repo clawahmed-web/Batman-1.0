@@ -239,3 +239,20 @@ Limits: this adds the provider-backed dispatch service and runtime registration 
 - Desktop panel adds CANCEL PENDING and RETRY FAILED controls.
 - Tests cover cancellation boundaries, retry gating, and stale cleanup. Full Linux regression ×3 and Windows lifecycle/dispatch/UI suites ×3 are configured.
 - Branch: `qa/p035-task-lifecycle-controls-main`. Await CI before merge.
+
+
+## P035 accepted and merged — 19 December 2026
+
+- PR [#8](https://github.com/clawahmed-web/Batman-1.0/pull/8) merged to main as `4c4fd0b6c03107d390b72cce636fdd49adec1184`.
+- P035 workflow [50497997235](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497997235): Linux full regression ×3 and Windows task lifecycle/board/UI/dispatch tests ×3 passed.
+- Companion P034 [50497997300](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497997300), P031 [50497997249](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497997249), P032 [50497997247](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497997247), and P027–P030 UI/Windows checks [50497997233](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497997233) all passed.
+- P035 boundary remains: only pending approval can be cancelled; approved/running work is not force-killed. Retry always requires fresh consent.
+
+## P036 — privacy-minimal persistent task history (candidate)
+
+- Adds a bounded SQLite history containing opaque task IDs, sender/recipient profile IDs, lifecycle status, and timestamps only.
+- Explicitly excludes task text, prompts, provider responses, conversation content, credentials, and other payloads.
+- Startup recovery marks stale nonterminal records as interrupted; retention can prune terminal records after a selected number of days, and users can clear all saved metadata.
+- Desktop task panel now exposes KEEP HISTORY, APPLY RETENTION, and CLEAR HISTORY controls.
+- Six focused tests cover metadata-only storage, recovery, status updates, retention, capacity bounds, and clearing.
+- Branch: `qa/p036-private-task-history-main`. Await Linux and Windows CI before merge.

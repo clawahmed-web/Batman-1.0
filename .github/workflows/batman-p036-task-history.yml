@@ -1,0 +1,53 @@
+name: BATMAN P036 private task history
+on:
+  push:
+    branches: [qa/p036-private-task-history-main]
+    paths:
+      - 'app/core/task_history_store.py'
+      - 'tests/test_p036_task_history_store.py'
+      - '.github/workflows/batman-p036-task-history.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/core/task_history_store.py'
+      - 'tests/test_p036_task_history_store.py'
+      - '.github/workflows/batman-p036-task-history.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app
+      - run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s tests -v
+          done
+  windows-integration:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_p036_task_history_store.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

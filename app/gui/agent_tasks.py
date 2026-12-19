@@ -4,11 +4,12 @@ from __future__ import annotations
 from PyQt6.QtCore import QTimer, Qt
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-    QPushButton, QTextEdit, QVBoxLayout,
+    QPushButton, QTextEdit, QVBoxLayout, QMessageBox,
 )
 
 from core.assistant_profiles import initialize_profiles
 from core.agent_task_board import AgentTaskBoard
+from core.task_history_store import TaskHistoryStore
 from gui.theme import C
 from gui.style import hud_font
 
@@ -19,7 +20,8 @@ class AgentTaskPanel(QDialog):
         self.setWindowTitle("BATMAN · ASSISTANT TASKS")
         self.setMinimumSize(560, 520)
         self.setModal(False)
-        self._board = AgentTaskBoard(runtime, sender_profile_id)
+        self._history_store = TaskHistoryStore()
+        self._board = AgentTaskBoard(runtime, sender_profile_id, self._history_store)
         root = QVBoxLayout(self)
         title = QLabel("ASSISTANT DELEGATION")
         title.setFont(hud_font(12))
@@ -59,6 +61,20 @@ class AgentTaskPanel(QDialog):
         self.retry_button.clicked.connect(self._retry_selected)
         controls.addWidget(self.retry_button)
         root.addLayout(controls)
+        retention = QHBoxLayout()
+        retention.addWidget(QLabel("KEEP HISTORY"))
+        self.retention_days = QComboBox()
+        for days in (7, 30, 90, 365):
+            self.retention_days.addItem(f"{days} DAYS", days)
+        self.retention_days.setCurrentIndex(1)
+        retention.addWidget(self.retention_days)
+        self.prune_button = QPushButton("APPLY RETENTION")
+        self.prune_button.clicked.connect(self._prune_history)
+        retention.addWidget(self.prune_button)
+        self.clear_history_button = QPushButton("CLEAR HISTORY")
+        self.clear_history_button.clicked.connect(self._clear_history)
+        retention.addWidget(self.clear_history_button)
+        root.addLayout(retention)
         self.tasks = QListWidget()
         self.tasks.setObjectName("agentTaskResults")
         root.addWidget(self.tasks, 1)
@@ -107,6 +123,25 @@ class AgentTaskPanel(QDialog):
         self.status_label.setText(f"RETRY SUBMITTED · {ticket.task_id[:8]}")
         self.refresh()
 
+    def _prune_history(self):
+        days = int(self.retention_days.currentData())
+        removed = self._board.prune_history(retention_days=days)
+        self.status_label.setText(f"RETENTION APPLIED · {removed} old records removed")
+        self.refresh()
+
+    def _clear_history(self):
+        answer = QMessageBox.question(
+            self, "Clear task history?",
+            "Delete all saved task metadata? Active tasks continue running.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        removed = self._board.clear_history()
+        self.status_label.setText(f"HISTORY CLEARED · {removed} records")
+        self.refresh()
+
     def refresh(self):
         self._board.cleanup_stale()
         snapshots = self._board.snapshots()
@@ -118,3 +153,22 @@ class AgentTaskPanel(QDialog):
             row = QListWidgetItem(line)
             row.setData(Qt.ItemDataRole.UserRole, item.task_id)
             self.tasks.addItem(row)
+
+    def _prune_history(self):
+        days = int(self.retention_days.currentData())
+        removed = self._board.prune_history(retention_days=days)
+        self.status_label.setText(f"RETENTION APPLIED · {removed} old records removed")
+        self.refresh()
+
+    def _clear_history(self):
+        answer = QMessageBox.question(
+            self, "Clear task history?",
+            "Delete all saved task metadata? Active tasks continue running.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        removed = self._board.clear_history()
+        self.status_label.setText(f"HISTORY CLEARED · {removed} records")
+        self.refresh()
