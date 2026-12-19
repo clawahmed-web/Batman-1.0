@@ -1,0 +1,52 @@
+name: BATMAN P042 Alpha package closure
+on:
+  push:
+    branches: [qa/p042-alpha-package-runtime-modules]
+    paths:
+      - 'alpha/build_alpha.py'
+      - 'tests/test_alpha_build.py'
+      - '.github/workflows/batman-p042-alpha-package.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'alpha/build_alpha.py'
+      - 'tests/test_alpha_build.py'
+      - '.github/workflows/batman-p042-alpha-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app alpha tests
+      - run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s tests -v
+          done
+  windows-package:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q alpha tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_alpha_build.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
