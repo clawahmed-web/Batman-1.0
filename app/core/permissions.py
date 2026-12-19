@@ -224,6 +224,8 @@ def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
     The payload itself is kept only inside the in-memory callback, never persisted.
     """
     _validate(sender_profile_id, recipient_profile_id, scope)
+    if not str(title or "").strip() or not str(detail or "").strip():
+        raise ValueError("A share request must describe the recipient and exact data being shared")
     if not callable(run):
         raise ValueError("A share operation must provide a callable")
     if sender_profile_id == recipient_profile_id:
@@ -248,8 +250,14 @@ def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
                 on_cancel()
             return "denied_pending_request"
         request_id = uuid.uuid4().hex
+        from core.assistant_profiles import initialize_profiles
+        profiles = initialize_profiles()
+        sender_name = profiles[sender_profile_id].display_name
+        recipient_name = profiles[recipient_profile_id].display_name
+        visible_title = f"{sender_name} → {recipient_name}: {str(title).strip()}"
+        visible_detail = f"Scope: {scope.replace('_', ' ')}. {str(detail).strip()}"
         p = _Pending(request_id, sender_profile_id, recipient_profile_id, scope,
-                     str(title)[:120], str(detail)[:500], run, report, on_cancel,
+                     visible_title[:120], visible_detail[:500], run, report, on_cancel,
                      time.monotonic(), scope in PERSISTENT_SCOPES)
         _pending[request_id] = p
     try:
