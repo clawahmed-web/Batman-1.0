@@ -851,9 +851,10 @@ class PermissionManagerOverlay(_HudOverlay):
             empty.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
             self._lay.addWidget(empty)
         for grant in grants:
+            sender = profiles[grant["sender"]].display_name
             recipient = profiles[grant["recipient"]].display_name
             row = QHBoxLayout()
-            label = QLabel(f"{recipient}  ·  {grant['scope'].replace('_', ' ').upper()}")
+            label = QLabel(f"{sender} → {recipient}  ·  {grant['scope'].replace('_', ' ').upper()}")
             label.setFont(hud_font(8, QFont.Weight.DemiBold))
             label.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
             row.addWidget(label, 1)
@@ -863,8 +864,8 @@ class PermissionManagerOverlay(_HudOverlay):
             revoke.setCursor(Qt.CursorShape.PointingHandCursor)
             revoke.setStyleSheet(f"QPushButton {{ color: {C.RED}; background: transparent; border: 1px solid {C.BORDER}; border-radius: 3px; }} QPushButton:hover {{ border-color: {C.RED}; }}")
             revoke.clicked.connect(
-                lambda _=False, r=grant["recipient"], s=grant["scope"]:
-                    (revoke_grant(r, s), QTimer.singleShot(0, self._rebuild))
+                lambda _=False, a=grant["sender"], r=grant["recipient"], s=grant["scope"]:
+                    (revoke_grant(a, r, s), QTimer.singleShot(0, self._rebuild))
             )
             row.addWidget(revoke)
             self._lay.addLayout(row)
