@@ -208,8 +208,8 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
         self.assertIn("window.resetBatmanAvatarView", page)
-        self.assertIn("camera.position.set(0, 1.25, 3.8)", page)
-        self.assertIn("controls.target.set(0, 0.95, 0)", page)
+        self.assertIn("camera.position.copy(defaultCameraPosition)", page)
+        self.assertIn("controls.target.copy(defaultCameraTarget)", page)
 
     def test_full_body_hud_reset_button_calls_local_camera_reset(self):
         try:
@@ -360,6 +360,18 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("WebGL is unavailable on this device", page)
         self.assertIn("webglcontextlost", page)
 
+
+    def test_vrm_preview_refits_avatar_after_viewport_resize(self):
+        root = Path(__file__).resolve().parents[1]
+        page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        self.assertIn("let avatarBounds = null", page)
+        self.assertIn("function fitAvatarCamera()", page)
+        self.assertIn("avatarBounds = new THREE.Box3().setFromObject(vrm.scene)", page)
+        self.assertIn("const width = Math.max(1, window.innerWidth)", page)
+        self.assertIn("const height = Math.max(1, window.innerHeight)", page)
+        self.assertIn("renderer.setSize(width, height)", page)
+        self.assertIn("fitAvatarCamera();", page)
+        self.assertIn("controls.maxDistance = Math.max(8, radius * 12, fitDistance * 1.25)", page)
 
     def test_vrm_preview_auto_frames_model_bounds_and_resets_to_fitted_view(self):
         root = Path(__file__).resolve().parents[1]
