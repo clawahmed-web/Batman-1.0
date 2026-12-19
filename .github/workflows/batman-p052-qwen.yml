@@ -1,0 +1,23 @@
+name: BATMAN P052 Qwen3 acceptance contract
+on:
+  push:
+    branches: [qa/p052-qwen3-acceptance]
+    paths: ['checks/qwen.py', '.github/workflows/a04-engine.yml', 'tests/test_qwen_check_contract.py', '.github/workflows/batman-p052-qwen.yml']
+  pull_request:
+    branches: [main]
+    paths: ['checks/qwen.py', '.github/workflows/a04-engine.yml', 'tests/test_qwen_check_contract.py', '.github/workflows/batman-p052-qwen.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q checks tests
+      - run: python -m unittest discover -s tests -p "test_qwen_check_contract.py" -v

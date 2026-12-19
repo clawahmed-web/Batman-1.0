@@ -359,3 +359,7 @@ P059 adds RESET VIEW controls to the in-app full-body avatar preview and main HU
 
 ## 19 December 2026 · P060 candidate
 P060 persists the full-body HUD selection independently for each assistant. The selected profile is restored on next launch; RETURN TO HOLOGRAM clears the choice, while normal app shutdown preserves it. Removing the VRM also removes its selection. Linux and Windows validation is pending.
+
+
+## 19 December 2026 · P052 Qwen3 acceptance repair
+P052 is rebased onto current main after P053–P060 merges. It widens the Arabic answer assertion to accept standard Cairo spelling variants, increases the local model timeout to 360 seconds with one bounded retry, and extends the Windows job to 60 minutes. A04 runs actual Qwen3 weights on pull requests; keep the three-trial local-only gate. P052 is not accepted until the real-weight run passes on its exact PR head.

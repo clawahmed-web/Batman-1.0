@@ -476,3 +476,9 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - RETURN TO HOLOGRAM disables that profile's full-body selection; app shutdown preserves it.
 - VRM deletion clears the preference. Invalid preference data fails closed.
 - Requires Linux full regression ×3 and Windows model-store/Qt tests ×3.
+
+
+## 19 December 2026 · P052 Qwen3 acceptance repair (rebased)
+- Rebased P052 onto main after P053–P060 merged.
+- Actual `qwen3:4b` local-only test accepts standard Arabic spelling variants, uses a 360-second request timeout with one retry and a 60-minute Windows job budget.
+- A04 actual-weight workflow is enabled for PRs touching the model check. All nine responses must pass on the exact PR head; no cloud fallback is allowed.

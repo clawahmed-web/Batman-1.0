@@ -461,3 +461,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - BATMAN restores the active runtime profile's saved full-body avatar after startup. Closing the app stops the preview server but preserves the preference.
 - Deleting a VRM clears its HUD selection. Corrupt or unsafe preference files fail closed.
 - Requires Linux full regression ×3 and Windows model-store/dialog tests ×3. See handoff/060.md.
+
+
+## P052 — Qwen3 actual-weight acceptance correction (candidate)
+- Corrects Arabic capital-name assertion to accept common standard forms (`القاهرة`, `قاهرة`) and taa-marbuta/haa spelling variants.
+- Increases model request timeout to 360 seconds with one bounded retry; extends isolated Windows Ollama job budget to 60 minutes.
+- Preserves three trials of real local `qwen3:4b` weights for English, Arabic and context retention; cloud access remains disabled.
+- Adds a contract test and runs the actual-weight workflow on PRs. Do not accept A04 until all nine real-weight prompts pass on this exact PR head. See handoff/052.md.
