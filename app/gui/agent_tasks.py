@@ -8,7 +8,8 @@ from PyQt6.QtWidgets import (
 )
 
 from core.assistant_profiles import initialize_profiles
-from core.agent_task_board import AgentTaskBoard\nfrom core.task_history_store import TaskHistoryStore
+from core.agent_task_board import AgentTaskBoard
+from core.task_history_store import TaskHistoryStore
 from gui.theme import C
 from gui.style import hud_font
 
@@ -19,7 +20,8 @@ class AgentTaskPanel(QDialog):
         self.setWindowTitle("BATMAN · ASSISTANT TASKS")
         self.setMinimumSize(560, 520)
         self.setModal(False)
-        self._history_store = TaskHistoryStore()\n        self._board = AgentTaskBoard(runtime, sender_profile_id, self._history_store)
+        self._history_store = TaskHistoryStore()
+        self._board = AgentTaskBoard(runtime, sender_profile_id, self._history_store)
         root = QVBoxLayout(self)
         title = QLabel("ASSISTANT DELEGATION")
         title.setFont(hud_font(12))
@@ -151,4 +153,22 @@ class AgentTaskPanel(QDialog):
             row = QListWidgetItem(line)
             row.setData(Qt.ItemDataRole.UserRole, item.task_id)
             self.tasks.addItem(row)
-\n    def _prune_history(self):\n        days = int(self.retention_days.currentData())\n        removed = self._board.prune_history(retention_days=days)\n        self.status_label.setText(f\"RETENTION APPLIED · {removed} old records removed\")\n        self.refresh()\n\n    def _clear_history(self):\n        answer = QMessageBox.question(\n            self, \"Clear task history?\",\n            \"Delete all saved task metadata? Active tasks continue running.\",\n            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,\n            QMessageBox.StandardButton.No,\n        )\n        if answer != QMessageBox.StandardButton.Yes:\n            return\n        removed = self._board.clear_history()\n        self.status_label.setText(f\"HISTORY CLEARED · {removed} records\")\n        self.refresh()\n
+
+    def _prune_history(self):
+        days = int(self.retention_days.currentData())
+        removed = self._board.prune_history(retention_days=days)
+        self.status_label.setText(f"RETENTION APPLIED · {removed} old records removed")
+        self.refresh()
+
+    def _clear_history(self):
+        answer = QMessageBox.question(
+            self, "Clear task history?",
+            "Delete all saved task metadata? Active tasks continue running.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        removed = self._board.clear_history()
+        self.status_label.setText(f"HISTORY CLEARED · {removed} records")
+        self.refresh()
