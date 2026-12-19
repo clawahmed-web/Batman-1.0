@@ -313,3 +313,9 @@ P047 PR [#20](https://github.com/clawahmed-web/Batman-1.0/pull/20) merged as `de
 A02 and A03 were also revalidated after P046: source install launched the desktop UI three times, and the isolated portable BATMAN executable passed three clean launches with bundled runtime checks. A04's actual Qwen3-weight test remains in progress; physical phone microphone/speaker acceptance remains separate.
 
 P048 adds a local speaker tone test so the phone owner can verify output without uploading or recording audio.
+
+
+## 19 December 2026 · P048 merged; P049 candidate
+P048 PR [#21](https://github.com/clawahmed-web/Batman-1.0/pull/21) merged as `9da7129390620efba1e24b074b84ae0a2f85eca6`. The mobile dashboard now includes a local speaker test tone. Linux, Windows and companion UI tests passed three times.
+
+P049 establishes a pinned, license-audited full-body avatar creator pack from the MIT/CC0 VRM Avatar Maker. The optional pack is about 158 MB uncompressed and stays outside the base installer. P050 will install it locally with checksum verification; P051 will integrate the VRM editor handoff into assistant profiles.

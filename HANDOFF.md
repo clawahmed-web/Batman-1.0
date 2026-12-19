@@ -407,3 +407,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - A03 run [50510689992](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50510689992) passed portable packaging and three clean executable launches.
 - A04 integration and phone audio suites passed; the actual Ollama/Qwen3 weights exercise remains pending.
 - P048 branch `qa/p048-phone-speaker-self-test` adds local speaker playback diagnostics; physical phone testing remains owner acceptance.
+
+
+## 19 December 2026 · P048 merged; P049 candidate
+- P048 PR #21 merged as `9da7129390620efba1e24b074b84ae0a2f85eca6`; Linux full regression ×3, Windows speaker UI tests ×3 and companion UI capture passed.
+- P049 branch `qa/p049-pinned-avatar-creator-pack` pins VRM Avatar Maker `1435345c66da752e0e7a3b6cbae2c09bb1766c98`; MIT editor, CC0 avatar assets, vendor notices retained.
+- The optional pack is about 158 MB uncompressed and is not included in the base installer. The workflow builds and publishes it as a separate release asset.
+- A02/A03 clean Windows packaging passed; A04 provider test with actual Qwen3 weights remains in progress.

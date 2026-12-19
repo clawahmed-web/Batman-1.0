@@ -1,0 +1,106 @@
+name: BATMAN Avatar Creator Pack
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'avatar_creator/UPSTREAM.lock'
+      - 'AVATAR_CREATOR_LICENSES.md'
+      - '.github/workflows/batman-avatar-creator-pack.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'avatar_creator/UPSTREAM.lock'
+      - 'AVATAR_CREATOR_LICENSES.md'
+      - '.github/workflows/batman-avatar-creator-pack.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download pinned upstream source
+        shell: bash
+        run: |
+          set -euo pipefail
+          UPSTREAM_SHA="$(awk '/^commit:/ {print $2}' avatar_creator/UPSTREAM.lock)"
+          test "${#UPSTREAM_SHA}" -eq 40
+          curl --fail --location --retry 3 "https://codeload.github.com/ffunch/vrm-avatar-maker/tar.gz/${UPSTREAM_SHA}" -o upstream.tar.gz
+          mkdir upstream
+          tar -xzf upstream.tar.gz --strip-components=1 -C upstream
+          test -f upstream/LICENSE
+          test -f upstream/ASSETS.md
+          test -f upstream/web/editor/index.html
+          test -f upstream/web/assets/index.json
+          test -d upstream/web/vendor
+          test -d upstream/web/lib
+          mkdir pack
+          cp -a upstream/web pack/
+          cp upstream/LICENSE upstream/ASSETS.md upstream/README.md pack/
+          test -f pack/web/editor/index.html
+          test -d pack/web/vendor
+          SIZE="$(du -sb pack | cut -f1)"
+          test "$SIZE" -lt 300000000
+          cd pack
+          zip -qr ../avatar-creator-pack.zip .
+          cd ..
+          sha256sum avatar-creator-pack.zip > SHA256SUMS
+          echo "Pack uncompressed bytes: $SIZE"
+          ls -lh avatar-creator-pack.zip SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: batman-avatar-creator-pack-validation
+          path: |
+            avatar-creator-pack.zip
+            SHA256SUMS
+          if-no-files-found: error
+
+  publish-pack:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate-pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download pinned upstream source and build release pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          UPSTREAM_SHA="$(awk '/^commit:/ {print $2}' avatar_creator/UPSTREAM.lock)"
+          curl --fail --location --retry 3 "https://codeload.github.com/ffunch/vrm-avatar-maker/tar.gz/${UPSTREAM_SHA}" -o upstream.tar.gz
+          mkdir upstream
+          tar -xzf upstream.tar.gz --strip-components=1 -C upstream
+          test -f upstream/LICENSE
+          test -f upstream/ASSETS.md
+          test -f upstream/web/editor/index.html
+          test -f upstream/web/assets/index.json
+          test -d upstream/web/vendor
+          mkdir pack
+          cp -a upstream/web pack/
+          cp upstream/LICENSE upstream/ASSETS.md upstream/README.md pack/
+          cd pack
+          zip -qr ../avatar-creator-pack.zip .
+          cd ..
+          sha256sum avatar-creator-pack.zip > SHA256SUMS
+          ls -lh avatar-creator-pack.zip SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: avatar-creator-pack-v1
+          name: BATMAN Avatar Creator Pack v1
+          body: |
+            Optional local full-body humanoid creator for BATMAN 1.0.
+            Pinned upstream: ffunch/vrm-avatar-maker @ 1435345c66da752e0e7a3b6cbae2c09bb1766c98
+            Editor code MIT; avatar assets CC0; vendor licenses are retained in the archive.
+          files: |
+            avatar-creator-pack.zip
+            SHA256SUMS
+          overwrite_files: true
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

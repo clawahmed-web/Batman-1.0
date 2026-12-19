@@ -41,3 +41,9 @@ P046 merged as `021115cf800719bd3149d154023489ac4f33da17`. The mobile dashboard 
 - A02 run [50510690034](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50510690034): source package, three fresh extracts and three real desktop launches passed.
 - A03 run [50510689992](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50510689992): isolated portable x64 build and three clean BATMAN.exe launches passed.
 - A04 integration/phone-audio checks passed; actual local Qwen3-weight provider test remains in progress. Phone microphone and speaker tests still require a physical Android device.
+
+
+## 19 December 2026 · Phone audio diagnostics complete; full-body avatar work begins
+P044–P048 added authenticated phone microphone lifecycle controls, dashboard health counters, input-level meter and local speaker test tone. Their automated Linux/Windows suites and UI captures passed. Physical Android mic/speaker/Wi-Fi testing remains owner-device acceptance.
+
+P049 begins the full-body humanoid avatar path using a pinned MIT/CC0 VRM Avatar Maker pack, kept optional and separate from the base BATMAN installer. The existing holographic head remains available until the new VRM creator and per-assistant import are integrated.
