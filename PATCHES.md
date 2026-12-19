@@ -177,3 +177,8 @@ P030 merged as `677d9e04783a9b888021fcb222d3f98bc2195aa0` after final CI run 504
 ## P031 — Agent Communication Hub (implementation candidate)
 
 Added `app/core/agent_hub.py`: explicit profile-keyed handler registry, message/task/memory/file transfer envelope, mandatory delegation to P030 `permissions.request_share`, 64 KiB JSON-safe payload limit, immutable pre-approval snapshot, and recipient revalidation at delivery. Missing/unregistered recipients fail closed. File scope does not grant filesystem or device access. Added six unit tests and Linux/Windows three-pass CI. This is a routing foundation only; no production assistant handlers or autonomous orchestration are wired yet. See [handoff/031.md](handoff/031.md). P031 awaits CI acceptance.
+
+
+## P031 accepted and merged
+
+P031 merged to main as `7ace3034ee9e577f883ffecf5eebe5d76905bd81`. CI [run 50470252463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470252463) passed the complete Linux suite (64 tests × 3; four intentional A04 skips each pass) and Windows P029/P030/P031 suites (5 + 9 + 6 tests × 3). The hub enforces P030 consent for message/task/memory/file routes, 64 KiB JSON-safe snapshots and recipient revalidation. See [handoff/031.md](handoff/031.md). Next P032: bounded concurrent task runtime and per-assistant handler lifecycle.
