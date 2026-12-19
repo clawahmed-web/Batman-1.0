@@ -100,7 +100,7 @@ function fitAvatarCamera() {
   defaultCameraTarget.copy(center);
   defaultCameraPosition.set(center.x, center.y + elevation, center.z + fitDistance);
   camera.position.copy(defaultCameraPosition);
-  camera.near = Math.max(0.01, fitDistance - radius * 1.5);
+  camera.near = Math.max(0.01, fitDistance - radius * 1.1);
   camera.far = Math.max(100, fitDistance + radius * 3);
   camera.updateProjectionMatrix();
   controls.target.copy(defaultCameraTarget);
