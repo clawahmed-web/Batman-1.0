@@ -161,4 +161,13 @@ class AgentTaskBoard:
     def clear_history(self) -> int:
         if self._history_store is None:
             return 0
-        return self._history_store.clear_for_profile(self._sender)
+        removed = self._history_store.clear_for_profile(self._sender)
+        active = {"requesting_approval", "awaiting_approval", "running"}
+        with self._lock:
+            terminal_ids = [
+                task_id for task_id, (_recipient, ticket, _task, _created) in self._tickets.items()
+                if str(ticket.status) not in active
+            ]
+            for task_id in terminal_ids:
+                self._tickets.pop(task_id, None)
+        return removed

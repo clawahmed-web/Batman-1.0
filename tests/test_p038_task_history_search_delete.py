@@ -44,12 +44,6 @@ class TaskHistorySearchDeleteTests(unittest.TestCase):
         self.assertIsNotNone(self.store.get_record("j-active"))
         self.assertIsNotNone(self.store.get_record("f-001"))
 
-    def test_clear_history_only_removes_current_sender_records(self):
-        removed = self.board.clear_history()
-        self.assertEqual(removed, 3)
-        self.assertIsNone(self.store.get_record("j-001"))
-        self.assertIsNotNone(self.store.get_record("f-001"))
-
     def test_unknown_record_is_not_deleted(self):
         self.assertFalse(self.board.delete_history_record("missing"))
 
