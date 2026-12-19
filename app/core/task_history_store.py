@@ -125,7 +125,9 @@ class TaskHistoryStore:
             )
             return cur.rowcount
 
-    def list_records(self, *, limit: int = 100) -> tuple[TaskHistoryRecord, ...]:
+    def list_records(self, *, limit: int | None = None) -> tuple[TaskHistoryRecord, ...]:
+        if limit is None:
+            limit = min(100, self.max_records)
         if type(limit) is not int or not 1 <= limit <= self.max_records:
             raise ValueError(f"limit must be between 1 and {self.max_records}")
         with self._connect() as db:
