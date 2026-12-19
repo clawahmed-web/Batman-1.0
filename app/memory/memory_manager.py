@@ -121,7 +121,7 @@ def load_memory(profile_id: str | None = None) -> dict:
                 return data
             return _empty_memory()
         except Exception as e:
-            print(f"[Memory] ⚠️ Load error: {e}")
+            print(f"[Memory] Load error: {e}")
             return _empty_memory()
 
 def _all_entries(memory: dict) -> list[tuple]:
@@ -157,7 +157,7 @@ def _trim_to_limit(memory: dict) -> dict:
             break
         del memory[cat][key]
         dropped.append(f"{cat}/{key}")
-        print(f"[Memory] 🗑️  Trimmed {cat}/{key}")
+        print(f"[Memory] Trimmed {cat}/{key}")
     if dropped and _trim_notifier:
         try:
             _trim_notifier(
@@ -212,7 +212,7 @@ def update_memory(memory_update: dict, profile_id: str | None = None) -> dict:
     memory = load_memory(profile_id)
     if _recursive_update(memory, memory_update):
         save_memory(memory, profile_id)
-        print(f"[Memory] 💾 Saved for {profile_id or _active_profile_id()}: {list(memory_update.keys())}")
+        print(f"[Memory] Saved for {profile_id or _active_profile_id()}: {list(memory_update.keys())}")
     return memory
 
 def _entry_value(entry) -> str:
@@ -498,7 +498,7 @@ def save_session_summary(summary: str, language: str = "", profile_id: str | Non
     path = _profile_memory_path(profile_id)
     with _lock:
         _write_memory_file(path, memory)
-    print(f"[Memory] 📝 Session saved ({entry['date']}): {summary[:60]}…")
+    print(f"[Memory] Session saved ({entry['date']}): {summary[:60]}…")
 
 
 def pop_last_session(profile_id: str | None = None) -> dict | None:
@@ -520,5 +520,5 @@ def pop_last_session(profile_id: str | None = None) -> dict | None:
             _write_memory_file(path, memory)
             return entry
         except Exception as e:
-            print(f"[Memory] ⚠️ pop_last_session error: {e}")
+            print(f"[Memory] pop_last_session error: {e}")
             return None
