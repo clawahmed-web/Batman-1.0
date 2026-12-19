@@ -85,6 +85,7 @@ jobs:
             python tests/capture_p030.py "ui-evidence/p030-run-$run"
             python tests/capture_p066.py "ui-evidence/p066-run-$run"
             python tests/capture_p067.py "ui-evidence/p067-run-$run"
+            python -m unittest discover -s tests -p "test_p034_agent_tasks_ui.py" -v
           done
       - uses: actions/upload-artifact@v4
         if: always()
