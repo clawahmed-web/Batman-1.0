@@ -53,7 +53,7 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertFalse(ran.is_set())
         self.assertTrue(permissions.resolve_request(request_id, 'once'))
         self.assertTrue(ran.wait(2))
-        self.assertFalse(permissions.has_grant('edith', 'memory'))
+        self.assertFalse(permissions.has_grant('jarvis', 'edith', 'memory'))
         status2, ran2, _ = self._request()
         self.assertEqual(status2, 'approval_pending')
         self.assertFalse(ran2.is_set())
@@ -64,9 +64,10 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertEqual(status, 'approval_pending')
         self.assertTrue(permissions.resolve_request(request_id, 'always'))
         self.assertTrue(ran.wait(2))
-        self.assertTrue(permissions.has_grant('edith', 'memory'))
-        self.assertFalse(permissions.has_grant('edith', 'tasks'))
-        self.assertFalse(permissions.has_grant('friday', 'memory'))
+        self.assertTrue(permissions.has_grant('jarvis', 'edith', 'memory'))
+        self.assertFalse(permissions.has_grant('jarvis', 'edith', 'tasks'))
+        self.assertFalse(permissions.has_grant('friday', 'edith', 'memory'))
+        self.assertFalse(permissions.has_grant('edith', 'edith', 'memory'))
         status2, ran2, _ = self._request(scope='memory', recipient='edith')
         self.assertEqual(status2, 'allowed_by_grant')
         self.assertTrue(ran2.wait(2))
@@ -76,12 +77,12 @@ class AssistantPermissionTests(unittest.TestCase):
         for scope in ('memory', 'tasks'):
             self._request(scope=scope)
             permissions.resolve_request(self.shown[-1][0], 'always')
-        self.assertTrue(permissions.has_grant('edith', 'memory'))
-        self.assertTrue(permissions.has_grant('edith', 'tasks'))
-        self.assertEqual(permissions.revoke_grant('edith', 'memory'), 1)
-        self.assertFalse(permissions.has_grant('edith', 'memory'))
-        self.assertTrue(permissions.has_grant('edith', 'tasks'))
-        self.assertEqual(permissions.revoke_grant('edith'), 1)
+        self.assertTrue(permissions.has_grant('jarvis', 'edith', 'memory'))
+        self.assertTrue(permissions.has_grant('jarvis', 'edith', 'tasks'))
+        self.assertEqual(permissions.revoke_grant('jarvis', 'edith', 'memory'), 1)
+        self.assertFalse(permissions.has_grant('jarvis', 'edith', 'memory'))
+        self.assertTrue(permissions.has_grant('jarvis', 'edith', 'tasks'))
+        self.assertEqual(permissions.revoke_grant('jarvis', 'edith'), 1)
         self.assertEqual(permissions.list_grants(), [])
 
     def test_adult_fantasy_is_never_persistently_granted(self):
@@ -91,7 +92,7 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertFalse(allow_always)
         self.assertTrue(permissions.resolve_request(request_id, 'always'))
         self.assertFalse(ran.wait(0.2))
-        self.assertFalse(permissions.has_grant('edith', 'adult_fantasy'))
+        self.assertFalse(permissions.has_grant('jarvis', 'edith', 'adult_fantasy'))
         status2, ran2, _ = self._request(scope='adult_fantasy')
         self.assertEqual(status2, 'approval_pending')
         self.assertTrue(permissions.resolve_request(self.shown[-1][0], 'once'))
@@ -140,9 +141,9 @@ class AssistantPermissionTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         original = b'{broken json'
         path.write_bytes(original)
-        self.assertFalse(permissions.has_grant('edith', 'memory'))
+        self.assertFalse(permissions.has_grant('jarvis', 'edith', 'memory'))
         with self.assertRaises(ValueError):
-            permissions.revoke_grant('edith')
+            permissions.revoke_grant('jarvis', 'edith')
         self.assertEqual(path.read_bytes(), original)
 
 
