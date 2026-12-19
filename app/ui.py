@@ -165,8 +165,18 @@ class JarvisUI:
         self._win._confirm_sig.emit(str(title)[:120], str(detail)[:300])
 
     def hide_confirm(self) -> None:
-        """Thread-safe: take the gate down."""
+        """Thread-safe: take the irreversible-action gate down."""
         self._win._confirm_hide_sig.emit()
+
+    def show_permission(self, request_id: str, title: str, detail: str,
+                        allow_always: bool) -> None:
+        """Raise a human-only data-sharing consent banner from any worker thread."""
+        self._win._permission_sig.emit(
+            str(request_id), str(title)[:120], str(detail)[:500], bool(allow_always)
+        )
+
+    def hide_permission(self) -> None:
+        self._win._permission_hide_sig.emit()
 
     @property
     def get_plugins(self):

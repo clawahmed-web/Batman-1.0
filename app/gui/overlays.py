@@ -745,6 +745,150 @@ class ConfirmBanner(_HudOverlay):
         no.setFocus()
 
 
+class PermissionBanner(_HudOverlay):
+    """Human-only consent surface for sharing data with another assistant."""
+    answered = pyqtSignal(str, str)
+    _OW = 500
+
+    def __init__(self, request_id: str, title: str, detail: str,
+                 allow_always: bool, parent=None):
+        super().__init__(parent)
+        self.request_id = request_id
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setFixedWidth(self._OW)
+        self.setStyleSheet(f"""
+            PermissionBanner {{
+                background: rgba(2, 13, 20, 252);
+                border: 1px solid {C.PRI};
+                border-radius: 0px;
+            }}
+        """)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(18, 14, 18, 14)
+        lay.setSpacing(8)
+        hdr = QLabel("◈  ASSISTANT DATA SHARING")
+        hdr.setFont(hud_font(10, QFont.Weight.Bold))
+        hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
+        lay.addWidget(hdr)
+        ttl = QLabel(title)
+        ttl.setWordWrap(True)
+        ttl.setFont(hud_font(10, QFont.Weight.Bold))
+        ttl.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
+        lay.addWidget(ttl)
+        dtl = QLabel(detail)
+        dtl.setWordWrap(True)
+        dtl.setFont(hud_font(8))
+        dtl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+        lay.addWidget(dtl)
+        if allow_always:
+            note = QLabel("ALWAYS ALLOW applies only to this named assistant and this permission category. You can revoke it in PERMISSIONS.")
+        else:
+            note = QLabel("This category is always per-operation. A permanent grant is unavailable.")
+        note.setWordWrap(True)
+        note.setFont(hud_font(7))
+        note.setStyleSheet(f"color: {C.AMB}; background: transparent;")
+        lay.addWidget(note)
+        row = QHBoxLayout()
+        row.setSpacing(7)
+        once = QPushButton("ALLOW ONCE")
+        once.setObjectName("permissionAllowOnce")
+        once.setFixedHeight(32)
+        once.setFont(hud_font(8, QFont.Weight.Bold))
+        once.setCursor(Qt.CursorShape.PointingHandCursor)
+        once.setStyleSheet(f"QPushButton {{ color: {C.GREEN}; background: transparent; border: 1px solid {C.GREEN}; border-radius: 3px; }} QPushButton:hover {{ background: rgba(0,255,136,35); }}")
+        once.clicked.connect(lambda: self.answered.emit(self.request_id, "once"))
+        row.addWidget(once)
+        if allow_always:
+            always = QPushButton("ALWAYS ALLOW")
+            always.setObjectName("permissionAlwaysAllow")
+            always.setFixedHeight(32)
+            always.setFont(hud_font(8, QFont.Weight.Bold))
+            always.setCursor(Qt.CursorShape.PointingHandCursor)
+            always.setStyleSheet(f"QPushButton {{ color: {C.PRI}; background: transparent; border: 1px solid {C.PRI}; border-radius: 3px; }} QPushButton:hover {{ background: rgba(0,212,255,35); }}")
+            always.clicked.connect(lambda: self.answered.emit(self.request_id, "always"))
+            row.addWidget(always)
+        deny = QPushButton("DENY")
+        deny.setObjectName("permissionDeny")
+        deny.setFixedHeight(32)
+        deny.setFont(hud_font(8))
+        deny.setCursor(Qt.CursorShape.PointingHandCursor)
+        deny.setStyleSheet(f"QPushButton {{ color: {C.TEXT_MED}; background: transparent; border: 1px solid {C.BORDER}; border-radius: 3px; }} QPushButton:hover {{ color: {C.TEXT}; border-color: {C.RED}; }}")
+        deny.clicked.connect(lambda: self.answered.emit(self.request_id, "deny"))
+        row.addWidget(deny)
+        lay.addLayout(row)
+        deny.setDefault(True)
+        deny.setFocus()
+
+
+class PermissionManagerOverlay(_HudOverlay):
+    """Inspect and revoke assistant-pair-scoped persistent sharing grants."""
+    _OW = 500
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedWidth(self._OW)
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(18, 14, 18, 14)
+        self._layout.setSpacing(8)
+        self._rebuild()
+
+    def _clear_layout(self, layout):
+        while layout.count():
+            item = layout.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+            elif item.layout() is not None:
+                self._clear_layout(item.layout())
+
+    def _rebuild(self):
+        self._clear_layout(self._layout)
+        from core.permissions import list_grants, revoke_grant
+        from core.assistant_profiles import initialize_profiles
+        profiles = initialize_profiles()
+        grants = list_grants()
+        hdr = QLabel("◈  PERMISSION MANAGER")
+        hdr.setFont(hud_font(11, QFont.Weight.Bold))
+        hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
+        self._layout.addWidget(hdr)
+        info = QLabel("Persistent grants are limited to one sender assistant, one recipient assistant and one data category. They do not grant device or filesystem access. Private adult-fantasy data can never receive a permanent grant.")
+        info.setWordWrap(True)
+        info.setFont(hud_font(7))
+        info.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+        self._layout.addWidget(info)
+        if not grants:
+            empty = QLabel("No persistent sharing grants.")
+            empty.setFont(hud_font(9))
+            empty.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+            self._layout.addWidget(empty)
+        for grant in grants:
+            sender = profiles[grant["sender"]].display_name
+            recipient = profiles[grant["recipient"]].display_name
+            row_host = QWidget(self)
+            row = QHBoxLayout(row_host)
+            label = QLabel(f"{sender} → {recipient}  ·  {grant['scope'].replace('_', ' ').upper()}", row_host)
+            label.setFont(hud_font(8, QFont.Weight.DemiBold))
+            label.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
+            row.addWidget(label, 1)
+            revoke = QPushButton("REVOKE", row_host)
+            revoke.setObjectName("permissionRevokeGrant")
+            revoke.setFixedHeight(26)
+            revoke.setFont(hud_font(7, QFont.Weight.Bold))
+            revoke.setCursor(Qt.CursorShape.PointingHandCursor)
+            revoke.setStyleSheet(f"QPushButton {{ color: {C.RED}; background: transparent; border: 1px solid {C.BORDER}; border-radius: 3px; }} QPushButton:hover {{ border-color: {C.RED}; }}")
+            revoke.clicked.connect(
+                lambda _=False, a=grant["sender"], r=grant["recipient"], s=grant["scope"]:
+                    (revoke_grant(a, r, s), QTimer.singleShot(0, self._rebuild))
+            )
+            self._layout.addWidget(row_host)
+        close = QPushButton("CLOSE")
+        close.setFixedHeight(30)
+        close.setFont(hud_font(8))
+        close.setCursor(Qt.CursorShape.PointingHandCursor)
+        close.clicked.connect(self.hide)
+        self._layout.addWidget(close)
+        self.adjustSize()
+
+
 class AudioDeviceOverlay(_HudOverlay):
     """Choose which microphone JARVIS listens to and which speakers it uses.
 

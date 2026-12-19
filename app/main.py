@@ -83,6 +83,7 @@ from core                     import gemini as _gemini
 from core.plugin_loader        import discover_plugins
 from core                      import undo as undo_stack
 from core                      import confirm as confirm_gate
+from core                      import permissions as permission_gate
 from core                      import audio_devices
 from core.action_loader        import discover_actions
 from core.echo                 import EchoGuard
@@ -2732,6 +2733,11 @@ class JarvisLive:
         confirm_gate.bind(
             show = self.ui.show_confirm,
             hide = self.ui.hide_confirm,
+            log  = self.ui.write_log,
+        )
+        permission_gate.bind(
+            show = self.ui.show_permission,
+            hide = self.ui.hide_permission,
             log  = self.ui.write_log,
         )
         set_trim_notifier(self.ui.write_log)
