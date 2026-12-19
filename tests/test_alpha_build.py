@@ -34,6 +34,8 @@ class AlphaBuildTests(unittest.TestCase):
                 self.assertEqual(hashlib.sha256(z.read(name)).hexdigest(), digest)
             self.assertIn('app/LICENSE', z.namelist())
             self.assertIn('app/core/profile_editor.py', z.namelist())
+            self.assertIn('app/core/runtime_identity.py', z.namelist())
+            self.assertIn('app/core/avatar_profiles.py', z.namelist())
             self.assertIn(b'..\\.venv', z.read('Launch-BATMAN.cmd'))
 
     def test_ignores_unlisted_secrets(self):
