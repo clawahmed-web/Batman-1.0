@@ -75,6 +75,7 @@ scene.add(floor);
 
 let vrm = null;
 let head = null;
+let chest = null;
 const loader = new GLTFLoader();
 loader.register((parser) => new VRMLoaderPlugin(parser));
 loader.load(
@@ -88,6 +89,10 @@ loader.load(
     vrm.scene.rotation.y = Math.PI;
     scene.add(vrm.scene);
     head = vrm.humanoid ? vrm.humanoid.getNormalizedBoneNode("head") : null;
+    chest = vrm.humanoid
+      ? (vrm.humanoid.getNormalizedBoneNode("chest") ||
+         vrm.humanoid.getNormalizedBoneNode("spine"))
+      : null;
     status.textContent = profile.toUpperCase() + " · Full-body VRM loaded";
   },
   (event) => {
@@ -113,9 +118,15 @@ function animate() {
       const mouth = speaking
         ? 0.10 + 0.22 * Math.abs(Math.sin(clock.elapsedTime * 9.5))
         : 0;
+      const blinkPhase = clock.elapsedTime % 4.6;
+      const blink = blinkPhase < 0.15
+        ? Math.sin((blinkPhase / 0.15) * Math.PI)
+        : 0;
       vrm.expressionManager.setValue("aa", mouth);
+      vrm.expressionManager.setValue("blink", blink);
     }
     if (head) head.rotation.y = Math.sin(clock.elapsedTime * 0.55) * 0.035;
+    if (chest) chest.rotation.x = Math.sin(clock.elapsedTime * 1.25) * 0.008;
   }
   controls.update();
   renderer.render(scene, camera);
