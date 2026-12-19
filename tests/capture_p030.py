@@ -65,11 +65,15 @@ def main():
         QTest.mouseClick(always, QtButtonLeft)
         assert ran.wait(2)
         assert permissions.has_grant("jarvis", "edith", "memory")
+        grants_before_ui = permissions.list_grants()
+        print("P030 grant records before manager:", grants_before_ui)
+        print("P030 permission store path:", permissions._store_path())
 
         win._open_permission_manager()
         QTest.qWait(250)
         manager = win._permission_manager_overlay
         assert manager is not None
+        print("P030 manager buttons:", [(b.text(), b.objectName()) for b in manager.findChildren(QPushButton)])
         assert manager.findChild(QPushButton, "permissionRevokeGrant") is not None
         assert manager.grab().save(str(output / "permission-manager.png"))
         revoke = manager.findChild(QPushButton, "permissionRevokeGrant")
