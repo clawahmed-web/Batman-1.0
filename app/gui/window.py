@@ -3109,9 +3109,12 @@ class MainWindow(QMainWindow):
         voice_changed = False
         if voice:
             from memory.config_manager import get_voice, save_voice
-            if voice != get_voice():
-                save_voice(voice)
-                voice_changed = True
+            try:
+                if voice != get_voice():
+                    save_voice(voice)
+                    voice_changed = True
+            except (ValueError, OSError, RuntimeError) as exc:
+                self._log.append_log(f"ERR: Profile voice save failed — {exc}")
 
         try:
             from memory.config_manager import update_config
