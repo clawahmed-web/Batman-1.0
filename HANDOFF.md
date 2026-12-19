@@ -262,3 +262,11 @@ The `/ws/phone-audio` endpoint now rejects empty PCM frames, odd-byte payloads a
 - Merged to main as `7ace3034ee9e577f883ffecf5eebe5d76905bd81` after [CI run 50470252463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470252463) passed Linux full regression (64 tests × 3; four intentional skips per run) and Windows P029/P030/P031 tests (20 tests × 3).
 - The AgentHub routes all cross-profile message/task/memory/file transfers through P030 consent, validates JSON-safe payloads up to 64 KiB, snapshots before approval and rechecks recipient registration at delivery.
 - No built-in model adapters or autonomous assistant loops are yet wired. P032 is bounded concurrent task scheduling and lifecycle management; later work must connect actual model/provider instances.
+
+
+## P032 candidate — 19 December 2026
+
+- Branch `qa/p032-agent-task-runtime` adds bounded concurrent task scheduling with explicit per-profile handlers and task lifecycle Futures.
+- All task submission passes through P031 AgentHub and P030 consent; queue capacity and worker count are bounded. No persistent task queue or auto-approval.
+- Four tests and a three-pass Linux/Windows CI workflow are added. Acceptance is pending.
+- The scheduler is not yet connected to the desktop live provider; no production multi-assistant model routing is claimed. P033 is provider/runtime adapter integration with profile-specific prompts and isolated contexts.
