@@ -111,3 +111,12 @@ Run the Windows A04 workflow; require all dashboard tests to pass. Then request 
 - FAIL retained: [run 50464930916](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464930916), Arabic model answer `قاهرة` failed exact semantic expectation in all three trials after timeout retries. Do not erase this failure from history.
 - A04 automated provider gate is satisfied by the successful run. Physical phone/microphone acceptance is still open.
 - Execution resumes at P027: reapply the runtime identity and branding candidate to latest main, then P028 selector. The candidate commits are based on stale commit `147e126dbf1fa5212db64a7c70b5013eaa6e9c87`; no direct merge/cherry-pick. P028 must continue to state that memory is shared until isolation is implemented.
+
+
+## 19 December 2026 · P027/P028 CI passed; next is P029
+
+- PR [#1](https://github.com/clawahmed-web/Batman-1.0/pull/1) contains P027 runtime identity/branding and P028 six-profile header selector.
+- Both CI runs passed: [50467659864](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864) and [50467664982](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467664982). Each run passed 44 regression tests three times and three actual Qt GUI captures. The four A04 phone-dashboard tests are intentionally skipped in this separate regression suite and remain covered by the A04 Windows workflow.
+- Screenshot artifact: [BATMAN-P028-real-Qt-screenshots](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864/artifacts/17300794372).
+- P027/P028 do not isolate memory or orchestrate multiple agents. Shared memory is disclosed in the UI.
+- Next P029: audit all memory read/write, search, summarization and prompt-injection call sites. Implement per-profile memory namespaces with a backward-compatible default namespace, explicit migration, no destructive moves, and regression tests for cross-profile leakage. Do not begin live assistant switching until memory isolation is complete.
