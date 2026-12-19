@@ -319,3 +319,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Adds `core.runtime_identity.py` and the P041 `core.avatar_profiles.py` to the explicit source Alpha extension allow-list.
 - Builder tests assert both modules are present; secret/path exclusions remain unchanged.
 - Require Linux full regression ×3 and Windows package-builder tests ×3, then verify the main-branch A02 clean GUI launch ×3. See handoff/042.md.
+
+
+## P043 — complete source Alpha extension inventory (candidate)
+- A02's next clean Windows launch exposed `core.permissions` missing after P042 added `core.runtime_identity`.
+- Expands the explicit source-package allow-list to every project-added Python extension absent from the pinned upstream manifest: profile, identity, permission, AgentHub/runtime/dispatch, task board/history/UI, and avatar profile modules.
+- Builder tests assert every allow-listed extension is packaged.
+- Requires Linux full regression ×3 and Windows package-builder tests ×3, then main-branch A02 real GUI launch ×3. See handoff/043.md.

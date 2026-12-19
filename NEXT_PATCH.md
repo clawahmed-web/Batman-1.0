@@ -275,3 +275,9 @@ P041 starts the roadmap's customizable humanoid work with a per-assistant appear
 P041 merged as `75d8b2fe2e215c3a3e52bd75c7d201b1c6c82e6e`; its Linux and Windows focused test workflows passed three repetitions each. The companion P027–P030 UI regression is tracked separately.
 
 P042 repairs a real Windows source Alpha packaging defect: `core.runtime_identity` was omitted from the source bundle despite being imported by the desktop UI. The P041 appearance profile module is also added to the extension allow-list. Do not call the Alpha package healthy until the post-merge A02 clean extraction and actual GUI launch pass three times.
+
+
+## 19 December 2026 · P042 merged; P043 candidate
+P042 merged as `2c90da54d3791e110b3f8ea25184f680badbaa43` after Linux regression and Windows package-builder tests passed three times. The subsequent A02 launch passed package build, three fresh extraction/checksum validations and dependency installation, but exposed the next missing extension import: `core.permissions`.
+
+P043 expands the Alpha extension allow-list to include all 13 project-added Python modules absent from the pinned upstream manifest. Do not mark A02 accepted until the clean Windows desktop launches three times.
