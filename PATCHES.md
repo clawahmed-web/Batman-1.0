@@ -221,3 +221,21 @@ Limits: this adds the provider-backed dispatch service and runtime registration 
 - Task input is limited to 8,000 characters; displayed task history is capped at 100 entries. Results are capped at 12,000 characters by P033.
 - Tests: five task-board tests plus an offscreen Qt panel smoke test. CI runs full Linux regression three times and Windows board/dispatch/UI tests three times.
 - Branch: `qa/p034-desktop-agent-task-panel`. Await both P034 CI jobs before merging. Physical laptop acceptance remains separate.
+
+
+## P034 accepted and merged — 19 December 2026
+
+- PR [#7](https://github.com/clawahmed-web/Batman-1.0/pull/7) merged to main as `d1808ddf0db2776e8c772ebe3fbdbbb01efb7535`.
+- P034 workflow run [50497637070](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497637070): Linux full regression ×3 and Windows task-board/dispatch/UI suites ×3 passed.
+- Companion P027–P030 workflow [50497637098](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497637098): actual UI capture, Windows memory/permissions, and regression jobs all passed.
+- The desktop ASSISTANT TASKS panel is integrated with the configured provider dispatcher and existing P030 consent banner. Physical laptop acceptance remains separate.
+
+## P035 — task lifecycle controls (candidate)
+
+- Adds request-ID tracking from P030 permissions through AgentHub to AgentTaskRuntime, enabling cancellation only while the task is awaiting human approval.
+- Running/approved work cannot be force-killed; cancellation returns false instead of pretending to stop model execution.
+- Retry is allowed only for completed failed, denied, or cancelled tasks and submits a new consent-gated request.
+- Old terminal task-history rows can be cleaned after a configurable age; active or awaiting-approval tasks are never removed by stale cleanup.
+- Desktop panel adds CANCEL PENDING and RETRY FAILED controls.
+- Tests cover cancellation boundaries, retry gating, and stale cleanup. Full Linux regression ×3 and Windows lifecycle/dispatch/UI suites ×3 are configured.
+- Branch: `qa/p035-task-lifecycle-controls-main`. Await CI before merge.
