@@ -102,11 +102,19 @@ loader.load(
 );
 
 const clock = new THREE.Clock();
+let speaking = false;
+window.setBatmanSpeaking = (active) => { speaking = Boolean(active); };
 function animate() {
   requestAnimationFrame(animate);
   const delta = clock.getDelta();
   if (vrm) {
     vrm.update(delta);
+    if (vrm.expressionManager) {
+      const mouth = speaking
+        ? 0.10 + 0.22 * Math.abs(Math.sin(clock.elapsedTime * 9.5))
+        : 0;
+      vrm.expressionManager.setValue("aa", mouth);
+    }
     if (head) head.rotation.y = Math.sin(clock.elapsedTime * 0.55) * 0.035;
   }
   controls.update();

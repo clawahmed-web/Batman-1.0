@@ -447,3 +447,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - RETURN TO HOLOGRAM restores the original head; camera/video interruptions return to the active avatar visual.
 - MainWindow owns and stops the local preview server on restore or shutdown.
 - Automated Linux and Windows widget tests are pending ×3. Physical VRM/GPU rendering on the owner's Windows PC remains unverified.
+
+
+## 19 December 2026 · P057 candidate
+- Connects the main window SPEAKING/idle state to the full-body VRM HUD widget.
+- Animates the VRM `aa` expression while speech is active and resets it at speech end; applies state after WebEngine page load if needed.
+- No audio capture or persistence. This is not phoneme-level lip sync.
+- Requires Linux regression ×3 and Windows avatar widget tests ×3 before merge.

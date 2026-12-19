@@ -432,3 +432,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - MainWindow owns a separate loopback preview server while the full-body avatar is active and shuts it down when returning to the holographic head or closing BATMAN.
 - Camera/video pages remain available; returning from them restores the selected full-body avatar instead of silently switching to the head.
 - Requires Linux regression ×3 and Windows Qt HUD widget tests ×3. Requires an imported VRM and physical Windows/GPU validation before claiming actual device rendering. See handoff/056.md.
+
+
+## P057 — speech-reactive full-body avatar (candidate)
+- Routes MainWindow SPEAKING/idle state into the active profile's full-body VRM HUD widget.
+- The local preview animates the VRM `aa` mouth expression while BATMAN is speaking and closes it when speech ends.
+- State is retained if the WebEngine page is still loading and applied on load completion; no audio is recorded, uploaded or analyzed.
+- Requires Linux full regression ×3 and Windows Qt/avatar tests ×3. This is speech-state mouth movement, not phoneme-level lip sync. See handoff/057.md.
