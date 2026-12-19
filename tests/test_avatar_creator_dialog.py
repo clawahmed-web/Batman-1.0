@@ -360,5 +360,14 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("WebGL is unavailable on this device", page)
         self.assertIn("webglcontextlost", page)
 
+
+    def test_vrm_preview_auto_frames_model_bounds_and_resets_to_fitted_view(self):
+        root = Path(__file__).resolve().parents[1]
+        page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        self.assertIn("new THREE.Box3().setFromObject(vrm.scene)", page)
+        self.assertIn("defaultCameraTarget.copy(center)", page)
+        self.assertIn("camera.position.copy(defaultCameraPosition)", page)
+        self.assertIn("controls.minDistance = Math.max(0.7, span * 0.45)", page)
+
 if __name__ == "__main__":
     unittest.main()

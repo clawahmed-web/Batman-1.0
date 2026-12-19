@@ -490,3 +490,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Handles WebGL renderer creation failure and graphics context loss with user-visible status.
 - Reload reuses the local preview endpoint; no cloud request or model reimport.
 - Requires Linux full regression ×3 and Windows avatar tests ×3.
+
+
+## 19 December 2026 · P063 candidate
+- Auto-fits camera and orbit target to the imported VRM's world-space bounds.
+- Adjusts clipping planes, zoom limits and floor footprint to model dimensions.
+- RESET VIEW restores the computed fit.
+- Requires Linux full regression ×3 and Windows avatar preview tests ×3.

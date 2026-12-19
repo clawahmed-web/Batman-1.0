@@ -476,3 +476,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Catches WebGL renderer creation failure and displays a clear fallback message; handles WebGL context loss with recovery guidance.
 - Reload reuses the existing loopback URL and does not reinstall the creator or reimport the VRM.
 - Adds Qt reload-button and WebGL failure-path tests. Requires Linux full regression ×3 and Windows avatar tests ×3. See handoff/062.md.
+
+
+## P063 — auto-fit VRM camera to imported model bounds (candidate)
+- Computes the imported VRM's world-space bounding box and centers the orbit target on the model.
+- Fits camera distance, clipping planes, orbit limits and floor footprint to each model's actual dimensions.
+- RESET VIEW now returns to that model-specific fitted camera rather than a fixed-size assumption.
+- Requires Linux full regression ×3 and Windows avatar preview tests ×3. See handoff/063.md.
