@@ -69,6 +69,23 @@ class AgentTaskBoard:
             raise ValueError("Only failed, denied, or cancelled tasks can be retried")
         return self.submit(recipient, task)
 
+    def resubmit_interrupted(self, task_id: str, task: str):
+        """Create a new task from user-entered text; always requests fresh consent."""
+        if self._history_store is None:
+            raise RuntimeError("Persistent task history is unavailable")
+        record = self._history_store.get_record(task_id)
+        if record is None or record.sender_profile != self._sender:
+            raise KeyError("Interrupted task was not found in this assistant profile")
+        if record.status != "interrupted":
+            raise ValueError("Only interrupted tasks can be manually resubmitted")
+        if not isinstance(task, str) or not task.strip() or len(task) > 8000:
+            raise ValueError("Enter replacement task text (1–8000 characters)")
+        # The old payload was intentionally not persisted. The user must supply
+        # the new text, and this call goes through the normal P030 consent flow.
+        ticket = self.submit(record.recipient_profile, task.strip())
+        self._history_store.set_status(task_id, "resubmitted")
+        return ticket
+
     def cleanup_stale(self, *, max_age_seconds: float = 86400.0) -> int:
         if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, (int, float)) or max_age_seconds <= 0:
             raise ValueError("max_age_seconds must be positive")
@@ -106,7 +123,7 @@ class AgentTaskBoard:
         if self._history_store is not None:
             known = {row.task_id for row in result}
             for row in self._history_store.list_records():
-                if row.task_id not in known:
+                if row.sender_profile == self._sender and row.task_id not in known:
                     result.append(TaskSnapshot(
                         task_id=row.task_id, recipient=row.recipient_profile,
                         status=row.status, result="",

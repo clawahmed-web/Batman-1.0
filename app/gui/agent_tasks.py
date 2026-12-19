@@ -29,7 +29,8 @@ class AgentTaskPanel(QDialog):
         root.addWidget(title)
         note = QLabel(
             "Send a text task to another assistant. Cross-assistant tasks remain "
-            "blocked until you approve them in the permission prompt."
+            "blocked until you approve them in the permission prompt. Interrupted "
+            "tasks are never replayed automatically; enter replacement text to resubmit."
         )
         note.setWordWrap(True)
         note.setStyleSheet(f"color: {C.TEXT_MED};")
@@ -43,7 +44,9 @@ class AgentTaskPanel(QDialog):
         row.addWidget(self.recipient, 1)
         root.addLayout(row)
         self.task_input = QTextEdit()
-        self.task_input.setPlaceholderText("Describe the task to delegate…")
+        self.task_input.setPlaceholderText(
+            "Describe the task to delegate, or enter replacement text for an interrupted task…"
+        )
         self.task_input.setMaximumHeight(110)
         root.addWidget(self.task_input)
         actions = QHBoxLayout()
@@ -60,6 +63,9 @@ class AgentTaskPanel(QDialog):
         self.retry_button = QPushButton("RETRY FAILED")
         self.retry_button.clicked.connect(self._retry_selected)
         controls.addWidget(self.retry_button)
+        self.recover_button = QPushButton("RESUBMIT INTERRUPTED")
+        self.recover_button.clicked.connect(self._resubmit_interrupted)
+        controls.addWidget(self.recover_button)
         root.addLayout(controls)
         retention = QHBoxLayout()
         retention.addWidget(QLabel("KEEP HISTORY"))
@@ -82,6 +88,7 @@ class AgentTaskPanel(QDialog):
         self._timer.setInterval(500)
         self._timer.timeout.connect(self.refresh)
         self._timer.start()
+        self.refresh()
 
     def _submit(self):
         task = self.task_input.toPlainText()
@@ -123,6 +130,32 @@ class AgentTaskPanel(QDialog):
         self.status_label.setText(f"RETRY SUBMITTED · {ticket.task_id[:8]}")
         self.refresh()
 
+    def _resubmit_interrupted(self):
+        task_id = self._selected_task_id()
+        if not task_id:
+            self.status_label.setText("SELECT AN INTERRUPTED TASK")
+            return
+        snapshot = next(
+            (row for row in self._board.snapshots() if row.task_id == task_id), None
+        )
+        if snapshot is None or snapshot.status != "interrupted":
+            self.status_label.setText("RECOVERY BLOCKED · select an interrupted task")
+            return
+        replacement = self.task_input.toPlainText()
+        if not replacement.strip():
+            self.status_label.setText("ENTER TASK TEXT · original content is not stored")
+            return
+        try:
+            ticket = self._board.resubmit_interrupted(task_id, replacement)
+        except Exception as exc:
+            self.status_label.setText(f"RECOVERY BLOCKED · {exc}")
+            return
+        self.task_input.clear()
+        self.status_label.setText(
+            f"NEW TASK SUBMITTED · {ticket.task_id[:8]} · approval required"
+        )
+        self.refresh()
+
     def _prune_history(self):
         days = int(self.retention_days.currentData())
         removed = self._board.prune_history(retention_days=days)
@@ -148,27 +181,10 @@ class AgentTaskPanel(QDialog):
         self.tasks.clear()
         for item in snapshots:
             line = f"{item.recipient.upper()} · {item.status.upper()} · {item.task_id[:8]}"
+            if item.status == "interrupted":
+                line += "\nOriginal task text not saved · enter replacement text above"
             if item.result:
                 line += f"\n{item.result}"
             row = QListWidgetItem(line)
             row.setData(Qt.ItemDataRole.UserRole, item.task_id)
             self.tasks.addItem(row)
-
-    def _prune_history(self):
-        days = int(self.retention_days.currentData())
-        removed = self._board.prune_history(retention_days=days)
-        self.status_label.setText(f"RETENTION APPLIED · {removed} old records removed")
-        self.refresh()
-
-    def _clear_history(self):
-        answer = QMessageBox.question(
-            self, "Clear task history?",
-            "Delete all saved task metadata? Active tasks continue running.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if answer != QMessageBox.StandardButton.Yes:
-            return
-        removed = self._board.clear_history()
-        self.status_label.setText(f"HISTORY CLEARED · {removed} records")
-        self.refresh()
