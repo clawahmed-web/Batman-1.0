@@ -238,3 +238,12 @@ P037 branch: `qa/p037-interrupted-task-recovery-main`.
 Require full Linux regression ×3 and focused Windows recovery + Qt UI tests ×3 before merging.
 
 Next after P037: P038 should improve task-history usability with search/filtering and per-record deletion, preserving profile isolation and metadata-only storage.
+
+
+## 19 December 2026 · P037 accepted; P038 candidate
+
+P037 merged as `0c3169d888a7b82dcb603f6bab1c77b9739450b5` after Linux/Windows recovery tests and companion P034/P035 checks passed.
+
+P038 adds profile-scoped task-history search, status filtering, and per-record deletion for terminal records only. Active tasks and other profiles' records must remain protected. Require full Linux regression ×3 and focused Windows P038 + task-panel tests ×3 before merge.
+
+Next after P038: P039 should add safe task-history export of metadata only, with explicit user action and no task body or conversation content.
