@@ -364,6 +364,10 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
     def test_vrm_preview_refits_avatar_after_viewport_resize(self):
         root = Path(__file__).resolve().parents[1]
         page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        self.assertIn("const initialViewportWidth = Math.max(1, window.innerWidth)", page)
+        self.assertIn("const initialViewportHeight = Math.max(1, window.innerHeight)", page)
+        self.assertIn("initialViewportWidth / initialViewportHeight", page)
+        self.assertIn("renderer.setSize(initialViewportWidth, initialViewportHeight)", page)
         self.assertIn("let avatarBounds = null", page)
         self.assertIn("function fitAvatarCamera()", page)
         self.assertIn("avatarBounds = new THREE.Box3().setFromObject(vrm.scene)", page)
