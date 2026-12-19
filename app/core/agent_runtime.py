@@ -106,6 +106,12 @@ class AgentTaskRuntime:
             if self._closed:
                 return
             self._closed = True
+            unresolved = [ticket for ticket in self._tickets.values()
+                          if not ticket.future.done()]
+            for ticket in unresolved:
+                ticket.status = "cancelled"
+                ticket.future.set_exception(
+                    RuntimeError("Agent task runtime closed before execution"))
         self._executor.shutdown(wait=wait, cancel_futures=True)
 
 
