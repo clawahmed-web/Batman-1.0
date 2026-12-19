@@ -392,3 +392,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P045 PR #18 merged as `a1cc4df27eed0ede4a7e127dba4f3c0b10b32a6d`; Linux full regression, Windows portable tests ×3 and companion UI checks passed.
 - P045 corrected the A03 smoke title assertion to `BATMAN 1.0`; a fresh A03 clean launch is still pending.
 - P046 branch `qa/p046-phone-mic-dashboard-health` adds mobile dashboard mic status and counters from the authenticated P044 endpoint.
+
+
+## 19 December 2026 · P046 merged; P047 candidate
+- P046 PR #19 merged as `021115cf800719bd3149d154023489ac4f33da17`; Linux full regression, Windows dashboard tests ×3 and companion UI capture passed.
+- Mobile dashboard exposes MIC OFF/LIVE/BUSY, received/dropped/invalid counts and queue depth from the authenticated P044 endpoint.
+- P047 branch `qa/p047-phone-mic-level-meter` adds transient RMS/peak input level and a visual meter; no audio is persisted.
+- Owner-device Android microphone, Wi-Fi, speaker playback and interruption acceptance remains open.

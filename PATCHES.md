@@ -350,3 +350,15 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Adds a live/off/busy microphone indicator, authenticated status polling, received/dropped/invalid frame counters and queue depth.
 - Displays distinct expiry/concurrent-stream messages and stops polling when voice ends.
 - Requires Linux full regression ×3 and Windows dashboard contract tests ×3. Physical phone acceptance remains separate. See handoff/046.md.
+
+
+## P046 — phone microphone health in the mobile dashboard (merged)
+- PR #19 merged as `021115cf800719bd3149d154023489ac4f33da17`.
+- Dashboard now shows MIC OFF/LIVE/BUSY, polls the authenticated P044 status endpoint during capture, exposes received/dropped/invalid counts and queue depth, and explains expired/concurrent sessions.
+- Linux full regression ×3, Windows dashboard contract tests ×3, and companion UI regression/capture passed.
+- Physical Android microphone, Wi-Fi, speaker and interruption tests remain open.
+
+## P047 — phone microphone input-level diagnostics (candidate)
+- Adds transient PCM16 RMS/peak metrics and last-frame age; raw audio is not persisted.
+- Adds a live input meter to the mobile dashboard and resets it on disconnect.
+- Requires Linux full regression ×3 and Windows phone-audio/dashboard suites ×3. See handoff/047.md.

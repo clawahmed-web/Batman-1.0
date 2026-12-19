@@ -299,3 +299,9 @@ P045 corrects the A03 clean-launch script's stale MARK LVIII title check. The ex
 P045 PR [#18](https://github.com/clawahmed-web/Batman-1.0/pull/18) merged as `a1cc4df27eed0ede4a7e127dba4f3c0b10b32a6d`. The stale A03 smoke title check now matches the actual BATMAN window. Its Linux and Windows test suites passed three times, with companion UI regression green. A fresh main-branch A03 run is required to confirm the corrected portable launch.
 
 P046 surfaces the P044 phone-audio health endpoint in the mobile dashboard so the user can see MIC LIVE/OFF/BUSY and dropped/invalid frame counters during A04b testing.
+
+
+## 19 December 2026 · P046 merged; P047 candidate
+P046 PR [#19](https://github.com/clawahmed-web/Batman-1.0/pull/19) merged as `021115cf800719bd3149d154023489ac4f33da17`. The mobile dashboard now exposes authenticated MIC OFF/LIVE/BUSY status and audio queue counters. Linux and Windows tests passed three times, and the companion actual-UI capture passed.
+
+P047 adds a privacy-preserving input-level meter based on transient PCM16 RMS/peak metrics. It stores no raw audio and resets levels on disconnect, helping distinguish browser permission issues from a live but silent microphone.

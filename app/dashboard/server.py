@@ -12,6 +12,8 @@ Install deps:  pip install fastapi "uvicorn[standard]" cryptography
 import asyncio
 import base64
 import hashlib
+import math
+import struct
 import re
 import secrets
 import socket
@@ -735,7 +737,7 @@ class DashboardServer:
         self._device_sessions: dict[str, dict] = {}  # device_token → {session_key}
         self._phone_audio_queue: asyncio.Queue    = asyncio.Queue(maxsize=200)
         self._phone_audio_owner: str | None = None
-        self._phone_audio_stats = {"received": 0, "dropped": 0, "invalid": 0}
+        self._phone_audio_stats = {"received": 0, "dropped": 0, "invalid": 0, "rms": 0.0, "peak": 0.0, "last_frame_at": None}
         self._uploads_dir                 = UPLOADS_DIR
         # Set by serve() when the port could not be taken, so the UI can say
         # why the QR code leads nowhere instead of showing it regardless.
@@ -1045,6 +1047,12 @@ class DashboardServer:
                 "frames_received": self._phone_audio_stats["received"],
                 "frames_dropped": self._phone_audio_stats["dropped"],
                 "invalid_frames": self._phone_audio_stats["invalid"],
+                "audio_level": round(self._phone_audio_stats["rms"] * 100.0, 1),
+                "peak_level": round(self._phone_audio_stats["peak"] * 100.0, 1),
+                "last_frame_age_ms": (
+                    None if self._phone_audio_stats["last_frame_at"] is None
+                    else max(0, int((time.monotonic() - self._phone_audio_stats["last_frame_at"]) * 1000))
+                ),
             })
 
         @app.post("/api/wake")
@@ -1084,6 +1092,16 @@ class DashboardServer:
                         self._phone_audio_stats["invalid"] += 1
                         await websocket.close(code=1003)
                         break
+                    sample_count = len(data) // 2
+                    sum_squares = 0
+                    peak = 0
+                    for (sample,) in struct.iter_unpack("<h", data):
+                        magnitude = abs(sample)
+                        peak = max(peak, magnitude)
+                        sum_squares += sample * sample
+                    self._phone_audio_stats["rms"] = math.sqrt(sum_squares / sample_count) / 32768.0
+                    self._phone_audio_stats["peak"] = peak / 32768.0
+                    self._phone_audio_stats["last_frame_at"] = time.monotonic()
                     try:
                         self._phone_audio_queue.put_nowait(
                             {"data": data, "mime_type": "audio/pcm"}
@@ -1102,6 +1120,9 @@ class DashboardServer:
                         except asyncio.QueueEmpty:
                             break
                     self._phone_audio_queue.put_nowait(None)
+                    self._phone_audio_stats["rms"] = 0.0
+                    self._phone_audio_stats["peak"] = 0.0
+                    self._phone_audio_stats["last_frame_at"] = None
                 asyncio.create_task(self.broadcast(
                     {"type": "sys", "text": "Phone microphone stopped."}
                 ))
