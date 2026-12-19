@@ -277,3 +277,10 @@ The `/ws/phone-audio` endpoint now rejects empty PCM frames, odd-byte payloads a
 - Merged to main as `25304f70e9d56563a7bf14f15588a8b88d9668ff` after [CI run 50470576849](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470576849) passed Linux 69 tests × 3 (four intentional A04 skips each pass) and Windows P029–P032 security/runtime tests (25 tests × 3).
 - Scheduler provides bounded concurrent execution, task IDs/status/Futures, queue caps, and shutdown resolution. All cross-profile tasks still require P030/P031 consent.
 - P033 is provider integration: connect trusted per-profile adapters to actual provider instances and isolated conversation context. Live profile switching is not yet claimed.
+
+
+## 19 December 2026 · P033 candidate handoff
+
+Current main baseline: `12d3b48ac4480fddf41b28352132469493c8f7cf` (P032). P033 is isolated on `qa/p033-agent-provider-dispatch` and adds provider-backed recipient handlers, per-profile volatile task context, recipient-specific persona/memory, bounded text-only requests, and six tests. The provider is obtained from the existing selected LLM provider configuration; no API key is copied to source or logs. Each handler reads only the recipient profile's memory and does not receive tool declarations. 
+
+P033-specific CI passed in [run 50476390399](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476390399): Linux 75 tests × 3 (four intentional skips per pass); Windows P029/P030/P031/P032/P033 suites 5 + 9 + 6 + 5 + 6 tests × 3. Local test execution was not available in this session. A separate repository-wide PR UI workflow is still running; do not merge until it completes. Next: P034 desktop delegation UI and task status/result presentation, retaining explicit P030 consent and P032 bounded execution. Physical laptop, microphone, Android pairing and avatar checks remain separate acceptance work.

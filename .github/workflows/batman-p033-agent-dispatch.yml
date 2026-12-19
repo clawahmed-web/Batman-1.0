@@ -1,0 +1,60 @@
+name: BATMAN P033 provider-backed assistant dispatch
+on:
+  push:
+    branches: [qa/p033-agent-provider-dispatch]
+    paths:
+      - 'app/core/assistant_dispatch.py'
+      - 'tests/test_p033_assistant_dispatch.py'
+      - '.github/workflows/batman-p033-agent-dispatch.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/core/assistant_dispatch.py'
+      - 'tests/test_p033_assistant_dispatch.py'
+      - '.github/workflows/batman-p033-agent-dispatch.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile and repeat complete regression suite three times
+        run: |
+          set -e
+          python -m compileall -q app
+          for run in 1 2 3; do
+            echo "Regression run $run"
+            python -m unittest discover -s tests -v
+          done
+  windows-integration:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile and repeat assistant isolation and dispatch tests three times
+        shell: pwsh
+        run: |
+          python -m compileall -q app
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          for ($run = 1; $run -le 3; $run++) {
+            foreach ($pattern in @("test_p029.py", "test_p030_permissions.py", "test_p031_agent_hub.py", "test_p032_agent_runtime.py", "test_p033_assistant_dispatch.py")) {
+              python -m unittest discover -s tests -p $pattern -v
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+          }
