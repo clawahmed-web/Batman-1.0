@@ -281,3 +281,9 @@ P042 repairs a real Windows source Alpha packaging defect: `core.runtime_identit
 P042 merged as `2c90da54d3791e110b3f8ea25184f680badbaa43` after Linux regression and Windows package-builder tests passed three times. The subsequent A02 launch passed package build, three fresh extraction/checksum validations and dependency installation, but exposed the next missing extension import: `core.permissions`.
 
 P043 expands the Alpha extension allow-list to include all 13 project-added Python modules absent from the pinned upstream manifest. Do not mark A02 accepted until the clean Windows desktop launches three times.
+
+
+## 19 December 2026 · P043 merged; P045 candidate
+P043 merged as `ec67e9b08818b87cdcb5aa72f65da1dffaf9120e`. A02 source Alpha is now green: Windows built and extracted three clean copies, installed dependencies and launched the actual desktop UI three times.
+
+A03's portable package and isolated runtime bundle built successfully, but its smoke script timed out waiting for the old `MARK LVIII` title even though the live window title was `JARVIS — BATMAN 1.0`. P045 updates the smoke assertion and README. P044 phone-audio lifecycle work is also under CI.

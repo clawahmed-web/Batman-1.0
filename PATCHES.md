@@ -326,3 +326,9 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Expands the explicit source-package allow-list to every project-added Python extension absent from the pinned upstream manifest: profile, identity, permission, AgentHub/runtime/dispatch, task board/history/UI, and avatar profile modules.
 - Builder tests assert every allow-listed extension is packaged.
 - Requires Linux full regression ×3 and Windows package-builder tests ×3, then main-branch A02 real GUI launch ×3. See handoff/043.md.
+
+
+## P045 — portable Alpha smoke-test branding (candidate)
+- A03's clean executable launch opened a visible `JARVIS — BATMAN 1.0` window but the smoke script waited for obsolete `MARK LVIII` branding.
+- Corrects the title assertion and portable setup README; adds a regression test against the stale title.
+- Requires Linux full regression ×3 and Windows portable tests ×3, then a new A03 clean-launch run ×3. See handoff/045.md.

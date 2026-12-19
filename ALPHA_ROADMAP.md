@@ -19,3 +19,7 @@ GitHub Actions run [50329315257](https://github.com/clawahmed-web/Batman-1.0/act
 
 ## Next focus
 A04b real-device voice and phone dashboard acceptance, then implement the customizable full-body humanoid (body/clothing/face/expressions/pose) and live appearance editor. Do not call a monitor-based hologram a physical free-space hologram.
+
+
+## 19 December 2026 · A02 source Alpha passed; A03 smoke assertion correction
+A02 run [50509177461](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50509177461) passed: three fresh source extractions and actual Windows desktop launches. A03 built its isolated 64-bit package, but the clean-launch script searched for the old MARK LVIII title even though the current BATMAN window was visible. P045 corrects this acceptance check. A03 is not accepted until the corrected three-launch smoke test passes.

@@ -1,0 +1,44 @@
+name: BATMAN P045 portable smoke branding
+on:
+  push:
+    branches: [qa/p045-portable-smoke-branding]
+    paths: ['windows_alpha/smoke.ps1', 'windows_alpha/README.txt', 'tests/test_windows_alpha.py', '.github/workflows/batman-p045-portable-smoke.yml']
+  pull_request:
+    branches: [main]
+    paths: ['windows_alpha/smoke.ps1', 'windows_alpha/README.txt', 'tests/test_windows_alpha.py', '.github/workflows/batman-p045-portable-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests windows_alpha
+      - run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s tests -v
+          done
+  windows-portable-tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q tests windows_alpha
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_windows_alpha.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
