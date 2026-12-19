@@ -362,3 +362,15 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Adds transient PCM16 RMS/peak metrics and last-frame age; raw audio is not persisted.
 - Adds a live input meter to the mobile dashboard and resets it on disconnect.
 - Requires Linux full regression ×3 and Windows phone-audio/dashboard suites ×3. See handoff/047.md.
+
+
+## P047 — phone microphone input-level diagnostics (merged)
+- PR #20 merged as `de422fa940fd9b0516d9dbdd93058e690e97c588`.
+- Added transient PCM16 RMS/peak metrics, last-frame age and a live dashboard input meter; no raw audio is recorded or persisted.
+- Linux full regression ×3, Windows phone-audio/dashboard tests ×3 and companion UI regression passed.
+- Owner-device microphone/speaker tests remain open.
+
+## P048 — mobile speaker self-test (candidate)
+- Adds a tap-to-play low-amplitude 440 Hz tone through the phone browser's local AudioContext.
+- No audio upload, network request or recording is used.
+- Requires Linux full regression ×3 and Windows speaker UI tests ×3. See handoff/048.md.

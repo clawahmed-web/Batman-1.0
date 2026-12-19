@@ -305,3 +305,11 @@ P046 surfaces the P044 phone-audio health endpoint in the mobile dashboard so th
 P046 PR [#19](https://github.com/clawahmed-web/Batman-1.0/pull/19) merged as `021115cf800719bd3149d154023489ac4f33da17`. The mobile dashboard now exposes authenticated MIC OFF/LIVE/BUSY status and audio queue counters. Linux and Windows tests passed three times, and the companion actual-UI capture passed.
 
 P047 adds a privacy-preserving input-level meter based on transient PCM16 RMS/peak metrics. It stores no raw audio and resets levels on disconnect, helping distinguish browser permission issues from a live but silent microphone.
+
+
+## 19 December 2026 · P047 merged; P048 candidate
+P047 PR [#20](https://github.com/clawahmed-web/Batman-1.0/pull/20) merged as `de422fa940fd9b0516d9dbdd93058e690e97c588`. The phone dashboard now reports a live PCM16 input meter and peak level without storing raw audio. Linux and Windows suites passed three times.
+
+A02 and A03 were also revalidated after P046: source install launched the desktop UI three times, and the isolated portable BATMAN executable passed three clean launches with bundled runtime checks. A04's actual Qwen3-weight test remains in progress; physical phone microphone/speaker acceptance remains separate.
+
+P048 adds a local speaker tone test so the phone owner can verify output without uploading or recording audio.

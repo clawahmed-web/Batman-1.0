@@ -399,3 +399,11 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Mobile dashboard exposes MIC OFF/LIVE/BUSY, received/dropped/invalid counts and queue depth from the authenticated P044 endpoint.
 - P047 branch `qa/p047-phone-mic-level-meter` adds transient RMS/peak input level and a visual meter; no audio is persisted.
 - Owner-device Android microphone, Wi-Fi, speaker playback and interruption acceptance remains open.
+
+
+## 19 December 2026 · P047 merged; P048 candidate
+- P047 PR #20 merged as `de422fa940fd9b0516d9dbdd93058e690e97c588`; Linux full regression ×3, Windows phone-audio/dashboard suites ×3 and companion UI checks passed.
+- A02 run [50510690034](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50510690034) passed three source extractions and real desktop launches.
+- A03 run [50510689992](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50510689992) passed portable packaging and three clean executable launches.
+- A04 integration and phone audio suites passed; the actual Ollama/Qwen3 weights exercise remains pending.
+- P048 branch `qa/p048-phone-speaker-self-test` adds local speaker playback diagnostics; physical phone testing remains owner acceptance.

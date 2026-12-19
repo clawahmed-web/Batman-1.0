@@ -35,3 +35,9 @@ P045 merged as `a1cc4df27eed0ede4a7e127dba4f3c0b10b32a6d`; its tests passed. The
 
 ## 19 December 2026 · P046 merged; phone input-level diagnostics next
 P046 merged as `021115cf800719bd3149d154023489ac4f33da17`. The mobile dashboard now shows phone-mic ownership and transport health. P047 adds a live input-level meter without recording audio, so the A04b device test can distinguish a connected but silent microphone from actual captured speech. Physical Android acceptance remains separate.
+
+
+## 19 December 2026 · A02/A03 clean Windows acceptance passed
+- A02 run [50510690034](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50510690034): source package, three fresh extracts and three real desktop launches passed.
+- A03 run [50510689992](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50510689992): isolated portable x64 build and three clean BATMAN.exe launches passed.
+- A04 integration/phone-audio checks passed; actual local Qwen3-weight provider test remains in progress. Phone microphone and speaker tests still require a physical Android device.

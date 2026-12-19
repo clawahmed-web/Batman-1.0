@@ -1,0 +1,44 @@
+name: BATMAN P048 phone speaker self-test
+on:
+  push:
+    branches: [qa/p048-phone-speaker-self-test]
+    paths: ['app/dashboard/static/app.html', 'tests/test_dashboard_speaker.py', '.github/workflows/batman-p048-speaker-test.yml']
+  pull_request:
+    branches: [main]
+    paths: ['app/dashboard/static/app.html', 'tests/test_dashboard_speaker.py', '.github/workflows/batman-p048-speaker-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s tests -v
+          done
+  windows-dashboard:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_dashboard_speaker.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

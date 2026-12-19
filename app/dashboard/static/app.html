@@ -153,6 +153,7 @@
     <label class="btn-attach" for="file-inp" title="Send file">📎</label>
     <input type="file" id="file-inp" multiple accept="*/*" style="display:none">
     <button id="mic-btn" onclick="doMic()" title="Voice command">🎤</button>
+    <button id="speaker-test-btn" onclick="testSpeaker()" title="Test phone speaker">🔊</button>
     <span id="mic-health" class="mic-health" role="status" aria-live="polite" title="Phone microphone status"><span id="mic-health-label">MIC OFF</span><span class="mic-meter"><span id="mic-meter-fill"></span></span></span>
     <button class="btn btn-wake" id="wake" onclick="doWake()">WAKE</button>
     <button class="btn btn-send" onclick="doSend()">SEND</button>
@@ -554,6 +555,34 @@
       card.querySelector('#flags-url').addEventListener('click', () => {
         navigator.clipboard?.writeText(origin).then(() => toast('URL copied!')).catch(() => {});
       });
+    }
+
+    async function testSpeaker() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        sys('Speaker test is not supported in this browser.');
+        return;
+      }
+      let context = null;
+      try {
+        context = new AudioContextClass();
+        await context.resume();
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(440, context.currentTime);
+        gain.gain.setValueAtTime(0.07, context.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.35);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.onended = () => { context.close(); };
+        oscillator.start();
+        oscillator.stop(context.currentTime + 0.36);
+        sys('Speaker test tone played — check phone volume.');
+      } catch (error) {
+        if (context) await context.close().catch(() => {});
+        sys('Speaker test failed — check browser audio permission.');
+      }
     }
 
     async function doMic() {
