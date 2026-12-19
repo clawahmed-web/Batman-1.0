@@ -8,6 +8,10 @@ from core.agent_task_board import AgentTaskBoard
 class FakeRuntime:
     def __init__(self):
         self.calls = []
+        self.cancelled = []
+    def cancel(self, task_id):
+        self.cancelled.append(task_id)
+        return True
     def submit(self, sender, recipient, payload, *, title, detail):
         self.calls.append((sender, recipient, payload, title, detail))
         future = Future()
@@ -38,6 +42,33 @@ class AgentTaskBoardTests(unittest.TestCase):
     def test_requires_recipient(self):
         with self.assertRaises(ValueError):
             self.board.submit("", "Do work")
+
+    def test_cancel_delegates_only_through_runtime(self):
+        self.board.submit("edith", "Do work")
+        self.assertTrue(self.board.cancel("task-001"))
+        self.assertEqual(self.runtime.cancelled, ["task-001"])
+
+    def test_retry_requires_terminal_failure_and_creates_new_ticket(self):
+        self.board.submit("edith", "Do work")
+        self.runtime.ticket.status = "failed"
+        self.runtime.ticket.future.set_result("It failed: unavailable")
+        retried = self.board.retry("task-001")
+        self.assertEqual(retried.task_id, "task-001")
+        self.assertEqual(len(self.runtime.calls), 2)
+
+    def test_retry_is_blocked_while_approval_is_pending(self):
+        self.board.submit("edith", "Do work")
+        with self.assertRaises(ValueError):
+            self.board.retry("task-001")
+
+    def test_cleanup_removes_only_old_terminal_tasks(self):
+        self.board.submit("edith", "Do work")
+        self.runtime.ticket.status = "completed"
+        self.runtime.ticket.future.set_result("Finished")
+        recipient, ticket, task, _created = self.board._tickets["task-001"]
+        self.board._tickets["task-001"] = (recipient, ticket, task, 0.0)
+        self.assertEqual(self.board.cleanup_stale(max_age_seconds=1), 1)
+        self.assertEqual(self.board.snapshots(), ())
 
     def test_snapshot_exposes_pending_status_without_result(self):
         self.board.submit("edith", "Do work")
