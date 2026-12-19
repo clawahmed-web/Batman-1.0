@@ -1394,13 +1394,14 @@ class JarvisLive:
     def _build_config(self) -> types.LiveConnectConfig:
         from datetime import datetime
 
-        # Load customization from config
+        # Runtime identity is fixed for this process; profile changes apply after restart.
+        from core.runtime_identity import runtime_profile, persona_instruction
+        profile = runtime_profile()
+        self._asst_name = profile.display_name
         try:
             _cfg = json.loads(open(API_CONFIG_PATH, encoding="utf-8").read())
-            self._asst_name = (_cfg.get("assistant_name") or "JARVIS").strip()
             _user_name = (_cfg.get("user_name") or "").strip()
         except Exception:
-            self._asst_name = "JARVIS"
             _user_name = ""
 
         memory     = load_memory()
@@ -1480,7 +1481,7 @@ class JarvisLive:
             ),
         })
 
-        parts = [time_ctx, identity_ctx]
+        parts = [time_ctx, identity_ctx, persona_instruction(profile)]
         if mem_str:
             parts.append(mem_str)
         parts.append(sys_prompt)
@@ -3077,8 +3078,8 @@ def _exit_process(code: int = 0) -> None:
 
 
 def main():
-    from core.assistant_profiles import initialize_profiles
-    initialize_profiles()
+    from core.runtime_identity import runtime_profile
+    runtime_profile()
     ui = JarvisUI("face.png")
     holder: dict = {}
 

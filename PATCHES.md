@@ -128,3 +128,16 @@ Added authenticated phone-audio WebSocket checks and bounded PCM16 frame validat
 ## 19 December 2026 · A04 Qwen3 Windows result
 
 Run [50464935656](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464935656) passed both integration and Ollama jobs. Actual local Qwen3 weights, Ollama cloud disabled: three English arithmetic prompts returned 42; three Arabic capital prompts returned القاهرة; three context prompts retained LIME-27. Total 9/9 assertions passed. Run [50464930916](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464930916) is retained as failed because the Arabic answer `قاهرة` did not match the expected `القاهرة` in three trials despite the timeout retry. This validates provider capability in Windows CI, not local RTX 3050 speed or physical audio hardware. A04 automated gate passes; physical Android pairing and microphone acceptance remain open.
+
+
+## P027 — Runtime identity and BATMAN branding
+Implemented on `qa/p027-p028-autonomous` in PR [#1](https://github.com/clawahmed-web/Batman-1.0/pull/1). Runtime identity is cached per process and shared by GUI/config reader/Gemini Live prompt. Branding is BATMAN 1.0. Profile-name edits persist and apply after restart. Persona is stylistic only. Tests: all six built-ins and restart boundary. See [handoff/027.md](handoff/027.md).
+
+## P028 — Six-assistant desktop selector
+Implemented six profile choices in the actual Qt header, persisted by stable ID. The selector clearly communicates restart-to-apply and shared conversation memory. Actual Qt window capture ran three times and verified the selector, selected VISION ID and unchanged runtime JARVIS identity until restart. See [handoff/028.md](handoff/028.md).
+
+## P027/P028 CI evidence
+[Run 50467659864](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864) and duplicate PR run [50467664982](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467664982) both passed regression and actual-ui jobs. Each regression run: 44 tests, OK, with four A04-specific dashboard tests skipped by design in this dependency-free suite. Three separate GUI captures succeeded per run. Artifact: [screenshots](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864/artifacts/17300794372). Owner Windows-device acceptance is still distinct from CI.
+
+## Next
+P029: per-assistant conversation-memory isolation keyed by profile ID, with backward-compatible preservation of the current shared memory and an explicit migration/rollback design. Do not claim isolation until every read/write/summary/search path is audited and tested.

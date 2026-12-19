@@ -121,8 +121,9 @@ def is_configured() -> bool:
 
 
 def get_assistant_name() -> str:
-    """Return the configured assistant name, or 'JARVIS' if not set."""
-    return load_api_keys().get("assistant_name", "JARVIS") or "JARVIS"
+    """Return the process-selected BATMAN assistant identity."""
+    from core.runtime_identity import runtime_profile
+    return runtime_profile().display_name
 
 
 def get_user_name() -> str:

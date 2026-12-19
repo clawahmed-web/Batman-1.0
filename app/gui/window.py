@@ -33,6 +33,7 @@ from PyQt6.QtWidgets import (
     QStackedWidget, QTextEdit, QVBoxLayout, QWidget, QProgressBar, QSlider,
 )
 
+from core.runtime_identity import runtime_profile
 from gui.theme import (
     API_FILE,
     APP_PROTOCOL,
@@ -128,7 +129,7 @@ class MainWindow(QMainWindow):
 
         # Load customization from config
         _cfg = _read_full_config()
-        self._assistant_name: str = (_cfg.get("assistant_name") or "JARVIS").strip()
+        self._assistant_name: str = runtime_profile().display_name
         _display = self._assistant_name.upper()
 
         # Apply the saved UI colour BEFORE panels/stylesheets are built
@@ -1259,6 +1260,27 @@ class MainWindow(QMainWindow):
         self._sub_lbl.setStyleSheet(f"color: {C.PRI_DIM}; background: transparent;")
         name_col.addWidget(self._sub_lbl)
         lay.addLayout(name_col)
+        from core.active_profile import get_active_profile, select_profile
+        from core.assistant_profiles import initialize_profiles
+        self._profile_selector = QComboBox(w)
+        self._profile_selector.setObjectName("batmanProfileSelector")
+        self._profile_selector.setAccessibleName("Assistant for next startup")
+        self._profile_selector.setToolTip(
+            "Select assistant for next launch. Restart BATMAN to apply. "
+            "Conversation memory is currently shared."
+        )
+        self._profile_selector.setMinimumWidth(140)
+        for profile in initialize_profiles().values():
+            self._profile_selector.addItem(profile.display_name, profile.id)
+        selected = get_active_profile().id
+        self._profile_selector.setCurrentIndex(self._profile_selector.findData(selected))
+        self._profile_selector.currentIndexChanged.connect(self._select_next_profile)
+        lay.addWidget(self._profile_selector)
+        self._profile_pending = QLabel(
+            "RESTART TO APPLY" if selected != runtime_profile().id else ""
+        )
+        self._profile_pending.setStyleSheet(f"color: {C.AMB}; background: transparent;")
+        lay.addWidget(self._profile_pending)
         lay.addStretch()
 
         self._state_chip = StateChip()
@@ -1280,6 +1302,30 @@ class MainWindow(QMainWindow):
         clock_col.addWidget(self._date_lbl)
         lay.addLayout(clock_col)
         return w
+
+    def _select_next_profile(self, index: int):
+        key = self._profile_selector.itemData(index)
+        if not key:
+            return
+        from core.active_profile import get_active_profile, select_profile
+        try:
+            selected = select_profile(key)
+        except (ValueError, TypeError, OSError, RuntimeError) as exc:
+            self._profile_selector.blockSignals(True)
+            try:
+                self._profile_selector.setCurrentIndex(
+                    self._profile_selector.findData(get_active_profile().id))
+            finally:
+                self._profile_selector.blockSignals(False)
+            self._log.append_log(f"ERR: Assistant selection failed — {exc}")
+            return
+        pending = selected.id != runtime_profile().id
+        self._profile_pending.setText("RESTART TO APPLY" if pending else "")
+        self._log.append_log(
+            f"SYS: {selected.display_name} selected for next launch. "
+            "Current conversation identity unchanged; memory is still shared."
+            if pending else "SYS: Current assistant selected."
+        )
 
     def _tick_clock(self):
         self._clock_lbl.setText(time.strftime("%H:%M:%S"))
@@ -2907,7 +2953,7 @@ class MainWindow(QMainWindow):
                 pass
         cw = self.centralWidget()
         ov = CustomizeOverlay(
-            cfg.get("assistant_name", "JARVIS") or "JARVIS",
+            runtime_profile().display_name,
             cfg.get("user_name", ""),
             cfg.get("ui_color", "") or DEFAULT_UI_COLOR,
             cfg.get("voice_name", ""),
@@ -2927,13 +2973,16 @@ class MainWindow(QMainWindow):
     def _apply_name_update(self, name: str, user_name: str, ui_color: str = "",
                            voice: str = ""):
         """Update all name/theme-dependent UI elements and persist to config."""
-        self._assistant_name = name.strip() or "JARVIS"
+        from core.profile_editor import edit_profile
+        try:
+            edit_profile(runtime_profile().id,
+                         display_name=name.strip() or runtime_profile().display_name)
+        except (ValueError, OSError, RuntimeError) as exc:
+            self._log.append_log(f"ERR: Profile save failed — {exc}")
+            return
+        # The process identity is intentionally frozen until restart.
+        self._assistant_name = runtime_profile().display_name
         display = self._assistant_name.upper()
-        self.setWindowTitle(f"{display} — {APP_VERSION}")
-        self._title_lbl.setText(display)
-        self._title_lbl.setToolTip(self._subtitle(display))
-        self._log._ai_name_lc = self._assistant_name.lower()
-        self.hud._assistant_name = display
 
         color_changed = False
         if ui_color:
@@ -2954,11 +3003,11 @@ class MainWindow(QMainWindow):
 
         try:
             from memory.config_manager import update_config
-            fields = {"assistant_name": self._assistant_name, "user_name": user_name.strip()}
+            fields = {"user_name": user_name.strip()}
             if ui_color:
                 fields["ui_color"] = ui_color.strip().lower()
             update_config(**fields)
-            self._log.append_log(f"SYS: Identity updated — {display}")
+            self._log.append_log(f"SYS: Assistant name saved; restart BATMAN to apply — {name.strip()}") if name.strip() != self._assistant_name else self._log.append_log(f"SYS: Identity unchanged — {display}")
             if color_changed:
                 self._log.append_log(f"SYS: UI colour applied — {ui_color}")
             if voice_changed:
@@ -3240,7 +3289,7 @@ class MainWindow(QMainWindow):
             self._overlay.hide()
             self._overlay = None
         self._apply_state("LISTENING")
-        self._assistant_name = _read_full_config().get("assistant_name", "JARVIS") or "JARVIS"
+        self._assistant_name = runtime_profile().display_name
         self._log.append_log(f"SYS: Initialised. OS={os_name.upper()}. {self._assistant_name} online.")
 
 
