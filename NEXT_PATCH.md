@@ -136,3 +136,8 @@ Run the Windows A04 workflow; require all dashboard tests to pass. Then request 
 - Default approval is per operation. ALWAYS ALLOW is tied to exact sender→recipient→scope. Revocation is available. adult_fantasy cannot receive persistent permission. No UI fails closed.
 - [Run 50469532976](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469532976) passed 58 tests × 3 (54 pass + 4 A04-specific skips each) and three actual Qt captures. Artifact [BATMAN-P030-consent-and-profile-UI](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469532976/artifacts/17302276668).
 - Next P031: implement Agent Communication Hub for assistant-to-assistant memory/task/file/context transfers. Every transfer must call request_share before reading/transmitting payload; no bypass around consent. Preserve exact sender/recipient/scope checks and adult-fantasy once-only rule. Do not enable background or automatic sharing.
+
+
+## P030 final acceptance
+
+[Run 50469942176](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176) passed Linux regression (58 tests × 3), Windows profile-memory/permission regression (14 tests × 3), and three actual Qt captures. Artifact: [BATMAN-P030-consent-and-profile-UI](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176/artifacts/17303150220). P030 is ready to merge. Next P031: implement the Agent Communication Hub and require request_share for every memory/task/file/context transfer.
