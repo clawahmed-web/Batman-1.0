@@ -127,6 +127,8 @@ class AssistantPermissionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self._request(scope='device_access')
         with self.assertRaises(ValueError):
+            permissions.request_share('jarvis', 'edith', ['memory'], 'x', 'y', lambda: 'x')
+        with self.assertRaises(ValueError):
             permissions.request_share('../outside', 'edith', 'memory', 'x', 'y', lambda: 'x')
 
     def test_audit_never_contains_shared_payload(self):
