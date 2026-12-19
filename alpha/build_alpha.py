@@ -16,6 +16,7 @@ EXTRA = (
     'app/core/avatar_model_store.py',
     'app/core/avatar_creator_server.py',
     'app/gui/avatar_creator.py',
+    'app/dashboard/static/avatar_preview.html',
     'app/core/permissions.py',
     'app/core/profile_editor.py',
     'app/core/runtime_identity.py',

@@ -58,7 +58,7 @@ class AvatarCreatorDialog(QDialog):
             f"QLabel {{ color: {C.TEXT_MED}; background: transparent; }}"
         )
         self.installer = AvatarCreatorInstaller()
-        self.server = AvatarCreatorServer(self.installer)
+        self.server = AvatarCreatorServer(self.installer, self.models)
         self.models = AvatarModelStore()
         self._worker = None
 
@@ -102,7 +102,8 @@ class AvatarCreatorDialog(QDialog):
         self.open_button = QPushButton("OPEN CREATOR")
         self.import_button = QPushButton("IMPORT VRM")
         self.delete_button = QPushButton("REMOVE VRM")
-        for button in (self.install_button, self.open_button, self.import_button, self.delete_button):
+        self.preview_button = QPushButton("PREVIEW VRM")
+        for button in (self.install_button, self.open_button, self.import_button):
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setFont(px_font(9, spacing=1.0))
             button.setMinimumHeight(32)
@@ -114,6 +115,20 @@ class AvatarCreatorDialog(QDialog):
             )
             actions.addWidget(button)
         layout.addLayout(actions)
+
+        model_actions = QHBoxLayout()
+        for button in (self.preview_button, self.delete_button):
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setFont(px_font(9, spacing=1.0))
+            button.setMinimumHeight(32)
+            button.setStyleSheet(
+                f"QPushButton {{ color: {C.TEXT_MED}; background: transparent;"
+                f" border: 1px solid {C.BORDER_A}; padding: 0 8px; }}"
+                f"QPushButton:hover {{ color: {C.WHITE}; border-color: {C.PRI}; }}"
+                f"QPushButton:disabled {{ color: {C.TEXT_DIM}; border-color: {C.BORDER_A}; }}"
+            )
+            model_actions.addWidget(button)
+        layout.addLayout(model_actions)
 
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)
@@ -139,6 +154,7 @@ class AvatarCreatorDialog(QDialog):
         self.open_button.clicked.connect(self._open_creator)
         self.import_button.clicked.connect(self._import_vrm)
         self.delete_button.clicked.connect(self._delete_vrm)
+        self.preview_button.clicked.connect(self._preview_model)
         self._refresh()
 
     def _profile_id(self):
@@ -168,9 +184,11 @@ class AvatarCreatorDialog(QDialog):
                 f"{metadata.get('mesh_count', 0)} meshes"
             )
             self.delete_button.setEnabled(True)
+            self.preview_button.setEnabled(self.installer.is_installed())
         else:
             self.model_status.setText(f"{profile_id.upper()} · No full-body VRM imported")
             self.delete_button.setEnabled(False)
+            self.preview_button.setEnabled(False)
 
     def _install_pack(self):
         if self._worker is not None and self._worker.isRunning():
@@ -234,6 +252,17 @@ class AvatarCreatorDialog(QDialog):
             self._refresh_profile()
         except Exception as exc:
             QMessageBox.warning(self, "Invalid VRM", str(exc))
+
+    def _preview_model(self):
+        try:
+            self.server.start()
+            url = self.server.preview_url(self._profile_id())
+            if not QDesktopServices.openUrl(QUrl(url)):
+                self.status.setText(f"Open this local preview URL in your browser: {url}")
+            else:
+                self.status.setText("Full-body VRM preview opened locally. Drag to rotate and scroll to zoom.")
+        except Exception as exc:
+            QMessageBox.warning(self, "VRM Preview", str(exc))
 
     def _delete_vrm(self):
         profile_id = self._profile_id()
