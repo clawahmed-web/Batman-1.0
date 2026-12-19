@@ -65,5 +65,11 @@ class AvatarProfileStoreTests(unittest.TestCase):
             self.store.load("jarvis")
 
 
+    def test_expression_presets_persist_per_assistant(self):
+        self.store.save(replace(AvatarAppearance("jarvis"), expression="focused"))
+        self.store.save(replace(AvatarAppearance("edith"), expression="happy"))
+        self.assertEqual(self.store.load("jarvis").expression, "focused")
+        self.assertEqual(self.store.load("edith").expression, "happy")
+
 if __name__ == "__main__":
     unittest.main()

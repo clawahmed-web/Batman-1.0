@@ -2560,6 +2560,8 @@ class MainWindow(QMainWindow):
         from core.avatar_creator_installer import AvatarCreatorInstaller
         from core.avatar_creator_server import AvatarCreatorServer
         from core.avatar_model_store import AvatarModelStore
+        from core.avatar_profiles import AvatarProfileStore
+        from core.paths import config_dir
         from gui.avatar_creator import AvatarHudWidget, QWebEngineView
         if QWebEngineView is None:
             self._log.append_log("SYS: In-app full-body avatars require PyQt6-WebEngine.")
@@ -2575,7 +2577,10 @@ class MainWindow(QMainWindow):
             server.start()
             models.set_hud_enabled(profile_id, True)
             url = server.preview_url(profile_id)
-            widget = AvatarHudWidget(url, profile_id, self._hud_cam_stack)
+            expression = AvatarProfileStore(config_dir()).load(profile_id).expression
+            widget = AvatarHudWidget(
+                url, profile_id, self._hud_cam_stack, expression=expression
+            )
             widget.return_requested.connect(self._restore_holographic_head)
             self._avatar_hud_server = server
             self._avatar_hud_widget = widget

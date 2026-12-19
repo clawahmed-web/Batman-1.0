@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
+from dataclasses import replace
 
 from PyQt6.QtCore import QThread, QUrl, Qt, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
@@ -18,9 +20,19 @@ except ImportError:  # optional fallback for source environments without WebEngi
 from core.avatar_creator_installer import AvatarCreatorInstaller
 from core.avatar_creator_server import AvatarCreatorServer
 from core.avatar_model_store import AvatarModelStore
+from core.avatar_profiles import AvatarProfileStore
+from core.paths import config_dir
 from gui.style import px_font
 from gui.theme import C
 
+
+EXPRESSION_OPTIONS = (
+    ("NEUTRAL", "neutral"),
+    ("HAPPY", "happy"),
+    ("THINKING", "thinking"),
+    ("CONCERNED", "concerned"),
+    ("FOCUSED", "focused"),
+)
 
 _PROFILES = (
     ("JARVIS", "jarvis"),
@@ -54,7 +66,7 @@ class _InstallWorker(QThread):
 class AvatarPreviewDialog(QDialog):
     """Full-body VRM preview hosted inside BATMAN using the pinned local WebEngine."""
 
-    def __init__(self, url: str, parent=None):
+    def __init__(self, url: str, parent=None, expression: str = "neutral"):
         if QWebEngineView is None:
             raise RuntimeError("Install PyQt6-WebEngine to use the in-app avatar preview.")
         super().__init__(parent)
@@ -69,8 +81,20 @@ class AvatarPreviewDialog(QDialog):
         toolbar.addWidget(self.reset_button)
         layout.addLayout(toolbar)
         self.browser = QWebEngineView(self)
+        self._expression = expression if expression in {value for _, value in EXPRESSION_OPTIONS} else "neutral"
+        self.browser.loadFinished.connect(self._apply_expression)
         self.browser.setUrl(QUrl(url))
         layout.addWidget(self.browser)
+
+    def set_expression(self, expression: str) -> None:
+        self._expression = expression if expression in {value for _, value in EXPRESSION_OPTIONS} else "neutral"
+        self._apply_expression()
+
+    def _apply_expression(self, *_args) -> None:
+        self.browser.page().runJavaScript(
+            "if (window.setBatmanExpression) window.setBatmanExpression("
+            + json.dumps(self._expression) + ");"
+        )
 
     def reset_view(self) -> None:
         self.browser.page().runJavaScript(
@@ -86,7 +110,7 @@ class AvatarHudWidget(QWidget):
 
     return_requested = pyqtSignal()
 
-    def __init__(self, url: str, profile_id: str, parent=None):
+    def __init__(self, url: str, profile_id: str, parent=None, expression: str = "neutral"):
         if QWebEngineView is None:
             raise RuntimeError("Install PyQt6-WebEngine to show a full-body HUD avatar.")
         super().__init__(parent)
@@ -110,7 +134,8 @@ class AvatarHudWidget(QWidget):
         layout.addLayout(header)
         self.browser = QWebEngineView(self)
         self._speaking = False
-        self.browser.loadFinished.connect(self._apply_speaking_state)
+        self._expression = expression if expression in {value for _, value in EXPRESSION_OPTIONS} else "neutral"
+        self.browser.loadFinished.connect(self._apply_avatar_state)
         self.browser.setUrl(QUrl(url))
         layout.addWidget(self.browser, 1)
 
@@ -119,14 +144,20 @@ class AvatarHudWidget(QWidget):
             "if (window.resetBatmanAvatarView) window.resetBatmanAvatarView();"
         )
 
+    def set_expression(self, expression: str) -> None:
+        self._expression = expression if expression in {value for _, value in EXPRESSION_OPTIONS} else "neutral"
+        self._apply_avatar_state()
+
     def set_speaking(self, speaking: bool) -> None:
         self._speaking = bool(speaking)
-        self._apply_speaking_state()
+        self._apply_avatar_state()
 
-    def _apply_speaking_state(self, *_args) -> None:
-        value = "true" if self._speaking else "false"
+    def _apply_avatar_state(self, *_args) -> None:
+        speaking = "true" if self._speaking else "false"
         self.browser.page().runJavaScript(
-            f"if (window.setBatmanSpeaking) window.setBatmanSpeaking({value});"
+            "if (window.setBatmanExpression) window.setBatmanExpression("
+            + json.dumps(self._expression) + "); "
+            + f"if (window.setBatmanSpeaking) window.setBatmanSpeaking({speaking});"
         )
 
 
@@ -145,6 +176,7 @@ class AvatarCreatorDialog(QDialog):
         )
         self.installer = AvatarCreatorInstaller()
         self.models = AvatarModelStore()
+        self.appearances = AvatarProfileStore(config_dir())
         self.server = AvatarCreatorServer(self.installer, self.models)
         self._worker = None
         self._preview_dialog = None
@@ -178,6 +210,18 @@ class AvatarCreatorDialog(QDialog):
         profile_row.addWidget(profile_label)
         profile_row.addWidget(self.profile, 1)
         layout.addLayout(profile_row)
+
+        expression_row = QHBoxLayout()
+        expression_label = QLabel("DEFAULT EXPRESSION")
+        expression_label.setFont(px_font(9, spacing=1.5))
+        self.expression = QComboBox()
+        self.expression.setFont(px_font(10))
+        for label, value in EXPRESSION_OPTIONS:
+            self.expression.addItem(label, value)
+        self.expression.currentIndexChanged.connect(self._save_expression)
+        expression_row.addWidget(expression_label)
+        expression_row.addWidget(self.expression, 1)
+        layout.addLayout(expression_row)
 
         self.model_status = QLabel()
         self.model_status.setFont(px_font(10))
@@ -263,6 +307,15 @@ class AvatarCreatorDialog(QDialog):
     def _refresh_profile(self):
         profile_id = self._profile_id()
         try:
+            appearance = self.appearances.load(profile_id)
+            self.expression.blockSignals(True)
+            index = self.expression.findData(appearance.expression)
+            self.expression.setCurrentIndex(max(0, index))
+            self.expression.blockSignals(False)
+        except Exception as exc:
+            self.expression.blockSignals(False)
+            self.status.setText(f"Could not read this profile's appearance: {exc}")
+        try:
             metadata = self.models.metadata(profile_id)
         except Exception as exc:
             metadata = None
@@ -281,6 +334,20 @@ class AvatarCreatorDialog(QDialog):
             self.delete_button.setEnabled(False)
             self.preview_button.setEnabled(False)
             self.use_button.setEnabled(False)
+
+    def _save_expression(self):
+        if not hasattr(self, "expression"):
+            return
+        try:
+            profile_id = self._profile_id()
+            appearance = self.appearances.load(profile_id)
+            expression = str(self.expression.currentData() or "neutral")
+            self.appearances.save(replace(appearance, expression=expression))
+            if self._preview_dialog is not None:
+                self._preview_dialog.set_expression(expression)
+            self.status.setText(f"{profile_id.upper()} expression saved: {expression}.")
+        except Exception as exc:
+            QMessageBox.warning(self, "Avatar Expression", str(exc))
 
     def _use_as_hud(self):
         if self.models.has_model(self._profile_id()) and self.installer.is_installed():
@@ -365,10 +432,12 @@ class AvatarCreatorDialog(QDialog):
                 else:
                     self.status.setText("Full-body VRM preview opened in your browser.")
                 return
+            expression = self.appearances.load(self._profile_id()).expression
             if self._preview_dialog is None:
-                self._preview_dialog = AvatarPreviewDialog(url, self)
+                self._preview_dialog = AvatarPreviewDialog(url, self, expression=expression)
             else:
                 self._preview_dialog.set_preview_url(url)
+                self._preview_dialog.set_expression(expression)
             self._preview_dialog.show()
             self._preview_dialog.raise_()
             self._preview_dialog.activateWindow()
