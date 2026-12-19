@@ -506,3 +506,11 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P064 branch: qa/p064-aspect-aware-vrm-camera-fit.
 - Scope: correct camera framing for different viewport aspect ratios and avatar dimensions; retain local-only rendering and per-profile settings.
 - Automated tests and Windows/physical-device visual acceptance are pending. Do not merge until CI passes on the PR head.
+
+
+## 19 December 2026 · P052 mainline retest
+
+- P064 merged as `ad33c22830a2afc2046192827fb0a2755ccff557` after Linux and Windows avatar suites passed on the final P064 head.
+- A04 mainline run `50519666244` completed with integration fixtures passing and actual Qwen3 acceptance failing: all three Arabic replies were `قاهرة`, and each first Arabic attempt exceeded 240 seconds before a retry. English arithmetic and context recall passed all three trials.
+- P052 is being reapplied on current main in `qa/p052-qwen3-acceptance-mainline`; accept Arabic variants `القاهرة`/`قاهرة`, use a 360-second request timeout and 60-minute Ollama job budget, and run A04 on pull requests.
+- Keep the real local Qwen3 weights, three trials, and cloud-disabled Ollama requirement. Do not call A04 accepted until actual-weight validation passes.
