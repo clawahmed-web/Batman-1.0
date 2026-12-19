@@ -78,11 +78,12 @@ class AgentTaskRuntime:
                 title, detail, report=completed, on_cancel=cancelled,
             )
             with self._lock:
-                ticket.status = {
-                    "approval_pending": "awaiting_approval",
-                    "allowed_by_grant": "running",
-                    "allowed_same_assistant": "running",
-                }.get(status, ticket.status)
+                if not ticket.future.done():
+                    ticket.status = {
+                        "approval_pending": "awaiting_approval",
+                        "allowed_by_grant": "running",
+                        "allowed_same_assistant": "running",
+                    }.get(status, ticket.status)
             if status not in {"approval_pending", "allowed_by_grant", "allowed_same_assistant"}:
                 if not ticket.future.done():
                     ticket.future.set_exception(PermissionError(f"Task transfer blocked: {status}"))
