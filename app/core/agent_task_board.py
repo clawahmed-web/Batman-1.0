@@ -82,7 +82,9 @@ class AgentTaskBoard:
             raise ValueError("Enter replacement task text (1–8000 characters)")
         # The old payload was intentionally not persisted. The user must supply
         # the new text, and this call goes through the normal P030 consent flow.
-        return self.submit(record.recipient_profile, task.strip())
+        ticket = self.submit(record.recipient_profile, task.strip())
+        self._history_store.set_status(task_id, "resubmitted")
+        return ticket
 
     def cleanup_stale(self, *, max_age_seconds: float = 86400.0) -> int:
         if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, (int, float)) or max_age_seconds <= 0:
