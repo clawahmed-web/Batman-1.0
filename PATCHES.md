@@ -256,3 +256,21 @@ Limits: this adds the provider-backed dispatch service and runtime registration 
 - Desktop task panel now exposes KEEP HISTORY, APPLY RETENTION, and CLEAR HISTORY controls.
 - Six focused tests cover metadata-only storage, recovery, status updates, retention, capacity bounds, and clearing.
 - Branch: `qa/p036-private-task-history-main`. Await Linux and Windows CI before merge.
+
+
+## P036 accepted and merged — 19 December 2026
+
+- PR [#9](https://github.com/clawahmed-web/Batman-1.0/pull/9) merged to main as `6f51f56c8fb256ddcd01dce7e6aac2991fe30a66`.
+- P036 Linux full regression and Windows focused history suite passed in runs [50503702568](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50503702568) and [50503698020](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50503698020).
+- Companion P034 desktop task panel [50503702477](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50503702477), P035 lifecycle [50503702402](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50503702402), and P027–P030 UI/security [50503702458](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50503702458) passed all jobs.
+- The history persists metadata only. No task body, prompt, response, or conversation payload is retained.
+
+## P037 — explicit interrupted-task recovery (candidate)
+
+- Adds a profile-scoped lookup for metadata-only task records.
+- Interrupted tasks appear in the task board after restart; users can select one and explicitly resubmit replacement text.
+- Original task text is intentionally unavailable because P036 never persists it. The user must provide the replacement text manually.
+- Resubmission uses the normal AgentTaskBoard → AgentTaskRuntime → AgentHub → P030 consent path. It creates a new task ID and always requires fresh approval unless an exact existing consent grant already applies.
+- No task is replayed automatically. Non-interrupted, missing, and cross-profile records are rejected.
+- Adds five focused recovery tests and an assertion for the desktop recovery control.
+- Await Linux full regression ×3 and Windows recovery/UI tests ×3 before merge.
