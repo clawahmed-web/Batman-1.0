@@ -221,3 +221,20 @@ P036 branch: `qa/p036-private-task-history-main`.
 Require the full Linux suite ×3 and focused Windows P036 suite ×3 before merging.
 
 Next after P036: P037 should add a user-visible recovery view for interrupted tasks, with an explicit manual re-submit action that always obtains fresh P030 consent. Never automatically replay tasks after restart.
+
+
+## 19 December 2026 · P036 accepted; P037 candidate
+
+P036 PR [#9](https://github.com/clawahmed-web/Batman-1.0/pull/9) merged to main as `6f51f56c8fb256ddcd01dce7e6aac2991fe30a66`. P036 Linux regression and Windows history tests passed; companion task panel, lifecycle and UI/security workflows also passed.
+
+P037 branch: `qa/p037-interrupted-task-recovery-main`.
+- Display interrupted metadata records after restart.
+- Add an explicit RESUBMIT INTERRUPTED action.
+- Never persist or reconstruct the original task body. The user must type replacement text.
+- Create a new task ID through AgentTaskBoard/Runtime/Hub, preserving the P030 approval boundary.
+- Reject non-interrupted records, unknown IDs, and records owned by another sender profile.
+- Never auto-replay tasks on startup.
+
+Require full Linux regression ×3 and focused Windows recovery + Qt UI tests ×3 before merging.
+
+Next after P037: P038 should improve task-history usability with search/filtering and per-record deletion, preserving profile isolation and metadata-only storage.
