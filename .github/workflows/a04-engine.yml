@@ -10,6 +10,16 @@ on:
       - 'tests/test_a04b_dashboard.py'
       - 'app/memory/memory_manager.py'
       - '.github/workflows/a04-engine.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'checks/parity.py'
+      - 'checks/qwen.py'
+      - 'app/providers/**'
+      - 'app/dashboard/**'
+      - 'tests/test_a04b_dashboard.py'
+      - 'app/memory/memory_manager.py'
+      - '.github/workflows/a04-engine.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -54,7 +64,7 @@ jobs:
           path: evidence/
   ollama:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
