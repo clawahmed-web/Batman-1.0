@@ -3409,6 +3409,8 @@ class MainWindow(QMainWindow):
     def _apply_state(self, state: str):
         self.hud.state    = state
         self.hud.speaking = (state == "SPEAKING")
+        if self._avatar_hud_widget is not None:
+            self._avatar_hud_widget.set_speaking(state == "SPEAKING")
         if hasattr(self, "_state_chip"):
             self._state_chip.set_state(state)
 

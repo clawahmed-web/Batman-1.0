@@ -343,3 +343,7 @@ P055 embeds the P053 full-body VRM preview in a BATMAN-owned window through PyQt
 
 ## 19 December 2026 · P056 candidate
 P056 adds a direct path from AVATAR STUDIO to the main BATMAN HUD: select a profile with an imported VRM, choose USE AS MAIN AVATAR, and the full-body model becomes the central visual. RETURN TO HOLOGRAM restores the existing animated head. The preview server is owned by MainWindow and stopped on return/shutdown. Camera/video overlays retain their existing stack slots. Linux and Windows runtime tests are pending.
+
+
+## 19 December 2026 · P057 candidate
+P057 connects BATMAN's existing SPEAKING state to the selected full-body VRM avatar. The local page animates the VRM AA mouth expression while speech is active and closes it when speech ends. No raw audio is captured or stored; this is state-reactive mouth movement, not phoneme-level lip sync. Linux and Windows tests are pending.

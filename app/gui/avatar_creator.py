@@ -94,8 +94,20 @@ class AvatarHudWidget(QWidget):
         header.addWidget(self.return_button)
         layout.addLayout(header)
         self.browser = QWebEngineView(self)
+        self._speaking = False
+        self.browser.loadFinished.connect(self._apply_speaking_state)
         self.browser.setUrl(QUrl(url))
         layout.addWidget(self.browser, 1)
+
+    def set_speaking(self, speaking: bool) -> None:
+        self._speaking = bool(speaking)
+        self._apply_speaking_state()
+
+    def _apply_speaking_state(self, *_args) -> None:
+        value = "true" if self._speaking else "false"
+        self.browser.page().runJavaScript(
+            f"if (window.setBatmanSpeaking) window.setBatmanSpeaking({value});"
+        )
 
 
 class AvatarCreatorDialog(QDialog):

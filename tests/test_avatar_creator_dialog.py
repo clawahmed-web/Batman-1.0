@@ -13,6 +13,7 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("_open_avatar_creator", window)
         self.assertIn("_show_full_body_avatar", window)
         self.assertIn("_restore_holographic_head", window)
+        self.assertIn("_avatar_hud_widget.set_speaking", window)
 
     def test_dialog_supports_install_open_import_and_preview(self):
         path = Path(__file__).resolve().parents[1] / "app" / "gui" / "avatar_creator.py"
@@ -102,9 +103,23 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
 
         app = QApplication.instance() or QApplication([])
 
+        class FakeSignal:
+            def connect(self, callback):
+                self.callback = callback
+
+        class FakePage:
+            def runJavaScript(self, script):
+                self.script = script
+
         class FakeWebView(QWidget):
+            def __init__(self, parent=None):
+                super().__init__(parent)
+                self.loadFinished = FakeSignal()
+                self._page = FakePage()
             def setUrl(self, url):
                 self.loaded_url = url
+            def page(self):
+                return self._page
 
         with patch.object(avatar_creator, "QWebEngineView", FakeWebView):
             widget = avatar_creator.AvatarHudWidget(
@@ -118,6 +133,54 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
             self.assertEqual(returned, [True])
             widget.close()
         app.processEvents()
+
+
+    def test_full_body_hud_mouth_follows_speaking_state(self):
+        try:
+            from unittest.mock import patch
+            from PyQt6.QtWidgets import QApplication, QWidget
+            from gui import avatar_creator
+        except ImportError:
+            self.skipTest("PyQt6 is not installed in this test environment")
+
+        app = QApplication.instance() or QApplication([])
+
+        class FakeSignal:
+            def connect(self, callback):
+                self.callback = callback
+
+        class FakePage:
+            def __init__(self):
+                self.scripts = []
+            def runJavaScript(self, script):
+                self.scripts.append(script)
+
+        class FakeWebView(QWidget):
+            def __init__(self, parent=None):
+                super().__init__(parent)
+                self.loadFinished = FakeSignal()
+                self._page = FakePage()
+            def setUrl(self, url):
+                self.loaded_url = url
+            def page(self):
+                return self._page
+
+        with patch.object(avatar_creator, "QWebEngineView", FakeWebView):
+            widget = avatar_creator.AvatarHudWidget(
+                "http://127.0.0.1:43210/preview/?profile=jarvis", "jarvis"
+            )
+            widget.set_speaking(True)
+            self.assertIn("setBatmanSpeaking(true)", widget.browser.page().scripts[-1])
+            widget.set_speaking(False)
+            self.assertIn("setBatmanSpeaking(false)", widget.browser.page().scripts[-1])
+            widget.close()
+        app.processEvents()
+
+    def test_vrm_preview_exposes_speech_reactive_aa_expression(self):
+        root = Path(__file__).resolve().parents[1]
+        page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        self.assertIn("window.setBatmanSpeaking", page)
+        self.assertIn('vrm.expressionManager.setValue("aa", mouth)', page)
 
 if __name__ == "__main__":
     unittest.main()
