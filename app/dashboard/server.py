@@ -734,6 +734,8 @@ class DashboardServer:
         self._throttle                    = _Throttle()
         self._device_sessions: dict[str, dict] = {}  # device_token → {session_key}
         self._phone_audio_queue: asyncio.Queue    = asyncio.Queue(maxsize=200)
+        self._phone_audio_owner: str | None = None
+        self._phone_audio_stats = {"received": 0, "dropped": 0, "invalid": 0}
         self._uploads_dir                 = UPLOADS_DIR
         # Set by serve() when the port could not be taken, so the UI can say
         # why the QR code leads nowhere instead of showing it regardless.
@@ -1031,6 +1033,20 @@ class DashboardServer:
                     self._wake_callback()
             return JSONResponse({"ok": True})
 
+        @app.get("/api/phone-audio/status")
+        async def phone_audio_status(req: Request):
+            if not _auth(req):
+                return JSONResponse({"error": "Unauthorized"}, status_code=401)
+            token = req.headers.get("authorization", "").removeprefix("Bearer ").strip()
+            return JSONResponse({
+                "active": self._phone_audio_owner is not None,
+                "owned_by_current": self._phone_audio_owner == token,
+                "queue_depth": self._phone_audio_queue.qsize(),
+                "frames_received": self._phone_audio_stats["received"],
+                "frames_dropped": self._phone_audio_stats["dropped"],
+                "invalid_frames": self._phone_audio_stats["invalid"],
+            })
+
         @app.post("/api/wake")
         async def wake_ep(req: Request):
             if not _auth(req):
@@ -1047,28 +1063,45 @@ class DashboardServer:
             if not _valid(tok):
                 await websocket.close(code=4001)
                 return
-            await websocket.accept()
-            asyncio.create_task(self.broadcast(
-                {"type": "sys", "text": "Phone microphone live."}
-            ))
+            if self._phone_audio_owner is not None:
+                await websocket.close(code=4002)
+                return
+            self._phone_audio_owner = tok
             try:
+                await websocket.accept()
+                asyncio.create_task(self.broadcast(
+                    {"type": "sys", "text": "Phone microphone live."}
+                ))
                 while True:
+                    if not _valid(tok):
+                        await websocket.close(code=4001)
+                        break
                     data = await websocket.receive_bytes()
-                    # Phone microphone frames are mono PCM16. Reject empty,
-                    # misaligned, or unreasonably large payloads before queueing.
-                    # Normal browser frames are approximately 2–8 KiB.
+                    if not _valid(tok):
+                        await websocket.close(code=4001)
+                        break
                     if not data or len(data) % 2 or len(data) > 64 * 1024:
+                        self._phone_audio_stats["invalid"] += 1
                         await websocket.close(code=1003)
                         break
                     try:
                         self._phone_audio_queue.put_nowait(
                             {"data": data, "mime_type": "audio/pcm"}
                         )
+                        self._phone_audio_stats["received"] += 1
                     except asyncio.QueueFull:
-                        pass  # drop frame rather than block
+                        self._phone_audio_stats["dropped"] += 1
             except WebSocketDisconnect:
                 pass
             finally:
+                if self._phone_audio_owner == tok:
+                    self._phone_audio_owner = None
+                    while True:
+                        try:
+                            self._phone_audio_queue.get_nowait()
+                        except asyncio.QueueEmpty:
+                            break
+                    self._phone_audio_queue.put_nowait(None)
                 asyncio.create_task(self.broadcast(
                     {"type": "sys", "text": "Phone microphone stopped."}
                 ))
