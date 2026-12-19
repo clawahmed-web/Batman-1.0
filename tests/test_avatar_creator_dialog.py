@@ -208,8 +208,8 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
         self.assertIn("window.resetBatmanAvatarView", page)
-        self.assertIn("camera.position.set(0, 1.25, 3.8)", page)
-        self.assertIn("controls.target.set(0, 0.95, 0)", page)
+        self.assertIn("camera.position.copy(defaultCameraPosition)", page)
+        self.assertIn("controls.target.copy(defaultCameraTarget)", page)
 
     def test_full_body_hud_reset_button_calls_local_camera_reset(self):
         try:
@@ -361,13 +361,38 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("webglcontextlost", page)
 
 
+    def test_vrm_preview_refits_avatar_after_viewport_resize(self):
+        root = Path(__file__).resolve().parents[1]
+        page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        self.assertIn("const initialViewportWidth = Math.max(1, window.innerWidth)", page)
+        self.assertIn("const initialViewportHeight = Math.max(1, window.innerHeight)", page)
+        self.assertIn("initialViewportWidth / initialViewportHeight", page)
+        self.assertIn("renderer.setSize(initialViewportWidth, initialViewportHeight)", page)
+        self.assertIn("let avatarBounds = null", page)
+        self.assertIn("function fitAvatarCamera()", page)
+        self.assertIn("avatarBounds = new THREE.Box3().setFromObject(vrm.scene)", page)
+        self.assertIn("const width = Math.max(1, window.innerWidth)", page)
+        self.assertIn("const height = Math.max(1, window.innerHeight)", page)
+        self.assertIn("camera.aspect = width / height", page)
+        self.assertIn("renderer.setSize(width, height)", page)
+        self.assertIn("fitAvatarCamera();", page)
+        self.assertIn("controls.maxDistance = Math.max(8, radius * 12, fitDistance * 1.25)", page)
+
     def test_vrm_preview_auto_frames_model_bounds_and_resets_to_fitted_view(self):
         root = Path(__file__).resolve().parents[1]
         page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
         self.assertIn("new THREE.Box3().setFromObject(vrm.scene)", page)
         self.assertIn("defaultCameraTarget.copy(center)", page)
         self.assertIn("camera.position.copy(defaultCameraPosition)", page)
-        self.assertIn("controls.minDistance = Math.max(0.7, span * 0.45)", page)
+        self.assertIn("const radius = Math.max(size.length() * 0.5, 0.25)", page)
+        self.assertIn("const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * camera.aspect)", page)
+        self.assertIn("const limitingHalfFov = Math.max(0.01, Math.min(verticalHalfFov, horizontalHalfFov))", page)
+        self.assertIn("const fitDistance = (radius / Math.sin(limitingHalfFov)) * 1.12", page)
+        self.assertIn("camera.near = Math.max(0.01, fitDistance - radius * 1.1)", page)
+        self.assertIn("controls.minDistance = Math.max(0.25, radius * 0.35)", page)
+        self.assertIn("camera.aspect = width / height", page)
+        self.assertIn("renderer.setSize(width, height)", page)
+        self.assertIn("fitAvatarCamera();", page)
 
 if __name__ == "__main__":
     unittest.main()

@@ -497,3 +497,12 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Adjusts clipping planes, zoom limits and floor footprint to model dimensions.
 - RESET VIEW restores the computed fit.
 - Requires Linux full regression ×3 and Windows avatar preview tests ×3.
+
+
+## 19 December 2026 · P064 implementation started
+
+- Current accepted baseline: main 5788746ca336525dfa990d25df7f0769d78664c0 (P063 merged via PR #36; its P053–P063 companion workflows reported success).
+- PR #11 / P038 is historical and already merged; current project progress is P063, not P038 or P044.
+- P064 branch: qa/p064-aspect-aware-vrm-camera-fit.
+- Scope: correct camera framing for different viewport aspect ratios and avatar dimensions; retain local-only rendering and per-profile settings.
+- Automated tests and Windows/physical-device visual acceptance are pending. Do not merge until CI passes on the PR head.

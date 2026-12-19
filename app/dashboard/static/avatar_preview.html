@@ -48,7 +48,9 @@ const fill = new THREE.DirectionalLight(0x80bfff, 0.8);
 fill.position.set(-3, 2, -2);
 scene.add(fill);
 
-const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.05, 100);
+const initialViewportWidth = Math.max(1, window.innerWidth);
+const initialViewportHeight = Math.max(1, window.innerHeight);
+const camera = new THREE.PerspectiveCamera(32, initialViewportWidth / initialViewportHeight, 0.05, 100);
 camera.position.set(0, 1.25, 3.8);
 let renderer;
 try {
@@ -64,7 +66,7 @@ renderer.domElement.addEventListener("webglcontextlost", (event) => {
   status.textContent = "3D graphics context lost. Use RELOAD MODEL or return to hologram.";
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(initialViewportWidth, initialViewportHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -78,6 +80,34 @@ controls.minDistance = 1.0;
 controls.maxDistance = 8.0;
 const defaultCameraPosition = new THREE.Vector3(0, 1.25, 3.8);
 const defaultCameraTarget = new THREE.Vector3(0, 0.95, 0);
+let avatarBounds = null;
+function fitAvatarCamera() {
+  const width = Math.max(1, window.innerWidth);
+  const height = Math.max(1, window.innerHeight);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  if (!avatarBounds) return;
+
+  const size = avatarBounds.getSize(new THREE.Vector3());
+  const center = avatarBounds.getCenter(new THREE.Vector3());
+  const radius = Math.max(size.length() * 0.5, 0.25);
+  const verticalHalfFov = THREE.MathUtils.degToRad(camera.fov * 0.5);
+  const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * camera.aspect);
+  const limitingHalfFov = Math.max(0.01, Math.min(verticalHalfFov, horizontalHalfFov));
+  const fitDistance = (radius / Math.sin(limitingHalfFov)) * 1.12;
+  const elevation = Math.min(radius * 0.08, size.y * 0.04);
+
+  defaultCameraTarget.copy(center);
+  defaultCameraPosition.set(center.x, center.y + elevation, center.z + fitDistance);
+  camera.position.copy(defaultCameraPosition);
+  camera.near = Math.max(0.01, fitDistance - radius * 1.1);
+  camera.far = Math.max(100, fitDistance + radius * 3);
+  camera.updateProjectionMatrix();
+  controls.target.copy(defaultCameraTarget);
+  controls.minDistance = Math.max(0.25, radius * 0.35);
+  controls.maxDistance = Math.max(8, radius * 12, fitDistance * 1.25);
+  controls.update();
+}
 window.resetBatmanAvatarView = () => {
   camera.position.copy(defaultCameraPosition);
   controls.target.copy(defaultCameraTarget);
@@ -107,20 +137,9 @@ loader.load(
     }
     vrm.scene.rotation.y = Math.PI;
     scene.add(vrm.scene);
-    const bounds = new THREE.Box3().setFromObject(vrm.scene);
-    const size = bounds.getSize(new THREE.Vector3());
-    const center = bounds.getCenter(new THREE.Vector3());
-    const span = Math.max(size.x, size.y, size.z, 0.5);
-    defaultCameraTarget.copy(center);
-    defaultCameraPosition.set(center.x, center.y + size.y * 0.08, center.z + span * 2.3);
-    camera.position.copy(defaultCameraPosition);
-    camera.near = Math.max(0.01, span / 100);
-    camera.far = Math.max(100, span * 20);
-    camera.updateProjectionMatrix();
-    controls.target.copy(defaultCameraTarget);
-    controls.minDistance = Math.max(0.7, span * 0.45);
-    controls.maxDistance = Math.max(8, span * 8);
-    controls.update();
+    avatarBounds = new THREE.Box3().setFromObject(vrm.scene);
+    const size = avatarBounds.getSize(new THREE.Vector3());
+    fitAvatarCamera();
     floor.scale.set(Math.max(1, size.x * 1.4), Math.max(1, size.z * 1.4), 1);
     head = vrm.humanoid ? vrm.humanoid.getNormalizedBoneNode("head") : null;
     chest = vrm.humanoid
@@ -183,9 +202,10 @@ function animate() {
 animate();
 
 window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  const width = Math.max(1, window.innerWidth);
+  const height = Math.max(1, window.innerHeight);
+  renderer.setSize(width, height);
+  fitAvatarCamera();
 });
 </script>
 </body>
