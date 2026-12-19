@@ -76,6 +76,9 @@ class AvatarPreviewDialog(QDialog):
         layout.setContentsMargins(4, 4, 4, 4)
         toolbar = QHBoxLayout()
         toolbar.addStretch()
+        self.reload_button = QPushButton("RELOAD MODEL")
+        self.reload_button.clicked.connect(self.reload_model)
+        toolbar.addWidget(self.reload_button)
         self.reset_button = QPushButton("RESET VIEW")
         self.reset_button.clicked.connect(self.reset_view)
         toolbar.addWidget(self.reset_button)
@@ -101,6 +104,9 @@ class AvatarPreviewDialog(QDialog):
             "if (window.resetBatmanAvatarView) window.resetBatmanAvatarView();"
         )
 
+    def reload_model(self) -> None:
+        self.browser.reload()
+
     def set_preview_url(self, url: str) -> None:
         self.browser.setUrl(QUrl(url))
 
@@ -123,6 +129,10 @@ class AvatarHudWidget(QWidget):
         title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         header.addWidget(title)
         header.addStretch()
+        self.reload_button = QPushButton("RELOAD MODEL")
+        self.reload_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.reload_button.clicked.connect(self.reload_model)
+        header.addWidget(self.reload_button)
         self.reset_button = QPushButton("RESET VIEW")
         self.reset_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.reset_button.clicked.connect(self.reset_view)
@@ -143,6 +153,9 @@ class AvatarHudWidget(QWidget):
         self.browser.page().runJavaScript(
             "if (window.resetBatmanAvatarView) window.resetBatmanAvatarView();"
         )
+
+    def reload_model(self) -> None:
+        self.browser.reload()
 
     def set_expression(self, expression: str) -> None:
         self._expression = expression if expression in {value for _, value in EXPRESSION_OPTIONS} else "neutral"

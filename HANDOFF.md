@@ -483,3 +483,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Adds neutral/happy/thinking/concerned/focused selector; settings persist independently per assistant.
 - Applies standard VRM expression mappings at restrained weights and preserves speech/idle animation.
 - Requires Linux full regression ×3 and Windows avatar/profile tests ×3.
+
+
+## 19 December 2026 · P062 candidate
+- Adds RELOAD MODEL buttons to in-app preview and main HUD.
+- Handles WebGL renderer creation failure and graphics context loss with user-visible status.
+- Reload reuses the local preview endpoint; no cloud request or model reimport.
+- Requires Linux full regression ×3 and Windows avatar tests ×3.

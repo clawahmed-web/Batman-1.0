@@ -32,6 +32,7 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("AvatarHudWidget", source)
         self.assertIn("USE AS MAIN AVATAR", source)
         self.assertIn("RESET VIEW", source)
+        self.assertIn("RELOAD MODEL", source)
         self.assertIn("DEFAULT EXPRESSION", source)
         self.assertIn("AvatarProfileStore", source)
         self.assertIn("use_as_hud", source)
@@ -306,6 +307,58 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn('thinking: ["surprised", 0.10]', page)
         self.assertIn('concerned: ["sad", 0.12]', page)
         self.assertIn('focused: ["angry", 0.10]', page)
+
+    def test_reload_controls_reload_the_local_preview(self):
+        try:
+            from unittest.mock import patch
+            from PyQt6.QtWidgets import QApplication, QWidget
+            from gui import avatar_creator
+        except ImportError:
+            self.skipTest("PyQt6 is not installed in this test environment")
+
+        app = QApplication.instance() or QApplication([])
+
+        class FakeSignal:
+            def connect(self, callback):
+                self.callback = callback
+
+        class FakePage:
+            def runJavaScript(self, script):
+                pass
+
+        class FakeWebView(QWidget):
+            def __init__(self, parent=None):
+                super().__init__(parent)
+                self.loadFinished = FakeSignal()
+                self._page = FakePage()
+                self.reload_count = 0
+            def setUrl(self, url):
+                self.loaded_url = url
+            def page(self):
+                return self._page
+            def reload(self):
+                self.reload_count += 1
+
+        with patch.object(avatar_creator, "QWebEngineView", FakeWebView):
+            hud = avatar_creator.AvatarHudWidget(
+                "http://127.0.0.1:43210/preview/?profile=jarvis", "jarvis"
+            )
+            hud.reload_button.click()
+            self.assertEqual(hud.browser.reload_count, 1)
+            preview = avatar_creator.AvatarPreviewDialog(
+                "http://127.0.0.1:43210/preview/?profile=jarvis"
+            )
+            preview.reload_button.click()
+            self.assertEqual(preview.browser.reload_count, 1)
+            hud.close()
+            preview.close()
+        app.processEvents()
+
+    def test_preview_page_reports_webgl_failure_and_context_loss(self):
+        root = Path(__file__).resolve().parents[1]
+        page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        self.assertIn("WebGL is unavailable on this device", page)
+        self.assertIn("webglcontextlost", page)
 
 if __name__ == "__main__":
     unittest.main()

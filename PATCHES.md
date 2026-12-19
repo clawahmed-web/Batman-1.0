@@ -469,3 +469,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Preview and main HUD apply the selected expression after WebEngine page load; speech-reactive mouth, blink and camera reset remain active.
 - Maps presets to standard VRM expressions: happy, surprised, sad and angry at low weights; neutral clears preset weights.
 - Requires Linux full regression ×3 and Windows avatar/profile tests ×3. See handoff/061.md.
+
+
+## P062 — avatar preview reload and WebGL failure recovery (candidate)
+- Adds RELOAD MODEL to both the preview dialog and main HUD avatar toolbar.
+- Catches WebGL renderer creation failure and displays a clear fallback message; handles WebGL context loss with recovery guidance.
+- Reload reuses the existing loopback URL and does not reinstall the creator or reimport the VRM.
+- Adds Qt reload-button and WebGL failure-path tests. Requires Linux full regression ×3 and Windows avatar tests ×3. See handoff/062.md.
