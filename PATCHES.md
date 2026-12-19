@@ -192,3 +192,17 @@ Added `app/core/agent_runtime.py`: bounded worker pool, explicit per-profile han
 ## P032 accepted and merged
 
 P032 merged as `25304f70e9d56563a7bf14f15588a8b88d9668ff`. Final CI [run 50470576849](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470576849) passed the Linux suite (69 tests × 3; four intentional A04 skips per run) and Windows P029–P032 suites (5 + 9 + 6 + 5 tests × 3). The scheduler bounds concurrency, task count and shutdown lifecycle; all tasks still require P030/P031 consent. See [handoff/032.md](handoff/032.md). Next P033: connect profile-specific runtime adapters to actual provider instances and isolated context.
+
+
+## P033 — provider-backed assistant dispatch (candidate)
+
+Implemented on `qa/p033-agent-provider-dispatch`:
+- Register the six stable built-in profile IDs with the P032 bounded task runtime.
+- Route approved task envelopes to the configured LLM provider using recipient-specific persona and memory only.
+- Keep a bounded, in-process conversation history per assistant; clearing one assistant does not clear another.
+- Delegated requests are text-only, have no desktop tools, and fail closed if a provider unexpectedly emits tool calls.
+- Validate task payload type/length and bound generated response size.
+
+Tests added: six focused tests for registration, profile-context isolation, recipient-only memory, payload validation, fail-closed tool handling, and targeted context clearing. Local execution has not been performed in this environment. The P033 workflow repeats the complete Linux suite three times and profile/security/dispatch suites three times on Windows; do not accept P033 until both jobs pass.
+
+Limits: this adds the provider-backed dispatch service and runtime registration API; it does not yet add a desktop delegation control, live model switching, persistent task queues, cross-device agent sessions, or speech/voice identity per assistant. No claim of full production multi-agent integration until the UI/task entry point is connected and owner-device tested.
