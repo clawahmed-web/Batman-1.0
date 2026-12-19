@@ -4,7 +4,7 @@ BATMAN 1.0   /   Windows x64 portable Alpha   /   A03
    Keep it outside Program Files, your original Mark-LVIII folder and prior Alphas.
 2. Open BATMAN.exe beside the app and runtime folders. Keep the folders together.
    This unsigned test build includes Python, Qt and the base dependencies.
-3. First launch displays the inherited JARVIS / MARK LVIII setup screen.
+3. First launch opens the JARVIS / BATMAN 1.0 setup window.
    Configure a provider locally when ready. No key, hosted service, offline model,
    browser download or optional voice engine is included. Never send us a key.
    Some optional features need additional downloads and may be untested.

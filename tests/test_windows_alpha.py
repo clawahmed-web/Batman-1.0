@@ -82,3 +82,9 @@ class PortableTests(unittest.TestCase):
         self.assertTrue((target / 'Lib/site-packages/wanted.py').exists())
         self.assertFalse((target / 'Lib/site-packages/host.py').exists())
         self.assertNotIn(str(python), (target / 'python312._pth').read_text())
+
+    def test_smoke_waits_for_batman_window_not_legacy_mark_title(self):
+        script = Path(__file__).resolve().parents[1] / 'windows_alpha' / 'smoke.ps1'
+        source = script.read_text(encoding='utf-8')
+        self.assertIn("'*BATMAN 1.0*'", source)
+        self.assertNotIn("'*MARK LVIII*'", source)

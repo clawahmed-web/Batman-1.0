@@ -71,8 +71,8 @@ foreach ($i in 1..3) {
             Start-Sleep -Milliseconds 400
             $p.Refresh()
             if ($p.HasExited -or (Test-Path "$root/startup-error.txt")) { throw 'BATMAN failed during startup' }
-            if ((Get-Date) -gt $deadline) { throw "No setup window. Last title $($p.MainWindowTitle)" }
-        } until ($p.MainWindowHandle -ne 0 -and $p.MainWindowTitle -like '*MARK LVIII*')
+            if ((Get-Date) -gt $deadline) { throw "No BATMAN 1.0 window. Last title $($p.MainWindowTitle)" }
+        } until ($p.MainWindowHandle -ne 0 -and $p.MainWindowTitle -like '*BATMAN 1.0*')
         Start-Sleep -Seconds 3
         $p.Refresh()
         if ($p.HasExited -or -not $p.Responding) { throw 'Unresponsive desktop' }

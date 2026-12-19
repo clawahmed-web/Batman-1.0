@@ -371,3 +371,18 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - A02 run [50508757335](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50508757335) confirmed P042's package build, fresh extraction/checksums and dependency install, then failed at the next omitted import, `core.permissions`.
 - P043 branch `qa/p043-complete-alpha-extension-inventory` adds all 13 project-added Python extension modules absent from the pinned upstream manifest and asserts every one is packaged.
 - A02 remains open until the post-merge Windows GUI launches pass three times.
+
+
+## 19 December 2026 · P043 merged; P044/P045 in progress
+- P043 merged as `ec67e9b08818b87cdcb5aa72f65da1dffaf9120e`; A02 run [50509177461](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50509177461) passed source build, three clean extracts, dependency installation and three actual GUI launches.
+- A03 run [50509177416](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50509177416) built the portable artifact but the smoke script waited for obsolete `MARK LVIII` branding while the live window title was `JARVIS — BATMAN 1.0`.
+- P044 PR #17 hardens phone audio lifecycle and diagnostics; CI pending.
+- P045 corrects the A03 smoke assertion and setup README; require a fresh three-launch A03 run.
+
+
+## 19 December 2026 · P044 merged; P045 candidate
+- P044 PR #17 merged as `d43de6660c70c78946b245598e26229052adeb36`.
+- P044 CI: Linux full regression ×3 and Windows A04b dashboard suite ×3 passed; P027–P030 companion UI regression passed.
+- Phone audio now reports authenticated stream health, rejects expired tokens and concurrent mic streams, counts dropped/invalid frames, flushes buffered audio on disconnect and restores desktop mic through a sentinel.
+- Physical Android mic, Wi-Fi, speaker playback and interruption remain untested on the owner's devices.
+- P045 updates A03 smoke assertion to match `JARVIS — BATMAN 1.0`.
