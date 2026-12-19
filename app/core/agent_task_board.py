@@ -41,6 +41,9 @@ class AgentTaskBoard:
         )
         with self._lock:
             self._tickets[ticket.task_id] = (recipient.strip(), ticket)
+            while len(self._tickets) > 100:
+                oldest = next(iter(self._tickets))
+                self._tickets.pop(oldest, None)
         return ticket
 
     def snapshots(self) -> tuple[TaskSnapshot, ...]:
