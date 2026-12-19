@@ -134,6 +134,9 @@ class MainWindow(QMainWindow):
         # Load customization from config
         _cfg = _read_full_config()
         self._assistant_name: str = runtime_profile().display_name
+        self._agent_task_runtime = None
+        self._agent_dispatcher = None
+        self._agent_task_panel = None
         _display = self._assistant_name.upper()
 
         # Apply the saved UI colour BEFORE panels/stylesheets are built
@@ -1289,6 +1292,14 @@ class MainWindow(QMainWindow):
         )
         self._profile_pending.setStyleSheet(f"color: {C.AMB}; background: transparent;")
         lay.addWidget(self._profile_pending)
+        agents_btn = QPushButton("ASSISTANT TASKS")
+        agents_btn.setObjectName("assistantTasksButton")
+        agents_btn.setFixedHeight(28)
+        agents_btn.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
+        agents_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        agents_btn.setStyleSheet(btn_css("off"))
+        agents_btn.clicked.connect(self._open_agent_tasks)
+        lay.addWidget(agents_btn)
         permission_btn = QPushButton("PERMISSIONS")
         permission_btn.setObjectName("permissionManagerButton")
         permission_btn.setFixedHeight(28)
@@ -3204,6 +3215,55 @@ class MainWindow(QMainWindow):
             resolve_request(request_id, choice)
         except Exception as exc:
             self._log.append_log(f"ERR: Permission decision failed — {exc}")
+
+    def _open_agent_tasks(self):
+        """Open the consent-gated multi-assistant task panel."""
+        if self._agent_task_runtime is None:
+            try:
+                from core import permissions
+                from core.agent_runtime import AgentTaskRuntime
+                from core.assistant_dispatch import AssistantDispatcher
+
+                permissions.bind_ui(
+                    show=lambda rid, title, detail, always:
+                        self._permission_sig.emit(rid, title, detail, always),
+                    hide=lambda: self._permission_hide_sig.emit(),
+                    log=lambda message: self._log_sig.emit(message),
+                )
+                dispatcher = AssistantDispatcher.from_config(
+                    log=lambda message: self._log_sig.emit(message))
+                runtime = AgentTaskRuntime()
+                dispatcher.register(runtime)
+                self._agent_dispatcher = dispatcher
+                self._agent_task_runtime = runtime
+            except Exception as exc:
+                self._log.append_log(
+                    f"ERR: Assistant delegation unavailable — {exc}")
+                return
+        try:
+            from gui.agent_tasks import AgentTaskPanel
+            if self._agent_task_panel is None:
+                self._agent_task_panel = AgentTaskPanel(
+                    self._agent_task_runtime, runtime_profile().id, self)
+                self._agent_task_panel.finished.connect(
+                    lambda *_: self._clear_agent_task_panel())
+            self._agent_task_panel.show()
+            self._agent_task_panel.raise_()
+            self._agent_task_panel.activateWindow()
+        except Exception as exc:
+            self._log.append_log(f"ERR: Could not open assistant task panel — {exc}")
+
+    def _clear_agent_task_panel(self):
+        self._agent_task_panel = None
+
+    def closeEvent(self, event):
+        runtime = getattr(self, "_agent_task_runtime", None)
+        if runtime is not None:
+            try:
+                runtime.close(wait=False)
+            except Exception:
+                pass
+        super().closeEvent(event)
 
     def _open_permission_manager(self):
         cw = self.centralWidget()
