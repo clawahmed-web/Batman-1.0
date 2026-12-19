@@ -506,3 +506,11 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P064 branch: qa/p064-aspect-aware-vrm-camera-fit.
 - Scope: correct camera framing for different viewport aspect ratios and avatar dimensions; retain local-only rendering and per-profile settings.
 - Automated tests and Windows/physical-device visual acceptance are pending. Do not merge until CI passes on the PR head.
+
+
+## 19 December 2026 · P065 profile selector copy repair
+
+- Current main already includes P027/P028 identity and selector behavior, P029 isolated memory/session stores, and P030 scoped permissions. The old P027/P028 candidate commits are stale and must not be cherry-picked.
+- P065 corrects the profile selector tooltip and selection log, which incorrectly said memory was shared after P029 had shipped separate stores.
+- The selector remains next-startup only; no live profile switching or concurrent assistant sessions are introduced.
+- Actual UI capture now asserts the separate-memory disclosure. Require three Linux regression runs, three Windows profile-memory runs and three GUI captures before merge.
