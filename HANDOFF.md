@@ -18,7 +18,7 @@ The latest A04b protocol-test update exposed a test-environment issue: the broad
 
 ## 18 December 2026 · A03 Windows packaging verified
 
-The build at 938eb10 passed 38 tests three times, three native setup launches and clean exits in [run 50257829463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50257829463). The A02 appearance check confirmed the existing animated head and three saved accents. See [A03 evidence and limits](handoff/A03.md), [file hashes](handoff/evidence/A03/verification.json), [A02 captures](handoff/A02.md) and [MARK capabilities](handoff/MARK-CAPABILITIES.md). The next outstanding checks are a clean Windows device and A04 live parity. Keep P027 and P028 separate through review. New avatar and mobile ideas remain proposals. Older entries below are historical.
+The build at 938eb10 passed 38 tests three times, three native setup launches and clean exits in [run 50257829463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50257829463). The A02 appearance check confirmed the existing animated head and three saved accents. See [A03 evidence and limits](handoff/A03.md), [file hashes](handoff/evidence/A03/verification.json), [A02 captures](handoff/A02.md) and [MARK capabilities](handoff/MARK-CAPABILITIES.md). The next outstanding checks are a clean Windows device and A04 live parity. P027/P028 functionality is now integrated in current main; the old candidate commits are historical and must not be cherry-picked. New avatar and mobile ideas remain proposals. Older entries below are historical.
 
 
 **تاريخ التسليم:** 16 ديسمبر 2026. **آخر دفعة:** 001–020 (Preview، لم تعتمد بعد على Windows). **التالي:** 021–040 بعد مراجعة الدفعة السابقة. هذا ملخص تسليم تنفيذي شامل للمحادثة، وليس نسخة حرفية من سجل المحادثة.
@@ -160,7 +160,7 @@ Validated profile editor and local management CLI (list, active, select, edit), 
 
 
 ## Alpha-first priority (owner approved)
-See ALPHA_ROADMAP.md. A01 clean source package builder and fixture tests (6/6 three runs); full package/Windows launch pending. Next A02 Windows CI and actual GUI smoke. P027/P028 remain unmerged until reviewed. Preserve the 200-patch scope. See handoff/A01.md.
+See ALPHA_ROADMAP.md. A01 clean source package builder and fixture tests (6/6 three runs); full package/Windows launch pending. Next A02 Windows CI and actual GUI smoke. P027/P028 functionality is integrated in current main; old candidate branches are stale and must not be cherry-picked. Preserve the 200-patch scope. See handoff/A01.md.
 
 
 ## A02 candidate — Windows CI
@@ -213,7 +213,7 @@ The `/ws/phone-audio` endpoint now rejects empty PCM frames, odd-byte payloads a
 - P028 adds a six-choice desktop header selector (JARVIS, EDITH, FRIDAY, ULTRON, VISION, KAREN), restart notice, and explicit shared-memory disclosure.
 - CI run [50467659864](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864) passed both jobs. Compile + regression: 44 tests passed in each of three runs (132 successful executions; four A04-specific FastAPI tests intentionally skipped in this dependency-free suite). Actual Qt MainWindow was launched and captured three times; selector count/IDs, persisted VISION selection and frozen current runtime identity all verified.
 - Duplicate PR validation run [50467664982](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467664982) also passed both jobs. Screenshot artifact: [BATMAN-P028-real-Qt-screenshots](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864/artifacts/17300794372).
-- Shared conversation memory remains shared; per-profile isolation and multi-agent orchestration are not implemented. Physical Windows owner-device acceptance remains separate.
+- P029 now isolates memory and session summaries by profile. Concurrent multi-agent sessions and live switching remain unimplemented. Physical Windows owner-device acceptance remains separate.
 - Next implementation unit: P029 — isolate conversation memory by stable assistant profile ID, preserving the existing default memory data and providing a safe, non-destructive migration/rollback path.
 
 
