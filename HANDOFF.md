@@ -238,3 +238,12 @@ The `/ws/phone-audio` endpoint now rejects empty PCM frames, odd-byte payloads a
 - CI run [50469532976](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469532976) passed: 58-test suite × 3 (54 pass + 4 intentional A04-specific skips per run), plus actual Qt MainWindow and consent UI captured three times. Artifact [BATMAN-P030-consent-and-profile-UI](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469532976/artifacts/17302276668).
 - Initial UI runs exposed and fixed the PermissionManagerOverlay layout lifecycle and row-widget ownership; the final run verifies a visible REVOKE button and successful revocation.
 - No actual Agent Communication Hub transfer is wired yet; P030 provides the consent gate only. Next P031 must call request_share before any cross-assistant data transfer.
+
+
+## P030 final cross-platform acceptance — 19 December 2026
+
+- Final CI [run 50469942176](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176) passed all three jobs: Linux regression, Windows memory/permission regression, and actual Qt UI capture.
+- Linux: 58 tests × 3 (54 pass + 4 intentional A04-specific skips per run).
+- Windows: P029 memory suite (5 tests) + P030 consent suite (9 tests), both repeated 3 times: 42 successful test executions total. The first Windows run exposed Unicode emoji in memory diagnostic print statements; these were replaced with ASCII-safe diagnostics and the final Windows run passed.
+- Actual Qt: P028 MainWindow + P030 consent/permission manager capture passed 3 times. Artifact [BATMAN-P030-consent-and-profile-UI](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176/artifacts/17303150220).
+- P030 is ready to merge. P031 remains the first patch that wires request_share into actual assistant-to-assistant transfers.
