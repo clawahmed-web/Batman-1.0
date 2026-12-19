@@ -1,7 +1,7 @@
 name: BATMAN P027-P028 checks and real UI capture
 on:
   push:
-    branches: [main, qa/p027-p028-autonomous]
+    branches: [qa/p027-p028-autonomous]
     paths:
       - 'app/**'
       - 'tests/**'
