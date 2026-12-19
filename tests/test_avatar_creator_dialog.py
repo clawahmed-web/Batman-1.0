@@ -11,6 +11,8 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("AVATAR STUDIO", look)
         self.assertIn("AvatarCreatorDialog", window)
         self.assertIn("_open_avatar_creator", window)
+        self.assertIn("_show_full_body_avatar", window)
+        self.assertIn("_restore_holographic_head", window)
 
     def test_dialog_supports_install_open_import_and_preview(self):
         path = Path(__file__).resolve().parents[1] / "app" / "gui" / "avatar_creator.py"
@@ -23,6 +25,9 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("AvatarPreviewDialog", source)
         self.assertIn("QWebEngineView", source)
         self.assertIn("preview_url", source)
+        self.assertIn("AvatarHudWidget", source)
+        self.assertIn("USE AS MAIN AVATAR", source)
+        self.assertIn("use_as_hud", source)
 
 
 
@@ -85,6 +90,34 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
             preview.close()
         app.processEvents()
 
+
+
+    def test_full_body_hud_widget_loads_local_avatar_and_emits_return(self):
+        try:
+            from unittest.mock import patch
+            from PyQt6.QtWidgets import QApplication, QWidget
+            from gui import avatar_creator
+        except ImportError:
+            self.skipTest("PyQt6 is not installed in this test environment")
+
+        app = QApplication.instance() or QApplication([])
+
+        class FakeWebView(QWidget):
+            def setUrl(self, url):
+                self.loaded_url = url
+
+        with patch.object(avatar_creator, "QWebEngineView", FakeWebView):
+            widget = avatar_creator.AvatarHudWidget(
+                "http://127.0.0.1:43210/preview/?profile=jarvis", "jarvis"
+            )
+            self.assertEqual(widget.browser.loaded_url.toString(),
+                             "http://127.0.0.1:43210/preview/?profile=jarvis")
+            returned = []
+            widget.return_requested.connect(lambda: returned.append(True))
+            widget.return_button.click()
+            self.assertEqual(returned, [True])
+            widget.close()
+        app.processEvents()
 
 if __name__ == "__main__":
     unittest.main()

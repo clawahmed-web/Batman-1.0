@@ -137,6 +137,8 @@ class MainWindow(QMainWindow):
         self._agent_task_runtime = None
         self._agent_dispatcher = None
         self._agent_task_panel = None
+        self._avatar_hud_server = None
+        self._avatar_hud_widget = None
         _display = self._assistant_name.upper()
 
         # Apply the saved UI colour BEFORE panels/stylesheets are built
@@ -494,7 +496,7 @@ class MainWindow(QMainWindow):
         if start:
             self._hud_cam_stack.setCurrentIndex(1)
         else:
-            self._hud_cam_stack.setCurrentIndex(0)
+            self._hud_cam_stack.setCurrentWidget(self._avatar_hud_widget or self.hud)
             self._cam_live_lbl.clear()
 
     def _on_cam_frame(self, data: bytes) -> None:
@@ -2549,7 +2551,51 @@ class MainWindow(QMainWindow):
     def _open_avatar_creator(self) -> None:
         from gui.avatar_creator import AvatarCreatorDialog
         dialog = AvatarCreatorDialog(self)
+        dialog.use_as_hud.connect(self._show_full_body_avatar)
         dialog.exec()
+
+    def _show_full_body_avatar(self, profile_id: str) -> None:
+        from core.avatar_creator_installer import AvatarCreatorInstaller
+        from core.avatar_creator_server import AvatarCreatorServer
+        from core.avatar_model_store import AvatarModelStore
+        from gui.avatar_creator import AvatarHudWidget, QWebEngineView
+        if QWebEngineView is None:
+            self._log.append_log("SYS: In-app full-body avatars require PyQt6-WebEngine.")
+            return
+        self._restore_holographic_head()
+        server = None
+        try:
+            installer = AvatarCreatorInstaller()
+            models = AvatarModelStore()
+            if not installer.is_installed() or not models.has_model(profile_id):
+                raise RuntimeError("Install Avatar Studio and import a VRM for this assistant first.")
+            server = AvatarCreatorServer(installer, models)
+            server.start()
+            url = server.preview_url(profile_id)
+            widget = AvatarHudWidget(url, profile_id, self._hud_cam_stack)
+            widget.return_requested.connect(self._restore_holographic_head)
+            self._avatar_hud_server = server
+            self._avatar_hud_widget = widget
+            self._hud_cam_stack.addWidget(widget)
+            self._hud_cam_stack.setCurrentWidget(widget)
+            self._log.append_log(f"SYS: {profile_id.upper()} full-body avatar is now the main HUD visual.")
+        except Exception as exc:
+            if server is not None:
+                server.stop()
+            self._log.append_log(f"ERR: Could not activate full-body avatar — {exc}")
+
+    def _restore_holographic_head(self) -> None:
+        widget = self._avatar_hud_widget
+        self._avatar_hud_widget = None
+        if widget is not None:
+            if self._hud_cam_stack.indexOf(widget) >= 0:
+                self._hud_cam_stack.setCurrentWidget(self.hud)
+                self._hud_cam_stack.removeWidget(widget)
+            widget.deleteLater()
+        server = self._avatar_hud_server
+        self._avatar_hud_server = None
+        if server is not None:
+            server.stop()
 
     def _appearance_closed(self, ov) -> None:
         self._appearance_overlay = None
@@ -3269,6 +3315,7 @@ class MainWindow(QMainWindow):
                 runtime.close(wait=False)
             except Exception:
                 pass
+        self._restore_holographic_head()
         super().closeEvent(event)
 
     def _open_permission_manager(self):

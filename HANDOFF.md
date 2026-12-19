@@ -440,3 +440,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Adds the WebEngine dependency and required runtime files to the Windows portable package gate.
 - A browser fallback remains available when WebEngine is missing in a source environment. Linux regression and Windows dialog/portable packaging tests are pending ×3.
 - Main HUD replacement and full-body facial/body animation remain future work.
+
+
+## 19 December 2026 · P056 candidate
+- Adds per-profile USE AS MAIN AVATAR action and embeds the local full-body VRM view in the main HUD stack.
+- RETURN TO HOLOGRAM restores the original head; camera/video interruptions return to the active avatar visual.
+- MainWindow owns and stops the local preview server on restore or shutdown.
+- Automated Linux and Windows widget tests are pending ×3. Physical VRM/GPU rendering on the owner's Windows PC remains unverified.
