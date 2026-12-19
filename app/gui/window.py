@@ -1282,7 +1282,7 @@ class MainWindow(QMainWindow):
         self._profile_selector.setAccessibleName("Assistant for next startup")
         self._profile_selector.setToolTip(
             "Select assistant for next launch. Restart BATMAN to apply. "
-            "Conversation memory is currently shared."
+            "Each assistant has a separate conversation memory."
         )
         self._profile_selector.setMinimumWidth(140)
         for profile in initialize_profiles().values():
@@ -1354,7 +1354,7 @@ class MainWindow(QMainWindow):
         self._profile_pending.setText("RESTART TO APPLY" if pending else "")
         self._log.append_log(
             f"SYS: {selected.display_name} selected for next launch. "
-            "Current conversation identity unchanged; memory is still shared."
+            "Current conversation identity unchanged; each assistant's memory remains separate."
             if pending else "SYS: Current assistant selected."
         )
 

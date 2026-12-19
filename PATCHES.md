@@ -18,7 +18,7 @@ The latest A04b protocol-test update exposed a test-environment issue: the broad
 
 ## 18 December 2026 · A03 Windows packaging verified
 
-The build at 938eb10 passed 38 tests three times, three native setup launches and clean exits in [run 50257829463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50257829463). The A02 appearance check confirmed the existing animated head and three saved accents. See [A03 evidence and limits](handoff/A03.md), [file hashes](handoff/evidence/A03/verification.json), [A02 captures](handoff/A02.md) and [MARK capabilities](handoff/MARK-CAPABILITIES.md). The next outstanding checks are a clean Windows device and A04 live parity. Keep P027 and P028 separate through review. New avatar and mobile ideas remain proposals. Older entries below are historical.
+The build at 938eb10 passed 38 tests three times, three native setup launches and clean exits in [run 50257829463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50257829463). The A02 appearance check confirmed the existing animated head and three saved accents. See [A03 evidence and limits](handoff/A03.md), [file hashes](handoff/evidence/A03/verification.json), [A02 captures](handoff/A02.md) and [MARK capabilities](handoff/MARK-CAPABILITIES.md). The next outstanding checks are a clean Windows device and A04 live parity. P027/P028 functionality is now integrated in current main; the old candidate commits are historical and must not be cherry-picked. New avatar and mobile ideas remain proposals. Older entries below are historical.
 
 ## Earlier preview implementation ledger for 001–020
 
@@ -88,7 +88,7 @@ Validated profile editor and local management CLI (list, active, select, edit), 
 
 
 ## Alpha-first priority (owner approved)
-See ALPHA_ROADMAP.md. A01 clean source package builder and fixture tests (6/6 three runs); full package/Windows launch pending. Next A02 Windows CI and actual GUI smoke. P027/P028 remain unmerged until reviewed. Preserve the 200-patch scope. See handoff/A01.md.
+See ALPHA_ROADMAP.md. A01 clean source package builder and fixture tests (6/6 three runs); full package/Windows launch pending. Next A02 Windows CI and actual GUI smoke. P027/P028 functionality is integrated in current main; old candidate branches are stale and must not be cherry-picked. Preserve the 200-patch scope. See handoff/A01.md.
 
 
 ## A02 candidate — Windows CI
@@ -134,7 +134,7 @@ Run [50464935656](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464
 Implemented on `qa/p027-p028-autonomous` in PR [#1](https://github.com/clawahmed-web/Batman-1.0/pull/1). Runtime identity is cached per process and shared by GUI/config reader/Gemini Live prompt. Branding is BATMAN 1.0. Profile-name edits persist and apply after restart. Persona is stylistic only. Tests: all six built-ins and restart boundary. See [handoff/027.md](handoff/027.md).
 
 ## P028 — Six-assistant desktop selector
-Implemented six profile choices in the actual Qt header, persisted by stable ID. The selector clearly communicates restart-to-apply and shared conversation memory. Actual Qt window capture ran three times and verified the selector, selected VISION ID and unchanged runtime JARVIS identity until restart. See [handoff/028.md](handoff/028.md).
+Implemented six profile choices in the actual Qt header, persisted by stable ID. The selector communicates restart-to-apply; at P028 time memory was shared, and P029 subsequently added separate profile-scoped memory and session-summary stores. Actual Qt window capture ran three times and verified the selector, selected VISION ID and unchanged runtime JARVIS identity until restart. See [handoff/028.md](handoff/028.md).
 
 ## P027/P028 CI evidence
 [Run 50467659864](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864) and duplicate PR run [50467664982](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467664982) both passed regression and actual-ui jobs. Each regression run: 44 tests, OK, with four A04-specific dashboard tests skipped by design in this dependency-free suite. Three separate GUI captures succeeded per run. Artifact: [screenshots](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864/artifacts/17300794372). Owner Windows-device acceptance is still distinct from CI.
@@ -489,3 +489,9 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Replaces the fixed camera-distance heuristic with a bounding-sphere fit constrained by both vertical and horizontal field of view.
 - Adapts to portrait/landscape viewport aspect ratios, keeps reset view model-specific, and derives clipping/orbit limits from model bounds.
 - No model/profile data or network behavior changes. Requires Linux regression ×3 and Windows avatar tests ×3. See handoff/064.md.
+
+
+## P065 — correct profile selector memory disclosure
+- Corrects the selector tooltip and selection log: each assistant has a separate conversation-memory store through P029; switching remains next-startup only.
+- Extends the actual Qt capture to assert that the selector accurately explains separate memory.
+- Requires full Linux regression ×3, Windows profile-memory tests ×3 and actual UI captures ×3. Live switching is not introduced.

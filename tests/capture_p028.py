@@ -42,6 +42,7 @@ def main():
         QTest.qWait(1000)
         selector = win._profile_selector
         assert selector.count() == 6, selector.count()
+        assert "separate conversation memory" in selector.toolTip().lower()
         assert {selector.itemData(i) for i in range(selector.count())} == {
             "jarvis", "edith", "friday", "ultron", "vision", "karen"
         }
