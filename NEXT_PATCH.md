@@ -168,3 +168,11 @@ Run the Windows A04 workflow; require all dashboard tests to pass. Then request 
 - Four tests cover approval lifecycle, two simultaneous approved tasks, queue bound/denial, and shutdown.
 - CI: `.github/workflows/batman-p032-agent-runtime.yml` (full Linux suite ×3; P029–P032 security/runtime suites ×3 on Windows). Do not accept until both jobs pass.
 - Limitation: not connected to the desktop live provider session; built-in assistants still need trusted provider adapters. P033 should implement those adapters and connect real profile-specific prompt/context to the provider without sharing conversation history.
+
+
+## 19 December 2026 · P032 accepted; P033 next
+
+- P032 merged to main as `25304f70e9d56563a7bf14f15588a8b88d9668ff`.
+- Final CI [run 50470576849](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470576849): Linux 69 tests × 3 (four intentional A04 skips per pass); Windows P029/P030/P031/P032 suites 25 tests × 3. Both jobs passed.
+- Runtime supports bounded concurrent tasks, task IDs/status/Futures, queue caps, and pending-task resolution on shutdown. Cross-profile task transfer still goes through explicit P030 consent.
+- P033: inspect provider contract and integrate trusted per-profile model adapters with distinct conversation histories, using actual configured provider capabilities. Keep the active desktop assistant unchanged unless an explicit UI selection is made; do not claim live profile switching until implemented and tested.
