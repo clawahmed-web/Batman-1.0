@@ -90,7 +90,10 @@ class AgentTaskPanel(QDialog):
         self.history_status = QComboBox()
         self.history_status.setObjectName("agentTaskHistoryStatus")
         self.history_status.addItem("ALL STATUS", "all")
-        for status in ("completed", "failed", "denied", "cancelled", "interrupted", "resubmitted"):
+        for status in (
+            "requesting_approval", "awaiting_approval", "running", "completed",
+            "failed", "denied", "cancelled", "interrupted", "resubmitted",
+        ):
             self.history_status.addItem(status.upper(), status)
         self.history_status.currentIndexChanged.connect(self.refresh)
         history_filters.addWidget(self.history_status)

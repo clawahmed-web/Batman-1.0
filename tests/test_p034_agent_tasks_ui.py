@@ -33,6 +33,12 @@ class AgentTaskPanelTests(unittest.TestCase):
         self.assertEqual(panel.retry_button.text(), "RETRY FAILED")
         self.assertEqual(panel.recover_button.text(), "RESUBMIT INTERRUPTED")
         self.assertEqual(panel.export_history_button.text(), "EXPORT HISTORY")
+        status_values = {
+            panel.history_status.itemData(index)
+            for index in range(panel.history_status.count())
+        }
+        self.assertTrue({"requesting_approval", "awaiting_approval", "running"} <= status_values)
+        self.assertTrue({"completed", "failed", "denied", "cancelled", "interrupted", "resubmitted"} <= status_values)
         panel.task_input.setPlainText("Summarize the notes")
         panel._submit()
         self.assertEqual(panel.status_label.text().split(" · ")[0], "SUBMITTED")
