@@ -40,8 +40,13 @@ jobs:
             python -m providers._tests 2>&1 | Tee-Object "evidence/providers-$i.txt"
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
-      - name: Run authenticated phone audio WebSocket tests
-        run: python -m unittest discover -s tests -p "test_a04b_dashboard.py" -v
+      - name: Run authenticated phone audio WebSocket tests three times
+        shell: pwsh
+        run: |
+          foreach ($i in 1..3) {
+            python -m unittest discover -s tests -p "test_a04b_dashboard.py" -v 2>&1 | Tee-Object "evidence/phone-audio-$i.txt"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
