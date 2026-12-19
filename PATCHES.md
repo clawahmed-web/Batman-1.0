@@ -483,3 +483,9 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Fits camera distance, clipping planes, orbit limits and floor footprint to each model's actual dimensions.
 - RESET VIEW now returns to that model-specific fitted camera rather than a fixed-size assumption.
 - Requires Linux full regression ×3 and Windows avatar preview tests ×3. See handoff/063.md.
+
+
+## P064 — aspect-aware VRM camera fit (candidate)
+- Replaces the fixed camera-distance heuristic with a bounding-sphere fit constrained by both vertical and horizontal field of view.
+- Adapts to portrait/landscape viewport aspect ratios, keeps reset view model-specific, and derives clipping/orbit limits from model bounds.
+- No model/profile data or network behavior changes. Requires Linux regression ×3 and Windows avatar tests ×3. See handoff/064.md.
