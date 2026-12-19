@@ -125,6 +125,15 @@ class TaskHistoryStore:
             )
             return cur.rowcount
 
+    def get_record(self, task_id: str) -> TaskHistoryRecord | None:
+        task_id = self._text(task_id, "task_id")
+        with self._connect() as db:
+            row = db.execute(
+                """SELECT task_id, sender_profile, recipient_profile, status, created_at, updated_at
+                   FROM task_history WHERE task_id=?""", (task_id,)
+            ).fetchone()
+        return TaskHistoryRecord(**dict(row)) if row is not None else None
+
     def list_records(self, *, limit: int | None = None) -> tuple[TaskHistoryRecord, ...]:
         if limit is None:
             limit = min(100, self.max_records)
