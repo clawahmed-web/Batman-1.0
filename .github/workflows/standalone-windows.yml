@@ -11,6 +11,16 @@ on:
       - 'UPSTREAM_MANIFEST.json'
       - 'handoff/evidence/A02/dependencies.txt'
       - '.github/workflows/standalone-windows.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'windows_alpha/**'
+      - 'app/**'
+      - 'alpha/**'
+      - 'tests/**'
+      - 'UPSTREAM_MANIFEST.json'
+      - 'handoff/evidence/A02/dependencies.txt'
+      - '.github/workflows/standalone-windows.yml'
 permissions:
   contents: read
 

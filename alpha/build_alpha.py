@@ -19,6 +19,7 @@ EXTRA = (
     'app/dashboard/static/avatar_preview.html',
     'app/core/permissions.py',
     'app/core/profile_editor.py',
+    'app/core/profile_voice_store.py',
     'app/core/runtime_identity.py',
     'app/core/task_history_store.py',
     'app/gui/agent_tasks.py',

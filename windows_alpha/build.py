@@ -18,6 +18,7 @@ REQUIRED = (
     'BATMAN.exe', 'app/main.py', 'app/LICENSE', 'app/core/prompt.txt',
     'app/core/face_model.obj', 'app/config/jarvis.ico', 'app/dashboard/static/app.html',
     'app/locales/en.json', 'app/actions/desktop.py', 'app/core/assistant_profiles.py',
+    'app/core/profile_voice_store.py',
     'app/core/avatar_creator_installer.py',
     'app/core/avatar_model_store.py', 'app/core/avatar_creator_server.py',
     'app/gui/avatar_creator.py', 'app/dashboard/static/avatar_preview.html',
