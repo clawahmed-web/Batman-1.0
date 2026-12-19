@@ -152,3 +152,14 @@ Implemented in PR [#2](https://github.com/clawahmed-web/Batman-1.0/pull/2). Memo
 [Run 50468115388](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468115388) passed compile, 49 tests × 3 runs (45 pass + 4 intentional A04-specific skips each run), and three actual Qt window captures. Artifact: [UI captures](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468115388/artifacts/17301024314). First run [50468041961](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468041961) is retained as a test-only failure caused by an underscore/space mismatch in the query fixture; corrected test passed in the final run.
 
 No encryption claim. Next P030: granular permissions and consent, including per-operation approval and assistant-scoped Always Allow with revocation; private adult-fantasy conversations remain excluded from persistent sharing grants.
+
+
+## P030 — Human consent and assistant-scoped permissions
+
+Implemented on PR [#3](https://github.com/clawahmed-web/Batman-1.0/pull/3). Every share requires per-operation approval by default. ALWAYS ALLOW is scoped to the exact sender, recipient and permission category; revocation is available from the Permission Manager. adult_fantasy is always once-only. No UI fails closed. File-share grants do not grant device/filesystem access. Audit logs contain metadata only. See [handoff/030.md](handoff/030.md).
+
+### P030 CI evidence
+
+[Run 50469532976](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469532976): 58 tests × 3 runs (54 pass + 4 A04-specific skips each), and three actual Qt captures of the profile selector, consent banner and permission manager. The UI test approved a scoped grant, revoked it, and verified adult-fantasy has no permanent option. Artifact: [BATMAN-P030-consent-and-profile-UI](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469532976/artifacts/17302276668).
+
+P030 is the policy/UI foundation only. No transfer action is connected yet. Next P031: build the Agent Communication Hub and require request_share for every memory/task/file/context transfer.
