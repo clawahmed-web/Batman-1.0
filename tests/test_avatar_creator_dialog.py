@@ -12,14 +12,15 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("AvatarCreatorDialog", window)
         self.assertIn("_open_avatar_creator", window)
 
-    def test_dialog_supports_install_open_and_per_profile_vrm_import(self):
+    def test_dialog_supports_install_open_import_and_preview(self):
         path = Path(__file__).resolve().parents[1] / "app" / "gui" / "avatar_creator.py"
         source = path.read_text(encoding="utf-8")
-        for label in ("INSTALL CREATOR", "OPEN CREATOR", "IMPORT VRM", "REMOVE VRM"):
+        for label in ("INSTALL CREATOR", "OPEN CREATOR", "IMPORT VRM", "PREVIEW VRM", "REMOVE VRM"):
             self.assertIn(label, source)
         self.assertIn("AvatarModelStore", source)
         self.assertIn("AvatarCreatorInstaller", source)
         self.assertIn("QDesktopServices.openUrl", source)
+        self.assertIn("preview_url", source)
 
 
 if __name__ == "__main__":

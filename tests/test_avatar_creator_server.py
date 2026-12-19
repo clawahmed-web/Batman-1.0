@@ -15,29 +15,49 @@ class FakeInstaller:
         return self._entrypoint
 
 
+class FakeModelStore:
+    def __init__(self):
+        self.models = {"jarvis": b"fake-vrm-payload"}
+
+    def has_model(self, profile_id):
+        return profile_id in self.models
+
+    def load(self, profile_id):
+        return self.models.get(profile_id)
+
+
 class AvatarCreatorServerTests(unittest.TestCase):
-    def test_server_binds_loopback_and_serves_local_editor_only(self):
+    def test_server_binds_loopback_and_serves_editor_preview_and_profile_model(self):
         with tempfile.TemporaryDirectory() as temporary:
             web = Path(temporary) / "web"
             (web / "editor").mkdir(parents=True)
             (web / "assets").mkdir()
             (web / "assets" / "index.json").write_text("{}", encoding="utf-8")
             (web / "editor" / "index.html").write_text("local avatar editor", encoding="utf-8")
-            server = AvatarCreatorServer(FakeInstaller(web / "editor" / "index.html"))
+            models = FakeModelStore()
+            server = AvatarCreatorServer(FakeInstaller(web / "editor" / "index.html"), models)
             try:
-                url = server.start()
-                self.assertTrue(url.startswith("http://127.0.0.1:"))
-                with urlopen(url, timeout=3) as response:
+                editor_url = server.start()
+                self.assertTrue(editor_url.startswith("http://127.0.0.1:"))
+                with urlopen(editor_url, timeout=3) as response:
                     self.assertEqual(response.read(), b"local avatar editor")
+                preview_url = server.preview_url("jarvis")
+                with urlopen(preview_url, timeout=3) as response:
+                    self.assertIn(b"VRMLoaderPlugin", response.read())
+                model_url = editor_url.rsplit("/editor/", 1)[0] + "/models/jarvis.vrm"
+                with urlopen(model_url, timeout=3) as response:
+                    self.assertEqual(response.read(), b"fake-vrm-payload")
                 with self.assertRaises(HTTPError) as caught:
-                    urlopen(url.rsplit("/editor/", 1)[0] + "/", timeout=3)
+                    urlopen(editor_url.rsplit("/editor/", 1)[0] + "/", timeout=3)
                 self.assertEqual(caught.exception.code, 404)
+                with self.assertRaises(RuntimeError):
+                    server.preview_url("../outside")
             finally:
                 server.stop()
             self.assertIsNone(server.url)
 
     def test_server_refuses_missing_creator_install(self):
-        server = AvatarCreatorServer(FakeInstaller(None))
+        server = AvatarCreatorServer(FakeInstaller(None), FakeModelStore())
         with self.assertRaises(RuntimeError):
             server.start()
         self.assertIsNone(server.url)
