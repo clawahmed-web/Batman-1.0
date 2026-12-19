@@ -141,3 +141,14 @@ Implemented six profile choices in the actual Qt header, persisted by stable ID.
 
 ## Next
 P029: per-assistant conversation-memory isolation keyed by profile ID, with backward-compatible preservation of the current shared memory and an explicit migration/rollback design. Do not claim isolation until every read/write/summary/search path is audited and tested.
+
+
+## P029 — Per-assistant memory isolation
+
+Implemented in PR [#2](https://github.com/clawahmed-web/Batman-1.0/pull/2). Memory read/write/search/UI/forget/session-summary APIs use a registered profile ID and separate stores. Existing shared `memory/long_term.json` is copied non-destructively to JARVIS's store; original remains untouched. Other assistants start isolated. Writes are atomic; unknown IDs rejected. See [handoff/029.md](handoff/029.md).
+
+### P029 validation
+
+[Run 50468115388](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468115388) passed compile, 49 tests × 3 runs (45 pass + 4 intentional A04-specific skips each run), and three actual Qt window captures. Artifact: [UI captures](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468115388/artifacts/17301024314). First run [50468041961](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468041961) is retained as a test-only failure caused by an underscore/space mismatch in the query fixture; corrected test passed in the final run.
+
+No encryption claim. Next P030: granular permissions and consent, including per-operation approval and assistant-scoped Always Allow with revocation; private adult-fantasy conversations remain excluded from persistent sharing grants.
