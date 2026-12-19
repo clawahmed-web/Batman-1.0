@@ -343,3 +343,10 @@ P038 branch: `qa/p038-task-history-search-delete`.
 - CSV cells beginning with spreadsheet formula prefixes are escaped to reduce formula injection risk.
 - Implements profile-scoped retention/clear store methods invoked by the P038 board; clearing affects only terminal records owned by the active sender and preserves active work.
 - Requires full Linux regression ×3 and focused Windows export/history + Qt UI tests ×3 before merge.
+
+
+## 19 December 2026 · P039 merged; P040 candidate
+
+P039 PR [#12](https://github.com/clawahmed-web/Batman-1.0/pull/12) merged to main as `79ff376b847916bdfdb8544d1ce36ac08ddfd438`. Linux full regression and Windows focused history/UI tests passed three times each. JSON/CSV export is metadata-only and requires an explicit Save As action. No physical owner-device acceptance is claimed.
+
+P040 completes task-history status filtering by exposing all lifecycle states, including requesting approval, awaiting approval, and running. Require Linux regression ×3 and Windows task-panel tests ×3 before merge.
