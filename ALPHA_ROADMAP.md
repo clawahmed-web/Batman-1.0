@@ -23,3 +23,7 @@ A04b real-device voice and phone dashboard acceptance, then implement the custom
 
 ## 19 December 2026 · A02 source Alpha passed; A03 smoke assertion correction
 A02 run [50509177461](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50509177461) passed: three fresh source extractions and actual Windows desktop launches. A03 built its isolated 64-bit package, but the clean-launch script searched for the old MARK LVIII title even though the current BATMAN window was visible. P045 corrects this acceptance check. A03 is not accepted until the corrected three-launch smoke test passes.
+
+
+## 19 December 2026 · P044 protocol hardening complete
+P044 merged as `d43de6660c70c78946b245598e26229052adeb36`. Automated Linux/Windows protocol suites passed three times, covering auth, expiry, single-stream ownership, malformed PCM16, queue overflow and disconnect cleanup. This does not complete A04b: actual Android browser mic permissions, Wi-Fi pairing, playback and interruption must still be tested on the owner's devices. A03 portable launch is separately gated by P045.

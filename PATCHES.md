@@ -332,3 +332,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - A03's clean executable launch opened a visible `JARVIS — BATMAN 1.0` window but the smoke script waited for obsolete `MARK LVIII` branding.
 - Corrects the title assertion and portable setup README; adds a regression test against the stale title.
 - Requires Linux full regression ×3 and Windows portable tests ×3, then a new A03 clean-launch run ×3. See handoff/045.md.
+
+
+## P044 — phone microphone lifecycle and diagnostics (merged)
+- PR #17 merged as `d43de6660c70c78946b245598e26229052adeb36`.
+- Authenticated status diagnostics; token revalidation throughout the WebSocket; one active phone mic stream; malformed/drop counters; buffered audio flush and immediate desktop-mic restoration.
+- Linux full regression ×3 and Windows A04b dashboard protocol tests ×3 passed. P027–P030 companion UI regression passed.
+- Physical Android microphone, Wi-Fi, playback and interruption acceptance remains open. See handoff/044.md.

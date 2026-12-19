@@ -378,3 +378,11 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - A03 run [50509177416](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50509177416) built the portable artifact but the smoke script waited for obsolete `MARK LVIII` branding while the live window title was `JARVIS — BATMAN 1.0`.
 - P044 PR #17 hardens phone audio lifecycle and diagnostics; CI pending.
 - P045 corrects the A03 smoke assertion and setup README; require a fresh three-launch A03 run.
+
+
+## 19 December 2026 · P044 merged; P045 candidate
+- P044 PR #17 merged as `d43de6660c70c78946b245598e26229052adeb36`.
+- P044 CI: Linux full regression ×3 and Windows A04b dashboard suite ×3 passed; P027–P030 companion UI regression passed.
+- Phone audio now reports authenticated stream health, rejects expired tokens and concurrent mic streams, counts dropped/invalid frames, flushes buffered audio on disconnect and restores desktop mic through a sentinel.
+- Physical Android mic, Wi-Fi, speaker playback and interruption remain untested on the owner's devices.
+- P045 updates A03 smoke assertion to match `JARVIS — BATMAN 1.0`.

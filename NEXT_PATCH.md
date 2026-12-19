@@ -287,3 +287,9 @@ P043 expands the Alpha extension allow-list to include all 13 project-added Pyth
 P043 merged as `ec67e9b08818b87cdcb5aa72f65da1dffaf9120e`. A02 source Alpha is now green: Windows built and extracted three clean copies, installed dependencies and launched the actual desktop UI three times.
 
 A03's portable package and isolated runtime bundle built successfully, but its smoke script timed out waiting for the old `MARK LVIII` title even though the live window title was `JARVIS — BATMAN 1.0`. P045 updates the smoke assertion and README. P044 phone-audio lifecycle work is also under CI.
+
+
+## 19 December 2026 · P044 merged; P045 candidate
+P044 PR [#17](https://github.com/clawahmed-web/Batman-1.0/pull/17) merged as `d43de6660c70c78946b245598e26229052adeb36`. Linux full regression and Windows phone-audio protocol suites passed three times; companion P027–P030 UI regression also passed. Live Android microphone, Wi-Fi, playback and interruption still require owner-device acceptance.
+
+P045 corrects the A03 clean-launch script's stale MARK LVIII title check. The executable had opened the BATMAN 1.0 window; the test was waiting for the wrong title. Require three successful clean portable launches before A03 acceptance.
