@@ -103,9 +103,23 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
 
         app = QApplication.instance() or QApplication([])
 
+        class FakeSignal:
+            def connect(self, callback):
+                self.callback = callback
+
+        class FakePage:
+            def runJavaScript(self, script):
+                self.script = script
+
         class FakeWebView(QWidget):
+            def __init__(self, parent=None):
+                super().__init__(parent)
+                self.loadFinished = FakeSignal()
+                self._page = FakePage()
             def setUrl(self, url):
                 self.loaded_url = url
+            def page(self):
+                return self._page
 
         with patch.object(avatar_creator, "QWebEngineView", FakeWebView):
             widget = avatar_creator.AvatarHudWidget(
