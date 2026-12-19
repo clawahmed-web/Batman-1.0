@@ -206,3 +206,18 @@ Implemented on `qa/p033-agent-provider-dispatch`:
 Tests added: six focused tests for registration, profile-context isolation, recipient-only memory, payload validation, fail-closed tool handling, and targeted context clearing. Validation passed in [P033 PR workflow run 50476390399](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476390399): Linux full regression 75 tests × 3 (four intentional skips per pass); Windows P029/P030/P031/P032/P033 suites 5 + 9 + 6 + 5 + 6 tests × 3. Local execution was not performed in this session. A separate repository-wide PR UI workflow remains in progress; keep the PR open until it completes.
 
 Limits: this adds the provider-backed dispatch service and runtime registration API; it does not yet add a desktop delegation control, live model switching, persistent task queues, cross-device agent sessions, or speech/voice identity per assistant. No claim of full production multi-agent integration until the UI/task entry point is connected and owner-device tested.
+
+
+## P033 accepted and merged — 19 December 2026
+
+- PR [#6](https://github.com/clawahmed-web/Batman-1.0/pull/6) merged to main as `60b65e58517cc7e03a230b28e752ea2a04019f75`.
+- P033 provider dispatch and the repository-wide P027–P030 UI workflow both passed on the PR head: [P033 run 50476481585](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476481585) and [UI run 50476481630](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476481630).
+- Linux regression: 75 tests × 3; Windows focused P029–P033: 31 tests × 3. No local or owner-device run is claimed.
+
+## P034 — desktop assistant task panel (candidate)
+
+- Adds a bounded task board model, a Qt desktop panel with recipient selection, text task submission, and live task status/result refresh.
+- Adds an ASSISTANT TASKS header action. The panel lazily builds the configured provider dispatcher and bounded runtime; P030 permission UI is bound to the existing human consent banner. No task is auto-approved.
+- Task input is limited to 8,000 characters; displayed task history is capped at 100 entries. Results are capped at 12,000 characters by P033.
+- Tests: five task-board tests plus an offscreen Qt panel smoke test. CI runs full Linux regression three times and Windows board/dispatch/UI tests three times.
+- Branch: `qa/p034-desktop-agent-task-panel`. Await both P034 CI jobs before merging. Physical laptop acceptance remains separate.

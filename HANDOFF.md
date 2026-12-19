@@ -284,3 +284,12 @@ The `/ws/phone-audio` endpoint now rejects empty PCM frames, odd-byte payloads a
 Current main baseline: `12d3b48ac4480fddf41b28352132469493c8f7cf` (P032). P033 is isolated on `qa/p033-agent-provider-dispatch` and adds provider-backed recipient handlers, per-profile volatile task context, recipient-specific persona/memory, bounded text-only requests, and six tests. The provider is obtained from the existing selected LLM provider configuration; no API key is copied to source or logs. Each handler reads only the recipient profile's memory and does not receive tool declarations. 
 
 P033-specific CI passed in [run 50476390399](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476390399): Linux 75 tests × 3 (four intentional skips per pass); Windows P029/P030/P031/P032/P033 suites 5 + 9 + 6 + 5 + 6 tests × 3. Local test execution was not available in this session. A separate repository-wide PR UI workflow is still running; do not merge until it completes. Next: P034 desktop delegation UI and task status/result presentation, retaining explicit P030 consent and P032 bounded execution. Physical laptop, microphone, Android pairing and avatar checks remain separate acceptance work.
+
+
+## 19 December 2026 · P033 merged; P034 candidate
+
+- P033 PR [#6](https://github.com/clawahmed-web/Batman-1.0/pull/6) merged to main as `60b65e58517cc7e03a230b28e752ea2a04019f75`.
+- The PR-head P033 workflow [50476481585](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476481585) and P027–P030 real-UI regression workflow [50476481630](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476481630) both completed successfully.
+- P034 branch: `qa/p034-desktop-agent-task-panel`. Added the desktop ASSISTANT TASKS header action, Qt task panel, bounded task board, and explicit P030 consent UI binding. Tasks remain text-only and route through P032/P031/P030.
+- Validation added: five board tests and one offscreen Qt panel smoke test; full Linux regression ×3 and Windows task-board/dispatch/UI tests ×3 are configured. Do not accept until the workflow completes.
+- Limit: the hosted Qt smoke test is not an owner's physical-device acceptance. No live phone, microphone, or hardware behavior is implied.

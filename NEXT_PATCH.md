@@ -181,3 +181,14 @@ Run the Windows A04 workflow; require all dashboard tests to pass. Then request 
 ## P033 candidate — provider-backed assistant dispatch
 
 Branch: `qa/p033-agent-provider-dispatch`. Candidate implementation is in `app/core/assistant_dispatch.py`, with six tests and a dedicated Linux/Windows CI workflow. Review the diff and wait for both CI jobs before merging. P034 should connect the dispatcher to an explicit desktop delegation UI and surface task status/results without bypassing P030 consent or P032 limits.
+
+
+## 19 December 2026 · P033 merged; P034 candidate
+
+P033 is merged to main as `60b65e58517cc7e03a230b28e752ea2a04019f75`. Both PR-head workflows passed: P033 provider/runtime checks [50476481585](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476481585) and the P027–P030 Qt UI regression [50476481630](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476481630).
+
+P034 candidate branch: `qa/p034-desktop-agent-task-panel`. The header now exposes ASSISTANT TASKS; the panel selects a recipient, accepts a bounded text task, and shows approval/running/completed/denied state plus the result. It lazily initializes the configured provider dispatcher and binds task approval to the existing human permission banner. All submissions still flow through P030 consent and P032 bounded execution. Task history is capped at 100 entries.
+
+CI is pending. Require the full Linux regression ×3 and Windows task-board, dispatch, and Qt panel smoke tests ×3 before merging.
+
+Next after P034: P035 should harden task lifecycle controls (explicit cancellation, retry rules, and stale-task cleanup) without bypassing consent or exceeding P032 queue bounds.
