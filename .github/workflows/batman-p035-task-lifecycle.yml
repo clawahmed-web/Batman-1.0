@@ -1,7 +1,7 @@
 name: BATMAN P035 task lifecycle controls
 on:
   push:
-    branches: [qa/p035-task-lifecycle-controls]
+    branches: [qa/p035-task-lifecycle-controls-main]
     paths:
       - 'app/core/permissions.py'
       - 'app/core/agent_hub.py'
