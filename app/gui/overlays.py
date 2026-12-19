@@ -282,6 +282,90 @@ class HueWheel(QWidget):
             self.hue_committed.emit(self.color())
 
 
+
+class CreateProfileDialog(QDialog):
+    """Create a custom assistant identity without deleting or reusing existing IDs."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("BATMAN · CREATE ASSISTANT")
+        self.setModal(True)
+        self.setFixedWidth(440)
+        self.setStyleSheet(f"QDialog {{ background: {C.BG}; color: {C.TEXT}; }}")
+        root = QVBoxLayout(self)
+        root.setContentsMargins(18, 18, 18, 18)
+        root.setSpacing(8)
+
+        title = _lbl("NEW ASSISTANT PROFILE", 12, color=C.PRI,
+                     align=Qt.AlignmentFlag.AlignLeft)
+        root.addWidget(title)
+        note = _lbl(
+            "Create a separate identity, persona and memory. The new assistant "
+            "appears in the selector and task panel after restart. Custom profiles "
+            "cannot be deleted in this version.",
+            8, color=C.TEXT_DIM, align=Qt.AlignmentFlag.AlignLeft,
+        )
+        note.setWordWrap(True)
+        root.addWidget(note)
+
+        root.addWidget(_lbl("STABLE PROFILE ID", 8, color=C.TEXT_DIM,
+                            align=Qt.AlignmentFlag.AlignLeft))
+        self.id_input = QLineEdit()
+        self.id_input.setObjectName("customProfileId")
+        self.id_input.setPlaceholderText("e.g. scout")
+        self.id_input.setMaxLength(32)
+        self.id_input.setStyleSheet(_fs())
+        root.addWidget(self.id_input)
+
+        root.addWidget(_lbl("DISPLAY NAME", 8, color=C.TEXT_DIM,
+                            align=Qt.AlignmentFlag.AlignLeft))
+        self.name_input = QLineEdit()
+        self.name_input.setObjectName("customProfileName")
+        self.name_input.setPlaceholderText("e.g. SCOUT")
+        self.name_input.setMaxLength(64)
+        self.name_input.setStyleSheet(_fs())
+        root.addWidget(self.name_input)
+
+        root.addWidget(_lbl("PERSONA / CHARACTER", 8, color=C.TEXT_DIM,
+                            align=Qt.AlignmentFlag.AlignLeft))
+        self.persona_input = QTextEdit()
+        self.persona_input.setObjectName("customProfilePersona")
+        self.persona_input.setPlaceholderText(
+            "Describe how this assistant thinks, communicates and works…"
+        )
+        self.persona_input.setAcceptRichText(False)
+        self.persona_input.setFixedHeight(100)
+        self.persona_input.setFont(hud_font(9))
+        self.persona_input.setStyleSheet(
+            f"QTextEdit {{ background: #000d12; color: {C.TEXT}; "
+            f"border: 1px solid {C.BORDER}; border-radius: 3px; padding: 5px 8px; }}"
+        )
+        root.addWidget(self.persona_input)
+
+        buttons = QHBoxLayout()
+        cancel = QPushButton("CANCEL")
+        cancel.setObjectName("cancelCreateProfile")
+        cancel.clicked.connect(self.reject)
+        save = QPushButton("CREATE ASSISTANT")
+        save.setObjectName("confirmCreateProfile")
+        save.clicked.connect(self.accept)
+        for button in (cancel, save):
+            button.setFixedHeight(30)
+            button.setFont(hud_font(8))
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setStyleSheet(btn_css("off"))
+        buttons.addWidget(cancel)
+        buttons.addWidget(save)
+        root.addLayout(buttons)
+
+    def values(self):
+        return (
+            self.id_input.text().strip(),
+            self.name_input.text().strip(),
+            " ".join(self.persona_input.toPlainText().split()),
+        )
+
+
 class CustomizeOverlay(QWidget):
     """Floating overlay — edit assistant identity, persona, voice and appearance."""
 
