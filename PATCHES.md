@@ -446,3 +446,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Preserves the P057 speech-reactive `aa` mouth expression and head idle motion.
 - No audio capture, model inference or remote rendering. Animation is local and frame-driven.
 - Requires Linux full regression ×3 and Windows avatar preview tests ×3. See handoff/058.md.
+
+
+## P059 — full-body avatar camera reset controls (candidate)
+- Adds a RESET VIEW action to both AVATAR preview dialogs and the main HUD avatar toolbar.
+- The local preview resets OrbitControls camera position and target without reloading the VRM or restarting the server.
+- Adds a regression test for the JavaScript reset hook and Qt button-to-page call.
+- Requires Linux full regression ×3 and Windows avatar tests ×3. See handoff/059.md.

@@ -1,6 +1,7 @@
 import json
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -95,10 +96,17 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertTrue(permissions.resolve_request(request_id, 'always'))
         self.assertFalse(ran.wait(0.2))
         self.assertFalse(permissions.has_grant('jarvis', 'edith', 'adult_fantasy'))
-        status2, ran2, _ = self._request(scope='adult_fantasy')
+        status2, ran2, results2 = self._request(scope='adult_fantasy')
         self.assertEqual(status2, 'approval_pending')
         self.assertTrue(permissions.resolve_request(self.shown[-1][0], 'once'))
         self.assertTrue(ran2.wait(2))
+        # ran is set inside the operation, before the worker writes its audit
+        # record and invokes report. Wait for report so TemporaryDirectory
+        # cleanup cannot race the daemon's final file write.
+        deadline = time.monotonic() + 2
+        while not results2 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(results2, ["shared"])
 
     def test_denial_and_missing_ui_fail_closed(self):
         cancelled = threading.Event()

@@ -28,6 +28,7 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("preview_url", source)
         self.assertIn("AvatarHudWidget", source)
         self.assertIn("USE AS MAIN AVATAR", source)
+        self.assertIn("RESET VIEW", source)
         self.assertIn("use_as_hud", source)
 
 
@@ -182,6 +183,52 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("window.setBatmanSpeaking", page)
         self.assertIn('vrm.expressionManager.setValue("aa", mouth)', page)
 
+
+    def test_vrm_preview_has_a_camera_reset_hook(self):
+        root = Path(__file__).resolve().parents[1]
+        page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        self.assertIn("window.resetBatmanAvatarView", page)
+        self.assertIn("camera.position.set(0, 1.25, 3.8)", page)
+        self.assertIn("controls.target.set(0, 0.95, 0)", page)
+
+    def test_full_body_hud_reset_button_calls_local_camera_reset(self):
+        try:
+            from unittest.mock import patch
+            from PyQt6.QtWidgets import QApplication, QWidget
+            from gui import avatar_creator
+        except ImportError:
+            self.skipTest("PyQt6 is not installed in this test environment")
+
+        app = QApplication.instance() or QApplication([])
+
+        class FakeSignal:
+            def connect(self, callback):
+                self.callback = callback
+
+        class FakePage:
+            def __init__(self):
+                self.scripts = []
+            def runJavaScript(self, script):
+                self.scripts.append(script)
+
+        class FakeWebView(QWidget):
+            def __init__(self, parent=None):
+                super().__init__(parent)
+                self.loadFinished = FakeSignal()
+                self._page = FakePage()
+            def setUrl(self, url):
+                self.loaded_url = url
+            def page(self):
+                return self._page
+
+        with patch.object(avatar_creator, "QWebEngineView", FakeWebView):
+            widget = avatar_creator.AvatarHudWidget(
+                "http://127.0.0.1:43210/preview/?profile=jarvis", "jarvis"
+            )
+            widget.reset_button.click()
+            self.assertIn("resetBatmanAvatarView", widget.browser.page().scripts[-1])
+            widget.close()
+        app.processEvents()
 
     def test_vrm_preview_has_idle_blink_and_breathing_animation(self):
         root = Path(__file__).resolve().parents[1]
