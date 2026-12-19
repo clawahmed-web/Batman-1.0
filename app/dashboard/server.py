@@ -1054,6 +1054,12 @@ class DashboardServer:
             try:
                 while True:
                     data = await websocket.receive_bytes()
+                    # Phone microphone frames are mono PCM16. Reject empty,
+                    # misaligned, or unreasonably large payloads before queueing.
+                    # Normal browser frames are approximately 2–8 KiB.
+                    if not data or len(data) % 2 or len(data) > 64 * 1024:
+                        await websocket.close(code=1003)
+                        break
                     try:
                         self._phone_audio_queue.put_nowait(
                             {"data": data, "mime_type": "audio/pcm"}

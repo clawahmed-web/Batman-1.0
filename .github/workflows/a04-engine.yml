@@ -6,6 +6,8 @@ on:
       - 'checks/parity.py'
       - 'checks/qwen.py'
       - 'app/providers/**'
+      - 'app/dashboard/**'
+      - 'tests/test_a04b_dashboard.py'
       - 'app/memory/memory_manager.py'
       - '.github/workflows/a04-engine.yml'
   workflow_dispatch:
