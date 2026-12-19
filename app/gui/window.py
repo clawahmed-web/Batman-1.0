@@ -1291,6 +1291,16 @@ class MainWindow(QMainWindow):
         self._profile_selector.setCurrentIndex(self._profile_selector.findData(selected))
         self._profile_selector.currentIndexChanged.connect(self._select_next_profile)
         lay.addWidget(self._profile_selector)
+        self._add_profile_btn = QPushButton("+", w)
+        self._add_profile_btn.setObjectName("createAssistantProfileButton")
+        self._add_profile_btn.setAccessibleName("Create custom assistant profile")
+        self._add_profile_btn.setToolTip("Create a custom assistant with its own persona and memory")
+        self._add_profile_btn.setFixedSize(28, 28)
+        self._add_profile_btn.setFont(px_font(14, QFont.Weight.Bold))
+        self._add_profile_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._add_profile_btn.setStyleSheet(btn_css("off"))
+        self._add_profile_btn.clicked.connect(self._open_create_profile)
+        lay.addWidget(self._add_profile_btn)
         self._profile_pending = QLabel(
             "RESTART TO APPLY" if selected != runtime_profile().id else ""
         )
@@ -1356,6 +1366,31 @@ class MainWindow(QMainWindow):
             f"SYS: {selected.display_name} selected for next launch. "
             "Current conversation identity unchanged; each assistant's memory remains separate."
             if pending else "SYS: Current assistant selected."
+        )
+
+
+    def _open_create_profile(self):
+        from PyQt6.QtWidgets import QDialog, QMessageBox
+        from core.profile_editor import create_profile
+        from gui.overlays import CreateProfileDialog
+
+        dialog = CreateProfileDialog(self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        profile_id, display_name, persona = dialog.values()
+        try:
+            profile = create_profile(profile_id, display_name, persona)
+        except (ValueError, TypeError, OSError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Assistant not created", str(exc))
+            self._log.append_log(f"ERR: Custom assistant creation failed — {exc}")
+            return
+        self._profile_selector.addItem(profile.display_name, profile.id)
+        self._profile_selector.setCurrentIndex(
+            self._profile_selector.findData(profile.id)
+        )
+        self._log.append_log(
+            f"SYS: Custom assistant {profile.display_name} created. "
+            "Restart BATMAN to apply its identity, memory and voice."
         )
 
     def _tick_clock(self):
