@@ -55,4 +55,6 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             python -m unittest discover -s tests -p "test_p033_assistant_dispatch.py" -v
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p034_agent_tasks_ui.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
