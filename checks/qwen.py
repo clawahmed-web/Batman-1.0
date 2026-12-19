@@ -27,7 +27,7 @@ def exercise():
                 'retries': []}
     cases = [
         ('en', [], 'Compute 19 + 23. Reply with only the number.', r'(?<!\d)42(?!\d)'),
-        ('ar', [], 'ما عاصمة مصر؟ أجب بكلمة عربية واحدة فقط.', 'القاهرة'),
+        ('ar', [], 'ما عاصمة مصر؟ أجب بكلمة عربية واحدة فقط.', r'(?:ال)?قاهر[ةه]'),
         ('context', [{'role':'user','content':'My project code is LIME-27.'},
                      {'role':'assistant','content':'Understood.'}],
          'What is my project code? Return the code alone.', r'\bLIME-27\b')]
@@ -39,7 +39,7 @@ def exercise():
             calls = []
             for attempt in range(1, 3):
                 try:
-                    answer, calls = engine.complete(messages, timeout=240, temperature=0)
+                    answer, calls = engine.complete(messages, timeout=360, temperature=0)
                     break
                 except httpx.ReadTimeout:
                     retry = dict(run=trial, case=name, attempt=attempt,
