@@ -1,0 +1,55 @@
+name: BATMAN P054 Avatar Studio startup regression
+on:
+  push:
+    branches: [qa/p054-avatar-studio-startup-regression]
+    paths:
+      - 'app/gui/avatar_creator.py'
+      - 'tests/test_avatar_creator_dialog.py'
+      - '.github/workflows/batman-p054-avatar-studio.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/gui/avatar_creator.py'
+      - 'tests/test_avatar_creator_dialog.py'
+      - '.github/workflows/batman-p054-avatar-studio.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s tests -v
+          done
+  windows-avatar-dialog:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install PyQt6
+      - run: python -m compileall -q app tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_avatar_creator_dialog.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

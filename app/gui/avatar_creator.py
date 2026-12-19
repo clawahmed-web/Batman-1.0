@@ -58,8 +58,8 @@ class AvatarCreatorDialog(QDialog):
             f"QLabel {{ color: {C.TEXT_MED}; background: transparent; }}"
         )
         self.installer = AvatarCreatorInstaller()
-        self.server = AvatarCreatorServer(self.installer, self.models)
         self.models = AvatarModelStore()
+        self.server = AvatarCreatorServer(self.installer, self.models)
         self._worker = None
 
         layout = QVBoxLayout(self)
@@ -143,7 +143,8 @@ class AvatarCreatorDialog(QDialog):
 
         note = QLabel(
             "The imported VRM is stored separately for the selected assistant. "
-            "The existing holographic head remains active until the in-app full-body renderer is enabled."
+            "PREVIEW VRM opens the full-body model in a local browser window; "
+            "the holographic head remains the main HUD visual for now."
         )
         note.setWordWrap(True)
         note.setFont(px_font(9))

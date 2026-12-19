@@ -411,3 +411,9 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Adds AVATAR STUDIO to the Appearance panel.
 - Installs/opens the local browser editor on loopback only; imports validated VRM files separately for each assistant profile.
 - Imported VRM is stored safely but not yet rendered inside BATMAN. P052 adds the in-app full-body preview. See handoff/051.md.
+
+
+## P054 — Avatar Studio startup regression (candidate)
+- Fixed P051 initialization order: create `AvatarModelStore` before constructing `AvatarCreatorServer`. Previously AVATAR STUDIO raised `AttributeError` on open.
+- Added a real offscreen PyQt6 dialog-construction and close test, in addition to source contract checks.
+- Clarified preview scope: full-body VRM preview opens in the local browser; main HUD remains head-only. Requires Linux regression ×3 and Windows dialog tests ×3. See handoff/054.md.

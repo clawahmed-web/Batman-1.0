@@ -331,3 +331,7 @@ P050 adds a safe, user-triggered installer and includes its module in both sourc
 P050 PR [#23](https://github.com/clawahmed-web/Batman-1.0/pull/23) merged as `f071ebd1c0628023027245721cf0f7e7d18791b3`. The optional 136 MB avatar creator installer now verifies the pinned release SHA-256, rejects unsafe ZIP paths/symlinks and atomically installs the editor. It is included in both Alpha source and portable package manifests. Linux/Windows tests passed three times.
 
 P051 adds an AVATAR STUDIO entry from the Appearance panel, a localhost-only editor server and per-assistant VRM import/storage. P052 will render the imported full-body model inside BATMAN.
+
+
+## 19 December 2026 · P053 merged; P054 candidate
+P053 merged as `6be3050050af0311ca8824c2de634711554a0f88` and adds the local full-body VRM preview. Its Linux and Windows preview/packaging suites and companion UI capture passed. Review then found P051 created `AvatarCreatorServer` before `AvatarModelStore`, preventing AVATAR STUDIO from opening. P054 fixes that ordering and adds a runtime Qt dialog test. The preview is currently a local browser window, not yet embedded in the main HUD.

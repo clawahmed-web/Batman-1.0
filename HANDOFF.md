@@ -427,3 +427,9 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P050 merged as `f071ebd1c0628023027245721cf0f7e7d18791b3`; checksum-verified pack installer included in source and portable manifests. Linux full regression and Windows installer/build suites ×3 passed.
 - P051 branch `qa/p051-vrm-avatar-creator-integration` adds AVATAR STUDIO, a loopback-only static editor server and per-profile VRM model storage/validation.
 - Imported models are stored separately for six assistant profiles; in-app 3D rendering is the next patch, not yet complete.
+
+
+## 19 December 2026 · P053 merged; P054 candidate
+- P053 merged as `6be3050050af0311ca8824c2de634711554a0f88`; Linux regression, Windows preview/server/dialog/source/portable suites and companion UI capture passed.
+- Review identified P051 dialog startup bug: `self.server` accessed `self.models` before the store was initialized. P054 corrects the order and adds an actual offscreen Qt dialog construction/close test.
+- P053 preview remains in a local browser window; it is not yet embedded in the main BATMAN HUD.
