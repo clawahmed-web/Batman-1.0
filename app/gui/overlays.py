@@ -864,12 +864,13 @@ class PermissionManagerOverlay(_HudOverlay):
         for grant in grants:
             sender = profiles[grant["sender"]].display_name
             recipient = profiles[grant["recipient"]].display_name
-            row = QHBoxLayout()
-            label = QLabel(f"{sender} → {recipient}  ·  {grant['scope'].replace('_', ' ').upper()}")
+            row_host = QWidget(self)
+            row = QHBoxLayout(row_host)
+            label = QLabel(f"{sender} → {recipient}  ·  {grant['scope'].replace('_', ' ').upper()}", row_host)
             label.setFont(hud_font(8, QFont.Weight.DemiBold))
             label.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
             row.addWidget(label, 1)
-            revoke = QPushButton("REVOKE")
+            revoke = QPushButton("REVOKE", row_host)
             revoke.setObjectName("permissionRevokeGrant")
             revoke.setFixedHeight(26)
             revoke.setFont(hud_font(7, QFont.Weight.Bold))
@@ -879,8 +880,6 @@ class PermissionManagerOverlay(_HudOverlay):
                 lambda _=False, a=grant["sender"], r=grant["recipient"], s=grant["scope"]:
                     (revoke_grant(a, r, s), QTimer.singleShot(0, self._rebuild))
             )
-            row_host = QWidget()
-            row_host.setLayout(row)
             self._layout.addWidget(row_host)
         close = QPushButton("CLOSE")
         close.setFixedHeight(30)
