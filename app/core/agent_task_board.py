@@ -27,6 +27,7 @@ class AgentTaskBoard:
             raise ValueError("A sender profile ID is required")
         self._runtime = runtime
         self._sender = sender_profile_id.strip()
+        self._history_store = history_store
         self._tickets: dict[str, tuple[str, Any, str, float]] = {}
         self._lock = threading.RLock()
 
@@ -45,6 +46,8 @@ class AgentTaskBoard:
             while len(self._tickets) > 100:
                 oldest = next(iter(self._tickets))
                 self._tickets.pop(oldest, None)
+            if self._history_store is not None:
+                self._history_store.record(ticket.task_id, self._sender, recipient.strip(), str(ticket.status))
         return ticket
 
     def cancel(self, task_id: str) -> bool:
@@ -78,6 +81,8 @@ class AgentTaskBoard:
             ]
             for task_id in stale:
                 self._tickets.pop(task_id, None)
+                if self._history_store is not None:
+                    self._history_store.delete(task_id)
             return len(stale)
 
     def snapshots(self) -> tuple[TaskSnapshot, ...]:
@@ -91,8 +96,29 @@ class AgentTaskBoard:
                     text = str(ticket.future.result())
                 except Exception as exc:
                     text = f"{type(exc).__name__}: {exc}"
+            status = str(ticket.status)
+            if self._history_store is not None:
+                self._history_store.set_status(task_id, status)
             result.append(TaskSnapshot(
                 task_id=task_id, recipient=recipient,
-                status=str(ticket.status), result=text[:12000],
+                status=status, result=text[:12000],
             ))
+        if self._history_store is not None:
+            known = {row.task_id for row in result}
+            for row in self._history_store.list_records():
+                if row.task_id not in known:
+                    result.append(TaskSnapshot(
+                        task_id=row.task_id, recipient=row.recipient_profile,
+                        status=row.status, result="",
+                    ))
         return tuple(result)
+
+    def prune_history(self, *, retention_days: int = 30) -> int:
+        if self._history_store is None:
+            return 0
+        return self._history_store.prune(retention_days=retention_days)
+
+    def clear_history(self) -> int:
+        if self._history_store is None:
+            return 0
+        return self._history_store.clear()
