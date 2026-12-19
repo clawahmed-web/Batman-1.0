@@ -39,15 +39,15 @@ class ProfileMemoryIsolationTests(unittest.TestCase):
         self.assertFalse((self.memory_root / 'profiles' / 'edith' / 'long_term.json').exists())
 
     def test_reads_writes_search_and_forget_are_isolated(self):
-        memory.update_memory({'notes': {'private_fact': {'value': 'JARVIS ONLY'}}}, 'jarvis')
-        memory.update_memory({'notes': {'private_fact': {'value': 'EDITH ONLY'}}}, 'edith')
-        self.assertIn('JARVIS ONLY', memory.search_memory('private_fact', profile_id='jarvis'))
-        self.assertNotIn('JARVIS ONLY', memory.search_memory('private_fact', profile_id='edith'))
-        self.assertIn('EDITH ONLY', memory.search_memory('private_fact', profile_id='edith'))
-        self.assertNotIn('EDITH ONLY', memory.search_memory('private_fact', profile_id='jarvis'))
-        memory.forget('private_fact', 'notes', 'edith')
-        self.assertIn('JARVIS ONLY', memory.search_memory('private_fact', profile_id='jarvis'))
-        self.assertNotIn('private_fact', str(memory.all_entries_for_ui('edith')))
+        memory.update_memory({'notes': {'private': {'value': 'JARVIS ONLY'}}}, 'jarvis')
+        memory.update_memory({'notes': {'private': {'value': 'EDITH ONLY'}}}, 'edith')
+        self.assertIn('JARVIS ONLY', memory.search_memory('private', profile_id='jarvis'))
+        self.assertNotIn('JARVIS ONLY', memory.search_memory('private', profile_id='edith'))
+        self.assertIn('EDITH ONLY', memory.search_memory('private', profile_id='edith'))
+        self.assertNotIn('EDITH ONLY', memory.search_memory('private', profile_id='jarvis'))
+        memory.forget('private', 'notes', 'edith')
+        self.assertIn('JARVIS ONLY', memory.search_memory('private', profile_id='jarvis'))
+        self.assertNotIn('private', str(memory.all_entries_for_ui('edith')))
 
     def test_session_summaries_are_isolated_and_consumed_per_profile(self):
         memory.save_session_summary('Jarvis session', 'English', 'jarvis')
