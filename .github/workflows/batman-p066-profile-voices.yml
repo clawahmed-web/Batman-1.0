@@ -1,0 +1,61 @@
+name: BATMAN P066 per-assistant Gemini Live voices
+on:
+  push:
+    branches: [qa/p066-profile-scoped-voice]
+    paths:
+      - 'app/core/profile_voice_store.py'
+      - 'app/memory/config_manager.py'
+      - 'app/gui/window.py'
+      - 'app/gui/overlays.py'
+      - 'tests/test_p066_profile_voices.py'
+      - '.github/workflows/batman-p066-profile-voices.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/core/profile_voice_store.py'
+      - 'app/memory/config_manager.py'
+      - 'app/gui/window.py'
+      - 'app/gui/overlays.py'
+      - 'tests/test_p066_profile_voices.py'
+      - '.github/workflows/batman-p066-profile-voices.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            echo "Linux regression run $run"
+            python -m unittest discover -s tests -v
+          done
+  windows-profile-voices:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_p066_profile_voices.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

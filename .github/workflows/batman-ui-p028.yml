@@ -83,6 +83,7 @@ jobs:
           for run in 1 2 3; do
             python tests/capture_p028.py "ui-evidence/p028-run-$run"
             python tests/capture_p030.py "ui-evidence/p030-run-$run"
+            python tests/capture_p066.py "ui-evidence/p066-run-$run"
           done
       - uses: actions/upload-artifact@v4
         if: always()
