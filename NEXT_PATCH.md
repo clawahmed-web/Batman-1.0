@@ -269,3 +269,9 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 P040 merged to main as `c0858b9408f25fb587575acf93cd7eb06a01e617` after Linux full regression and Windows task-panel tests passed three times each.
 
 P041 starts the roadmap's customizable humanoid work with a per-assistant appearance configuration/persistence layer. It does not yet render a 3D avatar. Require Linux full regression ×3 and Windows focused P041 tests ×3 before merge. After P041, add a licensed rigged avatar asset and renderer/editor in separate, testable increments; keep A04b physical phone/microphone acceptance explicitly open.
+
+
+## 19 December 2026 · P041 merged; P042 candidate
+P041 merged as `75d8b2fe2e215c3a3e52bd75c7d201b1c6c82e6e`; its Linux and Windows focused test workflows passed three repetitions each. The companion P027–P030 UI regression is tracked separately.
+
+P042 repairs a real Windows source Alpha packaging defect: `core.runtime_identity` was omitted from the source bundle despite being imported by the desktop UI. The P041 appearance profile module is also added to the extension allow-list. Do not call the Alpha package healthy until the post-merge A02 clean extraction and actual GUI launch pass three times.

@@ -312,3 +312,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Rejects unknown assistant IDs, traversal attempts, invalid enums/colors/ranges, malformed documents and profile ownership mismatches.
 - Configuration layer only: no rigged humanoid renderer or visual editor is claimed.
 - Requires full Linux regression ×3 and focused Windows P041 tests ×3 before merge. See handoff/041.md.
+
+
+## P042 — source Alpha runtime module closure (candidate)
+- Fixes the Windows clean-package launch failure caused by missing `core.runtime_identity`.
+- Adds `core.runtime_identity.py` and the P041 `core.avatar_profiles.py` to the explicit source Alpha extension allow-list.
+- Builder tests assert both modules are present; secret/path exclusions remain unchanged.
+- Require Linux full regression ×3 and Windows package-builder tests ×3, then verify the main-branch A02 clean GUI launch ×3. See handoff/042.md.

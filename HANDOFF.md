@@ -357,3 +357,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Current branch baseline: `c0858b9408f25fb587575acf93cd7eb06a01e617`.
 - P041 branch `qa/p041-avatar-appearance-foundation` adds a profile-scoped appearance configuration store for the future full-body humanoid editor. It does not add a 3D model or claim rendering.
 - CI gate: Linux full regression ×3 and Windows focused P041 suite ×3. Physical phone/microphone testing remains owner-device acceptance, not a CI claim.
+
+
+## 19 December 2026 · P041 merged; P042 candidate
+- P041 merged as `75d8b2fe2e215c3a3e52bd75c7d201b1c6c82e6e`; Linux and Windows focused P041 tests passed ×3.
+- A02 run [50508300241](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50508300241) exposed a source packaging omission: the extracted Windows copy lacked `app/core/runtime_identity.py`, causing the real GUI import to fail.
+- P042 branch `qa/p042-alpha-package-runtime-modules` adds the missing runtime module and the P041 appearance profile module to the Alpha allow-list, with fixture assertions.
+- A02 acceptance remains open until a new main-branch clean-package GUI run succeeds three times.
