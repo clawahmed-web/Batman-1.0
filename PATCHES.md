@@ -187,3 +187,8 @@ P031 merged to main as `7ace3034ee9e577f883ffecf5eebe5d76905bd81`. CI [run 50470
 ## P032 — Bounded concurrent assistant task runtime (candidate)
 
 Added `app/core/agent_runtime.py`: bounded worker pool, explicit per-profile handler registration, task tickets/Future lifecycle, denial handling, and max-outstanding queue limits. Every task goes through P031 AgentHub and P030 consent. Added four focused tests and Linux/Windows three-pass CI. This scheduler is not yet wired to the desktop live model/provider session; no automatic built-in agent adapters are claimed. See [handoff/032.md](handoff/032.md). Await CI.
+
+
+## P032 accepted and merged
+
+P032 merged as `25304f70e9d56563a7bf14f15588a8b88d9668ff`. Final CI [run 50470576849](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470576849) passed the Linux suite (69 tests × 3; four intentional A04 skips per run) and Windows P029–P032 suites (5 + 9 + 6 + 5 tests × 3). The scheduler bounds concurrency, task count and shutdown lifecycle; all tasks still require P030/P031 consent. See [handoff/032.md](handoff/032.md). Next P033: connect profile-specific runtime adapters to actual provider instances and isolated context.
