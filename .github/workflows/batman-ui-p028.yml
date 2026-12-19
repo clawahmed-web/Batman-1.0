@@ -1,4 +1,4 @@
-name: BATMAN P027-P028 checks and real UI capture
+name: BATMAN P027-P030 checks and real UI capture
 on:
   push:
     branches: [qa/p027-p028-autonomous]
@@ -58,7 +58,8 @@ jobs:
         run: |
           set -e
           for run in 1 2 3; do
-            python tests/capture_p028.py "ui-evidence/run-$run"
+            python tests/capture_p028.py "ui-evidence/p028-run-$run"
+            python tests/capture_p030.py "ui-evidence/p030-run-$run"
           done
       - uses: actions/upload-artifact@v4
         if: always()
