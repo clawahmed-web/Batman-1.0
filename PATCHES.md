@@ -489,3 +489,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Replaces the fixed camera-distance heuristic with a bounding-sphere fit constrained by both vertical and horizontal field of view.
 - Adapts to portrait/landscape viewport aspect ratios, keeps reset view model-specific, and derives clipping/orbit limits from model bounds.
 - No model/profile data or network behavior changes. Requires Linux regression ×3 and Windows avatar tests ×3. See handoff/064.md.
+
+
+## P052 — stabilize real Qwen3 4B acceptance (mainline retest)
+- Correct the Arabic acceptance matcher to accept the valid bare and definite forms of Cairo, including taa-marbuta/haa variants.
+- Increase the per-request read timeout to 360 seconds and the isolated Ollama Windows job budget to 60 minutes after observed 240-second timeouts.
+- Run the actual local `qwen3:4b` acceptance on pull requests; preserve three trials, local-only Ollama and evidence artifacts.
+- Add a contract test for accepted Arabic variants, timeout and model/local-only requirements. Actual-weight validation remains required before acceptance.
