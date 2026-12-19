@@ -495,3 +495,9 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Corrects the selector tooltip and selection log: each assistant has a separate conversation-memory store through P029; switching remains next-startup only.
 - Extends the actual Qt capture to assert that the selector accurately explains separate memory.
 - Requires full Linux regression ×3, Windows profile-memory tests ×3 and actual UI captures ×3. Live switching is not introduced.
+
+
+## P052 — Qwen3 actual-weight acceptance retest after P065
+- Rebased the P052 test correction onto the P065 mainline to avoid documentation conflicts.
+- The real Qwen3 workflow accepts `قاهرة` and `القاهرة` (including common spelling variants), allows 360 seconds per request, and has a 60-minute Windows Ollama budget.
+- A04 runs on pull requests with actual local `qwen3:4b` weights, cloud disabled, three trials and evidence upload. Keep A04 open until it passes.
