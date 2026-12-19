@@ -414,3 +414,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P049 branch `qa/p049-pinned-avatar-creator-pack` pins VRM Avatar Maker `1435345c66da752e0e7a3b6cbae2c09bb1766c98`; MIT editor, CC0 avatar assets, vendor notices retained.
 - The optional pack is about 158 MB uncompressed and is not included in the base installer. The workflow builds and publishes it as a separate release asset.
 - A02/A03 clean Windows packaging passed; A04 provider test with actual Qwen3 weights remains in progress.
+
+
+## 19 December 2026 · P049 merged; P050 candidate
+- P049 merged as `ce6eee0b32f62dc90a6d879cf3f902c2a0521dc3`; GitHub Release [avatar-creator-pack-v1](https://github.com/clawahmed-web/Batman-1.0/releases/tag/avatar-creator-pack-v1) published successfully.
+- Pack SHA-256: `05c2ddf57566fb59ccdc72e8d8820615e477857e0a7a4b550414b42232d85f83`; compressed size 136,023,544 bytes.
+- P050 adds the local installer with checksum verification, safe ZIP extraction, atomic replacement and explicit opt-in. Adds module to Alpha and portable manifests.
+- P051 will launch the editor locally and save VRM files by assistant profile.

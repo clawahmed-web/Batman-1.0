@@ -18,6 +18,7 @@ REQUIRED = (
     'BATMAN.exe', 'app/main.py', 'app/LICENSE', 'app/core/prompt.txt',
     'app/core/face_model.obj', 'app/config/jarvis.ico', 'app/dashboard/static/app.html',
     'app/locales/en.json', 'app/actions/desktop.py', 'app/core/assistant_profiles.py',
+    'app/core/avatar_creator_installer.py',
     'app/models/hands/NOTICE.md', 'app/models/face/NOTICE.md',
     'runtime/python312.dll', 'runtime/python3.dll', 'runtime/python.exe',
     'runtime/pythonw.exe', 'runtime/LICENSE.txt', 'runtime/vcruntime140.dll',

@@ -1,0 +1,51 @@
+name: BATMAN P050 verified avatar creator installer
+on:
+  push:
+    branches: [qa/p050-avatar-creator-installer]
+    paths: ['app/core/avatar_creator_installer.py', 'alpha/build_alpha.py', 'windows_alpha/build.py', 'tests/test_avatar_creator_installer.py', '.github/workflows/batman-p050-avatar-installer.yml']
+  pull_request:
+    branches: [main]
+    paths: ['app/core/avatar_creator_installer.py', 'alpha/build_alpha.py', 'windows_alpha/build.py', 'tests/test_avatar_creator_installer.py', '.github/workflows/batman-p050-avatar-installer.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app alpha tests windows_alpha
+      - run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s tests -v
+          done
+  windows-installer-and-packaging:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app alpha tests windows_alpha
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_avatar_creator_installer.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_alpha_build.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_windows_alpha.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
