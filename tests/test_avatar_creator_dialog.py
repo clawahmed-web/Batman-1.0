@@ -367,7 +367,12 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn("new THREE.Box3().setFromObject(vrm.scene)", page)
         self.assertIn("defaultCameraTarget.copy(center)", page)
         self.assertIn("camera.position.copy(defaultCameraPosition)", page)
-        self.assertIn("controls.minDistance = Math.max(0.7, span * 0.45)", page)
+        self.assertIn("const radius = Math.max(size.length() * 0.5, 0.25)", page)
+        self.assertIn("const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * camera.aspect)", page)
+        self.assertIn("const limitingHalfFov = Math.max(0.01, Math.min(verticalHalfFov, horizontalHalfFov))", page)
+        self.assertIn("const fitDistance = (radius / Math.sin(limitingHalfFov)) * 1.12", page)
+        self.assertIn("controls.minDistance = Math.max(0.25, radius * 0.35)", page)
+        self.assertIn("camera.aspect = window.innerWidth / Math.max(1, window.innerHeight)", page)
 
 if __name__ == "__main__":
     unittest.main()
