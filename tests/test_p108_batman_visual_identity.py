@@ -8,6 +8,7 @@ class BatmanVisualIdentityTests(unittest.TestCase):
     def test_header_mark_is_a_batman_shield_not_an_arc_reactor(self):
         source = (ROOT / "app/gui/widgets.py").read_text(encoding="utf-8")
         ast.parse(source)
+        self.assertIn("class BatmanEmblem(QWidget):", source)
         self.assertIn('self.setObjectName("batmanEmblem")', source)
         self.assertIn("Symmetric bat silhouette", source)
         self.assertIn("shield = QPainterPath()", source)
