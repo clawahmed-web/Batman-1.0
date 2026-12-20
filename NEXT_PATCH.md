@@ -1,11 +1,15 @@
 # BATMAN 1.0 — current handoff (20 December 2026)
 
 ## Verified mainline
-- Current main after P098 merge: `8da5e8ac0d2da6946d38f2dc0cbf2049ac58781d`.
-- P089–P098 Persona milestones are merged.
-- P097: deleting a saved Persona first identifies linked assistants; their copied instructions remain a fallback.
-- P098 PR #85 merged as `8da5e8ac0d2da6946d38f2dc0cbf2049ac58781d`; exact-head dedicated Ubuntu and Windows workflow passed.
-- P098 adds a separately confirmed DETACH LINKS action. It clears only each selected assistant's saved Persona reference, preserves its copied instruction text, and leaves the Persona library entry intact.
+- Main: `f3c89fba163c2f3f9c1c8252347fd9f1af516125`.
+- P089–P099 are merged.
+- P096–P098 completed the saved Persona lifecycle: linked Persona visibility, safe delete-impact warning, and separately confirmed DETACH LINKS while preserving copied instructions.
+- P099 PR #87 merged as `f3c89fba163c2f3f9c1c8252347fd9f1af516125`.
+- P099 adds multi-recipient task delegation. One task creates separate requests for selected assistants; every request still requires that recipient's own approval and uses isolated context/memory.
+- P099 exact-head workflow `50633725211`: Ubuntu and Windows passed; focused UI/board/dispatcher/runtime/hub regressions ran three times per platform.
+- P027–P030 actual Qt capture workflow `50633560108` passed three capture cycles, including the P071 custom-assistant task-list check.
+- P034 and P067 regression runs passed on both platforms for the same P099 code head. P035 also passed.
+- Several older broad Linux workflows (P037–P040) still show a separate runner dependency issue (`libEGL.so.1` missing); do not attribute those environment failures to P099.
 
 ## Current Persona behavior
 - Persona remains separate from assistant identity, avatar/VRM, voice and memory.
@@ -14,22 +18,20 @@
 - Manual instruction edits detach the library reference. UNLINK preserves visible instructions.
 - Changes follow the existing restart-to-apply boundary. Do not claim live multi-session switching.
 
-## P099 — candidate
-- Replace the single-recipient task picker with a multi-select recipient list.
-- One task submission can be sent to multiple assistants as separate task envelopes.
-- Each recipient still passes through its own consent prompt and isolated task context.
-- Partial failure must not cancel successful submissions to other recipients.
-- No checked recipient means no dispatch.
-- Exact-head Ubuntu and Windows regression suites ×3 are required before merge.
-- See `handoff/P099.md`.
+## Current multi-assistant task behavior
+- The task panel supports selecting one or more recipient assistants.
+- Each selected assistant receives a separate task request and an independent consent prompt.
+- Recipient task contexts and private memories remain isolated.
+- Partial failures are reported without discarding successful requests. Unavailable recipients are not counted as created requests.
+- Selecting no recipients blocks dispatch.
+- This is fan-out, not shared memory, shared conversation, or automatic synthesis of answers.
 
 ## Acceptance boundaries
 - CI Qt/offscreen tests establish automated behavior, not visual acceptance on the owner's Windows PC.
 - No owner-device visual acceptance, packaged-build acceptance, physical Android pairing/audio acceptance, or GPU/VRM acceptance is claimed without separate evidence.
 - Keep implementation, CI verification, merge and owner-device acceptance as separate states.
-- Four-hour focused delivery is a planning target for active workdays, not a claim of continuous unattended execution.
 
 ## Next
-- Finish P099 review and exact-head Ubuntu/Windows CI.
-- After P099, inspect the next user-facing multi-assistant coordination gap before selecting P100.
-- Preserve explicit per-recipient consent and profile-private context.
+- Inspect the next user-facing multi-assistant coordination gap before defining P100.
+- Candidate area: a batch overview that groups independent task results and lets the user explicitly choose whether to share selected results with another assistant through a fresh consent request.
+- Preserve per-recipient consent, profile-private context and explicit data sharing. Do not introduce shared memory or blanket approvals.
