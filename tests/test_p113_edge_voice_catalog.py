@@ -41,7 +41,7 @@ class EdgeVoiceCatalogTests(unittest.TestCase):
             )
             details = tts_edge.voice_details()
             self.assertEqual(len(details), 2)
-            self.assertEqual(details[1]["locale"], "ar-EG")
+            self.assertEqual({row["locale"] for row in details}, {"en-GB", "ar-EG"})
 
     def test_invalid_upstream_voice_rows_are_discarded(self):
         with self.assertRaises(ValueError):
