@@ -15,7 +15,7 @@ class ProfileTTSVoiceStoreTests(unittest.TestCase):
         self.path_patch = patch.object(store, "_store_path", return_value=self.path)
         self.profile_patch = patch.object(
             store, "_validated_profiles",
-            return_value={"alfred": object(), "edith": object(), "jarvis": object()},
+            return_value={"alfred": object(), "edith": object(), "jarvis": object(), "scout": object()},
         )
         self.path_patch.start()
         self.profile_patch.start()
@@ -29,6 +29,11 @@ class ProfileTTSVoiceStoreTests(unittest.TestCase):
         self.assertEqual(store.get_profile_tts_voice("alfred"), "en-GB-RyanNeural")
         self.assertEqual(store.get_profile_tts_voice("edith"), "en-US-AnaNeural")
         self.assertEqual(store.get_profile_tts_voice("jarvis"), "")
+
+    def test_custom_profile_can_keep_its_own_edge_voice(self):
+        store.save_profile_tts_voice("scout", "en-AU-WilliamNeural")
+        self.assertEqual(store.get_profile_tts_voice("scout"), "en-AU-WilliamNeural")
+        self.assertEqual(store.get_profile_tts_voice("alfred"), "")
 
     def test_clear_returns_only_that_profile_to_provider_default(self):
         store.save_profile_tts_voice("alfred", "en-GB-RyanNeural")
