@@ -14,6 +14,10 @@ class EdgeVoiceCatalogTests(unittest.TestCase):
         self.assertEqual(tts_edge.DEFAULT_VOICE, "en-GB-RyanNeural")
         self.assertIn("British English", tts_edge.PROVIDER["needs"][0].hint)
 
+    def test_engine_uses_british_default_when_no_voice_is_saved(self):
+        engine = tts_edge.EdgeTTS({})
+        self.assertEqual(engine.voice, "en-GB-RyanNeural")
+
     def test_voice_metadata_keeps_locale_and_gender(self):
         row = tts_edge._normalise_voice({
             "ShortName": "en-GB-RyanNeural",
