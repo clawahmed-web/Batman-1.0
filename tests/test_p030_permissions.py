@@ -67,19 +67,29 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertEqual(status2, 'approval_pending')
         self.assertFalse(ran2.is_set())
 
+    def _wait_for_share_report(self, ran, results):
+        self.assertTrue(ran.wait(2))
+        # The operation signals completion before its worker writes the audit
+        # row. Wait for the report callback, which runs after that write, so
+        # TemporaryDirectory cleanup cannot race a daemon thread on Windows.
+        deadline = time.monotonic() + 2
+        while not results and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(results, ["shared"])
+
     def test_always_allow_is_scoped_to_recipient_and_permission_category(self):
-        status, ran, _ = self._request(scope='memory', recipient='edith')
+        status, ran, results = self._request(scope='memory', recipient='edith')
         request_id = self.shown[-1][0]
         self.assertEqual(status, 'approval_pending')
         self.assertTrue(permissions.resolve_request(request_id, 'always'))
-        self.assertTrue(ran.wait(2))
+        self._wait_for_share_report(ran, results)
         self.assertTrue(permissions.has_grant('jarvis', 'edith', 'memory'))
         self.assertFalse(permissions.has_grant('jarvis', 'edith', 'tasks'))
         self.assertFalse(permissions.has_grant('friday', 'edith', 'memory'))
         self.assertFalse(permissions.has_grant('edith', 'edith', 'memory'))
-        status2, ran2, _ = self._request(scope='memory', recipient='edith')
+        status2, ran2, results2 = self._request(scope='memory', recipient='edith')
         self.assertEqual(status2, 'allowed_by_grant')
-        self.assertTrue(ran2.wait(2))
+        self._wait_for_share_report(ran2, results2)
         self.assertEqual(len(self.shown), 1)
 
     def test_revocation_removes_only_requested_scope_or_all_for_recipient(self):
