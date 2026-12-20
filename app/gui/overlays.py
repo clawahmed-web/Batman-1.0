@@ -754,11 +754,11 @@ class CreateProfileDialog(QDialog):
 class CustomizeOverlay(QWidget):
     """Floating overlay — edit assistant identity, persona, voice and appearance."""
 
-    saved = pyqtSignal(str, str, str, str, str)   # name, user, color, voice, persona
+    saved = pyqtSignal(str, str, str, str, str, str)   # name, user, color, voice, persona, persona_ref
     _OW, _OH = 400, 740
 
     def __init__(self, assistant_name="JARVIS", user_name="",
-                 ui_color=DEFAULT_UI_COLOR, voice="", persona="", parent=None):
+                 ui_color=DEFAULT_UI_COLOR, voice="", persona="", persona_ref="", parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(f"""
@@ -823,15 +823,23 @@ class CustomizeOverlay(QWidget):
             f"QTextEdit:focus {{ border: 1px solid {C.PRI}; }}"
         )
         lay.addWidget(self._persona_input)
-        self.selected_persona_id = ""
+        self.selected_persona_id = persona_ref or ""
         self.selected_persona_name = ""
-        self._persona_source_label = QLabel("PERSONA SOURCE: CUSTOM TEXT")
+        self._persona_source_label = QLabel(
+            "PERSONA SOURCE: SAVED LIBRARY · LINKED" if self.selected_persona_id
+            else "PERSONA SOURCE: CUSTOM TEXT"
+        )
         self._persona_source_label.setWordWrap(True)
         self._persona_source_label.setStyleSheet(
             f"color: {C.TEXT_DIM}; background: transparent;"
         )
         lay.addWidget(self._persona_source_label)
         self._persona_input.textChanged.connect(self._mark_persona_custom)
+        if self.selected_persona_id:
+            self._persona_source_label.setText(
+                "PERSONA SOURCE: SAVED LIBRARY · LINKED "
+                "(manual edits detach this reference)"
+            )
 
         self._persona_library_btn = QPushButton("OPEN PERSONA LIBRARY")
         self._persona_library_btn.setObjectName("openPersonaLibrary")
@@ -955,7 +963,7 @@ class CustomizeOverlay(QWidget):
             self.selected_persona_name = persona.name
             self._persona_source_label.setText(
                 f"PERSONA SOURCE: SAVED LIBRARY · {persona.name} "
-                "(applied as instruction text; source link is session-only)"
+                "(reference will be saved with this assistant)"
             )
 
     # ── voice selection ──────────────────────────────────────────────────────
@@ -1023,7 +1031,8 @@ class CustomizeOverlay(QWidget):
         user = self._user_input.text().strip()
         persona = self._persona_input.toPlainText().strip()
         self.saved.emit(
-            name, user, self._sel_color or DEFAULT_UI_COLOR, self._sel_voice, persona
+            name, user, self._sel_color or DEFAULT_UI_COLOR, self._sel_voice,
+            persona, self.selected_persona_id
         )
         self.hide()
 
