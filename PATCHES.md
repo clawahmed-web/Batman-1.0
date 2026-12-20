@@ -759,3 +759,18 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Adds tests for independent approvals, FIFO promotion, queued cancellation, request-registration ordering, expiry, queue capacity and shutdown cleanup.
 - Dedicated Ubuntu/Windows workflow repeats P030, P031, P032, P034 board and P103 runtime regressions three times.
 - Branch: `qa/p104-queued-consent-requests`; do not merge until exact-head CI passes.
+
+
+## P104 — queued independent consent requests (merged)
+- **Merged:** PR #94, commit `cddf510c61c7528ca555fbb8655e40c9f518c4ae`.
+- Exact-head workflow `50644767109` passed Ubuntu and Windows; P030, P031, P032, P034 task-board and P103 runtime suites ran three repetitions per platform.
+- P031 workflow `50644767133` and P069 workflow `50644767122` passed on both platforms.
+- Bounded FIFO queue (32), independent approvals, queued cancellation, fail-closed expiry, request-registration barrier, serialized banner transitions and runtime-shutdown cleanup.
+- Task/result content is not persisted. CI does not equal owner-device acceptance.
+
+## P105 — approval queue visibility (candidate)
+- Add a read-only active/queued state query from permissions through runtime and task board.
+- Distinguish the request currently displayed in the consent banner from requests waiting in FIFO order.
+- Keep this state ephemeral; do not add queue positions to SQLite or treat queueing as approval.
+- Add runtime, board and Qt UI coverage for promotion and cancellation.
+- Branch: `qa/p105-approval-queue-visibility`; await exact-head CI before merge.
