@@ -12,6 +12,7 @@ on:
       - 'tests/test_p071_custom_profiles.py'
       - 'tests/capture_p028.py'
       - 'tests/smoke_p113_edge_catalog.py'
+      - 'handoff/P113.md'
       - '.github/workflows/batman-p113-edge-voices.yml'
   workflow_dispatch:
 permissions:
