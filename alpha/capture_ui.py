@@ -65,7 +65,8 @@ def main():
     from PyQt6.QtTest import QTest
     from PyQt6.QtCore import qVersion
     profiles = initialize_profiles()
-    assert len(profiles) == 6
+    required_profile_ids = {'alfred', 'jarvis', 'edith', 'friday', 'ultron', 'vision', 'karen'}
+    assert required_profile_ids <= set(profiles), f'Missing built-in profiles: {required_profile_ids - set(profiles)}'
     ui = desktop.JarvisUI('face.png')
     win = ui._win
     win.resize(1440, 900)
