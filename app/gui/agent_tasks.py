@@ -92,7 +92,7 @@ class AgentTaskPanel(QDialog):
         root.addLayout(retention)
         history_filters = QHBoxLayout()
         self.history_search = QLineEdit()
-        self.history_search.setPlaceholderText("SEARCH TASK ID OR ASSISTANT")
+        self.history_search.setPlaceholderText("SEARCH TASK ID, ASSISTANT OR BATCH")
         self.history_search.setObjectName("agentTaskHistorySearch")
         self.history_search.textChanged.connect(self.refresh)
         history_filters.addWidget(self.history_search, 1)
