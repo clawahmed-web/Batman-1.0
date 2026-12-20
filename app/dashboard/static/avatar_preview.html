@@ -27,12 +27,19 @@
 <div id="status">Loading full-body avatar…</div>
 <div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div>
 <div id="capabilities" aria-live="polite">Inspecting imported VRM capabilities…</div>
+<div id="accessory-panel" style="position:fixed;right:16px;top:58px;z-index:3;width:min(320px,42vw);padding:12px;border:1px solid #27445d;border-radius:8px;background:rgba(5,14,25,.92);display:grid;gap:8px">
+<strong>LOCAL ACCESSORIES</strong>
+<select id="accessory-select" aria-label="Compatible accessory"><option value="">Loading…</option></select>
+<select id="accessory-anchor" aria-label="Attachment point"><option value="head">Head</option><option value="chest">Chest</option><option value="upperChest">Upper chest</option><option value="hips">Hips</option><option value="spine">Spine</option><option value="leftShoulder">Left shoulder</option><option value="rightShoulder">Right shoulder</option></select>
+<button id="accessory-attach" type="button">ATTACH SELECTED</button><button id="accessory-remove" type="button">REMOVE SELECTED</button>
+<div id="accessory-status" role="status">Only exact-model approved assets are listed.</div></div>
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin } from "@pixiv/three-vrm";
 import { inspectBatmanVrmCapabilities, renderBatmanVrmCapabilities } from "./avatar_capabilities.js";
+import { attachBatmanAccessory } from "./avatar_accessory_attachment.js";
 
 const status = document.getElementById("status");
 const profile = new URLSearchParams(location.search).get("profile");
@@ -126,6 +133,57 @@ floor.position.y = 0.005;
 scene.add(floor);
 
 let vrm = null;
+const accessoryLoader = new GLTFLoader();
+
+let vrmSha256 = null;
+const accessoryHandles = new Map();
+const accessorySelect = document.getElementById("accessory-select");
+const accessoryStatus = document.getElementById("accessory-status");
+async function refreshAccessoryList() {
+  try {
+    const response = await fetch("/accessories/" + encodeURIComponent(profile) + ".json", {cache:"no-store", credentials:"same-origin"});
+    if (!response.ok) throw new Error("Accessory catalog unavailable");
+    const records = await response.json();
+    accessorySelect.replaceChildren();
+    for (const record of records) {
+      const option = document.createElement("option");
+      option.value = record.asset_id;
+      option.textContent = record.asset_id + " · " + record.category;
+      accessorySelect.appendChild(option);
+    }
+    if (!records.length) {
+      const option = document.createElement("option"); option.value = ""; option.textContent = "No compatible accessories"; accessorySelect.appendChild(option);
+    }
+    accessoryStatus.textContent = records.length + " exact-model compatible asset(s).";
+  } catch (error) { accessoryStatus.textContent = error.message; }
+}
+document.getElementById("accessory-attach").addEventListener("click", async () => {
+  try {
+    const assetId = accessorySelect.value;
+    if (!assetId || !vrm || !vrmSha256) throw new Error("Select an accessory after the VRM loads");
+    if (accessoryHandles.has(assetId)) throw new Error("Already attached");
+    const list = await (await fetch("/accessories/" + encodeURIComponent(profile) + ".json", {cache:"no-store"})).json();
+    const record = list.find((item) => item.asset_id === assetId);
+    if (!record) throw new Error("Asset is not in the verified catalog");
+    const response = await fetch("/accessories/" + encodeURIComponent(profile) + "/" + encodeURIComponent(assetId) + ".glb", {cache:"no-store"});
+    if (!response.ok) throw new Error("Accessory file unavailable");
+    const bytes = await response.arrayBuffer();
+    const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((v) => v.toString(16).padStart(2,"0")).join("");
+    if (hash !== record.sha256) throw new Error("Accessory SHA-256 mismatch");
+    const gltf = await accessoryLoader.parseAsync(bytes, location.href);
+    const anchor = document.getElementById("accessory-anchor").value;
+    const descriptor = {profileId:profile, compatibleModelSha256:vrmSha256, assetSha256:record.sha256, anchorBone:anchor, position:{x:0,y:0,z:0}, rotation:{x:0,y:0,z:0}, scale:{x:1,y:1,z:1}};
+    const handle = attachBatmanAccessory({vrm, accessoryGltf:gltf, descriptor, catalogRecord:record, profileId:profile, modelSha256:vrmSha256});
+    accessoryHandles.set(assetId, handle);
+    accessoryStatus.textContent = "Attached " + assetId + " to " + anchor + ".";
+  } catch (error) { accessoryStatus.textContent = error.message; }
+});
+document.getElementById("accessory-remove").addEventListener("click", () => {
+  const id = accessorySelect.value, handle = accessoryHandles.get(id);
+  if (!handle) { accessoryStatus.textContent = "Selected asset is not attached."; return; }
+  handle.detach(); accessoryHandles.delete(id); accessoryStatus.textContent = "Removed " + id + ".";
+});
+
 let head = null;
 let chest = null;
 const originalBoneScales = new Map();
@@ -230,6 +288,10 @@ loader.load(
       return;
     }
     vrm.scene.rotation.y = Math.PI;
+    const modelResponse = await fetch("/models/" + encodeURIComponent(profile) + ".vrm", {cache:"no-store", credentials:"same-origin"});
+    if (!modelResponse.ok) throw new Error("Could not verify active VRM model");
+    const modelBytes = await modelResponse.arrayBuffer();
+    vrmSha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", modelBytes))].map((v) => v.toString(16).padStart(2,"0")).join("");
     scene.add(vrm.scene);
     avatarBounds = new THREE.Box3().setFromObject(vrm.scene);
     const size = avatarBounds.getSize(new THREE.Vector3());
@@ -250,6 +312,7 @@ loader.load(
       console.warn("VRM capability inspection failed:", error);
     }
     loadBatmanAppearance();
+    refreshAccessoryList();
   },
   (event) => {
     if (event.total > 0) {
