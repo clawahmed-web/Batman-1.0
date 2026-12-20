@@ -73,4 +73,4 @@
 ## P114 — in progress
 - Branch: `qa/p114-per-assistant-edge-voices-mainline`, based directly on the P113-merged mainline.
 - Edge TTS voice overrides are isolated by assistant profile and injected at utterance time; Gemini Live's existing per-profile voice settings remain separate.
-- Customize Assistant now exposes the active profile's Edge voice selector and real speech preview. Exact-head Ubuntu/Windows CI and owner-device listening remain required before P114 acceptance.
+- Customize Assistant now exposes the active profile's Edge voice selector and real speech preview. Catalogue prefetch notifies every waiting panel from one background fetch. Exact-head Ubuntu/Windows CI and owner-device listening remain required before P114 acceptance.
