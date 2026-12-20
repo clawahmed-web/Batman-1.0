@@ -10,7 +10,7 @@ on:
       - 'tests/test_p034_agent_task_board.py'
       - 'tests/test_p036_task_history_store.py'
       - '.github/workflows/batman-p102-share-revocation.yml'
-      - 'handoff/P101.md'
+      - 'handoff/P102.md'
   workflow_dispatch:
 concurrency:
   group: p102-share-revocation-${{ github.ref }}
