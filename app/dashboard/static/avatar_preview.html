@@ -43,6 +43,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin } from "@pixiv/three-vrm";
 import { inspectBatmanVrmCapabilities, renderBatmanVrmCapabilities } from "./avatar_capabilities.js";
+import { createBatmanMotionController } from "./avatar_motion.js";
 import { attachBatmanAccessory, validateBatmanAccessoryDescriptor } from "./avatar_accessory_attachment.js";
 import { diagnoseBatmanAccessoryFit } from "./avatar_accessory_fit.js";
 import { loadBatmanAccessoryMapping, saveBatmanAccessoryMapping } from "./avatar_accessory_mappings.js";
@@ -139,6 +140,7 @@ floor.position.y = 0.005;
 scene.add(floor);
 
 let vrm = null;
+let motionController = null;
 const accessoryLoader = new GLTFLoader();
 
 let vrmSha256 = null;
@@ -369,8 +371,6 @@ accessorySelect.addEventListener("change", () => {
 });
 resetAccessoryTransformInputs();
 
-let head = null;
-let chest = null;
 const originalBoneScales = new Map();
 const originalMaterialColors = new Map();
 
@@ -482,11 +482,10 @@ loader.load(
     const size = avatarBounds.getSize(new THREE.Vector3());
     fitAvatarCamera();
     floor.scale.set(Math.max(1, size.x * 1.4), Math.max(1, size.z * 1.4), 1);
-    head = vrm.humanoid ? vrm.humanoid.getNormalizedBoneNode("head") : null;
-    chest = vrm.humanoid
-      ? (vrm.humanoid.getNormalizedBoneNode("chest") ||
-         vrm.humanoid.getNormalizedBoneNode("spine"))
-      : null;
+    motionController?.dispose();
+    motionController = createBatmanMotionController(THREE, vrm, profile);
+    motionController.setState(motionState);
+    motionController.setSpeaking(speaking);
     status.textContent = profile.toUpperCase() + " · Full-body VRM loaded and framed";
     try {
       const report = inspectBatmanVrmCapabilities(vrm);
@@ -512,6 +511,7 @@ loader.load(
 
 const clock = new THREE.Clock();
 let speaking = false;
+let motionState = "IDLE";
 let activeExpression = "neutral";
 const expressionMap = {
   happy: ["happy", 0.18],
@@ -519,17 +519,41 @@ const expressionMap = {
   concerned: ["sad", 0.12],
   focused: ["angry", 0.10]
 };
-window.setBatmanSpeaking = (active) => { speaking = Boolean(active); };
+window.setBatmanSpeaking = (active) => {
+  speaking = Boolean(active);
+  if (speaking) motionState = "SPEAKING";
+  else if (motionState === "SPEAKING") motionState = "IDLE";
+  motionController?.setSpeaking(speaking);
+  motionController?.setState(motionState);
+};
+window.setBatmanState = (nextState) => {
+  const allowed = new Set(["IDLE", "LISTENING", "SPEAKING", "THINKING", "HAPPY", "CONCERNED", "FOCUSED", "STANDBY"]);
+  const requested = String(nextState || "").toUpperCase();
+  const normalized = requested === "PROCESSING" ? "THINKING" : requested;
+  if (!allowed.has(normalized)) return false;
+  motionState = normalized;
+  speaking = normalized === "SPEAKING";
+  motionController?.setState(motionState);
+  motionController?.setSpeaking(speaking);
+  return true;
+};
 window.setBatmanExpression = (expression) => {
   activeExpression = Object.prototype.hasOwnProperty.call(expressionMap, expression)
     ? expression
     : "neutral";
+  if (!speaking) {
+    const stateByExpression = {thinking:"THINKING", happy:"HAPPY", concerned:"CONCERNED", focused:"FOCUSED"};
+    motionState = stateByExpression[activeExpression] || "IDLE";
+    motionController?.setState(motionState);
+  }
 };
 function animate() {
   requestAnimationFrame(animate);
   const delta = clock.getDelta();
   if (vrm) {
+    motionController?.beforeVrmUpdate();
     vrm.update(delta);
+    motionController?.update(delta);
     if (vrm.expressionManager) {
       const mouth = speaking
         ? 0.10 + 0.22 * Math.abs(Math.sin(clock.elapsedTime * 9.5))
@@ -544,8 +568,6 @@ function animate() {
         vrm.expressionManager.setValue(name, activeExpression === preset ? weight : 0);
       }
     }
-    if (head) head.rotation.y = Math.sin(clock.elapsedTime * 0.55) * 0.035;
-    if (chest) chest.rotation.x = Math.sin(clock.elapsedTime * 1.25) * 0.008;
   }
   controls.update();
   if (boundsToggle.checked) {
@@ -560,6 +582,13 @@ function animate() {
   renderer.render(scene, camera);
 }
 animate();
+
+window.addEventListener("pagehide", () => {
+  motionController?.dispose();
+  motionController = null;
+  controls.dispose();
+  renderer.dispose();
+});
 
 window.addEventListener("resize", () => {
   const width = Math.max(1, window.innerWidth);
