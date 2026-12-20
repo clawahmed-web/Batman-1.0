@@ -36,6 +36,7 @@ class AgentTaskBoard:
         self._history_store = history_store
         self._tickets: dict[str, tuple[str, Any, str, float]] = {}
         self._ticket_batches: dict[str, str | None] = {}
+        self._share_tickets: dict[str, Any] = {}
         self._lock = threading.RLock()
 
     def submit(self, recipient: str, task: str, *, batch_id: str | None = None):
