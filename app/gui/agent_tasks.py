@@ -109,10 +109,20 @@ class AgentTaskPanel(QDialog):
         self.export_history_button = QPushButton("EXPORT HISTORY")
         self.export_history_button.clicked.connect(self._export_history)
         history_filters.addWidget(self.export_history_button)
+        self.share_result_button = QPushButton("SHARE RESULT")
+        self.share_result_button.setObjectName("agentTaskShareResult")
+        self.share_result_button.clicked.connect(self._share_selected_result)
+        history_filters.addWidget(self.share_result_button)
         self.delete_record_button = QPushButton("DELETE SELECTED")
         self.delete_record_button.clicked.connect(self._delete_selected_record)
         history_filters.addWidget(self.delete_record_button)
         root.addLayout(history_filters)
+        root.addWidget(QLabel("BATCH OVERVIEW · SELECT A GROUP TO FILTER ITS RECIPIENT TASKS"))
+        self.batch_overview = QListWidget()
+        self.batch_overview.setObjectName("agentTaskBatchOverview")
+        self.batch_overview.setMaximumHeight(88)
+        self.batch_overview.itemClicked.connect(self._select_batch)
+        root.addWidget(self.batch_overview)
         self.tasks = QListWidget()
         self.tasks.setObjectName("agentTaskResults")
         root.addWidget(self.tasks, 1)
@@ -166,6 +176,46 @@ class AgentTaskPanel(QDialog):
                     f"{recipient.upper()}: {reason}" for recipient, reason in failures
                 )
             )
+        self.refresh()
+
+    def _select_batch(self, item):
+        batch_id = item.data(Qt.ItemDataRole.UserRole)
+        if batch_id:
+            self.history_search.setText(batch_id)
+
+    def _share_selected_result(self):
+        task_id = self._selected_task_id()
+        if not task_id:
+            self.status_label.setText("SHARE BLOCKED · SELECT A COMPLETED RESULT")
+            return
+        recipients = self._selected_recipients()
+        if len(recipients) != 1:
+            self.status_label.setText("SHARE BLOCKED · SELECT EXACTLY ONE RECIPIENT")
+            return
+        snapshot = next((row for row in self._board.snapshots() if row.task_id == task_id), None)
+        if snapshot is None or snapshot.status != "completed" or not snapshot.result.strip():
+            self.status_label.setText("SHARE BLOCKED · RESULT IS NOT AVAILABLE")
+            return
+        recipient = recipients[0]
+        answer = QMessageBox.question(
+            self, "Share completed result?",
+            f"Send the result from task {task_id[:8]} to {recipient.upper()}? "
+            "This creates a separate approval request for the recipient. "
+            "Only sharing metadata is saved; result text is not written to SQLite.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            self.status_label.setText("SHARE CANCELLED")
+            return
+        try:
+            ticket = self._board.share_result(task_id, recipient)
+        except Exception as exc:
+            self.status_label.setText(f"SHARE BLOCKED · {exc}")
+            return
+        self.status_label.setText(
+            f"SHARE REQUEST CREATED · {recipient.upper()} · APPROVAL REQUIRED · {ticket.task_id[:8]}"
+        )
         self.refresh()
 
     def _selected_task_id(self):
