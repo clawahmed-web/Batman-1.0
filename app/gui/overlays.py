@@ -553,9 +553,28 @@ class PersonaLibraryDialog(QDialog):
     def _delete_persona(self):
         if not self._persona_id or not self._guard_unsaved_changes():
             return
+        from core.assistant_profiles import profiles_using_persona
+        try:
+            linked_profiles = profiles_using_persona(self._persona_id)
+        except (ValueError, OSError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Persona usage unavailable", str(exc))
+            return
+        if linked_profiles:
+            linked_names = ", ".join(profile.display_name for profile in linked_profiles)
+            confirmation = (
+                f"This Persona is linked to: {linked_names}.\\n\\n"
+                "Deleting it will not delete or modify those assistants. "
+                "Their saved instruction copies remain available as a fallback, "
+                "but the deleted library entry will no longer update them."
+            )
+        else:
+            confirmation = (
+                "Delete this saved Persona? No assistant profiles currently link to it. "
+                "Assistant profiles and avatars will not be changed."
+            )
         answer = QMessageBox.question(
             self, "Delete saved persona",
-            "Delete this saved persona? Assistant profiles and avatars will not be changed.",
+            confirmation,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
