@@ -1,11 +1,14 @@
 name: BATMAN P113 multilingual Edge voices
 on:
   pull_request:
-    branches: [main]
+    branches: [main, qa/p113-multilingual-edge-voices]
     paths:
+      - 'app/core/profile_tts_voice_store.py'
+      - 'app/providers/engine_pipeline.py'
       - 'app/providers/tts_edge.py'
       - 'app/providers/registry.py'
       - 'app/gui/providers_panel.py'
+      - 'tests/test_p114_profile_tts_voice_store.py'
       - 'tests/test_p113_edge_voice_catalog.py'
       - 'tests/test_p024.py'
       - 'tests/test_p033_assistant_dispatch.py'
@@ -29,13 +32,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py tests/test_p113_edge_voice_catalog.py tests/smoke_p113_edge_catalog.py
+      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py tests/test_p113_edge_voice_catalog.py tests/test_p114_profile_tts_voice_store.py tests/smoke_p113_edge_catalog.py app/core/profile_tts_voice_store.py app/providers/engine_pipeline.py
       - run: python -m pip install edge-tts av numpy
       - run: python tests/smoke_p113_edge_catalog.py
       - run: |
           set -e
           for run in 1 2 3; do
             echo "P113 Edge voice catalogue regression $run"
+            python -m unittest discover -s tests -p "test_p114_profile_tts_voice_store.py" -v
             python -m unittest discover -s tests -p "test_p113_edge_voice_catalog.py" -v
             python -m unittest discover -s tests -p "test_p024.py" -v
             python -m unittest discover -s tests -p "test_p033_assistant_dispatch.py" -v
@@ -59,7 +63,7 @@ jobs:
       - shell: pwsh
         run: |
           for ($run = 1; $run -le 3; $run++) {
-            foreach ($file in @("test_p113_edge_voice_catalog.py", "test_p024.py", "test_p033_assistant_dispatch.py", "test_p071_custom_profiles.py")) {
+            foreach ($file in @("test_p114_profile_tts_voice_store.py", "test_p113_edge_voice_catalog.py", "test_p024.py", "test_p033_assistant_dispatch.py", "test_p071_custom_profiles.py")) {
               python -m unittest discover -s tests -p $file -v
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }
