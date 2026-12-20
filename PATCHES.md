@@ -819,3 +819,10 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - On prior head `6047ce82a05cf5e479e82247151b4055e41a21a6`, P027–P030, P105, A02, P103, P037 and P038 checks passed. A03 packaging passed but clean-launch exposed the remaining fixed-six assertion in `windows_alpha/smoke.ps1`.
 - Follow-up head: `acf538d9754c50f7d8cac7a4f7f4194cd92c8c24`. Exact-head A03, P045, P027–P030, P105 and Windows source-Alpha checks have been triggered; results are pending.
 - Keep draft until all exact-head required checks pass. CI is not owner-device acceptance.
+
+## P117 — preserve dynamic VRM avatar motion (candidate)
+- Removes the experimental static Pose selector and manual bone-rotation overrides from Avatar Studio and the local preview.
+- Keeps the VRM runtime's existing continuous update, idle animation, speech-reactive motion and expression handling in control of the skeleton.
+- Leaves legacy AvatarAppearance.pose values untouched for backward compatibility; the preview no longer reads or applies them.
+- Adds regression assertions that static pose overrides stay absent and vrm.update(delta) remains active.
+- Branch: qa/p117-avatar-pose-editor; exact-head Ubuntu/Windows and P057/P058 avatar-motion workflows must pass before merge.

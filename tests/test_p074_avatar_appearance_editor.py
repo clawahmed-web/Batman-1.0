@@ -29,6 +29,8 @@ class P074AppearanceEditorTests(unittest.TestCase):
         self.assertIn("}[appearance.face_shape]", source)
         self.assertIn('scaleBone("head", faceShape[0], faceShape[1])', source)
         self.assertIn('scaleBone("chest", shoulders, shoulders)', source)
+        self.assertNotIn("applyBatmanPose", source)
+        self.assertNotIn("originalBoneRotations", source)
 
     def test_dialog_saves_only_selected_assistant_appearance(self):
         try:

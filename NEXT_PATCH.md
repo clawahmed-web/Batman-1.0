@@ -68,3 +68,10 @@
 - P113 Ubuntu/Windows workflow is still queued at last inspection. Do not merge until the exact current head has successful live catalogue + synthesis smoke and focused regression checks on both platforms.
 - P103 and P109 workflows on that reviewed head completed successfully; unrelated P104/P105/P107/P108 and Windows portable packaging workflows were still queued/in progress. They are not P113 acceptance evidence.
 - Next after P113: inspect actual provider/assistant lifecycle and implement per-assistant voice preferences only where the current runtime supports a safe, testable switch; add a real speech preview action. Keep Persona and Avatar data models separate.
+
+## P117 continuation — 20 December 2026
+- Branch: qa/p117-avatar-pose-editor.
+- Static pose selection and manual bone rotations were removed after clarifying that assistant avatars are continuously animated.
+- The VRM runtime remains responsible for idle, speech-reactive and expression-driven movement; legacy saved pose values are preserved but ignored.
+- P074 and preview-page regression tests now guard against static pose overrides. Exact-head Ubuntu/Windows and P057/P058 motion workflows remain required.
+- Next: audit animation lifecycle, model reload/disposal and per-profile avatar isolation; then continue compatible hair/outfit mesh assets and accessory fitting. Physical Android acceptance remains separate from CI.

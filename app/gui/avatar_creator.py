@@ -312,7 +312,7 @@ class AvatarCreatorDialog(QDialog):
 
         self.appearance_note = QLabel(
             "Body proportions and named material colors are applied when the imported VRM exposes compatible bones/material names. "
-            "Face, hair and outfit style selections are saved as profile preferences; mesh replacement needs a compatible VRM asset."
+            "The avatar keeps its own live animation and motion; this editor does not force a static pose. Face, hair and outfit style selections remain profile preferences until compatible mesh assets are available."
         )
         self.appearance_note.setWordWrap(True)
         self.appearance_note.setFont(px_font(8))
