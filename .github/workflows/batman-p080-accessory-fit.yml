@@ -9,6 +9,9 @@ on:
       - 'tests-js/avatar_accessory_preview_ui.test.mjs'
       - '.github/workflows/batman-p080-accessory-fit.yml'
   workflow_dispatch:
+concurrency:
+  group: batman-p080-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
