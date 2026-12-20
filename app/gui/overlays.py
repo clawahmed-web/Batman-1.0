@@ -602,7 +602,7 @@ class CustomizeOverlay(QWidget):
     """Floating overlay — edit assistant identity, persona, voice and appearance."""
 
     saved = pyqtSignal(str, str, str, str, str)   # name, user, color, voice, persona
-    _OW, _OH = 400, 700
+    _OW, _OH = 400, 740
 
     def __init__(self, assistant_name="JARVIS", user_name="",
                  ui_color=DEFAULT_UI_COLOR, voice="", persona="", parent=None):
