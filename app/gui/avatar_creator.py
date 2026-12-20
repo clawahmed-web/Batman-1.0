@@ -159,6 +159,7 @@ class AvatarHudWidget(QWidget):
         self.browser = QWebEngineView(self)
         self._speaking = False
         self._state = "IDLE"
+        self._resume_state = "IDLE"
         self._expression = expression if expression in {value for _, value in EXPRESSION_OPTIONS} else "neutral"
         self.browser.loadFinished.connect(self._apply_avatar_state)
         self.browser.setUrl(QUrl(url))
@@ -174,22 +175,30 @@ class AvatarHudWidget(QWidget):
 
     def set_expression(self, expression: str) -> None:
         self._expression = expression if expression in {value for _, value in EXPRESSION_OPTIONS} else "neutral"
-        self._state = {"thinking": "THINKING", "happy": "HAPPY", "concerned": "CONCERNED", "focused": "FOCUSED"}.get(self._expression, "IDLE")
-        self._apply_avatar_state()
+        state = {"thinking": "THINKING", "happy": "HAPPY", "concerned": "CONCERNED", "focused": "FOCUSED"}.get(self._expression, "IDLE")
+        self.set_state(state)
 
     def set_speaking(self, speaking: bool) -> None:
-        self._speaking = bool(speaking)
-        if self._speaking:
-            self._state = "SPEAKING"
+        if bool(speaking):
+            self.set_state("SPEAKING")
         elif self._state == "SPEAKING":
-            self._state = "IDLE"
-        self._apply_avatar_state()
+            self.set_state(self._resume_state or "IDLE")
+        else:
+            self._speaking = False
+            self._apply_avatar_state()
 
     def set_state(self, state: str) -> None:
         value = str(state or "").upper()
         value = {"PROCESSING": "THINKING", "MUTED": "STANDBY"}.get(value, value)
-        self._state = value if value in {"IDLE", "LISTENING", "SPEAKING", "THINKING", "HAPPY", "CONCERNED", "FOCUSED", "STANDBY"} else "IDLE"
-        self._speaking = self._state == "SPEAKING"
+        value = value if value in {"IDLE", "LISTENING", "SPEAKING", "THINKING", "HAPPY", "CONCERNED", "FOCUSED", "STANDBY"} else "IDLE"
+        if value == "SPEAKING":
+            if self._state != "SPEAKING":
+                self._resume_state = self._state
+            self._speaking = True
+        else:
+            self._speaking = False
+            self._resume_state = value
+        self._state = value
         self._apply_avatar_state()
 
     def _apply_avatar_state(self, *_args) -> None:
