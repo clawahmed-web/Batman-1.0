@@ -68,3 +68,10 @@
 - P113 Ubuntu/Windows workflow is still queued at last inspection. Do not merge until the exact current head has successful live catalogue + synthesis smoke and focused regression checks on both platforms.
 - P103 and P109 workflows on that reviewed head completed successfully; unrelated P104/P105/P107/P108 and Windows portable packaging workflows were still queued/in progress. They are not P113 acceptance evidence.
 - Next after P113: inspect actual provider/assistant lifecycle and implement per-assistant voice preferences only where the current runtime supports a safe, testable switch; add a real speech preview action. Keep Persona and Avatar data models separate.
+
+## P117 continuation — 20 December 2026
+- Branch: `qa/p117-avatar-pose-editor`.
+- Adds four profile-scoped pose choices to Avatar Studio and applies best-effort normalized VRM humanoid bone rotations in the local preview.
+- The saved pose uses the existing `AvatarAppearance.pose` field; switching presets restores original bone rotations before applying the next mapping.
+- P074 appearance editor and preview-page tests cover the new control, per-assistant persistence and pose mapping. Validate exact-head Ubuntu/Windows workflows before merge.
+- Next: verify appearance mappings on a set of real VRM rigs, then continue hair/outfit asset replacement and accessory fit workflows. Keep physical Android voice/dashboard acceptance separate from CI.
