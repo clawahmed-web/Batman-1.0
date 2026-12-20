@@ -326,7 +326,18 @@ class CreateProfileDialog(QDialog):
         self.name_input.setStyleSheet(_fs())
         root.addWidget(self.name_input)
 
-        root.addWidget(_lbl("PERSONA / CHARACTER", 8, color=C.TEXT_DIM,
+        root.addWidget(_lbl("PERSONA PRESET", 8, color=C.TEXT_DIM,
+                            align=Qt.AlignmentFlag.AlignLeft))
+        from core.persona_presets import list_persona_presets
+        self.preset_input = QComboBox()
+        self.preset_input.setObjectName("personaPreset")
+        self.preset_input.addItem("Custom persona", "")
+        for preset in list_persona_presets():
+            self.preset_input.addItem(preset.display_name, preset.id)
+        self.preset_input.setStyleSheet(_fs())
+        root.addWidget(self.preset_input)
+
+        root.addWidget(_lbl("PERSONA / CHARACTER (EDITABLE)", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self.persona_input = QTextEdit()
         self.persona_input.setObjectName("customProfilePersona")
@@ -341,6 +352,15 @@ class CreateProfileDialog(QDialog):
             f"border: 1px solid {C.BORDER}; border-radius: 3px; padding: 5px 8px; }}"
         )
         root.addWidget(self.persona_input)
+
+        def apply_selected_preset(index):
+            preset_id = self.preset_input.itemData(index)
+            if not preset_id:
+                return
+            from core.persona_presets import get_persona_preset
+            self.persona_input.setPlainText(get_persona_preset(preset_id).persona)
+
+        self.preset_input.currentIndexChanged.connect(apply_selected_preset)
 
         buttons = QHBoxLayout()
         cancel = QPushButton("CANCEL")
