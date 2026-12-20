@@ -104,3 +104,18 @@ test("P084 discards transient previews and restores persisted mappings when sele
   assert.match(handler, /Loaded saved transform\. Unsaved previews were discarded\./);
   assert.match(preview, /entry\.handle\.object\.position\.set\(saved\.position\.x, saved\.position\.y, saved\.position\.z\)/);
 });
+
+
+test("P085 provides an explicit discard action that restores the persisted transform", () => {
+  assert.match(preview, /id="accessory-discard"/);
+  assert.match(preview, /DISCARD UNSAVED PREVIEW/);
+  const start = preview.indexOf('document.getElementById("accessory-discard").addEventListener("click"');
+  const end = preview.indexOf('});', start) + 3;
+  const handler = preview.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /restoreSavedAccessoryTransform\(entry\)/);
+  assert.match(handler, /setAccessoryTransformInputs\(entry\.descriptor\)/);
+  assert.match(handler, /refreshAccessoryBounds\(accessorySelect\.value\)/);
+  assert.match(handler, /Unsaved preview discarded\. Saved transform restored\./);
+  assert.doesNotMatch(handler, /saveBatmanAccessoryMapping/);
+});
