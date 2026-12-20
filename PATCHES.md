@@ -799,3 +799,12 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Provider registry now distinguishes online no-key services from key-required cloud providers.
 - Focused metadata and registry tests run three times on Ubuntu and Windows. A live network smoke test verifies 100+ voices, Arabic and British English locales, and successful British-voice MP3-to-PCM synthesis. Physical speaker playback still needs owner-device acceptance.
 - See [handoff/P113.md](handoff/P113.md). This provider is currently a pipeline-wide TTS selection; per-assistant voice routing remains a separate follow-up.
+
+
+## P115 — profile-registry expansion compatibility (candidate, 20 December 2026)
+- P112 added ALFRED while preserving the existing assistant identities, increasing the built-in registry from six profiles to seven.
+- Replaced the P034 task-recipient UI test's hard-coded count with the registry-derived count minus the sender.
+- Replaced the Windows Alpha smoke's hard-coded profile count with an explicit required built-in identity set (ALFRED, JARVIS, EDITH, FRIDAY, ULTRON, VISION, KAREN).
+- This is a test-contract correction; it does not change runtime profile registration or user profile data.
+- Trigger exact-head Ubuntu/Windows P034 UI, P105 approval-queue, and Windows Alpha smoke workflows. Merge only after relevant checks pass.
+- See handoff/P115.md.
