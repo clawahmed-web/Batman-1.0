@@ -1,3 +1,25 @@
+# BATMAN 1.0 — current status (20 December 2026)
+
+Runtime main: `47c52cb9b61f3dba472b49263d55b73a4549c3d8`.
+
+## Latest Persona milestones
+- P092 — unsaved Persona edit protection: PR #77, merge `cffdf86b59740741300d7b5b726c4ee3da41bd3a`. SAVE / DISCARD / CANCEL guards switching, new drafts, preset import, delete, use and close. Cancel preserves the draft and selection; discard uses the persisted record. Workflow run `50625907779`: Ubuntu and Windows passed; focused Qt tests ran three times per platform.
+- P093 — Persona assignment source clarity: PR #78, merge `47c52cb9b61f3dba472b49263d55b73a4549c3d8`. Create Assistant and Customize Assistant now label the current source as saved-library Persona, built-in preset copy, or custom text. Manual edits clear the saved-library identity. The editor keeps the saved Persona ID/name only for the current editing session; the existing profile persistence contract still stores instruction text only. Workflow run `50626225633`: Ubuntu and Windows passed; focused Qt tests ran three times per platform.
+- P089–P091 remain merged: persistent Persona library, Qt library manager, editable built-in preset copies and search.
+
+## Acceptance limits
+- P092 and P093 are implemented, CI-verified on Ubuntu and Windows, and merged.
+- CI Qt tests do not establish visual acceptance on the owner's Windows PC.
+- Saved Persona source linkage is not yet persisted with the assistant profile across restarts.
+- Persona remains separate from avatar, voice, assistant identity and memory.
+- Do not claim physical Android pairing/audio acceptance or owner-device acceptance without direct evidence.
+
+## Next
+- P094: persist Persona assignment as a stable library reference in assistant profile data, with safe fallback if the saved Persona is deleted or unavailable; preserve migration compatibility for existing text-only profiles.
+- Keep implementation, CI verification, merge, and owner-device acceptance as separate statuses.
+
+---
+
 # BATMAN 1.0 — current mainline status (20 December 2026)
 
 Runtime main is at `fc50c987377a758521fa850cee1d757f6a4d3db1`.
