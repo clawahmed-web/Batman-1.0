@@ -1378,8 +1378,9 @@ class MainWindow(QMainWindow):
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
         profile_id, display_name, persona = dialog.values()
+        persona_ref = dialog.persona_reference()
         try:
-            profile = create_profile(profile_id, display_name, persona)
+            profile = create_profile(profile_id, display_name, persona, persona_ref)
         except (ValueError, TypeError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, "Assistant not created", str(exc))
             self._log.append_log(f"ERR: Custom assistant creation failed — {exc}")
