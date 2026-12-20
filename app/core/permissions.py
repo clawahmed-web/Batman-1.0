@@ -145,6 +145,7 @@ def _present_next() -> None:
     while True:
         expired = None
         failed = None
+        hide_expired = False
         with _lock:
             if _active_request_id and _active_request_id in _pending:
                 request_id = _active_request_id
@@ -169,6 +170,7 @@ def _present_next() -> None:
             if pending is not None:
                 if time.monotonic() - pending.created_at > REQUEST_TIMEOUT_SECONDS:
                     _pending.pop(request_id, None)
+                    hide_expired = _displayed_request_id == request_id
                     _active_request_id = ""
                     _displayed_request_id = ""
                     expired = pending
@@ -187,6 +189,11 @@ def _present_next() -> None:
                         _displayed_request_id = ""
                         failed = pending
         if expired is not None:
+            if hide_expired and _hide_cb:
+                try:
+                    _hide_cb()
+                except Exception:
+                    pass
             if expired.on_cancel:
                 try:
                     expired.on_cancel()
