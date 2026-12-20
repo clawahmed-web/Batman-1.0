@@ -224,6 +224,46 @@ class AgentTaskPanelTests(unittest.TestCase):
                 finally:
                     panel.close()
 
+    def test_panel_distinguishes_visible_and_queued_approval_requests(self):
+        class QueueRuntime:
+            def __init__(self):
+                self.calls = []
+                self.states = {}
+            def submit(self, sender, recipient, payload, **kwargs):
+                self.calls.append(recipient)
+                task_id = f"approval-ui-{len(self.calls)}"
+                self.states[task_id] = "active" if len(self.calls) == 1 else "queued"
+                return SimpleNamespace(
+                    task_id=task_id,
+                    status="awaiting_approval",
+                    future=Future(),
+                )
+            def approval_state(self, task_id):
+                return self.states.get(task_id, "none")
+
+        with tempfile.TemporaryDirectory(prefix="batman-p105-queue-ui-") as tmp:
+            root = Path(tmp)
+            with patch.object(paths, "_SOURCE_ROOT", root / "Batman"), \
+                 patch.object(paths, "is_compiled", return_value=False), \
+                 patch.dict(os.environ, {"LOCALAPPDATA": str(root)}):
+                initialize_profiles()
+                panel = AgentTaskPanel(QueueRuntime(), "jarvis")
+                try:
+                    self._check_recipient(panel, "edith")
+                    self._check_recipient(panel, "friday")
+                    panel.task_input.setPlainText("Run two independent approvals.")
+                    panel._submit()
+
+                    self.assertEqual(panel.tasks.count(), 2)
+                    self.assertIn("APPROVAL SHOWN", panel.tasks.item(0).text())
+                    self.assertIn("QUEUED FOR APPROVAL", panel.tasks.item(1).text())
+                    labels = [label.text() for label in panel.findChildren(__import__(
+                        "PyQt6.QtWidgets", fromlist=["QLabel"]
+                    ).QLabel)]
+                    self.assertTrue(any("FIFO order" in value for value in labels))
+                finally:
+                    panel.close()
+
     def test_panel_exposes_batch_overview_and_explicit_share_audit_controls(self):
         class Runtime:
             def submit(self, sender, recipient, payload, **kwargs):
