@@ -85,6 +85,7 @@ class P074AppearanceEditorTests(unittest.TestCase):
                 self.assertEqual(saved.hair_color, "#112233")
                 self.assertEqual(store.load("edith").body_shape, "athletic")
                 self.assertEqual(store.load("edith").hair_color, "#242424")
+                self.assertEqual(store.load("edith").pose, "idle")
                 dialog.close()
             app.processEvents()
 
