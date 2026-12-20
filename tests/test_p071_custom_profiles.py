@@ -42,7 +42,7 @@ class CustomAssistantProfileTests(unittest.TestCase):
         create_profile("scout", "SCOUT", "Curious research assistant")
         self.assertEqual(runtime_profile().id, "alfred")
         active_profile.select_profile("scout")
-        self.assertEqual(runtime_profile().id, "jarvis")
+        self.assertEqual(runtime_profile().id, "alfred")
         runtime_profile.cache_clear()
         self.assertEqual(runtime_profile().id, "scout")
 
