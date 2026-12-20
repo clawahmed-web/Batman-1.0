@@ -408,7 +408,10 @@ function applyBatmanPose(pose) {
     if (bone) bone.rotation.copy(base);
   }
   const presets = {
-    idle: {},
+    idle: {
+      leftUpperArm: [0.02, 0, -0.06],
+      rightUpperArm: [0.02, 0, 0.06]
+    },
     standing: {},
     arms_crossed: {
       leftUpperArm: [0.08, 0, -0.82],
