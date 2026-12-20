@@ -106,6 +106,15 @@ def initialize_profiles():
     return profiles
 
 
+def profiles_using_persona(persona_id):
+    """Return profiles linked to a saved Persona, preserving registry order."""
+    if not isinstance(persona_id, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,47}", persona_id):
+        raise ValueError("Invalid Persona library reference")
+    return tuple(
+        profile for profile in initialize_profiles().values()
+        if profile.persona_ref == persona_id
+    )
+
 def resolve_profile_persona(profile):
     """Resolve a saved Persona reference, falling back safely to profile text."""
     profile = validate_profile(profile)
