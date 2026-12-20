@@ -650,8 +650,8 @@ class AppearanceOverlay(QFrame):
             return s
 
         seg("panels", (("hud", "HUD"), ("classic", "CLASSIC")), "PANELS")
-        seg("backdrop", (("grid", "GRID"), ("hex", "HEX"), ("stars", "STARS"), ("plain", "PLAIN")),
-            "BACKGROUND")
+        seg("backdrop", (("gotham", "GOTHAM"), ("grid", "GRID"), ("hex", "HEX"),
+                        ("stars", "STARS"), ("plain", "PLAIN")), "BACKGROUND")
         seg("motion", (("full", "FULL"), ("calm", "CALM"), ("off", "STILL")), "MOTION")
 
         def slider(key, label):
