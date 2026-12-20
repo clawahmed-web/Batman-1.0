@@ -33,6 +33,37 @@ class CustomizePersistentPersonaTests(unittest.TestCase):
         self.assertEqual(captured[0][5], "rocky-research")
         dialog.close()
 
+    def test_edge_voice_selector_saves_to_the_active_profile_only(self):
+        with patch("providers.tts_edge.prefetch"):
+            dialog = overlays.CustomizeOverlay(
+                assistant_name="ALFRED", profile_id="alfred"
+            )
+        dialog._populate_edge_voices([
+            {"id": "en-GB-RyanNeural", "label": "Ryan · en-GB · Male"},
+            {"id": "ar-EG-SalmaNeural", "label": "Salma · ar-EG · Female"},
+        ])
+        dialog._edge_voice_combo.setCurrentIndex(
+            dialog._edge_voice_combo.findData("ar-EG-SalmaNeural")
+        )
+        with patch("core.profile_tts_voice_store.save_profile_tts_voice") as save:
+            dialog._save()
+        save.assert_called_once_with("alfred", "ar-EG-SalmaNeural")
+        dialog.close()
+
+    def test_edge_voice_default_clears_only_the_active_profile_override(self):
+        with patch("providers.tts_edge.prefetch"):
+            dialog = overlays.CustomizeOverlay(
+                assistant_name="EDITH", profile_id="edith"
+            )
+        dialog._populate_edge_voices([
+            {"id": "en-GB-RyanNeural", "label": "Ryan · en-GB · Male"},
+        ])
+        dialog._edge_voice_combo.setCurrentIndex(0)
+        with patch("core.profile_tts_voice_store.clear_profile_tts_voice") as clear:
+            dialog._save()
+        clear.assert_called_once_with("edith")
+        dialog.close()
+
     def test_manual_persona_edit_detaches_saved_reference(self):
         dialog = overlays.CustomizeOverlay(
             assistant_name="JARVIS",
