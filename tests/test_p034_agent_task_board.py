@@ -211,6 +211,74 @@ class AgentTaskBoardTests(unittest.TestCase):
         self.assertEqual({row.status for row in snapshots}, {"awaiting_approval"})
         self.assertEqual([call[1] for call in runtime.calls], ["edith", "friday"])
 
+    def test_share_result_creates_new_consent_request_and_persists_metadata_only(self):
+        import tempfile
+        from pathlib import Path
+        from core.task_history_store import TaskHistoryStore
+
+        class ShareRuntime:
+            def __init__(self):
+                self.tickets = []
+            def submit(self, sender, recipient, payload, *, title, detail):
+                future = Future()
+                ticket = SimpleNamespace(
+                    task_id=f"share-task-{len(self.tickets) + 1}",
+                    status="awaiting_approval",
+                    future=future,
+                )
+                self.tickets.append((sender, recipient, payload, title, detail, ticket))
+                return ticket
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "history.sqlite3"
+            store = TaskHistoryStore(path)
+            runtime = ShareRuntime()
+            board = AgentTaskBoard(runtime, "jarvis", store)
+            original = board.submit("edith", "private task", batch_id="batch-share")
+            original.status = "completed"
+            original.future.set_result("PRIVATE_RESULT_CONTENT_8f12")
+            with self.assertRaises(PermissionError):
+                board.share_result(original.task_id, "friday")
+            shared = board.share_result(original.task_id, "friday", confirmed=True)
+            self.assertEqual(shared.status, "awaiting_approval")
+            self.assertEqual(len(runtime.tickets), 2)
+            sender, recipient, payload, _title, _detail, _ticket = runtime.tickets[1]
+            self.assertEqual((sender, recipient), ("jarvis", "friday"))
+            self.assertIn("PRIVATE_RESULT_CONTENT_8f12", payload["task"])
+            self.assertIn("untrusted reference context", payload["task"])
+            events = store.list_result_shares(sender_profile="jarvis")
+            self.assertEqual(len(events), 1)
+            self.assertEqual(events[0]["source_task_id"], original.task_id)
+            self.assertEqual(events[0]["share_task_id"], shared.task_id)
+            self.assertEqual(events[0]["recipient_profile"], "friday")
+            shared_snapshot = next(row for row in board.snapshots() if row.task_id == shared.task_id)
+            self.assertEqual((shared_snapshot.recipient, shared_snapshot.status), ("friday", "awaiting_approval"))
+            self.assertEqual(store.get_record(shared.task_id).batch_id, "batch-share")
+            raw = path.read_bytes()
+            self.assertNotIn(b"PRIVATE_RESULT_CONTENT_8f12", raw)
+            board.result_share_events()
+            self.assertEqual(store.list_result_shares(sender_profile="jarvis")[0]["status"], "awaiting_approval")
+
+    def test_share_result_rejects_pending_task_and_self_recipient(self):
+        import tempfile
+        from pathlib import Path
+        from core.task_history_store import TaskHistoryStore
+
+        class ShareRuntime:
+            def submit(self, sender, recipient, payload, *, title, detail):
+                return SimpleNamespace(task_id="share-1", status="awaiting_approval", future=Future())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = TaskHistoryStore(Path(tmp) / "history.sqlite3")
+            board = AgentTaskBoard(ShareRuntime(), "jarvis", store)
+            pending = board.submit("edith", "private task")
+            with self.assertRaises(ValueError):
+                board.share_result(pending.task_id, "friday", confirmed=True)
+            pending.status = "completed"
+            pending.future.set_result("result")
+            with self.assertRaises(ValueError):
+                board.share_result(pending.task_id, "jarvis", confirmed=True)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -67,6 +67,19 @@ class TaskHistoryStore:
                 db.execute("ALTER TABLE task_history ADD COLUMN batch_id TEXT")
             db.execute("CREATE INDEX IF NOT EXISTS idx_task_history_updated ON task_history(updated_at)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_task_history_batch ON task_history(batch_id)")
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS task_result_shares (
+                    share_id TEXT PRIMARY KEY,
+                    source_task_id TEXT NOT NULL,
+                    share_task_id TEXT NOT NULL,
+                    sender_profile TEXT NOT NULL,
+                    recipient_profile TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    created_at REAL NOT NULL,
+                    updated_at REAL NOT NULL
+                )
+            """)
+            db.execute("CREATE INDEX IF NOT EXISTS idx_task_result_shares_sender ON task_result_shares(sender_profile, updated_at)")
         self.recover_incomplete()
 
     def _connect(self):
@@ -115,6 +128,57 @@ class TaskHistoryStore:
                 )
             """, (self.max_records,))
 
+    def record_result_share(self, share_id: str, source_task_id: str, share_task_id: str,
+                            sender_profile: str, recipient_profile: str, status: str) -> None:
+        """Store share audit metadata only; result content is never accepted."""
+        share_id = self._text(share_id, "share_id")
+        source_task_id = self._text(source_task_id, "source_task_id")
+        share_task_id = self._text(share_task_id, "share_task_id")
+        sender_profile = self._text(sender_profile, "sender_profile")
+        recipient_profile = self._text(recipient_profile, "recipient_profile")
+        status = self._status(status)
+        now = time.time()
+        with self._connect() as db:
+            db.execute("""
+                INSERT INTO task_result_shares
+                    (share_id, source_task_id, share_task_id, sender_profile,
+                     recipient_profile, status, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, (share_id, source_task_id, share_task_id, sender_profile,
+                  recipient_profile, status, now, now))
+            db.execute("""
+                DELETE FROM task_result_shares WHERE share_id IN (
+                    SELECT share_id FROM task_result_shares
+                    WHERE sender_profile=?
+                    ORDER BY updated_at DESC LIMIT -1 OFFSET ?
+                )
+            """, (sender_profile, self.max_records))
+
+    def update_result_share_status(self, share_id: str, status: str) -> bool:
+        share_id = self._text(share_id, "share_id")
+        status = self._status(status)
+        with self._connect() as db:
+            cur = db.execute(
+                "UPDATE task_result_shares SET status=?, updated_at=? WHERE share_id=?",
+                (status, time.time(), share_id),
+            )
+            return cur.rowcount == 1
+
+    def list_result_shares(self, *, sender_profile: str, limit: int | None = None) -> tuple[dict, ...]:
+        sender_profile = self._text(sender_profile, "sender_profile")
+        if limit is None:
+            limit = min(100, self.max_records)
+        if type(limit) is not int or not 1 <= limit <= self.max_records:
+            raise ValueError(f"limit must be between 1 and {self.max_records}")
+        with self._connect() as db:
+            rows = db.execute("""
+                SELECT share_id, source_task_id, share_task_id, sender_profile,
+                       recipient_profile, status, created_at, updated_at
+                FROM task_result_shares WHERE sender_profile=?
+                ORDER BY updated_at DESC LIMIT ?
+            """, (sender_profile, limit)).fetchall()
+        return tuple(dict(row) for row in rows)
+
     def set_status(self, task_id: str, status: str) -> bool:
         task_id = self._text(task_id, "task_id")
         status = self._status(status)
@@ -128,9 +192,14 @@ class TaskHistoryStore:
     def recover_incomplete(self) -> int:
         marks = ",".join("?" for _ in ACTIVE_STATUSES)
         with self._connect() as db:
+            now = time.time()
             cur = db.execute(
                 f"UPDATE task_history SET status='interrupted', updated_at=? WHERE status IN ({marks})",
-                (time.time(), *ACTIVE_STATUSES),
+                (now, *ACTIVE_STATUSES),
+            )
+            db.execute(
+                f"UPDATE task_result_shares SET status='interrupted', updated_at=? WHERE status IN ({marks})",
+                (now, *ACTIVE_STATUSES),
             )
             return cur.rowcount
 

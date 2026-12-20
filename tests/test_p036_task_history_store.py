@@ -95,11 +95,47 @@ class TaskHistoryStoreTests(unittest.TestCase):
         migrated.record("new-1", "jarvis", "friday", "completed", batch_id="batch-new")
         self.assertEqual(migrated.get_record("new-1").batch_id, "batch-new")
 
+    def test_recovery_marks_active_share_audit_events_interrupted(self):
+        self.store.record_result_share(
+            "share-active", "source", "share-task", "jarvis", "friday", "awaiting_approval"
+        )
+        self.assertEqual(self.store.recover_incomplete(), 0)
+        rows = self.store.list_result_shares(sender_profile="jarvis")
+        self.assertEqual(rows[0]["status"], "interrupted")
+
     def test_rejects_invalid_status_and_retention(self):
         with self.assertRaises(ValueError):
             self.store.record("t", "jarvis", "edith", "secret")
         with self.assertRaises(ValueError):
             self.store.prune(retention_days=0)
+
+    def test_result_share_audit_persists_metadata_without_result_content(self):
+        self.store.record("source-task", "jarvis", "edith", "completed")
+        self.store.record_result_share(
+            "share-1", "source-task", "share-task", "jarvis", "friday", "awaiting_approval"
+        )
+        rows = self.store.list_result_shares(sender_profile="jarvis")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["recipient_profile"], "friday")
+        self.assertTrue(self.store.update_result_share_status("share-1", "completed"))
+        self.assertEqual(
+            self.store.list_result_shares(sender_profile="jarvis")[0]["status"], "completed"
+        )
+        self.assertFalse(self.store.update_result_share_status("missing", "failed"))
+
+    def test_result_share_audit_is_sender_scoped_and_rejects_invalid_metadata(self):
+        self.store.record_result_share(
+            "share-1", "source-task", "share-task", "jarvis", "friday", "awaiting_approval"
+        )
+        self.assertEqual(self.store.list_result_shares(sender_profile="other"), ())
+        with self.assertRaises(ValueError):
+            self.store.record_result_share(
+                "share-2", "source-task", "share-task", "jarvis", "friday", "unknown"
+            )
+        with self.assertRaises(ValueError):
+            self.store.record_result_share(
+                "share-3", "source-task", "share-task", "jarvis", "x" * 129, "failed"
+            )
 
 
 if __name__ == "__main__":

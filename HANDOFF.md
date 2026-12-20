@@ -1285,3 +1285,11 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P099 branch `qa/p099-multi-recipient-delegation-v2` adds a multi-select recipient list for a single delegated task. Every recipient still receives an independent consent request; partial failures are reported without discarding successful submissions.
 - P099 is not merged; await exact-head Ubuntu/Windows CI ×3. See `handoff/P099.md`.
 - No owner-device visual or packaged-build acceptance is claimed.
+
+
+## 20 December 2026 · P100 merged; P101 candidate
+- Verified main: `1a33f9a0b56c67b466f8c2ebafb36a17bc73e05a`; P100 PR #89 is merged.
+- P101 branch: `qa/p101-batch-overview-sharing`.
+- Current candidate adds a batch overview, status aggregation, an explicit share action, recipient-specific re-approval, and privacy-minimal share audit metadata.
+- Candidate tests cover board, history store and Qt panel. Cross-platform workflow `.github/workflows/batman-p101-batch-overview-sharing.yml` runs focused suites three times on Ubuntu and Windows.
+- Do not merge until exact-head CI passes. No owner-device visual acceptance is claimed.
