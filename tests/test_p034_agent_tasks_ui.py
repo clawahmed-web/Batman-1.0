@@ -12,7 +12,7 @@ from core.assistant_profiles import initialize_profiles
 
 try:
     from PyQt6.QtCore import Qt
-    from PyQt6.QtWidgets import QApplication, QListWidget, QPushButton, QLabel
+    from PyQt6.QtWidgets import QApplication, QListWidget, QPushButton, QLabel, QMessageBox
     from gui.agent_tasks import AgentTaskPanel
 except ImportError:
     QApplication = None
@@ -36,6 +36,15 @@ class AgentTaskPanelTests(unittest.TestCase):
                 )
                 return
         raise AssertionError(f"Recipient {profile_id} was not listed")
+
+    def test_close_stops_refresh_timer(self):
+        class Runtime:
+            def submit(self, *args, **kwargs):
+                raise AssertionError("No task should be submitted")
+        panel = AgentTaskPanel(Runtime(), "jarvis")
+        self.assertTrue(panel._timer.isActive())
+        panel.close()
+        self.assertFalse(panel._timer.isActive())
 
     def test_panel_lists_other_assistants_and_task_controls(self):
         class Runtime:
@@ -262,6 +271,41 @@ class AgentTaskPanelTests(unittest.TestCase):
                     self.assertTrue(any("FIFO order" in value for value in labels))
                 finally:
                     panel.close()
+
+    def test_cancel_queued_button_requires_confirmation_and_reports_count(self):
+        class QueueRuntime:
+            def __init__(self):
+                self.cancel_calls = 0
+            def submit(self, sender, recipient, payload, **kwargs):
+                return SimpleNamespace(
+                    task_id="unused-ui-task",
+                    status="awaiting_approval",
+                    future=Future(),
+                )
+            def cancel_queued(self):
+                self.cancel_calls += 1
+                return 2
+
+        panel = AgentTaskPanel(QueueRuntime(), "jarvis")
+        try:
+            button = panel.findChild(QPushButton, "agentTaskCancelQueued")
+            self.assertIsNotNone(button)
+            with patch(
+                "gui.agent_tasks.QMessageBox.question",
+                return_value=QMessageBox.StandardButton.No,
+            ):
+                button.click()
+            self.assertEqual(panel._board._runtime.cancel_calls, 0)
+
+            with patch(
+                "gui.agent_tasks.QMessageBox.question",
+                return_value=QMessageBox.StandardButton.Yes,
+            ):
+                button.click()
+            self.assertEqual(panel._board._runtime.cancel_calls, 1)
+            self.assertEqual(panel.status_label.text(), "CANCELLED 2 QUEUED REQUESTS")
+        finally:
+            panel.close()
 
     def test_panel_exposes_batch_overview_and_explicit_share_audit_controls(self):
         class Runtime:
