@@ -8,7 +8,7 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 Windows CI verified three launches and clean exits of BATMAN.exe at 938eb10 with its bundled runtime. To try the portable Alpha, extract the full package outside your original MARK installation and open BATMAN.exe. The desktop is branded BATMAN 1.0 with a bat-shield emblem, matching title-bar/task-switcher icon and branded desktop shortcut icon; the active assistant profile appears separately in the header. ALFRED is the new default assistant; JARVIS and the other existing profiles remain available under their existing identities. After setup, select **LOOK → FACE → DONE** for the existing animated head. A provider or separately installed model is required for conversation.
 
-This unsigned Alpha covers startup. Hardware compatibility, real microphone, speech, model responses, provider and dashboard behaviour are pending. Six profiles are stored on disk. Live persona switching and memory isolation remain future work. See [the approved roadmap](ALPHA_ROADMAP.md).
+This unsigned Alpha covers startup. Hardware compatibility, real microphone, speech, model responses, provider and dashboard behaviour are pending. Seven built-in assistant profiles are stored on disk; ALFRED is the default and JARVIS remains selectable. Live persona switching and memory isolation remain future work. See [the approved roadmap](ALPHA_ROADMAP.md).
 
 ## Development and import history
 
