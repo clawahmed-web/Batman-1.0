@@ -1,14 +1,16 @@
-name: BATMAN P078 avatar accessory preview integration
+name: BATMAN P079 accessory transform mapping
 on:
   pull_request:
     branches: [main]
     paths:
       - 'app/dashboard/static/avatar_accessory_attachment.js'
+      - 'app/dashboard/static/avatar_accessory_mappings.js'
       - 'app/dashboard/static/avatar_preview.html'
       - 'app/core/avatar_creator_server.py'
       - 'tests/test_avatar_creator_server.py'
       - 'tests-js/avatar_accessory_preview_ui.test.mjs'
       - 'tests-js/avatar_accessory_attachment.test.mjs'
+      - 'tests-js/avatar_accessory_mappings.test.mjs'
       - '.github/workflows/batman-p077-accessory-attachment.yml'
   push:
     branches: [qa/p077-model-bound-accessory-attach]
@@ -44,5 +46,5 @@ jobs:
         run: |
           set -e
           for run in 1 2 3; do
-            node --test tests-js/avatar_accessory_attachment.test.mjs tests-js/avatar_accessory_preview_ui.test.mjs
+            node --test tests-js/avatar_accessory_attachment.test.mjs tests-js/avatar_accessory_preview_ui.test.mjs tests-js/avatar_accessory_mappings.test.mjs
           done
