@@ -68,3 +68,10 @@
 - P113 Ubuntu/Windows workflow is still queued at last inspection. Do not merge until the exact current head has successful live catalogue + synthesis smoke and focused regression checks on both platforms.
 - P103 and P109 workflows on that reviewed head completed successfully; unrelated P104/P105/P107/P108 and Windows portable packaging workflows were still queued/in progress. They are not P113 acceptance evidence.
 - Next after P113: inspect actual provider/assistant lifecycle and implement per-assistant voice preferences only where the current runtime supports a safe, testable switch; add a real speech preview action. Keep Persona and Avatar data models separate.
+
+## Current continuation — 20 December 2026
+- P115 is merged to main as PR #106 (squash commit `99d196b6f7ce4a4450d058088c4be69488c454a7`); all 34 exact-head checks passed.
+- P114 has been refreshed on `qa/p114-edge-tts-mainline-refresh` / PR #107. Exact-head CI is queued; do not merge until voice, UI and Windows portable checks complete.
+- P106 queued-approval cancellation has been refreshed onto `qa/p106-cancel-queued-approvals-refresh` from the same current mainline. Its P034 Qt UI regression keeps the registry-derived recipient count from P115.
+- Next action: validate P106 on the refreshed exact head, then review the P114 and P106 PRs independently. Do not merge either while relevant checks are pending.
+- P116 remains unselected until P114/P106 are integrated or explicitly parked and the next user-facing gap is reviewed on current main.
