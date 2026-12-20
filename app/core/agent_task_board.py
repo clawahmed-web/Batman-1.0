@@ -103,8 +103,10 @@ class AgentTaskBoard:
         self._history_store.set_status(task_id, "resubmitted")
         return ticket
 
-    def share_result(self, task_id: str, recipient: str):
-        """Create a new recipient-specific consent request for one completed result."""
+    def share_result(self, task_id: str, recipient: str, *, confirmed: bool = False):
+        """Create a new recipient-specific consent request after explicit sender confirmation."""
+        if confirmed is not True:
+            raise PermissionError("Explicit user confirmation is required before sharing a result")
         if self._history_store is None:
             raise RuntimeError("Persistent task history is unavailable")
         if not isinstance(recipient, str) or not recipient.strip():
