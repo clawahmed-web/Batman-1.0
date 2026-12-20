@@ -17,7 +17,7 @@ class RuntimeIdentityTests(unittest.TestCase):
         patch.object(paths, 'is_compiled', return_value=False).start()
         patch.dict('os.environ', {'LOCALAPPDATA': tmp.name}).start()
 
-    def test_all_six_names_and_styles(self):
+    def test_all_builtin_names_and_styles(self):
         for key in ('alfred','jarvis','edith','friday','ultron','vision','karen'):
             active_profile.select_profile(key)
             runtime_profile.cache_clear()

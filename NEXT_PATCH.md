@@ -43,7 +43,28 @@
 
 
 ## Current continuation — 20 December 2026
+- P111 responsive BATMAN header is merged on main (PR #101, exact-head Ubuntu/Windows checks passed).
+- P112 makes Alfred the default assistant and defines the Batman user/assistant role boundary; merged on main (PR #102, focused Ubuntu/Windows tests passed three times).
+- P113 is open as PR #103. It adds the live Microsoft Edge multilingual voice catalogue, a British English voice default and PCM synthesis; validate live 100+ voice/audio smoke and all profile/UI compatibility checks before merge.
+- Next after P113: per-assistant pipeline voice routing and voice preview/test controls, followed by the larger BATMAN interface redesign and Persona/Avatar experience.
+
 - P111 responsive header PR #101 remains open pending its GitHub Actions run; do not mark merged until Ubuntu and Windows checks pass.
 - P112 Alfred default assistant candidate is on `qa/p112-alfred-default-identity`; validate exact-head Ubuntu/Windows tests before merge.
-- After P112, implement the provider-backed multilingual voice browser: discover actual ElevenLabs account voices, installed Piper catalogue voices and installed system voices; expose language/accent/provider metadata, preview and per-assistant persistence. Never advertise 100 voices unless the connected providers actually return them.
+- P113 adds a live Microsoft Edge TTS catalogue with a British English default and multilingual voice metadata. Next: add per-assistant voice routing and a unified voice preview/test workflow; preserve the current Gemini Live, Piper, system and ElevenLabs paths.
 - Then complete the full BATMAN interface redesign, including persona/avatar separation and the user-facing assistant selector.
+
+
+## Latest continuation — 20 December 2026
+- P111 responsive BATMAN header is merged on main (PR #101; Ubuntu/Windows CI passed).
+- P112 makes Alfred the default assistant and defines the Batman user/assistant role boundary; merged on main (PR #102; focused Ubuntu/Windows tests passed three times).
+- P113 is open as PR #103. It adds the live Microsoft Edge multilingual voice catalogue, a British English voice default and PCM synthesis. Validate live 100+ voice/audio smoke and all profile/UI compatibility checks before merge.
+- Next after P113: per-assistant pipeline voice routing and voice preview/test controls, followed by the larger BATMAN interface redesign and Persona/Avatar experience.
+
+
+## P113 continuation — 20 December 2026
+- PR #103 remains open on `qa/p113-multilingual-edge-voices`; latest reviewed head before this note: `9f779562d19eec0862f11388ca16a6ee7300690e`.
+- Live voice fallback now prefers Ryan while published and selects a current en-GB voice if Ryan is retired. It does not silently send a stale ID when the live catalogue has no British voice.
+- Current edge-tts constructor API is used; provider dependency checks/install include `edge-tts`, `av`, and `numpy`.
+- P113 Ubuntu/Windows workflow is still queued at last inspection. Do not merge until the exact current head has successful live catalogue + synthesis smoke and focused regression checks on both platforms.
+- P103 and P109 workflows on that reviewed head completed successfully; unrelated P104/P105/P107/P108 and Windows portable packaging workflows were still queued/in progress. They are not P113 acceptance evidence.
+- Next after P113: inspect actual provider/assistant lifecycle and implement per-assistant voice preferences only where the current runtime supports a safe, testable switch; add a real speech preview action. Keep Persona and Avatar data models separate.

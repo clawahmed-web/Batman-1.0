@@ -35,7 +35,7 @@ from .base import Field, caps_of, validate
 _MODULES: dict[str, tuple[str, ...]] = {
     "llm": ("llm_openai",),
     "stt": ("stt_whisper",),
-    "tts": ("tts_piper", "tts_system", "tts_elevenlabs"),
+    "tts": ("tts_piper", "tts_system", "tts_elevenlabs", "tts_edge"),
     "engine": ("engine_pipeline",),
 }
 
@@ -189,7 +189,8 @@ def missing_fields(provider_id: str, cfg: dict) -> list[str]:
     # not optional for a hosted service, which refuses every request without
     # one. Reporting it here keeps a keyless MiniMax off the ladder instead of
     # spending a round trip on a 401 each time.
-    if (catalog_entry(provider_id).get("local") is False
+    entry = catalog_entry(provider_id)
+    if (entry.get("local") is False and not entry.get("no_key")
             and not str(cfg.get("api_key", "")).strip()):
         out.append("API key")
     return out

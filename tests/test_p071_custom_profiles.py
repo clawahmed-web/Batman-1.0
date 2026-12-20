@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from core import active_profile, paths, profile_voice_store
-from core.assistant_profiles import MAX_PROFILES, initialize_profiles
+from core.assistant_profiles import MAX_PROFILES, DEFAULTS, initialize_profiles
 from core.avatar_model_store import AvatarModelStore
 from core.avatar_profiles import AvatarProfileStore
 from core.profile_editor import create_profile
@@ -40,9 +40,9 @@ class CustomAssistantProfileTests(unittest.TestCase):
 
     def test_custom_profile_selection_is_restart_scoped(self):
         create_profile("scout", "SCOUT", "Curious research assistant")
-        self.assertEqual(runtime_profile().id, "jarvis")
+        self.assertEqual(runtime_profile().id, "alfred")
         active_profile.select_profile("scout")
-        self.assertEqual(runtime_profile().id, "jarvis")
+        self.assertEqual(runtime_profile().id, "alfred")
         runtime_profile.cache_clear()
         self.assertEqual(runtime_profile().id, "scout")
 
@@ -61,7 +61,7 @@ class CustomAssistantProfileTests(unittest.TestCase):
                 self.assertEqual(registry_path.read_bytes(), before)
 
     def test_profile_registry_has_a_hard_limit_and_preserves_existing_profiles(self):
-        for index in range(MAX_PROFILES - 6):
+        for index in range(MAX_PROFILES - len(DEFAULTS)):
             create_profile(f"custom{index + 1}", f"CUSTOM {index + 1}", "A separate assistant")
         registry_path = paths.config_dir() / "batman_profiles.json"
         before = registry_path.read_bytes()
