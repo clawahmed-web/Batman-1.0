@@ -70,6 +70,40 @@ class AgentTaskBoardTests(unittest.TestCase):
         self.assertEqual(self.board.cleanup_stale(max_age_seconds=1), 1)
         self.assertEqual(self.board.snapshots(), ())
 
+    def test_batch_id_is_shared_by_fanout_tickets_and_persisted_as_metadata(self):
+        import tempfile
+        from pathlib import Path
+        from core.task_history_store import TaskHistoryStore
+
+        class BatchRuntime:
+            def __init__(self):
+                self.calls = []
+            def submit(self, sender, recipient, payload, *, title, detail):
+                self.calls.append(recipient)
+                return SimpleNamespace(
+                    task_id=f"batch-task-{len(self.calls)}",
+                    status="awaiting_approval",
+                    future=Future(),
+                )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = TaskHistoryStore(Path(tmp) / "history.sqlite3")
+            board = AgentTaskBoard(BatchRuntime(), "jarvis", store)
+            board.submit("edith", "Analyze the first angle", batch_id="batch-123")
+            board.submit("friday", "Analyze the second angle", batch_id="batch-123")
+            snapshots = board.snapshots()
+            self.assertEqual({row.batch_id for row in snapshots}, {"batch-123"})
+            records = store.list_records(query="batch-123")
+            self.assertEqual({row.task_id for row in records}, {"batch-task-1", "batch-task-2"})
+            self.assertTrue(all(row.batch_id == "batch-123" for row in records))
+
+    def test_batch_id_validation_is_bounded(self):
+        with self.assertRaises(ValueError):
+            self.board.submit("edith", "Do work", batch_id=" ")
+        with self.assertRaises(ValueError):
+            self.board.submit("edith", "Do work", batch_id="x" * 129)
+        self.assertEqual(self.runtime.calls, [])
+
     def test_snapshot_exposes_pending_status_without_result(self):
         self.board.submit("edith", "Do work")
         row, = self.board.snapshots()
