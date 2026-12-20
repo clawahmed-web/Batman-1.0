@@ -23,7 +23,7 @@ from PyQt6.QtCore import (
 )
 from PyQt6.QtGui import (
     QBrush, QColor, QConicalGradient, QDragEnterEvent, QDropEvent, QFont,
-    QFontDatabase, QKeySequence, QLinearGradient, QPainter, QPainterPath,
+    QFontDatabase, QIcon, QKeySequence, QLinearGradient, QPainter, QPainterPath,
     QPen, QPixmap, QRadialGradient, QShortcut,
 )
 from PyQt6.QtWidgets import (
@@ -148,6 +148,15 @@ class MainWindow(QMainWindow):
             apply_ui_accent(_ui_color)
 
         self.setWindowTitle(f"{APP_VERSION} — {_display}")
+        # Use the same BATMAN shield in the title bar and task switcher.
+        try:
+            _brand_icon = Path(__file__).resolve().parent.parent / "config" / "batman.ico"
+            if not _brand_icon.exists():
+                self._build_batman_icon(_brand_icon)
+            if _brand_icon.exists():
+                self.setWindowIcon(QIcon(str(_brand_icon)))
+        except Exception as _icon_error:
+            print(f"[BATMAN] window icon unavailable: {_icon_error}")
         self.setMinimumSize(_MIN_W, _MIN_H)
         self.resize(_DEFAULT_W, _DEFAULT_H)
 
