@@ -103,7 +103,35 @@ class EdgeVoicePrefetchTests(unittest.TestCase):
             release.set()
             self.assertTrue(finished.wait(3))
 
-        self.assertEqual(set(notified), {"first", "second"})
+        self.assertCountEqual(notified, ["first", "second"])
+
+    def test_cached_catalogue_notifies_new_panel_without_refetching(self):
+        from providers import tts_edge
+
+        notified = []
+        rows = [{"id": "en-GB-RyanNeural", "label": "Ryan · en-GB · Male"}]
+        with patch.object(tts_edge, "_voice_rows", rows), patch.object(
+            tts_edge, "_fetch_voice_rows"
+        ) as fetch:
+            tts_edge.prefetch(lambda: notified.append("ready"))
+
+        self.assertEqual(notified, ["ready"])
+        fetch.assert_not_called()
+
+    def test_one_ready_callback_failure_does_not_block_other_panels(self):
+        from providers import tts_edge
+
+        notified = []
+        rows = [{"id": "en-GB-RyanNeural", "label": "Ryan · en-GB · Male"}]
+
+        def fail():
+            raise RuntimeError("panel was closed")
+
+        with patch.object(tts_edge, "_voice_rows", rows):
+            tts_edge.prefetch(fail)
+            tts_edge.prefetch(lambda: notified.append("second"))
+
+        self.assertEqual(notified, ["second"])
 
 
 class PipelineVoiceRoutingTests(unittest.TestCase):
