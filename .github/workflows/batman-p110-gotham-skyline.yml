@@ -1,0 +1,48 @@
+name: BATMAN P110 Gotham skyline backdrop
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/gui/look.py'
+      - 'app/memory/config_manager.py'
+      - 'tests/test_p110_gotham_skyline_backdrop.py'
+      - '.github/workflows/batman-p110-gotham-skyline.yml'
+  workflow_dispatch:
+concurrency:
+  group: p110-gotham-skyline-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/gui/look.py app/memory/config_manager.py tests/test_p110_gotham_skyline_backdrop.py
+      - run: |
+          for run in 1 2 3; do
+            echo "P110 Gotham skyline regression $run"
+            python -m unittest discover -s tests -p "test_p110_gotham_skyline_backdrop.py" -v
+          done
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/gui/look.py app/memory/config_manager.py tests/test_p110_gotham_skyline_backdrop.py
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "P110 Gotham skyline regression $run"
+            python -m unittest discover -s tests -p "test_p110_gotham_skyline_backdrop.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
