@@ -90,3 +90,11 @@ class PortableTests(unittest.TestCase):
         source = script.read_text(encoding='utf-8')
         self.assertIn("'*BATMAN 1.0*'", source)
         self.assertNotIn("'*MARK LVIII*'", source)
+
+    def test_smoke_validates_builtin_profile_ids_not_fixed_count(self):
+        script = Path(__file__).resolve().parents[1] / 'windows_alpha' / 'smoke.ps1'
+        source = script.read_text(encoding='utf-8')
+        for profile_id in ('alfred', 'jarvis', 'edith', 'friday', 'ultron', 'vision', 'karen'):
+            self.assertIn(f"'{profile_id}'", source)
+        self.assertIn('$missingProfileIds.Count -gt 0', source)
+        self.assertNotIn('$rows.Count -ne 6', source)
