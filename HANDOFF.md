@@ -1247,3 +1247,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - No owner-device visual acceptance is claimed. Offscreen Qt CI is not the same as a real Windows desktop review.
 - Next planned work: P092 cancel/apply and unsaved-edit boundaries for Persona selection.
 - Four-hour focused delivery model remains a planning target, not a claim of continuous unattended execution.
+
+
+## 20 December 2026 · P096 merged; P097 candidate
+- P096 PR #83 merged as `2a94fd580713c65faa553e0c16e13e3a5b4f0fd8` after its exact-head Ubuntu and Windows focused workflows passed three repetitions.
+- P096 Customize Assistant now shows linked saved Persona names, missing-entry fallback state, and UNLINK that preserves current instructions.
+- P097 branch `qa/p097-persona-delete-impact` adds linked-assistant impact disclosure before Persona deletion. It is not merged; await exact-head Ubuntu/Windows CI ×3.
+- See `handoff/P097.md`; no owner-device acceptance is claimed.
