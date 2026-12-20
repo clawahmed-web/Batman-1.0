@@ -33,7 +33,9 @@ jobs:
           set -e
           for run in 1 2 3; do
             echo "P112 regression $run"
-            python -m unittest tests.test_p025 tests.test_p026 tests.test_p027 tests.test_p066_profile_voices tests.test_p112_alfred_default -v
+            for file in test_p025.py test_p026.py test_p027.py test_p066_profile_voices.py test_p112_alfred_default.py; do
+              python -m unittest discover -s tests -p "$file" -v
+            done
           done
   windows:
     runs-on: windows-latest
@@ -52,6 +54,10 @@ jobs:
         run: |
           for ($run = 1; $run -le 3; $run++) {
             Write-Host "P112 regression $run"
-            python -m unittest tests.test_p025 tests.test_p026 tests.test_p027 tests.test_p066_profile_voices tests.test_p112_alfred_default -v
+            $files = @("test_p025.py", "test_p026.py", "test_p027.py", "test_p066_profile_voices.py", "test_p112_alfred_default.py")
+            foreach ($file in $files) {
+              python -m unittest discover -s tests -p $file -v
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
