@@ -118,7 +118,7 @@ class AvatarCreatorServer:
         self.installer = installer
         self.model_store = model_store or AvatarModelStore()
         self.appearance_store = appearance_store or AvatarProfileStore(config_dir())
-        self.asset_catalog = asset_catalog or AvatarAssetCatalog(config_dir() / "avatars" / "accessories", self.model_store.allowed_profiles)
+        self.asset_catalog = asset_catalog or AvatarAssetCatalog(config_dir() / "avatars" / "accessories", self.appearance_store.allowed_profiles)
         self._server = None
         self._thread = None
 
