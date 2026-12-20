@@ -1,4 +1,6 @@
+import asyncio
 import json
+import threading
 import tempfile
 import unittest
 from pathlib import Path
@@ -64,6 +66,43 @@ class ProfileTTSVoiceStoreTests(unittest.TestCase):
                              encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "existing file was preserved"):
             store.save_profile_tts_voice("alfred", "en-GB-RyanNeural")
+
+
+class EdgeVoicePrefetchTests(unittest.TestCase):
+    def test_all_waiting_settings_panels_receive_catalogue_ready(self):
+        started = threading.Event()
+        release = threading.Event()
+        finished = threading.Event()
+        notified = []
+
+        async def slow_catalogue():
+            started.set()
+            await asyncio.to_thread(release.wait, 5)
+            return [{"id": "en-GB-RyanNeural", "label": "Ryan · en-GB · Male"}]
+
+        with patch.object(engine_pipeline, "_unused", None, create=True), \\
+             patch("providers.tts_edge._voice_rows", None), \\
+             patch("providers.tts_edge._fetching", False), \\
+             patch("providers.tts_edge._voice_callbacks", []), \\
+             patch("providers.tts_edge._fetch_voice_rows", side_effect=slow_catalogue):
+            from providers import tts_edge
+            tts_edge.prefetch(lambda: notified.append("first"))
+            self.assertTrue(started.wait(2))
+            tts_edge.prefetch(lambda: notified.append("second"))
+
+            def wait_for_callbacks():
+                for _ in range(100):
+                    if len(notified) == 2:
+                        finished.set()
+                        return
+                    threading.Event().wait(0.02)
+
+            watcher = threading.Thread(target=wait_for_callbacks, daemon=True)
+            watcher.start()
+            release.set()
+            self.assertTrue(finished.wait(3))
+
+        self.assertEqual(set(notified), {"first", "second"})
 
 
 class PipelineVoiceRoutingTests(unittest.TestCase):
