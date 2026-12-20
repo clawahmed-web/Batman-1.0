@@ -15,7 +15,7 @@ class P074AppearanceEditorTests(unittest.TestCase):
         for token in (
             "avatarBodyShape", "avatarFaceShape", "avatarHairStyle", "avatarOutfit",
             "avatarHeightScale", "avatarShoulderScale", "avatarWaistScale",
-            "avatarMusculature", "avatarHairColor", "avatarEyeColor",
+            "avatarMusculature", "avatarHairColor", "avatarEyeColor", "avatarPose",
             "avatarSkinColor", "avatarOutfitColor", "SAVE APPEARANCE",
             "def _save_appearance",
         ):
@@ -29,6 +29,9 @@ class P074AppearanceEditorTests(unittest.TestCase):
         self.assertIn("}[appearance.face_shape]", source)
         self.assertIn('scaleBone("head", faceShape[0], faceShape[1])', source)
         self.assertIn('scaleBone("chest", shoulders, shoulders)', source)
+        self.assertIn("function applyBatmanPose(pose)", source)
+        self.assertIn("arms_crossed", source)
+        self.assertIn("leftUpperLeg", source)
 
     def test_dialog_saves_only_selected_assistant_appearance(self):
         try:
@@ -58,6 +61,7 @@ class P074AppearanceEditorTests(unittest.TestCase):
                 dialog.face_shape.setCurrentIndex(dialog.face_shape.findData("square"))
                 dialog.hair_style.setCurrentIndex(dialog.hair_style.findData("curly"))
                 dialog.outfit.setCurrentIndex(dialog.outfit.findData("formal"))
+                dialog.pose.setCurrentIndex(dialog.pose.findData("arms_crossed"))
                 dialog.height_scale.setValue(1.08)
                 dialog.shoulder_scale.setValue(1.12)
                 dialog.waist_scale.setValue(0.92)
@@ -73,6 +77,7 @@ class P074AppearanceEditorTests(unittest.TestCase):
                 self.assertEqual(saved.face_shape, "square")
                 self.assertEqual(saved.hair_style, "curly")
                 self.assertEqual(saved.outfit, "formal")
+                self.assertEqual(saved.pose, "arms_crossed")
                 self.assertEqual(saved.height_scale, 1.08)
                 self.assertEqual(saved.shoulder_scale, 1.12)
                 self.assertEqual(saved.waist_scale, 0.92)
