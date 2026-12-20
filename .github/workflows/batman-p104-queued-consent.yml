@@ -4,7 +4,9 @@ on:
     branches: [main]
     paths:
       - 'app/core/permissions.py'
+      - 'app/core/agent_runtime.py'
       - 'tests/test_p030_permissions.py'
+      - 'tests/test_p103_agent_runtime_revocation.py'
       - '.github/workflows/batman-p104-queued-consent.yml'
       - 'NEXT_PATCH.md'
       - 'PATCHES.md'
