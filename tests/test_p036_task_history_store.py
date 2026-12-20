@@ -80,6 +80,7 @@ class TaskHistoryStoreTests(unittest.TestCase):
                 "INSERT INTO task_history VALUES (?, ?, ?, ?, ?, ?)",
                 ("legacy-1", "jarvis", "edith", "completed", 1.0, 1.0),
             )
+        db.close()
         migrated = TaskHistoryStore(legacy)
         record = migrated.get_record("legacy-1")
         self.assertIsNotNone(record)
