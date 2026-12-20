@@ -5,10 +5,9 @@ on:
     paths:
       - 'app/dashboard/static/avatar_accessory_fit.js'
       - 'app/dashboard/static/avatar_preview.html'
-      - 'app/dashboard/static/avatar_preview.html'
       - 'tests-js/avatar_accessory_fit.test.mjs'
       - 'tests-js/avatar_accessory_preview_ui.test.mjs'
-      - '.github/workflows/batman-p081-accessory-fit.yml'
+      - '.github/workflows/batman-p080-accessory-fit.yml'
   workflow_dispatch:
 concurrency:
   group: batman-p081-${{ github.event.pull_request.number || github.ref }}
