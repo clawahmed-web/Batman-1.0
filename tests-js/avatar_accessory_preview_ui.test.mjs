@@ -38,6 +38,14 @@ test("preview validates the selected anchor before persisting a mapping", () => 
 
 test("preview reports conservative accessory fit diagnostics without blocking attachment", () => {
   assert.match(preview, /diagnoseBatmanAccessoryFit/);
-  assert.match(preview, /new THREE\\.Box3\\(\\)\\.setFromObject\\(handle\\.object\\)/);
+  assert.match(preview, /new THREE\.Box3\(\)\.setFromObject\(handle\.object\)/);
   assert.match(preview, /Fit diagnostics unavailable; inspect the accessory visually/);
+});
+
+
+test("preview captures avatar bounds before parenting the accessory", () => {
+  const baseline = preview.indexOf("const avatarBoxBeforeAttach = new THREE.Box3().setFromObject(vrm.scene)");
+  const attach = preview.indexOf("const handle = attachBatmanAccessory");
+  const fit = preview.indexOf("avatarSize:avatarBoxBeforeAttach.getSize");
+  assert.ok(baseline >= 0 && baseline < attach && fit > attach);
 });
