@@ -21,6 +21,9 @@ class AssistantPermissionTests(unittest.TestCase):
         patch.dict('os.environ', {'LOCALAPPDATA': str(self.root)}).start()
         initialize_profiles()
         permissions._pending.clear()
+        permissions._active_request_id = ""
+        permissions._displayed_request_id = ""
+        permissions._transitioning = False
         self.shown = []
         self.hidden = threading.Event()
         permissions.bind(
@@ -31,6 +34,9 @@ class AssistantPermissionTests(unittest.TestCase):
 
     def tearDown(self):
         permissions._pending.clear()
+        permissions._active_request_id = ""
+        permissions._displayed_request_id = ""
+        permissions._transitioning = False
         permissions.bind(None, None, None)
 
     def _request(self, scope='memory', recipient='edith', sender='jarvis', on_cancel=None):
@@ -122,14 +128,178 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertTrue(cancelled2.is_set())
         self.assertFalse(ran2.is_set())
 
-    def test_second_pending_request_is_rejected_and_not_mixed(self):
-        self.assertEqual(self._request()[0], 'approval_pending')
-        cancelled = threading.Event()
-        status, ran, _ = self._request(scope='tasks', on_cancel=cancelled.set)
-        self.assertEqual(status, 'denied_pending_request')
-        self.assertTrue(cancelled.is_set())
-        self.assertFalse(ran.is_set())
+    def test_multiple_pending_requests_queue_and_require_independent_approval(self):
+        first_status, first_ran, _ = self._request()
+        first_id = self.shown[-1][0]
+        second_cancelled = threading.Event()
+        second_status, second_ran, _ = self._request(
+            scope='tasks', on_cancel=second_cancelled.set
+        )
+        second_id = next(key for key in permissions._pending if key != first_id)
+        third_cancelled = threading.Event()
+        third_status, third_ran, _ = self._request(
+            scope='files', on_cancel=third_cancelled.set
+        )
+        third_id = next(key for key in permissions._pending
+                        if key not in {first_id, second_id})
+
+        self.assertEqual(
+            (first_status, second_status, third_status),
+            ('approval_pending', 'approval_pending', 'approval_pending'),
+        )
         self.assertEqual(len(self.shown), 1)
+        self.assertEqual(permissions.pending_request_id(), first_id)
+        # A queued request cannot be approved before its own banner is shown.
+        self.assertFalse(permissions.resolve_request(second_id, 'once'))
+        self.assertFalse(second_ran.is_set())
+
+        self.assertTrue(permissions.resolve_request(first_id, 'once'))
+        self.assertTrue(first_ran.wait(2))
+        self.assertEqual(len(self.shown), 2)
+        self.assertEqual(self.shown[-1][0], second_id)
+        self.assertEqual(permissions.pending_request_id(), second_id)
+
+        # The sender may revoke a queued request without hiding the active one.
+        self.assertTrue(permissions.resolve_request(third_id, 'deny'))
+        self.assertTrue(third_cancelled.wait(1))
+        self.assertEqual(permissions.pending_request_id(), second_id)
+        self.assertEqual(len(self.shown), 2)
+        self.assertFalse(third_ran.is_set())
+
+        self.assertTrue(permissions.resolve_request(second_id, 'once'))
+        self.assertTrue(second_ran.wait(2))
+        self.assertEqual(permissions.pending_request_id(), '')
+        self.assertEqual(len(permissions._pending), 0)
+
+    def test_request_is_not_displayed_until_runtime_tracking_is_ready(self):
+        entered = threading.Event()
+        release = threading.Event()
+        result = {}
+
+        def submit():
+            result["status"] = permissions.request_share(
+                'jarvis', 'edith', 'tasks',
+                'Tracked request', 'Wait for the runtime ticket mapping',
+                run=lambda: 'done',
+                on_request=lambda _request_id: (entered.set(), release.wait(2)),
+            )
+
+        worker = threading.Thread(target=submit)
+        worker.start()
+        self.assertTrue(entered.wait(1))
+        self.assertEqual(self.shown, [])
+        self.assertEqual(permissions.pending_request_id(), '')
+        release.set()
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(result["status"], 'approval_pending')
+        self.assertEqual(len(self.shown), 1)
+        self.assertEqual(permissions.pending_request_id(), self.shown[0][0])
+
+    def test_expired_queued_request_is_cancelled_before_it_is_shown(self):
+        first_status, first_ran, _ = self._request()
+        first_id = self.shown[-1][0]
+        expired_cancelled = threading.Event()
+        second_status, second_ran, _ = self._request(
+            scope='tasks', on_cancel=expired_cancelled.set
+        )
+        second_id = next(key for key in permissions._pending if key != first_id)
+        permissions._pending[second_id].created_at -= permissions.REQUEST_TIMEOUT_SECONDS + 1
+
+        self.assertEqual((first_status, second_status),
+                         ('approval_pending', 'approval_pending'))
+        self.assertTrue(permissions.resolve_request(first_id, 'once'))
+        self.assertTrue(first_ran.wait(2))
+        self.assertTrue(expired_cancelled.wait(1))
+        self.assertEqual(len(self.shown), 1)
+        self.assertEqual(permissions.pending_request_id(), '')
+        self.assertFalse(second_ran.is_set())
+        self.assertEqual(len(permissions._pending), 0)
+
+    def test_banner_hide_and_next_prompt_promotion_are_serialized(self):
+        first_status, _first_ran, _ = self._request()
+        first_id = self.shown[-1][0]
+        second_status, _second_ran, _ = self._request(scope='tasks')
+        second_id = next(key for key in permissions._pending if key != first_id)
+
+        hide_entered = threading.Event()
+        allow_hide = threading.Event()
+
+        def slow_hide():
+            hide_entered.set()
+            allow_hide.wait(2)
+
+        permissions.bind(
+            show=lambda *args: self.shown.append(args),
+            hide=slow_hide,
+            log=lambda _message: None,
+        )
+        resolved = {}
+        worker = threading.Thread(
+            target=lambda: resolved.setdefault(
+                "result", permissions.resolve_request(first_id, 'once')
+            )
+        )
+        worker.start()
+        self.assertTrue(hide_entered.wait(1))
+
+        third_status, _third_ran, _ = self._request(scope='files')
+        self.assertEqual(third_status, 'approval_pending')
+        self.assertEqual(len(self.shown), 1)
+        self.assertTrue(permissions._transitioning)
+
+        allow_hide.set()
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertTrue(resolved["result"])
+        self.assertFalse(permissions._transitioning)
+        self.assertEqual(self.shown[-1][0], second_id)
+        self.assertEqual(permissions.pending_request_id(), second_id)
+        self.assertEqual(len(self.shown), 2)
+
+    def test_stale_visible_request_expires_when_queue_advances(self):
+        first_cancelled = threading.Event()
+        first_status, first_ran, _ = self._request(on_cancel=first_cancelled.set)
+        first_id = self.shown[-1][0]
+        second_status, second_ran, _ = self._request(scope='tasks')
+        second_id = next(key for key in permissions._pending if key != first_id)
+        permissions._pending[first_id].created_at -= permissions.REQUEST_TIMEOUT_SECONDS + 1
+
+        third_status, third_ran, _ = self._request(scope='files')
+        self.assertEqual(
+            (first_status, second_status, third_status),
+            ('approval_pending', 'approval_pending', 'approval_pending'),
+        )
+        self.assertTrue(first_cancelled.wait(1))
+        self.assertEqual(self.shown[-1][0], second_id)
+        self.assertEqual(permissions.pending_request_id(), second_id)
+        self.assertEqual(len(self.shown), 2)
+        self.assertFalse(first_ran.is_set())
+        self.assertFalse(second_ran.is_set())
+        self.assertFalse(third_ran.is_set())
+
+    def test_pending_consent_queue_has_a_hard_capacity(self):
+        statuses = []
+        cancelled = []
+        for index in range(permissions.MAX_PENDING_REQUESTS):
+            status = permissions.request_share(
+                'jarvis', 'edith', 'tasks',
+                f'Queued request {index}', 'Bounded test request',
+                run=lambda: 'unused',
+                on_cancel=lambda: cancelled.append(True),
+            )
+            statuses.append(status)
+        self.assertTrue(all(status == 'approval_pending' for status in statuses))
+        overflow = permissions.request_share(
+            'jarvis', 'edith', 'tasks', 'Overflow request',
+            'Must fail closed when the queue is full',
+            run=lambda: 'unused',
+            on_cancel=lambda: cancelled.append(True),
+        )
+        self.assertEqual(overflow, 'denied_queue_full')
+        self.assertEqual(len(permissions._pending), permissions.MAX_PENDING_REQUESTS)
+        self.assertEqual(len(self.shown), 1)
+        self.assertEqual(len(cancelled), 1)
 
     def test_invalid_profile_or_scope_is_rejected(self):
         with self.assertRaises(ValueError):

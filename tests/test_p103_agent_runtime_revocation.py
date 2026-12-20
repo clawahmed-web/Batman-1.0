@@ -26,6 +26,9 @@ class AgentRuntimeRevocationTests(unittest.TestCase):
             self.addCleanup(item.stop)
         initialize_profiles()
         permissions._pending.clear()
+        permissions._active_request_id = ""
+        permissions._displayed_request_id = ""
+        permissions._transitioning = False
         self.shown = []
         permissions.bind(
             show=lambda *args: self.shown.append(args),
@@ -34,6 +37,9 @@ class AgentRuntimeRevocationTests(unittest.TestCase):
         )
         self.addCleanup(lambda: permissions.bind(None, None, None))
         self.addCleanup(permissions._pending.clear)
+        self.addCleanup(lambda: setattr(permissions, "_active_request_id", ""))
+        self.addCleanup(lambda: setattr(permissions, "_displayed_request_id", ""))
+        self.addCleanup(lambda: setattr(permissions, "_transitioning", False))
 
     def _runtime_and_ticket(self, calls):
         hub = AgentHub()
@@ -87,6 +93,72 @@ class AgentRuntimeRevocationTests(unittest.TestCase):
                 self.assertEqual(calls, ["race-safe"])
                 self.assertNotIn(ticket.task_id, runtime._permission_requests)
             runtime.close()
+
+    def test_runtime_close_revokes_visible_and_queued_approval_requests(self):
+        calls = []
+        runtime, first, first_request = self._runtime_and_ticket(calls)
+        second = runtime.submit(
+            "friday", "edith", {"task": "also-cancel"},
+            title="Second share", detail="Must be cancelled on shutdown."
+        )
+        second_request = next(
+            request_id for request_id in permissions._pending
+            if request_id != first_request
+        )
+        self.assertEqual(len(self.shown), 1)
+        self.assertEqual(first.status, "awaiting_approval")
+        self.assertEqual(second.status, "awaiting_approval")
+
+        runtime.close(wait=True)
+
+        self.assertEqual(first.status, "cancelled")
+        self.assertEqual(second.status, "cancelled")
+        with self.assertRaises(PermissionError):
+            first.future.result(timeout=1)
+        with self.assertRaises(PermissionError):
+            second.future.result(timeout=1)
+        self.assertEqual(permissions._pending, {})
+        self.assertEqual(permissions.pending_request_id(), "")
+        self.assertEqual(runtime._permission_requests, {})
+        self.assertEqual(calls, [])
+
+    def test_shutdown_during_submit_does_not_restore_awaiting_status(self):
+        hub = AgentHub()
+        hub.register("edith", lambda _envelope: "must-not-run")
+        original_transfer = hub.transfer
+        transfer_returned = threading.Event()
+        release_submit = threading.Event()
+
+        def blocked_transfer(*args, **kwargs):
+            status = original_transfer(*args, **kwargs)
+            transfer_returned.set()
+            release_submit.wait(2)
+            return status
+
+        hub.transfer = blocked_transfer
+        runtime = AgentTaskRuntime(hub, max_workers=1, max_outstanding=2)
+        self.addCleanup(runtime.close)
+        submitted = []
+
+        worker = threading.Thread(target=lambda: submitted.append(runtime.submit(
+            "jarvis", "edith", {"task": "shutdown-race"},
+            title="Shutdown race", detail="Runtime closes before submit returns."
+        )))
+        worker.start()
+        self.assertTrue(transfer_returned.wait(1))
+        ticket = next(iter(runtime._tickets.values()))
+        self.assertEqual(ticket.status, "requesting_approval")
+
+        runtime.close(wait=True)
+        release_submit.set()
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(len(submitted), 1)
+        self.assertEqual(ticket.status, "cancelled")
+        with self.assertRaises(PermissionError):
+            ticket.future.result(timeout=1)
+        self.assertEqual(permissions._pending, {})
+        self.assertEqual(runtime._permission_requests, {})
 
     def test_duplicate_revoke_only_resolves_once(self):
         calls = []

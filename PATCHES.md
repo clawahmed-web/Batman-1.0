@@ -748,3 +748,14 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Adds 40 simultaneous approval/revocation races per test invocation, plus duplicate-revoke and failed-resolution recovery tests.
 - Dedicated Ubuntu/Windows workflow repeats the runtime race and existing permission-consent suites three times.
 - Branch: `qa/p103-approval-revocation-race`; do not merge until exact-head CI passes.
+
+
+## P104 — queued independent consent requests (candidate)
+- Replaces the single-pending-request rejection with a FIFO queue, capped at 32.
+- Only the visible request can be approved. A queued request may be cancelled independently by its owning runtime.
+- Resolving the active request promotes the next unexpired request. Expired queued requests are denied and their task callbacks are cancelled.
+- Consent UI is not shown until the runtime has registered the request ID; this closes a shutdown-before-registration race.
+- Runtime shutdown revokes all still-pending requests, including queued requests; approved/running work is not forcibly interrupted.
+- Adds tests for independent approvals, FIFO promotion, queued cancellation, request-registration ordering, expiry, queue capacity and shutdown cleanup.
+- Dedicated Ubuntu/Windows workflow repeats P030, P031, P032, P034 board and P103 runtime regressions three times.
+- Branch: `qa/p104-queued-consent-requests`; do not merge until exact-head CI passes.

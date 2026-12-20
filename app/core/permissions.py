@@ -21,6 +21,7 @@ PERSISTENT_SCOPES = frozenset({"memory", "tasks", "files", "conversation_context
 ONE_TIME_ONLY_SCOPES = frozenset({"adult_fantasy"})
 ALL_SCOPES = PERSISTENT_SCOPES | ONE_TIME_ONLY_SCOPES
 REQUEST_TIMEOUT_SECONDS = 90.0
+MAX_PENDING_REQUESTS = 32
 
 
 @dataclass
@@ -36,10 +37,14 @@ class _Pending:
     on_cancel: Optional[Callable[[], None]]
     created_at: float
     allow_always: bool
+    ready: bool = False
 
 
 _lock = threading.RLock()
 _pending: dict[str, _Pending] = {}
+_active_request_id = ""
+_displayed_request_id = ""
+_transitioning = False
 _show_cb = None
 _hide_cb = None
 _log_cb = None
@@ -136,6 +141,89 @@ def _log(message: str) -> None:
             pass
 
 
+def _present_next() -> None:
+    """Display the oldest live request; expired queued requests fail closed."""
+    global _active_request_id, _displayed_request_id, _transitioning
+    while True:
+        expired = None
+        failed = None
+        hide_expired = False
+        with _lock:
+            if _transitioning:
+                return
+            if _active_request_id and _active_request_id in _pending:
+                request_id = _active_request_id
+                pending = _pending[request_id]
+                if (_displayed_request_id == request_id
+                        and time.monotonic() - pending.created_at <= REQUEST_TIMEOUT_SECONDS):
+                    return
+            else:
+                _active_request_id = ""
+                _displayed_request_id = ""
+                request_id = ""
+                pending = None
+                for candidate_id, candidate in tuple(_pending.items()):
+                    if time.monotonic() - candidate.created_at > REQUEST_TIMEOUT_SECONDS:
+                        _pending.pop(candidate_id, None)
+                        expired = candidate
+                        break
+                    if not candidate.ready:
+                        return
+                    request_id, pending = candidate_id, candidate
+                    _active_request_id = candidate_id
+                    break
+                if pending is None and expired is None:
+                    return
+            if pending is not None:
+                if time.monotonic() - pending.created_at > REQUEST_TIMEOUT_SECONDS:
+                    _pending.pop(request_id, None)
+                    hide_expired = _displayed_request_id == request_id
+                    if hide_expired:
+                        _transitioning = True
+                    _active_request_id = ""
+                    _displayed_request_id = ""
+                    expired = pending
+                else:
+                    try:
+                        if _show_cb is None:
+                            raise RuntimeError("Permission UI is unavailable")
+                        # The callback emits a Qt signal; holding this lock keeps
+                        # a concurrent revoke from displaying a stale request.
+                        _show_cb(request_id, pending.title, pending.detail, pending.allow_always)
+                        _displayed_request_id = request_id
+                        return
+                    except Exception:
+                        _pending.pop(request_id, None)
+                        _active_request_id = ""
+                        _displayed_request_id = ""
+                        failed = pending
+        if expired is not None:
+            if hide_expired and _hide_cb:
+                try:
+                    _hide_cb()
+                except Exception:
+                    pass
+            if expired.on_cancel:
+                try:
+                    expired.on_cancel()
+                except Exception:
+                    pass
+            _audit("expired", expired.sender, expired.recipient, expired.scope)
+            if hide_expired:
+                with _lock:
+                    _transitioning = False
+            continue
+        if failed is not None:
+            if failed.on_cancel:
+                try:
+                    failed.on_cancel()
+                except Exception:
+                    pass
+            _audit("denied_ui_error", failed.sender, failed.recipient, failed.scope)
+            _log("ERR: Permission request could not be displayed; request denied.")
+            continue
+
+
 def has_grant(sender_profile_id: str, recipient_profile_id: str, scope: str) -> bool:
     if (not isinstance(scope, str) or scope not in PERSISTENT_SCOPES
             or not _known_profile(sender_profile_id)
@@ -224,8 +312,8 @@ def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
                   on_cancel: Optional[Callable[[], None]] = None,
                   on_request: Optional[Callable[[str], None]] = None) -> str:
     """Request one cross-assistant share. A grant can skip the prompt only for
-    its exact recipient and scope. Otherwise a human must choose once/always/deny.
-    The payload itself is kept only inside the in-memory callback, never persisted.
+    its exact recipient and scope. Otherwise requests are queued FIFO and each
+    must receive its own visible once/always/deny decision. Payloads stay in memory.
     """
     _validate(sender_profile_id, recipient_profile_id, scope)
     if not str(title or "").strip() or not str(detail or "").strip():
@@ -249,10 +337,11 @@ def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
         _audit("denied_no_ui", sender_profile_id, recipient_profile_id, scope)
         return "denied_no_ui"
     with _lock:
-        if _pending:
+        if len(_pending) >= MAX_PENDING_REQUESTS:
             if on_cancel:
                 on_cancel()
-            return "denied_pending_request"
+            _audit("denied_queue_full", sender_profile_id, recipient_profile_id, scope)
+            return "denied_queue_full"
         request_id = uuid.uuid4().hex
         from core.assistant_profiles import initialize_profiles
         profiles = initialize_profiles()
@@ -270,37 +359,53 @@ def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
         except Exception as exc:
             with _lock:
                 _pending.pop(request_id, None)
+                if _active_request_id == request_id:
+                    _active_request_id = ""
+                    _displayed_request_id = ""
             if on_cancel:
                 on_cancel()
             _audit("denied_request_tracking_error", sender_profile_id, recipient_profile_id, scope)
+            _present_next()
             return f"denied_request_tracking_error: {exc}"
-    try:
-        _show_cb(request_id, p.title, p.detail, p.allow_always)
-    except Exception as exc:
-        with _lock:
-            _pending.pop(request_id, None)
-        if on_cancel:
-            on_cancel()
-        _audit("denied_ui_error", sender_profile_id, recipient_profile_id, scope)
-        return f"denied_ui_error: {exc}"
+    with _lock:
+        if request_id in _pending:
+            _pending[request_id].ready = True
     _audit("requested", sender_profile_id, recipient_profile_id, scope)
-    _log(f"SYS: Awaiting share approval — {p.title}")
+    _present_next()
     return "approval_pending"
 
 
 def resolve_request(request_id: str, choice: str) -> bool:
-    """Resolve only the exact live request from a real UI interaction."""
+    """Resolve the exact live request; only the visible request can be approved.
+
+    Queued requests may be cancelled by their owning runtime, but cannot be
+    approved until their own consent banner is visible.
+    """
+    global _active_request_id, _displayed_request_id, _transitioning
     if not isinstance(choice, str):
         choice = "deny"
     with _lock:
-        p = _pending.pop(request_id, None)
-    if _hide_cb:
+        p = _pending.get(request_id)
+        if p is None:
+            return False
+        is_active = request_id == _active_request_id
+        if not is_active and choice != "deny":
+            return False
+        _pending.pop(request_id, None)
+        if is_active:
+            _active_request_id = ""
+            _displayed_request_id = ""
+            _transitioning = True
+    if is_active:
         try:
-            _hide_cb()
+            if _hide_cb:
+                _hide_cb()
         except Exception:
             pass
-    if p is None:
-        return False
+        finally:
+            with _lock:
+                _transitioning = False
+        _present_next()
     if time.monotonic() - p.created_at > REQUEST_TIMEOUT_SECONDS:
         choice = "deny"
         _audit("expired", p.sender, p.recipient, p.scope)
@@ -312,8 +417,6 @@ def resolve_request(request_id: str, choice: str) -> bool:
                 _grant_always(p.sender, p.recipient, p.scope)
                 _audit("grant_always", p.sender, p.recipient, p.scope)
             except (OSError, ValueError) as exc:
-                # The user's current approval still covers this one operation,
-                # but no persistent permission is created if storage failed.
                 _log(f"ERR: Could not save persistent grant; this share is once-only: {exc}")
                 choice = "once"
     if choice in {"once", "always"}:
@@ -333,5 +436,6 @@ def resolve_request(request_id: str, choice: str) -> bool:
 
 
 def pending_request_id() -> str:
+    """Return only the request currently shown to the user."""
     with _lock:
-        return next(iter(_pending), "")
+        return _active_request_id if _active_request_id in _pending else ""

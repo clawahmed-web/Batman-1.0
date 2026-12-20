@@ -4,8 +4,8 @@
 - P100 merged: `1a33f9a0b56c67b466f8c2ebafb36a17bc73e05a`.
 - P101 merged: `b6100f5cd77a0bdd8dd226083dce4e9d76207f97` (PR #90).
 - P102 merged: `cbc83e41ca0620477fe6bee17da1d2cb530ac17c` (PR #91).
-- P102 exact-head `92e2a01bef2fa2737212298d915727a150d1fbb9`: Ubuntu and Windows both passed. Each platform ran 7 UI tests, 18 board tests, and 14 SQLite-history tests three times.
-- P102 regression workflows for P034–P040, P069, P099, P100, P101, P027–P030 UI capture, Windows Alpha and Windows x64 portable package/clean-launch all passed on that exact head.
+- P103 merged: `8365c92885989549680230aa154bf32388089bfd` (PR #93).
+- P103 exact-head workflow `50642498139`: Ubuntu and Windows passed; each ran the real runtime approval/revocation race suite and permission regressions three times.
 
 ## Multi-assistant safety invariants
 - Each recipient has an independent task request and approval.
@@ -16,13 +16,21 @@
 - Share-audit rows contain metadata only and follow history retention/clear/delete semantics. Active events are preserved until terminal.
 - Automatic share expiry is not implemented; do not claim otherwise.
 
-## P103 — in progress: approval/revocation race safety
-- Harden the real runtime approval/revocation boundary using the consent gate's atomic request resolution.
-- Release resolved permission-request IDs when execution completes to avoid stale in-memory mappings.
-- Add real threaded tests for simultaneous approve/revoke, duplicate revoke and failed cancellation resolution.
-- Preserve the rule that approval wins OR revocation wins, never both; running work is not forcibly interrupted.
-- Keep share content out of SQLite and keep sender audit separate from recipient task state.
-- Do not add timer-based expiry until cancellation, restart recovery and user-visible expiry policy are reliable.
+## P103 — merged
+- Approval and revocation compete for the same atomic pending permission request; exactly one may win.
+- Runtime releases resolved permission-request mappings after completion.
+- Real-runtime tests cover 40 synchronized approval/revocation races per invocation, duplicate revoke, and failed cancellation recovery.
+- Approved/running work is not forcibly interrupted.
+
+## P104 — in progress: queued independent consent requests
+- Replace the old global single-pending-request rejection with a bounded FIFO consent queue.
+- Each recipient retains a separate request ID, scope, payload callback, approval and cancellation outcome.
+- Only the request currently shown in the permission banner can be approved; queued requests cannot be approved early.
+- The next live request is shown after the active request is resolved. A queued request can be revoked without hiding or changing the active prompt.
+- Expired queued requests fail closed when they reach the front; the queue is capped at 32 requests.
+- Runtime shutdown revokes all still-pending consent requests, including queued requests, while leaving already-approved/running work unforced.
+- A request is not displayed until its runtime has registered the request ID, closing the shutdown-before-registration race.
+- Payloads remain in memory and are not persisted. No permission is granted by queueing.
 
 ## Acceptance boundaries
 - CI/offscreen tests are automated evidence, not owner-device visual acceptance.
@@ -30,4 +38,6 @@
 - Keep implementation, CI verification, merge, packaged-build validation and owner-device acceptance separate.
 
 ## Next
-- P103: inspect and harden approval/revocation state transitions.
+- Complete P104 exact-head Ubuntu/Windows regression ×3.
+- Review queue promotion, queued cancellation, expiry, and overflow behavior before merge.
+- After P104, inspect the task panel's multi-recipient status reporting and continue with P105 only after reviewing current mainline.
