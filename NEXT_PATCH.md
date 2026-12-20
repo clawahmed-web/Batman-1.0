@@ -70,8 +70,8 @@
 - Next after P113: inspect actual provider/assistant lifecycle and implement per-assistant voice preferences only where the current runtime supports a safe, testable switch; add a real speech preview action. Keep Persona and Avatar data models separate.
 
 ## P117 continuation — 20 December 2026
-- Branch: `qa/p117-avatar-pose-editor`.
-- Adds four profile-scoped pose choices to Avatar Studio and applies best-effort normalized VRM humanoid bone rotations in the local preview.
-- The saved pose uses the existing `AvatarAppearance.pose` field; switching presets restores original bone rotations before applying the next mapping.
-- P074 appearance editor and preview-page tests cover the new control, per-assistant persistence and pose mapping. Validate exact-head Ubuntu/Windows workflows before merge.
-- Next: verify appearance mappings on a set of real VRM rigs, then continue hair/outfit asset replacement and accessory fit workflows. Keep physical Android voice/dashboard acceptance separate from CI.
+- Branch: qa/p117-avatar-pose-editor.
+- Static pose selection and manual bone rotations were removed after clarifying that assistant avatars are continuously animated.
+- The VRM runtime remains responsible for idle, speech-reactive and expression-driven movement; legacy saved pose values are preserved but ignored.
+- P074 and preview-page regression tests now guard against static pose overrides. Exact-head Ubuntu/Windows and P057/P058 motion workflows remain required.
+- Next: audit animation lifecycle, model reload/disposal and per-profile avatar isolation; then continue compatible hair/outfit mesh assets and accessory fitting. Physical Android acceptance remains separate from CI.
