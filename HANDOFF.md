@@ -1,36 +1,37 @@
-# Current mainline status — 19 December 2026
+# BATMAN 1.0 — current mainline status (20 December 2026)
 
-Runtime code head at this reconciliation: `1af5edf4af58045b10bd6a438278eaee1171f0d5` (P070). This documentation update does not change runtime code.
+Runtime main is at `21be5de96e9572dc8f4d8c5916c8ec08064738ec`. This status was reconciled after P086 merged.
 
-## Merged patches
-- P052 — actual Qwen3 4B acceptance: PR #40, merge `d41fc84d`.
-- P064 — aspect-aware VRM camera fit: PR #37, merge `ad33c228`.
-- P065 — accurate per-profile memory disclosure: PR #39, merge `18e640e4`.
-- P066 — per-assistant Gemini Live voice preferences: PR #41, merge `557e7f5f`.
-- P067 — persona editing in Customize: PR #42, merge `d853d59f`.
-- P068 — include profile voice store in source/portable Windows packages: PR #43, merge `652fa4be`.
-- P069 — cross-assistant concurrent delegation and memory-isolation acceptance: PR #45, merge `44cf088f`.
-- P070 — multi-recipient task panel acceptance: PR #46, merge `1af5edf4`.
+## Latest merged work
+- P082 — selected-accessory bounds overlay: PR #60, merge `7640b393`.
+- P083 — transient accessory transform/anchor preview: PR #63, merge `33566af9`.
+- Documentation reconciliation through P083: PR #64, merge `57d75fef`.
+- P084 — restore persisted accessory transforms on selection change: PR #65, merge `2809f686`.
+- P085 — explicit discard of unsaved accessory preview: PR #66, merge `8f1136c5`.
+- P086 — saved/unsaved mapping-state indicator: PR #67, merge `21be5de9`.
 
-## Final mainline CI gates — all passed
-- A02 Source Alpha: [run 50526179561](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50526179561) — success. Three regression passes, source package, three fresh installs and three actual desktop UI launches.
-- A03 Portable Alpha: [run 50526179571](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50526179571) — success. Portable x64 bundle, checksums and three clean launches with normal exit.
-- A04 integration and actual local Qwen3: [run 50524993837](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50524993837) — success. Provider/audio/memory/approval/plugin fixtures and authenticated phone-audio WebSocket tests passed three times; actual local `qwen3:4b` passed all nine prompts across three trials. Ollama cloud was disabled.
-- P069 cross-assistant concurrency tests passed; EDITH and FRIDAY ran simultaneously on separate workers, with profile-specific memory markers kept isolated.
-- P070 actual Qt task-panel test passed three times: a pending EDITH task and a pending FRIDAY task remained separately visible while each awaited its own approval.
-- P066/P067 actual Qt captures passed; each assistant's Gemini Live voice and persona can be customized independently. Persona and profile changes remain restart-to-apply.
-- P068 fixed the clean-install failure caused by the omitted `app/core/profile_voice_store.py` packaging entry. Both source and portable packages now include the module.
+## P086 verification
+The dedicated GitHub Actions workflow ran against PR head `2b59d6c34fe939ea077ba38bfc877b3fa9c61e9a`. Both Ubuntu and Windows jobs passed; the focused accessory preview, attachment and mapping test files were run three times on each platform. This verifies the CI test suite, not visual acceptance on the owner's PC.
 
-## Product boundaries
-- Concurrent delegated tasks across different assistants are supported and tested; each task remains behind its own P030 consent gate.
-- Full live desktop profile switching and multiple interactive desktop sessions are not enabled. Profile/persona changes apply after restart.
-- P066 voice selection applies to Gemini Live prebuilt voices. Local-model TTS remains provider-dependent.
-- Phone-audio WebSocket CI is not a physical Android-to-Windows device test. Owner-device microphone, speaker, pairing and real-world acceptance remain outstanding.
+## Accessory editor behavior now in main
+- Accessory attachment remains restricted to catalog-approved assets matching the exact VRM model hash.
+- Transform and anchor edits can be previewed transiently; explicit APPLY / SAVE POSITION persists them.
+- Selection changes and DISCARD restore the persisted mapping.
+- The UI reports MAPPING SAVED or UNSAVED PREVIEW.
+- Bounds overlay is opt-in and limited to the selected accessory. Fit diagnostics are heuristic bounds comparisons, not collision detection or guaranteed fit.
+
+## Acceptance boundaries
+- P086 is implemented, CI-verified on Ubuntu and Windows, and merged.
+- No owner-device visual acceptance is claimed.
+- CI phone-audio/WebSocket checks do not establish physical Android-to-Windows pairing, microphone, speaker, or real-device acceptance.
+- Profile/persona changes remain restart-to-apply; do not claim live desktop profile switching or multiple interactive desktop sessions.
+- A CI packaging launch is not a substitute for the owner testing the build on the actual Windows PC.
 
 ## Next
-- Runtime CI gates A02/A03/A04 are green on main.
-- Before calling the product owner-device ready, run the packaged build on the actual Windows PC and test Android phone pairing/audio with explicit permissions.
-- Choose P071 scope after that acceptance: custom profile lifecycle or mobile companion integration. Do not enable live profile switching until session and memory isolation are separately designed and tested.
+- Select P087 only after reviewing current mainline behavior and tests.
+- Keep implementation, CI verification, merge, and owner-device acceptance as separate statuses.
+- Before owner-device readiness, run the packaged build on the owner's Windows PC and test Android pairing/audio with explicit permissions.
+
 
 The historical entries below are retained for audit. Their earlier “in progress” states are superseded by this current status.
 
