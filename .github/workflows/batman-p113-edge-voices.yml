@@ -16,6 +16,7 @@ on:
       - 'tests/capture_p028.py'
       - 'tests/smoke_p113_edge_catalog.py'
       - 'handoff/P113.md'
+      - 'handoff/P114.md'
       - '.github/workflows/batman-p113-edge-voices.yml'
   workflow_dispatch:
 permissions:
@@ -57,7 +58,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py tests/test_p113_edge_voice_catalog.py tests/smoke_p113_edge_catalog.py
+      - run: python -m compileall -q app/core/profile_tts_voice_store.py app/providers/engine_pipeline.py app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py tests/test_p113_edge_voice_catalog.py tests/test_p114_profile_tts_voice_store.py tests/smoke_p113_edge_catalog.py
       - run: python -m pip install edge-tts av numpy
       - run: python tests/smoke_p113_edge_catalog.py
       - shell: pwsh
