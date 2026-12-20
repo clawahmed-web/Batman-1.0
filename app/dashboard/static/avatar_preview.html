@@ -31,7 +31,10 @@
 <strong>LOCAL ACCESSORIES</strong>
 <select id="accessory-select" aria-label="Compatible accessory"><option value="">Loading…</option></select>
 <select id="accessory-anchor" aria-label="Attachment point"><option value="head">Head</option><option value="chest">Chest</option><option value="upperChest">Upper chest</option><option value="hips">Hips</option><option value="spine">Spine</option><option value="leftShoulder">Left shoulder</option><option value="rightShoulder">Right shoulder</option></select>
-<button id="accessory-attach" type="button">ATTACH SELECTED</button><button id="accessory-remove" type="button">REMOVE SELECTED</button>
+<div id="accessory-transform" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px">
+<label style="font-size:11px">Position X<input id="accessory-position-x" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Position Y<input id="accessory-position-y" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Position Z<input id="accessory-position-z" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Rotation X<input id="accessory-rotation-x" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Rotation Y<input id="accessory-rotation-y" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Rotation Z<input id="accessory-rotation-z" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Scale X<input id="accessory-scale-x" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Scale Y<input id="accessory-scale-y" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Scale Z<input id="accessory-scale-z" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label>
+</div>
+<button id="accessory-attach" type="button">ATTACH SELECTED</button><button id="accessory-apply" type="button">APPLY / SAVE POSITION</button><button id="accessory-reset" type="button">RESET POSITION</button><button id="accessory-remove" type="button">REMOVE SELECTED</button>
 <div id="accessory-status" role="status">Only exact-model approved assets are listed.</div></div>
 <script type="module">
 import * as THREE from "three";
@@ -40,6 +43,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin } from "@pixiv/three-vrm";
 import { inspectBatmanVrmCapabilities, renderBatmanVrmCapabilities } from "./avatar_capabilities.js";
 import { attachBatmanAccessory } from "./avatar_accessory_attachment.js";
+import { loadBatmanAccessoryMapping, saveBatmanAccessoryMapping } from "./avatar_accessory_mappings.js";
 
 const status = document.getElementById("status");
 const profile = new URLSearchParams(location.search).get("profile");
@@ -171,18 +175,78 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
     const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((v) => v.toString(16).padStart(2,"0")).join("");
     if (hash !== record.sha256) throw new Error("Accessory SHA-256 mismatch");
     const gltf = await accessoryLoader.parseAsync(bytes, location.href);
-    const anchor = document.getElementById("accessory-anchor").value;
-    const descriptor = {profileId:profile, compatibleModelSha256:vrmSha256, assetSha256:record.sha256, anchorBone:anchor, position:{x:0,y:0,z:0}, rotation:{x:0,y:0,z:0}, scale:{x:1,y:1,z:1}};
+    let savedMapping = null;
+    try { savedMapping = loadBatmanAccessoryMapping(localStorage, profile, vrmSha256, record.sha256); }
+    catch (storageError) { accessoryStatus.textContent = "Saved position unavailable; using defaults."; }
+    const anchor = savedMapping?.anchorBone || document.getElementById("accessory-anchor").value;
+    const descriptor = {profileId:profile, compatibleModelSha256:vrmSha256, assetSha256:record.sha256, anchorBone:anchor,
+      position:savedMapping?.position || {x:0,y:0,z:0}, rotation:savedMapping?.rotation || {x:0,y:0,z:0}, scale:savedMapping?.scale || {x:1,y:1,z:1}};
+    setAccessoryTransformInputs(descriptor);
     const handle = attachBatmanAccessory({vrm, accessoryGltf:gltf, descriptor, catalogRecord:record, profileId:profile, modelSha256:vrmSha256});
-    accessoryHandles.set(assetId, handle);
-    accessoryStatus.textContent = "Attached " + assetId + " to " + anchor + ".";
+    accessoryHandles.set(assetId, {handle, descriptor});
+    accessoryStatus.textContent = "Attached " + assetId + " to " + anchor + (savedMapping ? " using its saved position." : ".");
   } catch (error) { accessoryStatus.textContent = error.message; }
 });
 document.getElementById("accessory-remove").addEventListener("click", () => {
-  const id = accessorySelect.value, handle = accessoryHandles.get(id);
-  if (!handle) { accessoryStatus.textContent = "Selected asset is not attached."; return; }
-  handle.detach(); accessoryHandles.delete(id); accessoryStatus.textContent = "Removed " + id + ".";
+  const id = accessorySelect.value, entry = accessoryHandles.get(id);
+  if (!entry) { accessoryStatus.textContent = "Selected asset is not attached."; return; }
+  entry.handle.detach(); accessoryHandles.delete(id); accessoryStatus.textContent = "Removed " + id + ".";
 });
+
+
+const transformKinds = ["position", "rotation", "scale"];
+function setAccessoryTransformInputs(descriptor) {
+  for (const kind of transformKinds) for (const axis of ["x","y","z"])
+    document.getElementById("accessory-" + kind + "-" + axis).value = descriptor[kind]?.[axis] ?? (kind === "scale" ? 1 : 0);
+}
+function readAccessoryTransform() {
+  const result = {};
+  for (const kind of transformKinds) {
+    result[kind] = {};
+    for (const axis of ["x","y","z"]) {
+      const value = Number(document.getElementById("accessory-" + kind + "-" + axis).value);
+      if (!Number.isFinite(value)) throw new Error("Enter valid numeric transform values");
+      result[kind][axis] = value;
+    }
+  }
+  return result;
+}
+function resetAccessoryTransformInputs() {
+  setAccessoryTransformInputs({position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}});
+}
+document.getElementById("accessory-apply").addEventListener("click", () => {
+  try {
+    const entry = accessoryHandles.get(accessorySelect.value);
+    if (!entry) throw new Error("Attach the selected accessory before applying its position");
+    const next = {...entry.descriptor, ...readAccessoryTransform(), anchorBone:document.getElementById("accessory-anchor").value};
+    const nextAnchor = vrm?.humanoid?.getNormalizedBoneNode(next.anchorBone);
+    if (!nextAnchor || typeof nextAnchor.add !== "function") throw new Error("The selected model has no compatible anchor bone");
+    const validated = saveBatmanAccessoryMapping(localStorage, next);
+    if (entry.handle.object.parent !== nextAnchor) nextAnchor.add(entry.handle.object);
+    entry.handle.object.position.set(validated.position.x, validated.position.y, validated.position.z);
+    entry.handle.object.rotation.set(validated.rotation.x, validated.rotation.y, validated.rotation.z);
+    entry.handle.object.scale.set(validated.scale.x, validated.scale.y, validated.scale.z);
+    entry.descriptor = validated;
+    accessoryStatus.textContent = "Position saved for this assistant, exact VRM model and accessory.";
+  } catch (error) { accessoryStatus.textContent = error.message; }
+});
+document.getElementById("accessory-reset").addEventListener("click", () => {
+  try {
+    resetAccessoryTransformInputs();
+    const entry = accessoryHandles.get(accessorySelect.value);
+    if (!entry) { accessoryStatus.textContent = "Default values loaded. Attach the accessory to save them."; return; }
+    const defaults = {...entry.descriptor, position:{x:0,y:0,z:0}, rotation:{x:0,y:0,z:0}, scale:{x:1,y:1,z:1}};
+    entry.handle.object.position.set(0,0,0); entry.handle.object.rotation.set(0,0,0); entry.handle.object.scale.set(1,1,1);
+    entry.descriptor = saveBatmanAccessoryMapping(localStorage, defaults);
+    accessoryStatus.textContent = "Position reset and saved for this exact model.";
+  } catch (error) { accessoryStatus.textContent = error.message; }
+});
+accessorySelect.addEventListener("change", () => {
+  const entry = accessoryHandles.get(accessorySelect.value);
+  if (entry) setAccessoryTransformInputs(entry.descriptor);
+  else resetAccessoryTransformInputs();
+});
+resetAccessoryTransformInputs();
 
 let head = null;
 let chest = null;

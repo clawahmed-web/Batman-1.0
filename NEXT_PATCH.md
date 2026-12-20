@@ -432,3 +432,14 @@ Build a model-aware customization layer: inspect imported VRM humanoid bones, ex
 
 ## P078 delivered on candidate branch
 Local accessory preview integration is implemented on `qa/p078-avatar-accessory-preview-ui`: loopback catalog routes, exact model-hash filtering, SHA-256 verification in the preview, explicit anchor selection, attach/remove controls, and cross-platform contract tests. Do not merge until CI passes on both platforms. Visual fit and transform controls remain unverified.
+
+
+## 20 December 2026 · P078 merged; P079 candidate
+
+- P078 PR [#56](https://github.com/clawahmed-web/Batman-1.0/pull/56) merged to main as `58e1e47fe2e263f1982a113cc53de2baabfc61b5` after its Linux and Windows focused server/preview/attachment suites passed three repetitions each in [run 50613823279](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50613823279).
+- P079 branch: `qa/p079-accessory-transform-mapping`.
+- Adds numeric XYZ position, XYZ rotation and XYZ scale controls with the existing P077 validation limits.
+- Saves mappings in browser local storage under a key containing the assistant profile ID, exact VRM SHA-256 and exact accessory SHA-256. A different profile, model or asset cannot reuse the saved mapping.
+- Supports apply/save, reset/save, restore on attach, and explicit re-anchoring only to a humanoid bone exposed by the active model.
+- Adds mapping persistence tests and preview contract checks; Linux and Windows suites are configured for three repetitions.
+- No visual fit claim: a real VRM plus compatible GLB must still be loaded and visually accepted on the owner device.
