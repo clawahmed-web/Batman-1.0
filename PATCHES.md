@@ -661,3 +661,17 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Requires confirmation and names all affected assistants. Detaching clears only their saved Persona reference while preserving each profile's copied instruction text.
 - The Persona library entry remains saved. Cancel leaves all references untouched. Identity, avatar, voice and memory are not changed.
 - Await exact-head Ubuntu and Windows focused regressions ×3 before merge. See `handoff/P098.md`.
+
+
+## P098 — explicit detach of linked assistants (20 December 2026)
+- **Merged:** Persona Library now provides a separate DETACH LINKS action for a selected saved Persona.
+- PR #85 merged as `8da5e8ac0d2da6946d38f2dc0cbf2049ac58781d`; exact-head workflow `50631463256` passed on Ubuntu and Windows. P098/P097/P096/P095/P094 focused tests ran three times on each platform.
+- Detaching clears only the profile's Persona library reference. Each assistant's own copied instruction text remains unchanged; the saved Persona entry, identity, avatar, voice and memory remain intact. Cancel preserves all links.
+- No owner-device visual acceptance is claimed.
+
+## P099 — multi-recipient task delegation (candidate)
+- Replaces the single-recipient picker with a checkable list of assistants.
+- One submitted task is delivered as separate recipient-scoped requests; each assistant receives an independent consent prompt and existing private context.
+- Partial recipient failure does not discard successful submissions; no selection blocks dispatch.
+- Adds Qt coverage for multi-recipient delivery, independent approvals, partial failure and empty selection.
+- Await exact-head Ubuntu and Windows focused regressions ×3 before merge. See `handoff/P099.md`.
