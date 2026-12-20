@@ -56,6 +56,7 @@ class AgentTaskBoard:
             while len(self._tickets) > 100:
                 oldest = next(iter(self._tickets))
                 self._tickets.pop(oldest, None)
+                self._ticket_batches.pop(oldest, None)
             if self._history_store is not None:
                 self._history_store.record(
                     ticket.task_id, self._sender, recipient.strip(), str(ticket.status),
