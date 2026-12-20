@@ -85,6 +85,7 @@ foreach ($i in 1..3) {
             }
         }
         $rows = @(Get-Content $profiles -Raw | ConvertFrom-Json)
+        # Registry growth is additive; validate the stable built-in identities, not a fixed row count.
         $profileIds = @($rows | ForEach-Object { [string]$_.id })
         $requiredProfileIds = @('alfred','jarvis','edith','friday','ultron','vision','karen')
         $missingProfileIds = @($requiredProfileIds | Where-Object { $_ -notin $profileIds })
