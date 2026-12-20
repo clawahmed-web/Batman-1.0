@@ -135,7 +135,7 @@ class AgentTaskPanel(QDialog):
         if not recipients:
             self.status_label.setText("NOT SENT · SELECT AT LEAST ONE RECIPIENT")
             return
-        batch_id = uuid.uuid4().hex[:12]
+        batch_id = uuid.uuid4().hex
         submitted = []
         failures = []
         for recipient in recipients:
