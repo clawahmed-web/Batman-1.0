@@ -115,6 +115,21 @@ def profiles_using_persona(persona_id):
         if profile.persona_ref == persona_id
     )
 
+def unlink_profiles_using_persona(persona_id):
+    """Detach every linked profile while preserving its copied Persona text."""
+    if not isinstance(persona_id, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,47}", persona_id):
+        raise ValueError("Invalid Persona library reference")
+    profiles = initialize_profiles()
+    linked = tuple(profile for profile in profiles.values() if profile.persona_ref == persona_id)
+    if not linked:
+        return ()
+    for profile in linked:
+        profiles[profile.id] = Profile(
+            profile.id, profile.display_name, profile.persona, ""
+        )
+    save_profiles(config_dir() / "batman_profiles.json", profiles)
+    return linked
+
 def resolve_profile_persona(profile):
     """Resolve a saved Persona reference, falling back safely to profile text."""
     profile = validate_profile(profile)
