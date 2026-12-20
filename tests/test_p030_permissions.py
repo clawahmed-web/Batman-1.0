@@ -169,6 +169,31 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertEqual(permissions.pending_request_id(), '')
         self.assertEqual(len(permissions._pending), 0)
 
+    def test_request_is_not_displayed_until_runtime_tracking_is_ready(self):
+        entered = threading.Event()
+        release = threading.Event()
+        result = {}
+
+        def submit():
+            result["status"] = permissions.request_share(
+                'jarvis', 'edith', 'tasks',
+                'Tracked request', 'Wait for the runtime ticket mapping',
+                run=lambda: 'done',
+                on_request=lambda _request_id: (entered.set(), release.wait(2)),
+            )
+
+        worker = threading.Thread(target=submit)
+        worker.start()
+        self.assertTrue(entered.wait(1))
+        self.assertEqual(self.shown, [])
+        self.assertEqual(permissions.pending_request_id(), '')
+        release.set()
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(result["status"], 'approval_pending')
+        self.assertEqual(len(self.shown), 1)
+        self.assertEqual(permissions.pending_request_id(), self.shown[0][0])
+
     def test_expired_queued_request_is_cancelled_before_it_is_shown(self):
         first_status, first_ran, _ = self._request()
         first_id = self.shown[-1][0]
