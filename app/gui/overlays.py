@@ -296,10 +296,17 @@ class CreateProfileDialog(QDialog):
         root.setContentsMargins(18, 18, 18, 18)
         root.setSpacing(8)
 
-        title = _lbl("NEW ASSISTANT PROFILE", 12, color=C.PRI,
+        def label(text, size=9, color=C.PRI, align=Qt.AlignmentFlag.AlignLeft):
+            widget = QLabel(text)
+            widget.setAlignment(align)
+            widget.setFont(hud_font(size))
+            widget.setStyleSheet(f"color: {color}; background: transparent;")
+            return widget
+
+        title = label("NEW ASSISTANT PROFILE", 12, color=C.PRI,
                      align=Qt.AlignmentFlag.AlignLeft)
         root.addWidget(title)
-        note = _lbl(
+        note = label(
             "Create a separate identity, persona and memory. The new assistant "
             "appears in the selector and task panel after restart. Custom profiles "
             "cannot be deleted in this version.",
@@ -308,7 +315,7 @@ class CreateProfileDialog(QDialog):
         note.setWordWrap(True)
         root.addWidget(note)
 
-        root.addWidget(_lbl("STABLE PROFILE ID", 8, color=C.TEXT_DIM,
+        root.addWidget(label("STABLE PROFILE ID", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self.id_input = QLineEdit()
         self.id_input.setObjectName("customProfileId")
@@ -317,7 +324,7 @@ class CreateProfileDialog(QDialog):
         self.id_input.setStyleSheet(_fs())
         root.addWidget(self.id_input)
 
-        root.addWidget(_lbl("DISPLAY NAME", 8, color=C.TEXT_DIM,
+        root.addWidget(label("DISPLAY NAME", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self.name_input = QLineEdit()
         self.name_input.setObjectName("customProfileName")
@@ -326,7 +333,7 @@ class CreateProfileDialog(QDialog):
         self.name_input.setStyleSheet(_fs())
         root.addWidget(self.name_input)
 
-        root.addWidget(_lbl("PERSONA / CHARACTER", 8, color=C.TEXT_DIM,
+        root.addWidget(label("PERSONA / CHARACTER", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self.persona_input = QTextEdit()
         self.persona_input.setObjectName("customProfilePersona")
