@@ -7,6 +7,7 @@ on:
       - 'tests/test_p034_agent_tasks_ui.py'
       - 'tests/test_p067_persona_ui.py'
       - '.github/workflows/batman-p099-multi-recipient-delegation.yml'
+      - 'handoff/P099.md'
   push:
     branches: [qa/p099-multi-recipient-delegation]
     paths:
