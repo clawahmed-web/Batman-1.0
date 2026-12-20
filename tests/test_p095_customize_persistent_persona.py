@@ -63,7 +63,9 @@ class CustomizePersistentPersonaTests(unittest.TestCase):
             dialog._open_persona_library()
         self.assertEqual(dialog._persona_input.toPlainText(), persona.instructions)
         self.assertEqual(dialog.selected_persona_id, persona.id)
-        self.assertIn("reference will be saved", dialog._persona_source_label.text())
+        self.assertEqual(dialog.selected_persona_id, persona.id)
+        self.assertEqual(dialog.selected_persona_name, persona.name)
+        self.assertIn(persona.name, dialog._persona_source_label.text())
         captured = []
         dialog.saved.connect(lambda *args: captured.append(args))
         dialog._save()
