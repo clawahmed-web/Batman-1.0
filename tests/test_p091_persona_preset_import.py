@@ -51,6 +51,30 @@ class PersonaLibraryPresetImportTests(unittest.TestCase):
         self.assertEqual(saved.name, "Shrek")
         dialog.close()
 
+    def test_rocky_preset_is_copied_into_editable_user_owned_library(self):
+        dialog = PersonaLibraryDialog()
+        index = dialog.preset_picker.findData("rocky-inspired")
+        self.assertGreater(index, 0)
+        dialog.preset_picker.setCurrentIndex(index)
+        dialog._import_builtin_preset()
+
+        original = dialog.instructions_input.toPlainText()
+        self.assertIn("nonhuman engineer", original.lower())
+        self.assertIn("testable solutions", original.lower())
+        self.assertEqual(dialog._source_preset_id, "rocky-inspired")
+        self.assertIsNone(dialog._persona_id)
+
+        edited = original + " Ask before making irreversible changes."
+        dialog.instructions_input.setPlainText(edited)
+        dialog._save_persona()
+
+        saved = persona_library.list_saved_personas()[0]
+        self.assertEqual(saved.source_preset_id, "rocky-inspired")
+        self.assertEqual(saved.name, "Rocky")
+        self.assertEqual(saved.instructions, edited)
+        self.assertNotIn("avatar", saved.__dataclass_fields__)
+        dialog.close()
+
     def test_search_filters_saved_personas_without_deleting_them(self):
         persona_library.save_persona("Zero Two", "Bold.")
         persona_library.save_persona("Shrek", "Blunt.")
