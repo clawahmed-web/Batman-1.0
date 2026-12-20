@@ -187,7 +187,9 @@ class AvatarHudWidget(QWidget):
 
     def set_state(self, state: str) -> None:
         value = str(state or "").upper()
+        value = {"PROCESSING": "THINKING", "MUTED": "STANDBY"}.get(value, value)
         self._state = value if value in {"IDLE", "LISTENING", "SPEAKING", "THINKING", "HAPPY", "CONCERNED", "FOCUSED", "STANDBY"} else "IDLE"
+        self._speaking = self._state == "SPEAKING"
         self._apply_avatar_state()
 
     def _apply_avatar_state(self, *_args) -> None:
