@@ -1,0 +1,42 @@
+name: BATMAN P073 saved avatar appearance acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/core/avatar_creator_server.py'
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'tests/test_avatar_creator_server.py'
+      - 'tests/test_avatar_preview_page.py'
+      - '.github/workflows/batman-p073-avatar-appearance.yml'
+  push:
+    branches: [qa/p073-avatar-appearance-renderer]
+    paths:
+      - 'app/core/avatar_creator_server.py'
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'tests/test_avatar_creator_server.py'
+      - 'tests/test_avatar_preview_page.py'
+      - '.github/workflows/batman-p073-avatar-appearance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  appearance-regression:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            echo "P073 appearance regression $run"
+            python -m unittest discover -s tests -p "test_avatar_creator_server.py" -v
+            python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
+          done

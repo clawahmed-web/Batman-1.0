@@ -125,6 +125,86 @@ scene.add(floor);
 let vrm = null;
 let head = null;
 let chest = null;
+const originalBoneScales = new Map();
+const originalMaterialColors = new Map();
+
+function scaleBone(name, scaleX, scaleZ) {
+  const bone = vrm && vrm.humanoid
+    ? vrm.humanoid.getNormalizedBoneNode(name)
+    : null;
+  if (!bone) return;
+  if (!originalBoneScales.has(name)) originalBoneScales.set(name, bone.scale.clone());
+  const base = originalBoneScales.get(name);
+  bone.scale.set(base.x * scaleX, base.y, base.z * scaleZ);
+}
+
+function applyBatmanAppearance(appearance) {
+  if (!vrm || !appearance || appearance.profile_id !== profile) return;
+  const height = Number(appearance.height_scale);
+  const shoulders = Number(appearance.shoulder_scale);
+  const waist = Number(appearance.waist_scale);
+  const muscle = Number(appearance.musculature);
+  if (Number.isFinite(height)) vrm.scene.scale.y = height;
+  if (Number.isFinite(shoulders)) {
+    scaleBone("chest", shoulders, shoulders);
+    scaleBone("upperChest", shoulders, shoulders);
+    scaleBone("leftShoulder", shoulders, shoulders);
+    scaleBone("rightShoulder", shoulders, shoulders);
+  }
+  if (Number.isFinite(waist)) {
+    scaleBone("spine", waist, waist);
+    scaleBone("hips", waist, waist);
+  }
+  if (Number.isFinite(muscle)) {
+    const limb = 1 + (Math.max(0, Math.min(1, muscle)) - 0.5) * 0.16;
+    for (const name of [
+      "leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm",
+      "leftUpperLeg", "rightUpperLeg"
+    ]) scaleBone(name, limb, limb);
+  }
+
+  const palette = [
+    { tokens: /skin|body|face/i, color: appearance.skin_color },
+    { tokens: /hair/i, color: appearance.hair_color },
+    { tokens: /eye|iris/i, color: appearance.eye_color },
+    { tokens: /cloth|outfit|shirt|jacket|suit|uniform/i, color: appearance.outfit_color }
+  ];
+  vrm.scene.traverse((object) => {
+    if (!object.isMesh || !object.material) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    const updated = materials.map((material) => {
+      if (!originalMaterialColors.has(material)) {
+        originalMaterialColors.set(material, material.clone());
+      }
+      const source = originalMaterialColors.get(material);
+      const name = String(source.name || object.name || "");
+      const match = palette.find((entry) => entry.tokens.test(name));
+      if (!match || !/^#[0-9a-f]{6}$/i.test(String(match.color || ""))) return source;
+      const clone = source.clone();
+      if (clone.color) clone.color.set(match.color);
+      originalMaterialColors.set(clone, source);
+      return clone;
+    });
+    object.material = Array.isArray(object.material) ? updated : updated[0];
+  });
+  avatarBounds = new THREE.Box3().setFromObject(vrm.scene);
+  fitAvatarCamera();
+}
+
+async function loadBatmanAppearance() {
+  try {
+    const response = await fetch("/appearance/" + encodeURIComponent(profile) + ".json", {
+      cache: "no-store",
+      credentials: "same-origin"
+    });
+    if (!response.ok) throw new Error("Appearance settings are unavailable");
+    const appearance = await response.json();
+    applyBatmanAppearance(appearance);
+  } catch (error) {
+    console.warn("BATMAN appearance settings were not applied:", error);
+  }
+}
+
 const loader = new GLTFLoader();
 loader.register((parser) => new VRMLoaderPlugin(parser));
 loader.load(
@@ -147,6 +227,7 @@ loader.load(
          vrm.humanoid.getNormalizedBoneNode("spine"))
       : null;
     status.textContent = profile.toUpperCase() + " · Full-body VRM loaded and framed";
+    loadBatmanAppearance();
   },
   (event) => {
     if (event.total > 0) {

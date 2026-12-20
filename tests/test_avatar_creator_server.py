@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -5,6 +6,7 @@ from urllib.error import HTTPError
 from urllib.request import urlopen
 
 from core.avatar_creator_server import AvatarCreatorServer
+from core.avatar_profiles import AvatarAppearance, AvatarProfileStore
 
 
 class FakeInstaller:
@@ -35,7 +37,11 @@ class AvatarCreatorServerTests(unittest.TestCase):
             (web / "assets" / "index.json").write_text("{}", encoding="utf-8")
             (web / "editor" / "index.html").write_text("local avatar editor", encoding="utf-8")
             models = FakeModelStore()
-            server = AvatarCreatorServer(FakeInstaller(web / "editor" / "index.html"), models)
+            appearances = AvatarProfileStore(Path(temporary) / "config", allowed_profiles={"jarvis"})
+            appearances.save(AvatarAppearance(profile_id="jarvis", skin_color="#aabbcc"))
+            server = AvatarCreatorServer(
+                FakeInstaller(web / "editor" / "index.html"), models, appearances
+            )
             try:
                 editor_url = server.start()
                 self.assertTrue(editor_url.startswith("http://127.0.0.1:"))
@@ -47,6 +53,15 @@ class AvatarCreatorServerTests(unittest.TestCase):
                 model_url = editor_url.rsplit("/editor/", 1)[0] + "/models/jarvis.vrm"
                 with urlopen(model_url, timeout=3) as response:
                     self.assertEqual(response.read(), b"fake-vrm-payload")
+                appearance_url = editor_url.rsplit("/editor/", 1)[0] + "/appearance/jarvis.json"
+                with urlopen(appearance_url, timeout=3) as response:
+                    self.assertIn("application/json", response.headers.get("Content-Type", ""))
+                    appearance = json.loads(response.read().decode("utf-8"))
+                self.assertEqual(appearance["profile_id"], "jarvis")
+                self.assertEqual(appearance["skin_color"], "#aabbcc")
+                with self.assertRaises(HTTPError) as missing_appearance:
+                    urlopen(editor_url.rsplit("/editor/", 1)[0] + "/appearance/unknown.json", timeout=3)
+                self.assertEqual(missing_appearance.exception.code, 404)
                 with self.assertRaises(HTTPError) as caught:
                     urlopen(editor_url.rsplit("/editor/", 1)[0] + "/", timeout=3)
                 self.assertEqual(caught.exception.code, 404)

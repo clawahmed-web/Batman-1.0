@@ -23,6 +23,17 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertIn("vrm.update(delta)", source)
         self.assertIn("getNormalizedBoneNode", source)
 
+    def test_preview_fetches_and_applies_saved_profile_appearance(self):
+        path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
+        source = path.read_text(encoding="utf-8")
+        self.assertIn('"/appearance/"', source)
+        self.assertIn("applyBatmanAppearance", source)
+        self.assertIn("height_scale", source)
+        self.assertIn("shoulder_scale", source)
+        self.assertIn("waist_scale", source)
+        self.assertIn("skin_color", source)
+        self.assertIn("outfit_color", source)
+
 
 if __name__ == "__main__":
     unittest.main()
