@@ -41,6 +41,20 @@ EXPRESSION_OPTIONS = (
     ("FOCUSED", "focused"),
 )
 
+AVATAR_MOTION_STATES = frozenset({
+    "IDLE", "LISTENING", "SPEAKING", "THINKING",
+    "HAPPY", "CONCERNED", "FOCUSED", "STANDBY",
+})
+AVATAR_MOTION_STATE_ALIASES = {"PROCESSING": "THINKING", "MUTED": "STANDBY"}
+
+
+def normalize_avatar_motion_state(state: str) -> str:
+    """Normalize desktop HUD states to the browser motion controller contract."""
+    value = str(state or "").upper()
+    value = AVATAR_MOTION_STATE_ALIASES.get(value, value)
+    return value if value in AVATAR_MOTION_STATES else "IDLE"
+
+
 def assistant_profile_options():
     """Return registered assistants so custom profiles can own separate VRM models."""
     return tuple(
@@ -188,9 +202,7 @@ class AvatarHudWidget(QWidget):
             self._apply_avatar_state()
 
     def set_state(self, state: str) -> None:
-        value = str(state or "").upper()
-        value = {"PROCESSING": "THINKING", "MUTED": "STANDBY"}.get(value, value)
-        value = value if value in {"IDLE", "LISTENING", "SPEAKING", "THINKING", "HAPPY", "CONCERNED", "FOCUSED", "STANDBY"} else "IDLE"
+        value = normalize_avatar_motion_state(state)
         if value == "SPEAKING":
             if self._state != "SPEAKING":
                 self._resume_state = self._state
