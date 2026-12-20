@@ -1242,37 +1242,53 @@ class IconButton(QPushButton):
 
 
 class ArcLogo(QWidget):
-    """The small arc-reactor mark at the left of the header."""
+    """BATMAN bat-shield insignia, painted in the live HUD accent."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setFixedSize(34, 34)
+        self.setObjectName("batmanEmblem")
+        self.setAccessibleName("BATMAN emblem")
+        self.setFixedSize(38, 38)
 
     def paintEvent(self, _):
         p = QPainter(self)
         if not p.isActive():
             return
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        cx = cy = 17
-        g = QRadialGradient(cx, cy, 16)
-        g.setColorAt(0, with_alpha(C.PRI, 0.55))
-        g.setColorAt(1, with_alpha(C.PRI, 0.0))
+        cx = cy = 19.0
+        glow = QRadialGradient(cx, cy, 20)
+        glow.setColorAt(0.0, with_alpha(C.PRI, 0.24))
+        glow.setColorAt(1.0, with_alpha(C.PRI, 0.0))
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QBrush(g))
-        p.drawEllipse(QPointF(cx, cy), 16, 16)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(qcol(C.PRI), 1.6))
-        p.drawEllipse(QPointF(cx, cy), 13, 13)
-        p.setPen(QPen(blend(C.PRI, 0.7), 2.2))
-        for i in range(10):
-            a = math.radians(i * 36 + 90)
-            p.drawLine(QLineF(cx + math.cos(a) * 7.5, cy + math.sin(a) * 7.5,
-                              cx + math.cos(a) * 10.5, cy + math.sin(a) * 10.5))
-        p.setBrush(QBrush(qcol(C.WHITE)))
-        p.setPen(QPen(qcol(C.PRI), 1))
-        p.drawEllipse(QPointF(cx, cy), 4, 4)
-        p.end()
+        p.setBrush(QBrush(glow))
+        p.drawEllipse(QPointF(cx, cy), 19, 19)
 
+        shield = QPainterPath()
+        shield.moveTo(19, 2.5)
+        shield.lineTo(33, 8)
+        shield.lineTo(31, 23)
+        shield.quadTo(27, 31, 19, 36)
+        shield.quadTo(11, 31, 7, 23)
+        shield.lineTo(5, 8)
+        shield.closeSubpath()
+        p.setBrush(QBrush(blend(C.PRI, 0.12)))
+        p.setPen(QPen(qcol(C.PRI), 1.35))
+        p.drawPath(shield)
+
+        # Symmetric bat silhouette with swept wings and a pointed lower edge.
+        bat = QPolygonF([
+            QPointF(7.5, 13.0), QPointF(12.2, 12.0),
+            QPointF(15.0, 14.4), QPointF(19.0, 10.0),
+            QPointF(23.0, 14.4), QPointF(25.8, 12.0),
+            QPointF(30.5, 13.0), QPointF(27.2, 18.0),
+            QPointF(29.0, 21.0), QPointF(23.5, 19.8),
+            QPointF(19.0, 25.5), QPointF(14.5, 19.8),
+            QPointF(9.0, 21.0), QPointF(10.8, 18.0),
+        ])
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QBrush(qcol(C.WHITE)))
+        p.drawPolygon(bat)
+        p.end()
 
 class StateChip(QWidget):
     """What the assistant is doing, in the middle of the header."""
