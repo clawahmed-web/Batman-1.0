@@ -374,9 +374,9 @@ class AgentTaskPanel(QDialog):
             batch_label = f"BATCH {item.batch_id[:8]} · " if item.batch_id else ""
             line = f"{batch_label}{item.recipient.upper()} · {item.status.upper()} · {item.task_id[:8]}"
             if item.status == "interrupted":
-                line += f"\\nOriginal task text not saved · enter replacement text above"
+                line += f"\nOriginal task text not saved · enter replacement text above"
             if item.result:
-                line += f"\\n{item.result}"
+                line += f"\n{item.result}"
             row = QListWidgetItem(line)
             row.setData(Qt.ItemDataRole.UserRole, item.task_id)
             self.tasks.addItem(row)
