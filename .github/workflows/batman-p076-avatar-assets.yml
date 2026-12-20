@@ -1,0 +1,57 @@
+name: BATMAN P076 VRM accessory catalog
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/core/avatar_asset_catalog.py'
+      - 'tests/test_p076_avatar_asset_catalog.py'
+      - '.github/workflows/batman-p076-avatar-assets.yml'
+  push:
+    branches: [qa/p076-vrm-asset-manifest]
+    paths:
+      - 'app/core/avatar_asset_catalog.py'
+      - 'tests/test_p076_avatar_asset_catalog.py'
+      - '.github/workflows/batman-p076-avatar-assets.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            python -m unittest discover -s tests -p "test_p076_avatar_asset_catalog.py" -v
+            python -m unittest discover -s tests -p "test_avatar_model_store.py" -v
+          done
+  windows:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_p076_avatar_asset_catalog.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_avatar_model_store.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
