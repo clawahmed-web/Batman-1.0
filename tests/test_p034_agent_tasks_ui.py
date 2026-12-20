@@ -12,7 +12,7 @@ from core.assistant_profiles import initialize_profiles
 
 try:
     from PyQt6.QtCore import Qt
-    from PyQt6.QtWidgets import QApplication, QListWidget, QPushButton
+    from PyQt6.QtWidgets import QApplication, QListWidget, QPushButton, QLabel
     from gui.agent_tasks import AgentTaskPanel
 except ImportError:
     QApplication = None
@@ -257,9 +257,7 @@ class AgentTaskPanelTests(unittest.TestCase):
                     self.assertEqual(panel.tasks.count(), 2)
                     self.assertIn("APPROVAL SHOWN", panel.tasks.item(0).text())
                     self.assertIn("QUEUED FOR APPROVAL", panel.tasks.item(1).text())
-                    labels = [label.text() for label in panel.findChildren(__import__(
-                        "PyQt6.QtWidgets", fromlist=["QLabel"]
-                    ).QLabel)]
+                    labels = [label.text() for label in panel.findChildren(QLabel)]
                     self.assertTrue(any("FIFO order" in value for value in labels))
                 finally:
                     panel.close()
