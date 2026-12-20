@@ -1,0 +1,67 @@
+name: BATMAN P074 avatar appearance editor
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/gui/avatar_creator.py'
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'app/core/avatar_profiles.py'
+      - 'tests/test_p074_avatar_appearance_editor.py'
+      - '.github/workflows/batman-p074-avatar-appearance.yml'
+  push:
+    branches: [qa/p074-avatar-appearance-editor]
+    paths:
+      - 'app/gui/avatar_creator.py'
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'app/core/avatar_profiles.py'
+      - 'tests/test_p074_avatar_appearance_editor.py'
+      - '.github/workflows/batman-p074-avatar-appearance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-appearance:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            echo "P074 appearance editor regression $run"
+            python -m unittest discover -s tests -p "test_p074_avatar_appearance_editor.py" -v
+            python -m unittest discover -s tests -p "test_p041_avatar_profiles.py" -v
+            python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
+          done
+  windows-qt:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "PyQt6>=6.6,<7" psutil
+      - run: python -m compileall -q app tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "P074 Qt appearance editor regression $run"
+            python -m unittest discover -s tests -p "test_p074_avatar_appearance_editor.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_avatar_creator_dialog.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
