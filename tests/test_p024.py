@@ -29,7 +29,7 @@ class Integration(unittest.TestCase):
         self.assertEqual(paths.resource('core', 'prompt.txt'), self.batman / 'core/prompt.txt')
 
     def test_startup_registry(self):
-        self.assertEqual(set(profiles.initialize_profiles()), {'jarvis','edith','friday','ultron','vision','karen'})
+        self.assertEqual(set(profiles.initialize_profiles()), {'alfred','jarvis','edith','friday','ultron','vision','karen'})
         self.assertTrue((self.batman / 'config/batman_profiles.json').is_file())
         self.assertEqual(self.original.read_text(), 'original fixture')
 
