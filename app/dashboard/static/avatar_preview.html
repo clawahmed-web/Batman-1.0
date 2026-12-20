@@ -182,6 +182,7 @@ function applyBatmanAppearance(appearance) {
       if (!match || !/^#[0-9a-f]{6}$/i.test(String(match.color || ""))) return source;
       const clone = source.clone();
       if (clone.color) clone.color.set(match.color);
+      originalMaterialColors.set(clone, source);
       return clone;
     });
     object.material = Array.isArray(object.material) ? updated : updated[0];
