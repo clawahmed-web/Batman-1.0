@@ -1,0 +1,56 @@
+name: BATMAN P108 visual identity
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/gui/widgets.py'
+      - 'app/gui/window.py'
+      - 'tests/test_p108_batman_visual_identity.py'
+      - '.github/workflows/batman-p108-visual-identity.yml'
+      - 'README.md'
+  workflow_dispatch:
+concurrency:
+  group: p108-visual-identity-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/gui tests/test_p108_batman_visual_identity.py
+      - run: |
+          for run in 1 2 3; do
+            echo "P108 visual identity regression $run"
+            python -m unittest discover -s tests -p "test_p108_batman_visual_identity.py" -v
+          done
+  windows:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/gui tests/test_p108_batman_visual_identity.py
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "P108 visual identity regression $run"
+            python -m unittest discover -s tests -p "test_p108_batman_visual_identity.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
