@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py tests/test_p113_edge_voice_catalog.py
+      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py tests/test_p113_edge_voice_catalog.py
       - run: |
           set -e
           for run in 1 2 3; do
