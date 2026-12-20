@@ -1,6 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { computeBatmanMotionPose, createBatmanMotionController } from "../app/dashboard/static/avatar_motion.js";
+import { computeBatmanMotionPose, createBatmanMotionController, normalizeBatmanMotionState } from "../app/dashboard/static/avatar_motion.js";
+
+test("state aliases normalize consistently and unknown states are rejected", () => {
+  assert.equal(normalizeBatmanMotionState("PROCESSING"), "THINKING");
+  assert.equal(normalizeBatmanMotionState("MUTED"), "STANDBY");
+  assert.equal(normalizeBatmanMotionState("listening"), "LISTENING");
+  assert.equal(normalizeBatmanMotionState("not-a-state"), null);
+  assert.deepEqual(
+    computeBatmanMotionPose({ time: 1.5, state: "MUTED" }),
+    computeBatmanMotionPose({ time: 1.5, state: "STANDBY" })
+  );
+});
 
 test("idle motion continuously drives torso, head, arms and legs", () => {
   const first = computeBatmanMotionPose({ time: 1.2, profileId: "alfred" });
@@ -102,6 +113,26 @@ class FakeQuaternion {
     return this;
   }
 }
+
+test("controller restores the state that was active before speech", () => {
+  const vrm = { humanoid: { getNormalizedBoneNode: () => null } };
+  const controller = createBatmanMotionController(
+    { Quaternion: FakeQuaternion, Euler: FakeEuler }, vrm, "jarvis", { reducedMotion: true }
+  );
+  assert.equal(controller.setState("LISTENING"), true);
+  assert.equal(controller.getState(), "LISTENING");
+  assert.equal(controller.setSpeaking(true), true);
+  assert.equal(controller.getState(), "SPEAKING");
+  assert.equal(controller.setSpeaking(false), true);
+  assert.equal(controller.getState(), "LISTENING");
+  assert.equal(controller.setState("MUTED"), true);
+  assert.equal(controller.getState(), "STANDBY");
+  assert.equal(controller.setState("PROCESSING"), true);
+  assert.equal(controller.getState(), "THINKING");
+  assert.equal(controller.setState("invalid"), false);
+  assert.equal(controller.getState(), "THINKING");
+  controller.dispose();
+});
 
 test("motion controller applies reversible additive offsets over the source pose", () => {
   const nodes = new Map(["hips", "spine", "chest", "head", "leftUpperArm", "rightUpperArm"].map(
