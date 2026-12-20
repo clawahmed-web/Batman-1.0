@@ -28,21 +28,28 @@ class AgentTaskPanel(QDialog):
         title.setStyleSheet(f"color: {C.PRI};")
         root.addWidget(title)
         note = QLabel(
-            "Send a text task to another assistant. Cross-assistant tasks remain "
-            "blocked until you approve them in the permission prompt. Interrupted "
-            "tasks are never replayed automatically; enter replacement text to resubmit."
+            "Send one text task to one or more assistants. Each selected assistant gets "
+            "a separate approval request. Interrupted tasks are never replayed automatically; "
+            "enter replacement text to resubmit."
         )
         note.setWordWrap(True)
         note.setStyleSheet(f"color: {C.TEXT_MED};")
         root.addWidget(note)
-        row = QHBoxLayout()
-        row.addWidget(QLabel("RECIPIENT"))
-        self.recipient = QComboBox()
+        recipients = QVBoxLayout()
+        recipients.addWidget(QLabel("RECIPIENTS · SELECT ONE OR MORE ASSISTANTS"))
+        self.recipient = QListWidget()
+        self.recipient.setObjectName("agentTaskRecipients")
+        self.recipient.setMaximumHeight(104)
         for profile in initialize_profiles().values():
-            if profile.id != sender_profile_id:
-                self.recipient.addItem(profile.display_name, profile.id)
-        row.addWidget(self.recipient, 1)
-        root.addLayout(row)
+            if profile.id == sender_profile_id:
+                continue
+            item = QListWidgetItem(profile.display_name)
+            item.setData(Qt.ItemDataRole.UserRole, profile.id)
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Unchecked)
+            self.recipient.addItem(item)
+        recipients.addWidget(self.recipient)
+        root.addLayout(recipients)
         self.task_input = QTextEdit()
         self.task_input.setPlaceholderText(
             "Describe the task to delegate, or enter replacement text for an interrupted task…"
@@ -113,16 +120,42 @@ class AgentTaskPanel(QDialog):
         self._timer.start()
         self.refresh()
 
+    def _selected_recipients(self):
+        return tuple(
+            self.recipient.item(index).data(Qt.ItemDataRole.UserRole)
+            for index in range(self.recipient.count())
+            if self.recipient.item(index).checkState() == Qt.CheckState.Checked
+        )
+
     def _submit(self):
         task = self.task_input.toPlainText()
-        recipient = self.recipient.currentData()
-        try:
-            ticket = self._board.submit(recipient, task)
-        except Exception as exc:
-            self.status_label.setText(f"NOT SENT · {exc}")
+        recipients = self._selected_recipients()
+        if not recipients:
+            self.status_label.setText("NOT SENT · SELECT AT LEAST ONE RECIPIENT")
             return
-        self.task_input.clear()
-        self.status_label.setText(f"SUBMITTED · {ticket.task_id[:8]}")
+        submitted = []
+        failures = []
+        for recipient in recipients:
+            try:
+                ticket = self._board.submit(recipient, task)
+                submitted.append((recipient, ticket))
+            except Exception as exc:
+                failures.append((recipient, str(exc)))
+        if submitted:
+            self.task_input.clear()
+            names = ", ".join(recipient.upper() for recipient, _ticket in submitted)
+            status = f"SUBMITTED {len(submitted)}/{len(recipients)} · {names}"
+            if failures:
+                status += " · FAILED: " + ", ".join(
+                    f"{recipient.upper()} ({reason})" for recipient, reason in failures
+                )
+            self.status_label.setText(status)
+        else:
+            self.status_label.setText(
+                "NOT SENT · " + "; ".join(
+                    f"{recipient.upper()}: {reason}" for recipient, reason in failures
+                )
+            )
         self.refresh()
 
     def _selected_task_id(self):
