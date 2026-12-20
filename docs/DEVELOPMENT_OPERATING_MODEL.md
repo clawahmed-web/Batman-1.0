@@ -1,0 +1,72 @@
+# BATMAN 1.0 — Development Operating Model
+
+**Effective date:** 20 December 2026  
+**Planning capacity:** target equivalent of 4 focused engineering hours per active development day. This is a planning target, not a claim that four wall-clock hours are being continuously executed by an agent or that unattended work is guaranteed.
+
+## 1. Daily capacity allocation
+
+| Workstream | Share | Target per 4-hour day |
+|---|---:|---:|
+| Feature implementation | 60% | 2h 24m |
+| Automated tests, debugging, regression | 25% | 1h |
+| Review, integration, documentation, release evidence | 15% | 36m |
+
+CI and other unattended automation should run outside the focused work window where practical. Time spent waiting for CI is not counted as active engineering time.
+
+## 2. Delivery loop
+
+1. Read the latest `main`, open PRs, project handoff, roadmap, and recent CI before selecting work.
+2. Keep one clearly defined patch objective per branch/PR. Do not stack dependent patches on stale bases.
+3. Prefer parallel work only for independent modules with explicit file ownership and interfaces. Serialize shared-file edits, migrations, integration, and release changes.
+4. Add focused regression tests with each behavior change; run the relevant suite locally/CI and repeat high-risk suites three times on Linux and Windows when the workflow supports it.
+5. Inspect the latest PR-head checks, not an earlier commit's green checks.
+6. Merge only after review, required checks, and acceptance criteria pass. Never describe an open PR as shipped.
+7. Update `PATCHES.md`, `HANDOFF.md`, and the relevant roadmap/evidence record after the state actually changes.
+
+## 3. Definition of done
+
+A feature is **implemented** when code and focused tests exist. It is **CI-verified** only when required checks pass on the current PR head. It is **merged** only after GitHub reports the PR merged to `main`. It is **device-accepted** only after the required behavior is exercised on the target physical device with recorded evidence.
+
+Do not collapse these states into one completion percentage. Report blockers and unverified acceptance explicitly.
+
+## 4. Progress measurement
+
+Track progress by user-visible capabilities and acceptance criteria, not patch count. Maintain separate counts/status for:
+- implemented;
+- automated-test verified;
+- merged to main;
+- verified on owner hardware;
+- blocked/deferred.
+
+A patch number is an identifier, not a percentage of product completion. Estimates must be revised from the remaining capability inventory, dependencies, defect rate, CI duration, and owner-device acceptance workload.
+
+## 5. Work lanes
+
+- **Desktop/runtime:** assistant profiles, memory isolation, task orchestration, permissions, local model/provider behavior.
+- **Avatar/experience:** Persona library, independent avatar customization, VRM preview/attachments, UI evidence.
+- **Phone/integration:** authenticated phone dashboard/audio, Android connectivity and physical-device acceptance.
+- **Quality/release:** security review, packaging, installer/updater, performance, regression and release documentation.
+
+Parallelize only when dependencies and file ownership permit. Integration remains a deliberate gate.
+
+## 6. Acceptance and safety gates
+
+- No hidden or implicit approval for file, app, device, or system actions.
+- Destructive or external actions require explicit scoped consent and auditable outcomes.
+- Do not claim collision detection, phoneme-level lip sync, live profile switching, full offline operation, or physical Android acceptance unless implemented and evidenced.
+- UI screenshots must come from the actual BATMAN 1.0 build under test. Never substitute JARVIS/MARK LVIII screenshots, mockups, or generated images as product evidence.
+- CI success does not prove performance or compatibility on the owner's PC or phone.
+
+## 7. Daily execution checklist
+
+- [ ] Verify repository state and open PRs.
+- [ ] Select the highest-priority unblocked capability.
+- [ ] Implement a bounded change with tests.
+- [ ] Run focused checks; repeat critical suites where configured.
+- [ ] Review latest-head CI and inspect failures.
+- [ ] Update handoff/patch/roadmap evidence truthfully.
+- [ ] Leave the next exact task, branch, baseline SHA, and blockers.
+
+## 8. Scheduling assumption
+
+The four-hour target is a planning budget for focused work on an active development day. It is not a background scheduler, an SLA, or a guarantee of continuous daily execution. Actual elapsed delivery time depends on access to the repository, CI availability, review/merge permissions, external dependencies, and owner-device testing.
