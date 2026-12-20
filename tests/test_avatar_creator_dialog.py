@@ -367,6 +367,8 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         self.assertIn('motionController?.beforeVrmUpdate()', page)
         self.assertIn('motionController?.update(delta)', page)
         self.assertIn('window.setBatmanState', page)
+        self.assertIn('normalizeBatmanMotionState', page)
+        self.assertIn('resumeMotionState', page)
         self.assertIn('leftUpperArm', motion)
         self.assertIn('rightUpperLeg', motion)
         self.assertNotIn('head.rotation.y =', page)
