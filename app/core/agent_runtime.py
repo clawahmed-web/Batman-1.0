@@ -146,9 +146,14 @@ class AgentTaskRuntime:
                     or not request_id or ticket.future.done()):
                 return False
             self._cancel_requested.add(task_id)
-        resolved = permissions.resolve_request(
-            request_id, "deny", queued_only=queued_only
-        )
+        if queued_only:
+            resolved = permissions.resolve_request(
+                request_id, "deny", queued_only=True
+            )
+        else:
+            # Preserve the original two-argument call contract for existing
+            # integrations and tests that wrap the permission resolver.
+            resolved = permissions.resolve_request(request_id, "deny")
         if not resolved:
             state = permissions.request_state(request_id)
             with self._lock:
