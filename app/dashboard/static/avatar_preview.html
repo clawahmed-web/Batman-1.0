@@ -281,7 +281,7 @@ const loader = new GLTFLoader();
 loader.register((parser) => new VRMLoaderPlugin(parser));
 loader.load(
   "/models/" + encodeURIComponent(profile) + ".vrm",
-  (gltf) => {
+  async (gltf) => {
     vrm = gltf.userData.vrm;
     if (!vrm || !vrm.scene) {
       status.textContent = "The imported file did not contain a readable VRM avatar.";
