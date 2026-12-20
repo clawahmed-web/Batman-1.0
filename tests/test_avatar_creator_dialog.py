@@ -284,6 +284,10 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
             def page(self):
                 return self._page
 
+        self.assertEqual(avatar_creator.normalize_avatar_motion_state("PROCESSING"), "THINKING")
+        self.assertEqual(avatar_creator.normalize_avatar_motion_state("MUTED"), "STANDBY")
+        self.assertEqual(avatar_creator.normalize_avatar_motion_state("invalid"), "IDLE")
+
         with patch.object(avatar_creator, "QWebEngineView", FakeWebView):
             widget = avatar_creator.AvatarHudWidget(
                 "http://127.0.0.1:43210/preview/?profile=jarvis", "jarvis"
