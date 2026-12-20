@@ -44,6 +44,7 @@ _lock = threading.RLock()
 _pending: dict[str, _Pending] = {}
 _active_request_id = ""
 _displayed_request_id = ""
+_transitioning = False
 _show_cb = None
 _hide_cb = None
 _log_cb = None
@@ -142,12 +143,14 @@ def _log(message: str) -> None:
 
 def _present_next() -> None:
     """Display the oldest live request; expired queued requests fail closed."""
-    global _active_request_id, _displayed_request_id
+    global _active_request_id, _displayed_request_id, _transitioning
     while True:
         expired = None
         failed = None
         hide_expired = False
         with _lock:
+            if _transitioning:
+                return
             if _active_request_id and _active_request_id in _pending:
                 request_id = _active_request_id
                 pending = _pending[request_id]
@@ -175,6 +178,8 @@ def _present_next() -> None:
                 if time.monotonic() - pending.created_at > REQUEST_TIMEOUT_SECONDS:
                     _pending.pop(request_id, None)
                     hide_expired = _displayed_request_id == request_id
+                    if hide_expired:
+                        _transitioning = True
                     _active_request_id = ""
                     _displayed_request_id = ""
                     expired = pending
@@ -204,6 +209,9 @@ def _present_next() -> None:
                 except Exception:
                     pass
             _audit("expired", expired.sender, expired.recipient, expired.scope)
+            if hide_expired:
+                with _lock:
+                    _transitioning = False
             continue
         if failed is not None:
             if failed.on_cancel:
@@ -373,7 +381,7 @@ def resolve_request(request_id: str, choice: str) -> bool:
     Queued requests may be cancelled by their owning runtime, but cannot be
     approved until their own consent banner is visible.
     """
-    global _active_request_id, _displayed_request_id
+    global _active_request_id, _displayed_request_id, _transitioning
     if not isinstance(choice, str):
         choice = "deny"
     with _lock:
@@ -387,12 +395,16 @@ def resolve_request(request_id: str, choice: str) -> bool:
         if is_active:
             _active_request_id = ""
             _displayed_request_id = ""
-    if is_active and _hide_cb:
+            _transitioning = True
+    if is_active:
         try:
-            _hide_cb()
+            if _hide_cb:
+                _hide_cb()
         except Exception:
             pass
-    if is_active:
+        finally:
+            with _lock:
+                _transitioning = False
         _present_next()
     if time.monotonic() - p.created_at > REQUEST_TIMEOUT_SECONDS:
         choice = "deny"
