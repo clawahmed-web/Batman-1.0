@@ -72,6 +72,6 @@
 ## P116 — candidate in progress
 - Branch: `qa/p116-rocky-persona-refinement`.
 - Refines the existing Rocky Persona preset toward an inventive nonhuman engineer and collaborative problem-solver, preserving the stable `rocky-inspired` ID.
-- Adds focused regression coverage and documents the Persona-only boundary.
+- Adds focused regression coverage for Rocky's traits and for importing/editing/saving Zero Two, Shrek, Rocky and Darwin as user-owned Personas; saved records remain separate from Avatar state.
 - Validate P072 plus P067 and P089–P098 regressions before merge.
 - P106 and P114 exact-head CI remain independent pending gates; do not merge this candidate ahead of its own checks.
