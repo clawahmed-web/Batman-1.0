@@ -187,6 +187,7 @@ function applyBatmanAppearance(appearance) {
     });
     object.material = Array.isArray(object.material) ? updated : updated[0];
   });
+  avatarBounds = new THREE.Box3().setFromObject(vrm.scene);
   fitAvatarCamera();
 }
 
