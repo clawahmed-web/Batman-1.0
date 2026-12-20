@@ -6,15 +6,21 @@
 - P102 merged: `cbc83e41ca0620477fe6bee17da1d2cb530ac17c` (PR #91).
 - P103 merged: `8365c92885989549680230aa154bf32388089bfd` (PR #93).
 - P104 merged: `cddf510c61c7528ca555fbb8655e40c9f518c4ae` (PR #94).
+- P105 merged: `132447912472b9342ac981fe757c32e6d76d2796` (PR #95).
 
 ## P104 — verified
-- Exact-head workflow `50644767109` passed on Ubuntu and Windows. P030, P031, P032, P034 task-board and P103 runtime regressions each ran three repetitions per platform.
-- P031 agent communication hub workflow `50644767133` passed on Ubuntu and Windows.
-- P069 cross-assistant concurrency workflow `50644767122` passed on Ubuntu and Windows.
-- Consent requests now use a bounded FIFO queue (maximum 32). Only the visible request can be approved; queued requests can be cancelled independently.
-- Requests are not displayed until the runtime has registered their IDs. Runtime shutdown denies its still-pending visible and queued requests, while approved/running work is not forcibly interrupted.
-- Queue promotion and banner hiding are serialized. Expired queued requests fail closed when they reach the front.
-- Task/result content remains in memory and is not added to SQLite. Queue state is not persisted.
+- Bounded FIFO consent queue (maximum 32); only the visible request can be approved.
+- Queued requests can be cancelled independently. Expired queued requests fail closed when they reach the front.
+- Runtime shutdown denies still-pending visible and queued requests; approved/running work is not forcibly interrupted.
+- Requests are not displayed before runtime ID registration. Banner hide/promotion is serialized.
+- Exact-head P104 workflow `50644767109` passed Ubuntu and Windows. P031 workflow `50644767133` and P069 workflow `50644767122` also passed both platforms.
+
+## P105 — verified
+- Exposes ephemeral active/queued/none consent state through permissions, runtime and board snapshots.
+- The task panel labels the visible request `APPROVAL SHOWN` and waiting requests `QUEUED FOR APPROVAL`.
+- Queue state is not stored in SQLite and is not restored from task history.
+- Exact-head P105 workflow `50645271216` passed Ubuntu and Windows; Windows ran the Qt UI suite three times.
+- P034 task-panel workflow `50645271255` passed Ubuntu and Windows.
 
 ## Multi-assistant safety invariants
 - Each recipient has an independent task request and approval.
@@ -25,11 +31,11 @@
 - Share-audit rows contain metadata only and follow history retention/clear/delete semantics. Active events are preserved until terminal.
 - Automatic share expiry is not implemented; do not claim otherwise.
 
-## P105 — in progress: approval queue visibility
-- Show which task currently owns the visible consent banner and which tasks are waiting in the FIFO queue.
-- Keep queue position/state ephemeral; do not persist it as task history or infer approval from a queued state.
-- Preserve independent request IDs, consent decisions and cancellation behavior.
-- Add runtime/board/UI tests for active-to-queued promotion and queue cancellation.
+## P106 — in progress: cancel queued approvals in one action
+- Add an explicit CANCEL QUEUED action with confirmation.
+- Cancel only requests still waiting in the FIFO queue; never cancel the currently displayed approval or approved/running work.
+- Enforce queued-only cancellation atomically in the permission resolver to prevent a promotion race.
+- Keep cancellation scoped to the current runtime and preserve independent per-recipient outcomes.
 
 ## Acceptance boundaries
 - CI/offscreen tests are automated evidence, not owner-device visual acceptance.
@@ -37,6 +43,6 @@
 - Keep implementation, CI verification, merge, packaged-build validation and owner-device acceptance separate.
 
 ## Next
-- Complete P105 exact-head Ubuntu/Windows UI and runtime regressions.
-- Verify the task list clearly distinguishes the visible approval from queued requests.
-- After P105, select P106 only after reviewing current mainline and the next real user-facing gap.
+- Complete P106 exact-head Ubuntu/Windows runtime and Qt UI regressions.
+- Verify bulk cancellation never withdraws the visible approval if a queued request is promoted concurrently.
+- After P106, select P107 only after reviewing current mainline.
