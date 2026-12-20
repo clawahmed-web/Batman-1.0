@@ -18,6 +18,25 @@ class EdgeVoiceCatalogTests(unittest.TestCase):
         engine = tts_edge.EdgeTTS({})
         self.assertEqual(engine.voice, "en-GB-RyanNeural")
 
+    def test_british_default_tracks_live_catalogue_voice_id_changes(self):
+        rows = [
+            {"id": "ar-EG-SalmaNeural", "locale": "ar-EG",
+             "gender": "Female", "name": "Salma"},
+            {"id": "en-GB-LibbyNeural", "locale": "en-GB",
+             "gender": "Female", "name": "Libby"},
+            {"id": "en-GB-ThomasNeural", "locale": "en-GB",
+             "gender": "Male", "name": "Thomas"},
+        ]
+        self.assertEqual(tts_edge.british_voice(rows), "en-GB-ThomasNeural")
+
+    def test_british_default_prefers_ryan_when_still_published(self):
+        rows = [{"id": "en-GB-RyanNeural", "locale": "en-GB",
+                 "gender": "Male", "name": "Ryan"}]
+        self.assertEqual(tts_edge.british_voice(rows), "en-GB-RyanNeural")
+
+    def test_british_default_has_safe_fallback_when_no_british_voice_exists(self):
+        self.assertEqual(tts_edge.british_voice([]), "en-GB-RyanNeural")
+
     def test_voice_metadata_keeps_locale_and_gender(self):
         row = tts_edge._normalise_voice({
             "ShortName": "en-GB-RyanNeural",
