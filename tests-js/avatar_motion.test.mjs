@@ -125,6 +125,10 @@ test("controller restores the state that was active before speech", () => {
   assert.equal(controller.getState(), "SPEAKING");
   assert.equal(controller.setSpeaking(false), true);
   assert.equal(controller.getState(), "LISTENING");
+  assert.equal(controller.setState("THINKING"), true);
+  assert.equal(controller.setSpeaking(true), true);
+  assert.equal(controller.setSpeaking(false), true);
+  assert.equal(controller.getState(), "THINKING");
   assert.equal(controller.setState("MUTED"), true);
   assert.equal(controller.getState(), "STANDBY");
   assert.equal(controller.setState("PROCESSING"), true);
