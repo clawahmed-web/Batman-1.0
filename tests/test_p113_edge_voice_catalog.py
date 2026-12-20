@@ -48,14 +48,14 @@ class EdgeVoiceCatalogTests(unittest.TestCase):
                  "gender": "Female", "name": "Salma"},
             ])
 
-    def test_speak_resolves_retired_default_to_live_british_voice(self):
+    def test_speak_resolves_any_retired_saved_voice_to_live_british_voice(self):
         selected = []
 
         async def fake_sentence(text, voice):
             selected.append(voice)
             return b"pcm"
 
-        engine = tts_edge.EdgeTTS({})
+        engine = tts_edge.EdgeTTS({"voice": "en-GB-OldVoiceNeural"})
         rows = [
             {"id": "en-GB-ThomasNeural", "locale": "en-GB",
              "gender": "Male", "name": "Thomas"},
@@ -67,6 +67,7 @@ class EdgeVoiceCatalogTests(unittest.TestCase):
 
         self.assertEqual(result, [b"pcm-chunk"])
         self.assertEqual(selected, ["en-GB-ThomasNeural"])
+        self.assertEqual(engine.last_voice, "en-GB-ThomasNeural")
 
     def test_voice_metadata_keeps_locale_and_gender(self):
         row = tts_edge._normalise_voice({
