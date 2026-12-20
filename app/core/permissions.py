@@ -375,7 +375,7 @@ def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
     return "approval_pending"
 
 
-def resolve_request(request_id: str, choice: str) -> bool:
+def resolve_request(request_id: str, choice: str, *, queued_only: bool = False) -> bool:
     """Resolve the exact live request; only the visible request can be approved.
 
     Queued requests may be cancelled by their owning runtime, but cannot be
@@ -389,6 +389,8 @@ def resolve_request(request_id: str, choice: str) -> bool:
         if p is None:
             return False
         is_active = request_id == _active_request_id
+        if queued_only and is_active:
+            return False
         if not is_active and choice != "deny":
             return False
         _pending.pop(request_id, None)
