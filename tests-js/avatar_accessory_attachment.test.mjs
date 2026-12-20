@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { validateBatmanAccessoryDescriptor, attachBatmanAccessory } from "../app/dashboard/static/avatar_accessory_attachment.js";
 
 const hash = "a".repeat(64);
+const catalogRecord = { profile_id:"jarvis", sha256:"b".repeat(64), compatible_model_sha256:hash, attachment_status:"catalogued_not_attached" };
 const descriptor = {
   profileId: "jarvis", compatibleModelSha256: hash, assetSha256: "b".repeat(64),
   anchorBone: "head", position: {x:0,y:0,z:0}, rotation: {x:0,y:0,z:0},
@@ -31,7 +32,7 @@ test("attaches rigid cloned meshes and detaches idempotently", () => {
   }};
   const anchor = { add(node){node.parent=this;}, remove(node){node.parent=null;} };
   const vrm = { scene:{}, humanoid:{getNormalizedBoneNode(){return anchor;}} };
-  const result = attachBatmanAccessory({vrm, accessoryGltf:{scene:sourceNode}, descriptor, profileId:"jarvis", modelSha256:hash});
+  const result = attachBatmanAccessory({vrm, accessoryGltf:{scene:sourceNode}, descriptor, catalogRecord, profileId:"jarvis", modelSha256:hash});
   assert.equal(result.object.parent, anchor);
   assert.equal(result.detach(), true);
   assert.equal(result.detach(), false);
@@ -42,5 +43,14 @@ test("rejects skinned meshes rather than guessing a rig remap", () => {
   const bad = {scene:{traverse(fn){fn({isSkinnedMesh:true});}}};
   const anchor = {add(){}};
   const vrm = {scene:{}, humanoid:{getNormalizedBoneNode(){return anchor;}}};
-  assert.throws(() => attachBatmanAccessory({vrm, accessoryGltf:bad, descriptor, profileId:"jarvis", modelSha256:hash}), /rigid mesh/);
+  assert.throws(() => attachBatmanAccessory({vrm, accessoryGltf:bad, descriptor, catalogRecord, profileId:"jarvis", modelSha256:hash}), /rigid mesh/);
+});
+
+test("rejects catalog records from another asset or profile", () => {
+  const anchor = {add(){}};
+  const vrm = {scene:{}, humanoid:{getNormalizedBoneNode(){return anchor;}}};
+  assert.throws(() => attachBatmanAccessory({
+    vrm, accessoryGltf:{scene:{traverse(){}, clone(){return {position:{set(){}},rotation:{set(){}},scale:{set(){}},userData:{},traverse(){}};}}},
+    descriptor, catalogRecord:{...catalogRecord, sha256:"c".repeat(64)}, profileId:"jarvis", modelSha256:hash
+  }), /catalog record/);
 });
