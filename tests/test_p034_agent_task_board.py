@@ -259,6 +259,70 @@ class AgentTaskBoardTests(unittest.TestCase):
             board.result_share_events()
             self.assertEqual(store.list_result_shares(sender_profile="jarvis")[0]["status"], "awaiting_approval")
 
+    def test_share_can_be_revoked_only_before_recipient_approval(self):
+        import tempfile
+        from pathlib import Path
+        from core.task_history_store import TaskHistoryStore
+
+        class RevocableRuntime:
+            def __init__(self):
+                self.tickets = []
+                self.cancelled = []
+            def submit(self, sender, recipient, payload, *, title, detail):
+                ticket = SimpleNamespace(
+                    task_id=f"revocable-{len(self.tickets) + 1}",
+                    status="awaiting_approval", future=Future(),
+                )
+                self.tickets.append(ticket)
+                return ticket
+            def cancel(self, task_id):
+                self.cancelled.append(task_id)
+                ticket = next(row for row in self.tickets if row.task_id == task_id)
+                if ticket.future.done() or ticket.status != "awaiting_approval":
+                    return False
+                ticket.status = "cancelled"
+                ticket.future.set_exception(RuntimeError("cancelled"))
+                return True
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = TaskHistoryStore(Path(tmp) / "history.sqlite3")
+            runtime = RevocableRuntime()
+            board = AgentTaskBoard(runtime, "jarvis", store)
+            source = board.submit("edith", "private task")
+            source.status = "completed"
+            source.future.set_result("shareable result")
+            shared = board.share_result(source.task_id, "friday", confirmed=True)
+            share_id = store.list_result_shares(sender_profile="jarvis")[0]["share_id"]
+            with self.assertRaises(PermissionError):
+                board.revoke_result_share(share_id)
+            self.assertTrue(board.revoke_result_share(share_id, confirmed=True))
+            self.assertEqual(runtime.cancelled, [shared.task_id])
+            self.assertEqual(store.get_record(shared.task_id).status, "cancelled")
+            self.assertEqual(store.list_result_shares(sender_profile="jarvis")[0]["status"], "revoked")
+            self.assertFalse(board.revoke_result_share(share_id, confirmed=True))
+
+    def test_share_revoke_is_blocked_after_recipient_approval_or_execution(self):
+        import tempfile
+        from pathlib import Path
+        from core.task_history_store import TaskHistoryStore
+
+        class Runtime:
+            def submit(self, sender, recipient, payload, *, title, detail):
+                return SimpleNamespace(task_id="share-live", status="running", future=Future())
+            def cancel(self, task_id):
+                raise AssertionError("running shares must never be cancelled by revoke")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = TaskHistoryStore(Path(tmp) / "history.sqlite3")
+            board = AgentTaskBoard(Runtime(), "jarvis", store)
+            source = board.submit("edith", "task")
+            source.status = "completed"
+            source.future.set_result("result")
+            board.share_result(source.task_id, "friday", confirmed=True)
+            share_id = store.list_result_shares(sender_profile="jarvis")[0]["share_id"]
+            with self.assertRaises(ValueError):
+                board.revoke_result_share(share_id, confirmed=True)
+
     def test_share_result_rejects_pending_task_and_self_recipient(self):
         import tempfile
         from pathlib import Path
