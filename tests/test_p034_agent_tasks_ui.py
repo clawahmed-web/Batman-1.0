@@ -62,7 +62,7 @@ class AgentTaskPanelTests(unittest.TestCase):
         self._check_recipient(panel, "edith")
         panel.task_input.setPlainText("Summarize the notes")
         panel._submit()
-        self.assertIn("SUBMITTED 1/1", panel.status_label.text())
+        self.assertIn("REQUESTS CREATED 1/1", panel.status_label.text())
         self.assertEqual(panel.tasks.count(), 1)
 
 
@@ -101,7 +101,7 @@ class AgentTaskPanelTests(unittest.TestCase):
                         [payload["task"] for _sender, _recipient, payload in runtime.calls],
                         ["Prepare a shared comparison, but answer independently."] * 2,
                     )
-                    self.assertIn("SUBMITTED 2/2", panel.status_label.text())
+                    self.assertIn("REQUESTS CREATED 2/2", panel.status_label.text())
                     self.assertEqual(panel.tasks.count(), 2)
                     self.assertIn("EDITH · AWAITING_APPROVAL", panel.tasks.item(0).text())
                     self.assertIn("FRIDAY · AWAITING_APPROVAL", panel.tasks.item(1).text())
@@ -135,7 +135,7 @@ class AgentTaskPanelTests(unittest.TestCase):
                     panel.task_input.setPlainText("Run independent analysis.")
                     panel._submit()
                     self.assertEqual(len(panel._board._tickets), 1)
-                    self.assertIn("SUBMITTED 1/2", panel.status_label.text())
+                    self.assertIn("REQUESTS CREATED 1/2", panel.status_label.text())
                     self.assertIn("FRIDAY (recipient unavailable)", panel.status_label.text())
                 finally:
                     panel.close()
@@ -151,6 +151,40 @@ class AgentTaskPanelTests(unittest.TestCase):
             self.assertIn("SELECT AT LEAST ONE RECIPIENT", panel.status_label.text())
         finally:
             panel.close()
+
+
+
+    def test_unavailable_recipient_is_reported_as_failure_not_created_request(self):
+        class Runtime:
+            def submit(self, sender, recipient, payload, **kwargs):
+                future = Future()
+                if recipient == "friday":
+                    future.set_exception(
+                        PermissionError("Task transfer blocked: recipient_unavailable")
+                    )
+                    return SimpleNamespace(
+                        task_id="unavailable", status="denied", future=future
+                    )
+                return SimpleNamespace(
+                    task_id="available", status="awaiting_approval", future=future
+                )
+
+        with tempfile.TemporaryDirectory(prefix="batman-p099-unavailable-") as tmp:
+            root = Path(tmp)
+            with patch.object(paths, "_SOURCE_ROOT", root / "Batman"), \
+                 patch.object(paths, "is_compiled", return_value=False), \
+                 patch.dict(os.environ, {"LOCALAPPDATA": str(root)}):
+                initialize_profiles()
+                panel = AgentTaskPanel(Runtime(), "jarvis")
+                try:
+                    self._check_recipient(panel, "edith")
+                    self._check_recipient(panel, "friday")
+                    panel.task_input.setPlainText("Compare two separate views.")
+                    panel._submit()
+                    self.assertIn("REQUESTS CREATED 1/2", panel.status_label.text())
+                    self.assertIn("FRIDAY (assistant unavailable)", panel.status_label.text())
+                finally:
+                    panel.close()
 
 
 
