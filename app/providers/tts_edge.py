@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import logging
 import re
 import threading
 from importlib.util import find_spec
@@ -18,6 +19,7 @@ from . import audio
 from .base import DEFAULT_CAPS, Field
 
 DEFAULT_VOICE = "en-GB-RyanNeural"
+_LOGGER = logging.getLogger(__name__)
 _voice_rows: list[dict] | None = None
 _voice_lock = threading.Lock()
 _fetching = False
@@ -91,6 +93,11 @@ def prefetch(on_ready=None) -> None:
         global _fetching
         try:
             catalog()
+        except Exception as exc:
+            # The provider is optional and network-backed. An unavailable
+            # package/service should leave the UI in its explicit unavailable
+            # state, not emit an uncaught daemon-thread traceback.
+            _LOGGER.warning("Edge TTS voice catalogue unavailable: %s", exc)
         finally:
             with _voice_lock:
                 _fetching = False
