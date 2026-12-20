@@ -91,3 +91,16 @@ test("P083 previews bounded transform edits and anchor changes without persistin
   assert.doesNotMatch(previewFn, /saveBatmanAccessoryMapping/);
   assert.match(previewFn, /refreshAccessoryBounds\(id\)/);
 });
+
+
+test("P084 discards transient previews and restores persisted mappings when selection changes", () => {
+  assert.match(preview, /function restoreSavedAccessoryTransform\(entry\)/);
+  assert.match(preview, /validateBatmanAccessoryDescriptor\(entry\.descriptor, profile, vrmSha256\)/);
+  const selectionStart = preview.indexOf('accessorySelect.addEventListener("change"');
+  const selectionEnd = preview.indexOf('resetAccessoryTransformInputs();', selectionStart);
+  const handler = preview.slice(selectionStart, preview.indexOf('});', selectionStart) + 3);
+  assert.ok(selectionStart >= 0 && selectionEnd > selectionStart);
+  assert.match(handler, /for \(const entry of accessoryHandles\.values\(\)\) restoreSavedAccessoryTransform\(entry\)/);
+  assert.match(handler, /Loaded saved transform\. Unsaved previews were discarded\./);
+  assert.match(preview, /entry\.handle\.object\.position\.set\(saved\.position\.x, saved\.position\.y, saved\.position\.z\)/);
+});
