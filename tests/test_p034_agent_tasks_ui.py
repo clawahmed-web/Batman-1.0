@@ -102,6 +102,17 @@ class AgentTaskPanelTests(unittest.TestCase):
                         ["Prepare a shared comparison, but answer independently."] * 2,
                     )
                     self.assertIn("REQUESTS CREATED 2/2", panel.status_label.text())
+                    self.assertIn("BATCH ", panel.status_label.text())
+                    batch_labels = [
+                        panel.tasks.item(index).text().split(" · ", 1)[0]
+                        for index in range(panel.tasks.count())
+                    ]
+                    self.assertEqual(batch_labels[0], batch_labels[1])
+                    self.assertTrue(batch_labels[0].startswith("BATCH "))
+                    visible_batch_prefix = batch_labels[0].split(" ", 1)[1]
+                    panel.history_search.setText(visible_batch_prefix)
+                    self.assertEqual(panel.tasks.count(), 2)
+                    panel.history_search.clear()
                     self.assertEqual(panel.tasks.count(), 2)
                     self.assertIn("EDITH · AWAITING_APPROVAL", panel.tasks.item(0).text())
                     self.assertIn("FRIDAY · AWAITING_APPROVAL", panel.tasks.item(1).text())

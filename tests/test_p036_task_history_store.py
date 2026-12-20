@@ -52,6 +52,49 @@ class TaskHistoryStoreTests(unittest.TestCase):
         self.assertEqual(self.store.clear(), 3)
         self.assertEqual(self.store.list_records(), ())
 
+    def test_status_upsert_without_batch_does_not_erase_existing_batch(self):
+        self.store.record("task-batch", "jarvis", "edith", "awaiting_approval", batch_id="batch-keep")
+        self.store.record("task-batch", "jarvis", "edith", "completed")
+        row = self.store.get_record("task-batch")
+        self.assertEqual(row.status, "completed")
+        self.assertEqual(row.batch_id, "batch-keep")
+
+    def test_batch_id_is_persisted_and_searchable_without_task_content(self):
+        self.store.record("t1", "jarvis", "edith", "completed", batch_id="batch-a1")
+        self.store.record("t2", "jarvis", "friday", "failed", batch_id="batch-a1")
+        rows = self.store.list_records(query="batch-a1")
+        self.assertEqual({row.task_id for row in rows}, {"t1", "t2"})
+        self.assertTrue(all(row.batch_id == "batch-a1" for row in rows))
+        raw = self.path.read_bytes()
+        self.assertNotIn(b"task prompt", raw)
+        self.assertNotIn(b"assistant result", raw)
+
+    def test_existing_history_database_migrates_with_null_batch_id(self):
+        import sqlite3
+        legacy = Path(self.temp.name) / "legacy.sqlite3"
+        with sqlite3.connect(legacy) as db:
+            db.execute("""
+                CREATE TABLE task_history (
+                    task_id TEXT PRIMARY KEY,
+                    sender_profile TEXT NOT NULL,
+                    recipient_profile TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    created_at REAL NOT NULL,
+                    updated_at REAL NOT NULL
+                )
+            """)
+            db.execute(
+                "INSERT INTO task_history VALUES (?, ?, ?, ?, ?, ?)",
+                ("legacy-1", "jarvis", "edith", "completed", 1.0, 1.0),
+            )
+        db.close()
+        migrated = TaskHistoryStore(legacy)
+        record = migrated.get_record("legacy-1")
+        self.assertIsNotNone(record)
+        self.assertIsNone(record.batch_id)
+        migrated.record("new-1", "jarvis", "friday", "completed", batch_id="batch-new")
+        self.assertEqual(migrated.get_record("new-1").batch_id, "batch-new")
+
     def test_rejects_invalid_status_and_retention(self):
         with self.assertRaises(ValueError):
             self.store.record("t", "jarvis", "edith", "secret")

@@ -21,6 +21,7 @@ class TaskSnapshot:
     recipient: str
     status: str
     result: str = ""
+    batch_id: str | None = None
 
 
 class AgentTaskBoard:
@@ -33,13 +34,17 @@ class AgentTaskBoard:
         self._sender = sender_profile_id.strip()
         self._history_store = history_store
         self._tickets: dict[str, tuple[str, Any, str, float]] = {}
+        self._ticket_batches: dict[str, str | None] = {}
         self._lock = threading.RLock()
 
-    def submit(self, recipient: str, task: str):
+    def submit(self, recipient: str, task: str, *, batch_id: str | None = None):
         if not isinstance(recipient, str) or not recipient.strip():
             raise ValueError("Choose a recipient assistant")
         if not isinstance(task, str) or not task.strip() or len(task) > 8000:
             raise ValueError("Task must contain 1–8000 characters")
+        if batch_id is not None and (not isinstance(batch_id, str) or not batch_id.strip() or len(batch_id.strip()) > 128):
+            raise ValueError("batch_id must contain 1–128 characters")
+        batch_id = batch_id.strip() if batch_id is not None else None
         ticket = self._runtime.submit(
             self._sender, recipient.strip(), {"task": task.strip()},
             title="Delegated assistant task",
@@ -47,11 +52,16 @@ class AgentTaskBoard:
         )
         with self._lock:
             self._tickets[ticket.task_id] = (recipient.strip(), ticket, task.strip(), time.monotonic())
+            self._ticket_batches[ticket.task_id] = batch_id
             while len(self._tickets) > 100:
                 oldest = next(iter(self._tickets))
                 self._tickets.pop(oldest, None)
+                self._ticket_batches.pop(oldest, None)
             if self._history_store is not None:
-                self._history_store.record(ticket.task_id, self._sender, recipient.strip(), str(ticket.status))
+                self._history_store.record(
+                    ticket.task_id, self._sender, recipient.strip(), str(ticket.status),
+                    batch_id=batch_id,
+                )
         return ticket
 
     def cancel(self, task_id: str) -> bool:
@@ -69,9 +79,10 @@ class AgentTaskBoard:
         if row is None:
             raise KeyError("Task is no longer in the local task history")
         recipient, ticket, task, _created = row
+        batch_id = self._ticket_batches.get(task_id)
         if not ticket.future.done() or str(ticket.status) not in {"failed", "denied", "cancelled"}:
             raise ValueError("Only failed, denied, or cancelled tasks can be retried")
-        return self.submit(recipient, task)
+        return self.submit(recipient, task, batch_id=batch_id)
 
     def resubmit_interrupted(self, task_id: str, task: str):
         """Create a new task from user-entered text; always requests fresh consent."""
@@ -86,7 +97,7 @@ class AgentTaskBoard:
             raise ValueError("Enter replacement task text (1–8000 characters)")
         # The old payload was intentionally not persisted. The user must supply
         # the new text, and this call goes through the normal P030 consent flow.
-        ticket = self.submit(record.recipient_profile, task.strip())
+        ticket = self.submit(record.recipient_profile, task.strip(), batch_id=record.batch_id)
         self._history_store.set_status(task_id, "resubmitted")
         return ticket
 
@@ -102,6 +113,7 @@ class AgentTaskBoard:
             ]
             for task_id in stale:
                 self._tickets.pop(task_id, None)
+                self._ticket_batches.pop(task_id, None)
                 if self._history_store is not None:
                     self._history_store.delete_for_profile(task_id, self._sender)
             return len(stale)
@@ -123,6 +135,7 @@ class AgentTaskBoard:
             result.append(TaskSnapshot(
                 task_id=task_id, recipient=recipient,
                 status=status, result=text[:12000],
+                batch_id=self._ticket_batches.get(task_id),
             ))
         if self._history_store is not None:
             known = {row.task_id for row in result}
@@ -130,7 +143,7 @@ class AgentTaskBoard:
                 if row.sender_profile == self._sender and row.task_id not in known:
                     result.append(TaskSnapshot(
                         task_id=row.task_id, recipient=row.recipient_profile,
-                        status=row.status, result="",
+                        status=row.status, result="", batch_id=row.batch_id,
                     ))
         return tuple(result)
 
@@ -155,6 +168,7 @@ class AgentTaskBoard:
         if deleted:
             with self._lock:
                 self._tickets.pop(task_id, None)
+                self._ticket_batches.pop(task_id, None)
         return deleted
 
     def export_history(
@@ -169,11 +183,11 @@ class AgentTaskBoard:
         rows = self._history_store.list_records(
             sender_profile=self._sender, query=query, status=status, limit=limit,
         )
-        fields = ("task_id", "sender_profile", "recipient_profile", "status", "created_at", "updated_at")
+        fields = ("task_id", "sender_profile", "recipient_profile", "status", "created_at", "updated_at", "batch_id")
         records = [{name: getattr(row, name) for name in fields} for row in rows]
         if format == "json":
             return json.dumps({
-                "schema": "batman.task-history.metadata.v1",
+                "schema": "batman.task-history.metadata.v2",
                 "exported_at": datetime.now(timezone.utc).isoformat(),
                 "records": records,
             }, ensure_ascii=False, indent=2) + "\n"
@@ -206,4 +220,5 @@ class AgentTaskBoard:
             ]
             for task_id in terminal_ids:
                 self._tickets.pop(task_id, None)
+                self._ticket_batches.pop(task_id, None)
         return removed

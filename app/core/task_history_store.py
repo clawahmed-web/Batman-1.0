@@ -1,7 +1,7 @@
 """Privacy-minimal, bounded persistence for delegated task lifecycle metadata.
 
 Task text, prompts, provider output, credentials, and conversation content are
-never accepted by this store. Only opaque IDs, profile IDs, status and timestamps
+never accepted by this store. Only opaque task/batch IDs, profile IDs, status and timestamps
 are persisted. Call recover_incomplete() once during application startup.
 """
 from __future__ import annotations
@@ -27,6 +27,7 @@ class TaskHistoryRecord:
     status: str
     created_at: float
     updated_at: float
+    batch_id: str | None = None
 
 
 class _ClosingConnection(sqlite3.Connection):
@@ -57,10 +58,15 @@ class TaskHistoryStore:
                     recipient_profile TEXT NOT NULL,
                     status TEXT NOT NULL,
                     created_at REAL NOT NULL,
-                    updated_at REAL NOT NULL
+                    updated_at REAL NOT NULL,
+                    batch_id TEXT
                 )
             """)
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(task_history)")}
+            if "batch_id" not in columns:
+                db.execute("ALTER TABLE task_history ADD COLUMN batch_id TEXT")
             db.execute("CREATE INDEX IF NOT EXISTS idx_task_history_updated ON task_history(updated_at)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_task_history_batch ON task_history(batch_id)")
         self.recover_incomplete()
 
     def _connect(self):
@@ -82,23 +88,26 @@ class TaskHistoryStore:
         return value
 
     def record(self, task_id: str, sender_profile: str,
-               recipient_profile: str, status: str) -> None:
+               recipient_profile: str, status: str, *, batch_id: str | None = None) -> None:
         task_id = self._text(task_id, "task_id")
         sender_profile = self._text(sender_profile, "sender_profile")
         recipient_profile = self._text(recipient_profile, "recipient_profile")
         status = self._status(status)
+        if batch_id is not None:
+            batch_id = self._text(batch_id, "batch_id")
         now = time.time()
         with self._connect() as db:
             db.execute("""
                 INSERT INTO task_history
-                    (task_id, sender_profile, recipient_profile, status, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                    (task_id, sender_profile, recipient_profile, status, created_at, updated_at, batch_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(task_id) DO UPDATE SET
                     sender_profile=excluded.sender_profile,
                     recipient_profile=excluded.recipient_profile,
                     status=excluded.status,
-                    updated_at=excluded.updated_at
-            """, (task_id, sender_profile, recipient_profile, status, now, now))
+                    updated_at=excluded.updated_at,
+                    batch_id=COALESCE(excluded.batch_id, task_history.batch_id)
+            """, (task_id, sender_profile, recipient_profile, status, now, now, batch_id))
             db.execute("""
                 DELETE FROM task_history WHERE task_id IN (
                     SELECT task_id FROM task_history
@@ -129,7 +138,7 @@ class TaskHistoryStore:
         task_id = self._text(task_id, "task_id")
         with self._connect() as db:
             row = db.execute(
-                """SELECT task_id, sender_profile, recipient_profile, status, created_at, updated_at
+                """SELECT task_id, sender_profile, recipient_profile, status, created_at, updated_at, batch_id
                    FROM task_history WHERE task_id=?""", (task_id,)
             ).fetchone()
         return TaskHistoryRecord(**dict(row)) if row is not None else None
@@ -153,13 +162,13 @@ class TaskHistoryStore:
             params.append(self._status(status))
         if query is not None and query.strip():
             needle = f"%{query.strip()}%"
-            clauses.append("(task_id LIKE ? OR recipient_profile LIKE ? OR status LIKE ?)")
-            params.extend((needle, needle, needle))
+            clauses.append("(task_id LIKE ? OR recipient_profile LIKE ? OR status LIKE ? OR batch_id LIKE ?)")
+            params.extend((needle, needle, needle, needle))
         where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
         params.append(limit)
         with self._connect() as db:
             rows = db.execute(
-                """SELECT task_id, sender_profile, recipient_profile, status, created_at, updated_at
+                """SELECT task_id, sender_profile, recipient_profile, status, created_at, updated_at, batch_id
                    FROM task_history""" + where + " ORDER BY updated_at DESC LIMIT ?", params
             ).fetchall()
         return tuple(TaskHistoryRecord(**dict(row)) for row in rows)

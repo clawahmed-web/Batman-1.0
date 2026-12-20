@@ -58,7 +58,7 @@ class PersonaLibraryDialogTests(unittest.TestCase):
     def test_create_assistant_dialog_can_import_saved_persona(self):
         persona_library.save_persona("Shrek", "Blunt but helpful.")
         class FakeLibraryDialog:
-            selected_persona = SimpleNamespace(instructions="Blunt but helpful.")
+            selected_persona = SimpleNamespace(id="shrek", name="Shrek", instructions="Blunt but helpful.")
             def __init__(self, parent=None):
                 pass
             def exec(self):
