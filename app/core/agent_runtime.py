@@ -72,7 +72,13 @@ class AgentTaskRuntime:
 
         def requested(request_id: str) -> None:
             with self._lock:
-                self._permission_requests[task_id] = request_id
+                cancel_now = self._closed or ticket.future.done()
+                if not cancel_now:
+                    self._permission_requests[task_id] = request_id
+            # The consent request is not yet displayable while this callback
+            # runs. If shutdown won the race, deny it before the banner appears.
+            if cancel_now:
+                permissions.resolve_request(request_id, "deny")
 
         def cancelled() -> None:
             with self._lock:
@@ -138,12 +144,29 @@ class AgentTaskRuntime:
             if self._closed:
                 return
             self._closed = True
-            unresolved = [ticket for ticket in self._tickets.values()
-                          if not ticket.future.done()]
-            for ticket in unresolved:
-                ticket.status = "cancelled"
-                ticket.future.set_exception(
-                    RuntimeError("Agent task runtime closed before execution"))
+            pending = []
+            for task_id, ticket in self._tickets.items():
+                if ticket.future.done():
+                    continue
+                request_id = self._permission_requests.get(task_id)
+                if request_id:
+                    self._cancel_requested.add(task_id)
+                    pending.append((task_id, request_id, ticket))
+                else:
+                    # No consent request was registered yet. The requested()
+                    # callback will observe _closed and deny it if it arrives.
+                    ticket.status = "cancelled"
+                    ticket.future.set_exception(
+                        RuntimeError("Agent task runtime closed before execution"))
+        for task_id, request_id, ticket in pending:
+            resolved = permissions.resolve_request(request_id, "deny")
+            if not resolved:
+                # Approval may have won the race. Do not pretend running work
+                # was cancelled; let its completion callback settle the ticket.
+                with self._lock:
+                    self._cancel_requested.discard(task_id)
+                    if not ticket.future.done() and ticket.status == "awaiting_approval":
+                        ticket.status = "running"
         self._executor.shutdown(wait=wait, cancel_futures=True)
 
 
