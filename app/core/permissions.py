@@ -151,7 +151,8 @@ def _present_next() -> None:
             if _active_request_id and _active_request_id in _pending:
                 request_id = _active_request_id
                 pending = _pending[request_id]
-                if _displayed_request_id == request_id:
+                if (_displayed_request_id == request_id
+                        and time.monotonic() - pending.created_at <= REQUEST_TIMEOUT_SECONDS):
                     return
             else:
                 _active_request_id = ""
