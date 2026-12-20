@@ -28,6 +28,7 @@ class AgentRuntimeRevocationTests(unittest.TestCase):
         permissions._pending.clear()
         permissions._active_request_id = ""
         permissions._displayed_request_id = ""
+        permissions._transitioning = False
         self.shown = []
         permissions.bind(
             show=lambda *args: self.shown.append(args),
@@ -38,6 +39,7 @@ class AgentRuntimeRevocationTests(unittest.TestCase):
         self.addCleanup(permissions._pending.clear)
         self.addCleanup(lambda: setattr(permissions, "_active_request_id", ""))
         self.addCleanup(lambda: setattr(permissions, "_displayed_request_id", ""))
+        self.addCleanup(lambda: setattr(permissions, "_transitioning", False))
 
     def _runtime_and_ticket(self, calls):
         hub = AgentHub()
