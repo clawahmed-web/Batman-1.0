@@ -453,3 +453,6 @@ Local accessory preview integration is implemented on `qa/p078-avatar-accessory-
 - P080 PR [#58](https://github.com/clawahmed-web/Batman-1.0/pull/58) adds non-blocking accessory-to-avatar size diagnostics based on world-space bounds.
 - P080 warnings are explicitly heuristic: they do not claim collision detection, correct rig placement or guaranteed visual fit.
 - P080 Linux/Windows workflow [50614641244](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50614641244) is pending. Require both platforms and three repetitions before merging.
+
+- Review correction: avatar world-space bounds are now captured before attaching the accessory, preventing the accessory from inflating its own comparison baseline. The preview test asserts this ordering, and the Box3 integration assertion was corrected.
+- Latest PR head `4a3cc5d28a25ddbfc3e0a8c7e7da0d3586ec41ea`; latest dedicated workflow [50614807520](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50614807520) remains queued. Do not merge until Linux and Windows finish successfully.
