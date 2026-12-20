@@ -648,3 +648,16 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - DELETE confirmation names all linked assistants and explains that deletion preserves their profile records and copied-instruction fallback; cancellation leaves the library record intact.
 - Adds regression coverage for multiple linked assistants, fallback after confirmed deletion, cancellation, and invalid reference rejection.
 - Await exact-head Ubuntu and Windows focused regressions ×3 before merge. See `handoff/P097.md`.
+
+
+## P097 — linked-assistant deletion impact disclosure (20 December 2026)
+- **Merged:** Persona deletion now identifies all linked assistant profiles before asking for confirmation.
+- PR #84 merged as `c9ab25dc715c1e06c171256cccb930e07a0f3c6b`; exact-head dedicated workflow `50631088158` passed on Ubuntu and Windows, including three repetitions of the P097/P096/P095/P094 focused suites.
+- Deletion does not rewrite assistant profiles. Their copied instructions remain the fallback when the library entry is gone.
+- No owner-device visual acceptance is claimed.
+
+## P098 — explicit detach of linked assistants (candidate)
+- Adds a separate DETACH LINKS action for a selected saved Persona.
+- Requires confirmation and names all affected assistants. Detaching clears only their saved Persona reference while preserving each profile's copied instruction text.
+- The Persona library entry remains saved. Cancel leaves all references untouched. Identity, avatar, voice and memory are not changed.
+- Await exact-head Ubuntu and Windows focused regressions ×3 before merge. See `handoff/P098.md`.

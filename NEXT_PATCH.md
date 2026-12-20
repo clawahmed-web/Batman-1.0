@@ -1,36 +1,35 @@
 # BATMAN 1.0 — current handoff (20 December 2026)
 
 ## Verified mainline
-- Current main after P096 merge: `2a94fd580713c65faa553e0c16e13e3a5b4f0fd8`.
-- P089–P096 Persona milestones are merged.
-- P096 PR #83: linked Persona name, missing-entry fallback status, and safe UNLINK control in Customize Assistant.
-- P096 exact-head CI: Ubuntu and Windows passed; the focused P096/P095/P094/P093 suites ran three times per platform.
-- P097 branch: `qa/p097-persona-delete-impact`.
+- Current main after P097 merge: `c9ab25dc715c1e06c171256cccb930e07a0f3c6b`.
+- P089–P097 Persona milestones are merged.
+- P096: linked Persona name, missing-entry fallback state, and UNLINK control in Customize Assistant.
+- P097 PR #84 merged as `c9ab25dc715c1e06c171256cccb930e07a0f3c6b`; exact-head Ubuntu and Windows jobs passed.
+- P097 confirms which assistant profiles use a saved Persona before deleting the library entry. Existing copied instructions remain the fallback.
 
 ## Current Persona behavior
-- Saved Personas are user-owned reusable behavior/instruction records.
-- Built-in presets remain immutable; users copy them into the library before editing.
-- Persona stays independent from assistant profile identity, avatar/VRM, voice and memory.
-- Linked profiles resolve the saved Persona at runtime; profile-copied instructions remain the fallback when the saved record is unavailable.
-- Manual text edits in Customize Assistant detach the library reference. UNLINK preserves the exact visible instruction text.
-- P096 displays the linked Persona's name and exposes missing-reference state.
-- Profile/persona changes continue to follow the existing restart-to-apply boundary. Do not claim live multi-session switching.
+- Persona is separate from assistant identity, avatar/VRM, voice and memory.
+- Built-in presets are immutable; users copy them into their own library.
+- Linked profiles resolve saved Persona instructions by stable ID; copied profile instructions remain the fallback if the entry is unavailable.
+- Manual instruction edits detach the library reference. UNLINK preserves visible instructions.
+- Profile/persona changes follow the existing restart-to-apply boundary. Do not claim live multi-session switching.
 
-## P097 — candidate
-- Before deleting a saved Persona, show the names of assistant profiles currently linked to it.
-- Explain that deletion does not delete or rewrite those assistants; their copied instruction text remains the runtime fallback.
-- Cancel leaves the saved Persona and all references untouched.
-- No automatic unlink or profile migration is included.
+## P098 — candidate
+- Add an explicit DETACH LINKS action to the Persona Library.
+- Show linked assistant names and require confirmation before detaching.
+- Clear only the saved Persona reference from those profiles; preserve each profile's own copied instruction text.
+- Do not delete the saved Persona, or change assistant identity, avatar, voice or memory.
+- Cancellation leaves all profile links untouched.
 - Exact-head Ubuntu and Windows regression suites ×3 are required before merge.
-- See `handoff/P097.md`.
+- See `handoff/P098.md`.
 
 ## Acceptance boundaries
 - CI Qt/offscreen tests establish automated behavior, not visual acceptance on the owner's Windows PC.
-- No owner-device visual acceptance, packaged-build acceptance, physical Android pairing/audio acceptance, or actual GPU/VRM acceptance is claimed unless separately evidenced.
-- Keep implementation, CI verification, merge, and owner-device acceptance as separate states.
-- The four-hour focused delivery model is a planning target for active workdays, not a claim of continuous unattended execution.
+- No owner-device visual acceptance, packaged-build acceptance, physical Android pairing/audio acceptance, or GPU/VRM acceptance is claimed without separate evidence.
+- Keep implementation, CI verification, merge and owner-device acceptance as separate states.
+- Four-hour focused delivery is a planning target for active workdays, not a claim of continuous unattended execution.
 
 ## Next
-- Finish P097 review and exact-head Linux/Windows CI.
-- After P097, inspect the next concrete user-facing Persona workflow gap before selecting P098.
-- Preserve the separation of Persona, Avatar, voice, profile identity and memory.
+- Finish P098 review and exact-head Ubuntu/Windows CI.
+- Inspect the next user-facing multi-assistant workflow gap before selecting P099.
+- Preserve Persona, Avatar, voice, identity and memory separation.

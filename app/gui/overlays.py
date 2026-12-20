@@ -387,11 +387,14 @@ class PersonaLibraryDialog(QDialog):
         self.save_button.setObjectName("saveSavedPersona")
         self.delete_button = QPushButton("DELETE")
         self.delete_button.setObjectName("deleteSavedPersona")
+        self.detach_button = QPushButton("DETACH LINKS")
+        self.detach_button.setObjectName("detachLinkedAssistants")
+        self.detach_button.setEnabled(False)
         self.use_button = QPushButton("USE PERSONA")
         self.use_button.setObjectName("useSavedPersona")
         self.close_button = QPushButton("CLOSE")
         for button in (self.new_button, self.save_button, self.delete_button,
-                       self.use_button, self.close_button):
+                       self.detach_button, self.use_button, self.close_button):
             button.setFont(hud_font(8, QFont.Weight.Bold))
             button.setFixedHeight(30)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -409,6 +412,7 @@ class PersonaLibraryDialog(QDialog):
         self.new_button.clicked.connect(self._new_persona)
         self.save_button.clicked.connect(self._save_persona)
         self.delete_button.clicked.connect(self._delete_persona)
+        self.detach_button.clicked.connect(self._detach_linked_assistants)
         self.use_button.clicked.connect(self._use_persona)
         self.close_button.clicked.connect(self.reject)
         self._refresh_list()
@@ -519,6 +523,60 @@ class PersonaLibraryDialog(QDialog):
             f"SAVED · {persona.id}" +
             (f" · SOURCE: {persona.source_preset_id}" if persona.source_preset_id else "")
         )
+        self._refresh_linked_assistant_controls()
+
+
+    def _refresh_linked_assistant_controls(self):
+        """Keep the explicit detach action scoped to the selected saved Persona."""
+        if not self._persona_id:
+            self.detach_button.setEnabled(False)
+            return
+        try:
+            from core.assistant_profiles import profiles_using_persona
+            linked = profiles_using_persona(self._persona_id)
+        except (ValueError, OSError, RuntimeError) as exc:
+            self.detach_button.setEnabled(False)
+            self.status_label.setText(f"PERSONA USAGE UNAVAILABLE · {exc}")
+            return
+        self.detach_button.setEnabled(bool(linked))
+        if linked:
+            names = ", ".join(profile.display_name for profile in linked)
+            self.status_label.setText(
+                f"SAVED · {self._persona_id} · LINKED ASSISTANTS: {names}"
+            )
+
+    def _detach_linked_assistants(self):
+        if not self._persona_id or not self._guard_unsaved_changes():
+            return
+        from core.assistant_profiles import profiles_using_persona, unlink_profiles_using_persona
+        try:
+            linked = profiles_using_persona(self._persona_id)
+        except (ValueError, OSError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Assistant links unavailable", str(exc))
+            return
+        if not linked:
+            self._refresh_linked_assistant_controls()
+            return
+        names = ", ".join(profile.display_name for profile in linked)
+        answer = QMessageBox.question(
+            self, "Detach linked assistants",
+            f"Detach these assistants from this saved Persona: {names}?\n\n"
+            "Each assistant keeps its own saved instruction copy. "
+            "No assistant identity, avatar, voice or memory will be changed.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            detached = unlink_profiles_using_persona(self._persona_id)
+            self.detach_button.setEnabled(False)
+            names = ", ".join(profile.display_name for profile in detached)
+            self.status_label.setText(
+                f"DETACHED · {names} · COPIED INSTRUCTIONS PRESERVED"
+            )
+        except (ValueError, OSError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Assistants not detached", str(exc))
 
     def _new_persona(self):
         if not self._guard_unsaved_changes():
@@ -526,6 +584,7 @@ class PersonaLibraryDialog(QDialog):
         self._persona_id = None
         self._source_preset_id = ""
         self._loaded_snapshot = None
+        self.detach_button.setEnabled(False)
         self.persona_list.clearSelection()
         self.name_input.clear()
         self.description_input.clear()

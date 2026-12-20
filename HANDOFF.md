@@ -1254,3 +1254,11 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P096 Customize Assistant now shows linked saved Persona names, missing-entry fallback state, and UNLINK that preserves current instructions.
 - P097 branch `qa/p097-persona-delete-impact` adds linked-assistant impact disclosure before Persona deletion. It is not merged; await exact-head Ubuntu/Windows CI ×3.
 - See `handoff/P097.md`; no owner-device acceptance is claimed.
+
+
+## 20 December 2026 · P097 merged; P098 candidate
+- P097 PR #84 merged as `c9ab25dc715c1e06c171256cccb930e07a0f3c6b` after exact-head workflow `50631088158` passed on Ubuntu and Windows.
+- P097 deletion confirmation lists linked assistants; deleting a Persona preserves profile records and copied-instruction fallback.
+- P098 branch `qa/p098-explicit-persona-detach` adds an explicit, separately confirmed action to clear only linked Persona references while preserving each assistant's instruction copy.
+- P098 is not merged. Await exact-head Ubuntu and Windows regression results ×3. See `handoff/P098.md`.
+- No owner-device visual or packaged-build acceptance is claimed.
