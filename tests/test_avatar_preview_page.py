@@ -33,10 +33,9 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertIn("waist_scale", source)
         self.assertIn("skin_color", source)
         self.assertIn("outfit_color", source)
-        self.assertIn("applyBatmanPose(appearance.pose)", source)
-        self.assertIn("originalBoneRotations", source)
-        self.assertIn("arms_crossed", source)
-        self.assertIn("seated", source)
+        self.assertNotIn("applyBatmanPose", source)
+        self.assertNotIn("originalBoneRotations", source)
+        self.assertIn("vrm.update(delta)", source)
 
 
 if __name__ == "__main__":
