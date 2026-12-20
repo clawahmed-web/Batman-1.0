@@ -590,3 +590,13 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P088 CI is not owner-device visual acceptance. Test with an actual VRM and compatible GLB on the owner's Windows PC before claiming visual acceptance.
 - P089 has not started. Review a concrete remaining runtime gap and add behavior-level tests before implementation.
 - Four-hour focused delivery model remains a planning target, not a claim of continuous unattended execution.
+
+
+## 20 December 2026 · Current handoff — P089 merged
+
+- Current main: `66ecf579fc150ea313f512c3ec9498ee0dc99d28`.
+- P089 PR #72 merged after dedicated Ubuntu and Windows persona-library tests passed three repetitions each on the exact PR head.
+- The persistent Persona Library storage/API exists. The UI manager and apply-to-assistant flow are the next unfinished slice (P090).
+- Persona remains separate from Avatar, assistant identity, voice and memory.
+- P089 does not constitute owner-device acceptance.
+- Four-hour focused delivery model remains a planning target, not a claim of continuous unattended execution.

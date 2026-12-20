@@ -1,6 +1,6 @@
 # BATMAN 1.0 — current mainline status (20 December 2026)
 
-Runtime main is at `034371b23c9bbff97ee25b1e583e2dc82957f165`.
+Runtime main is at `66ecf579fc150ea313f512c3ec9498ee0dc99d28`.
 
 ## Latest merged work
 - P082 — selected-accessory bounds overlay: PR #60, merge `7640b393`.
@@ -10,27 +10,36 @@ Runtime main is at `034371b23c9bbff97ee25b1e583e2dc82957f165`.
 - P086 — saved/unsaved mapping-state indicator: PR #67, merge `21be5de9`.
 - P087 — reset save-state after attach/removal: PR #69, merge `ed750564`.
 - P088 — reset transform controls after removal: PR #70, merge `034371b2`.
+- P089 — persistent reusable persona storage/API: PR #72, merge `66ecf579`.
 
-## P088 verification
-The dedicated workflow run `50622034869` passed on exact PR head `bd7a95ae545c2a7c623771f7154351b5934f0f62`. Both Ubuntu and Windows jobs passed three repetitions of `tests-js/avatar_accessory_preview_ui.test.mjs`.
+## P089 verification
+Dedicated workflow run `50624588631` passed on exact PR head `a7780da256262d43bb0424492349262168f6fad7`. Ubuntu and Windows both passed the nine focused persona-library tests three times each, plus Python compileall.
 
-## Accessory editor behavior in main
-- Accessory attachment is restricted to catalog-approved assets matching the exact VRM model hash.
+## Persona system status
+- Eight built-in editable persona presets remain a separate immutable catalog.
+- Assistant profiles retain their own stable identity and persona text.
+- P089 adds a separate persistent library of user-saved personas, including optional source-preset provenance.
+- Saved persona records do not contain avatar or assistant-profile fields.
+- The Qt library manager and applying a saved persona to a selected assistant are not yet wired; P089 is storage/API only.
+
+## Accessory editor status
+- Catalog-approved assets are bound to the exact VRM model hash.
 - Transform and anchor edits are transient until explicit APPLY / SAVE POSITION.
 - Selection changes and DISCARD restore persisted mappings.
 - The UI distinguishes MAPPING SAVED from UNSAVED PREVIEW.
-- Removing an attached accessory clears the transform controls and leaves the mapping state indicator saved.
-- Bounds overlay is opt-in and limited to the selected accessory. Fit diagnostics are heuristic bounds comparisons, not collision detection or guaranteed fit.
+- Removing an attached accessory clears transform controls and returns mapping state to saved.
+- Bounds overlay is opt-in; fit diagnostics are heuristic, not collision detection or guaranteed fit.
 
 ## Acceptance boundaries
-- P088 is implemented, CI-verified on Ubuntu and Windows, and merged.
+- P088 and P089 are implemented, CI-verified on Ubuntu and Windows, and merged.
 - No owner-device visual acceptance is claimed.
 - CI phone-audio/WebSocket checks do not establish physical Android-to-Windows pairing, microphone, speaker, or real-device acceptance.
 - Profile/persona changes remain restart-to-apply; do not claim live desktop profile switching or multiple interactive desktop sessions.
-- A CI packaging launch is not a substitute for owner testing on the actual Windows PC.
+- CI packaging is not a substitute for owner testing on the actual Windows PC.
 
 ## Next
-- P089 scope must be selected after reviewing current mainline behavior and tests; do not infer completion from patch numbering.
+- P090 should wire the saved persona library into the Qt UI: browse/search, create/edit/delete, copy a built-in preset into the library, and apply a saved persona to the selected assistant with explicit confirmation and restart-to-apply messaging.
+- Preserve separation between Persona and Avatar. Applying a persona must not mutate avatar model, voice, profile ID, or profile memory.
+- Add Qt behavior tests and Windows/Linux CI before merge.
 - Keep implementation, CI verification, merge, and owner-device acceptance as separate statuses.
-- Before owner-device readiness, run the packaged build on the owner's Windows PC and test Android pairing/audio with explicit permissions.
 - Four-hour focused delivery model remains a planning target, not a claim of continuous unattended execution.

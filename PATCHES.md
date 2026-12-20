@@ -577,3 +577,12 @@ Limitations remain: no arbitrary hair/clothing mesh replacement, skinned-mesh re
 P088 PR #70 was merged as `034371b23c9bbff97ee25b1e583e2dc82957f165`. Its exact head `bd7a95ae545c2a7c623771f7154351b5934f0f62` passed the dedicated Ubuntu and Windows accessory UI regression job three times per platform.
 
 These CI results verify the focused UI contract tests, not visual acceptance on the owner's PC. The editor still requires owner-device review with a real VRM and compatible GLB.
+
+
+## P089 — Saved Persona Library (20 December 2026)
+
+- **P089 — merged:** persistent user-owned persona storage independent from assistant profiles and avatar assets.
+- Supports create, list, retrieve, edit and delete; stable collision-safe IDs; case-insensitive unique names; 64-entry cap; bounded text; optional source preset provenance.
+- Writes atomically and refuses to overwrite malformed/corrupt existing library data.
+- PR #72 merged as `66ecf579fc150ea313f512c3ec9498ee0dc99d28`. The exact PR head `a7780da256262d43bb0424492349262168f6fad7` passed dedicated Ubuntu and Windows tests three times each.
+- Scope boundary: P089 adds the storage/API layer only. The Qt Persona Library UI and apply-to-assistant workflow are not yet connected. No owner-device acceptance is claimed.
