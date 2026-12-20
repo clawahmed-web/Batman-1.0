@@ -208,6 +208,7 @@ class AgentTaskPanelTests(unittest.TestCase):
         self.assertIsNotNone(panel.findChild(QListWidget, "agentTaskBatchOverview"))
         self.assertIsNotNone(panel.findChild(QListWidget, "agentTaskShareAudit"))
         self.assertIsNotNone(panel.findChild(QPushButton, "agentTaskShareResult"))
+        self.assertIsNotNone(panel.findChild(QPushButton, "agentTaskRevokeShare"))
 
 
 if __name__ == "__main__":
