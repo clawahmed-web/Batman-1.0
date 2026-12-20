@@ -690,3 +690,18 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Partial recipient failure does not discard successful submissions; no selection blocks dispatch.
 - Adds Qt coverage for multi-recipient delivery, independent approvals, partial failure and empty selection.
 - Await exact-head Ubuntu and Windows focused regressions ×3 before merge. See `handoff/P099.md`.
+
+
+## P100 — persistent task batch grouping (20 December 2026)
+- **Merged:** PR #89, merge commit `1a33f9a0b56c67b466f8c2ebafb36a17bc73e05a`.
+- Multi-recipient dispatch now has a stable opaque batch UUID; each recipient retains a separate task, approval and private context.
+- Batch identity persists in metadata and exports, supports search, and survives retry/interrupted-task resubmission. Task prompts and provider output remain out of SQLite.
+- Exact-head P100 regression and related task-history CI passed on Ubuntu and Windows. This does not constitute owner-device visual acceptance.
+
+## P101 — batch overview and consent-gated result sharing (candidate)
+- Adds a selectable Batch Overview with per-recipient status counts while retaining individual task rows and results.
+- Adds a separate SHARE RESULT action. The user must select exactly one recipient and confirm; the share is dispatched as a new task through the normal recipient approval flow.
+- Shared output is treated as untrusted reference context. It does not merge assistant memories, profiles, or conversations.
+- Adds a bounded SQLite audit table containing source task ID, share task ID, sender, recipient, status and timestamps only. Result content is never passed to the audit store.
+- Adds tests for share eligibility, new approval requests, sender-scoped audit metadata, content exclusion from SQLite, and UI controls.
+- Branch: `qa/p101-batch-overview-sharing`. Await exact-head Ubuntu/Windows CI ×3 before merge.
