@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from functools import partial
+import json
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -58,7 +59,7 @@ class _LocalAvatarHandler(SimpleHTTPRequestHandler):
             profile_id = unquote(parsed.path[len("/appearance/"):-len(".json")])
             try:
                 appearance = self.appearance_store.load(profile_id)
-                payload = __import__("json").dumps(
+                payload = json.dumps(
                     appearance.to_dict(), ensure_ascii=False, separators=(",", ":")
                 ).encode("utf-8")
             except (ValueError, OSError, TypeError):
