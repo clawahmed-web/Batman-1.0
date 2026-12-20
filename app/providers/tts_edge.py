@@ -127,7 +127,9 @@ def british_voice(rows: list[dict] | None = None) -> str:
         str(row.get("name") or "").casefold(),
         str(row.get("id") or "").casefold(),
     ))
-    return str(british[0]["id"]) if british else DEFAULT_VOICE
+    if not british:
+        raise RuntimeError("Microsoft Edge catalogue has no British English voice")
+    return str(british[0]["id"])
 
 
 class EdgeTTS:
