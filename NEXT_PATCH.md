@@ -28,6 +28,8 @@
 - Only the request currently shown in the permission banner can be approved; queued requests cannot be approved early.
 - The next live request is shown after the active request is resolved. A queued request can be revoked without hiding or changing the active prompt.
 - Expired queued requests fail closed when they reach the front; the queue is capped at 32 requests.
+- Runtime shutdown revokes all still-pending consent requests, including queued requests, while leaving already-approved/running work unforced.
+- A request is not displayed until its runtime has registered the request ID, closing the shutdown-before-registration race.
 - Payloads remain in memory and are not persisted. No permission is granted by queueing.
 
 ## Acceptance boundaries
