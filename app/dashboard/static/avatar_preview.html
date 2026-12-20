@@ -44,6 +44,7 @@ import { VRMLoaderPlugin } from "@pixiv/three-vrm";
 import { inspectBatmanVrmCapabilities, renderBatmanVrmCapabilities } from "./avatar_capabilities.js";
 import { attachBatmanAccessory } from "./avatar_accessory_attachment.js";
 import { loadBatmanAccessoryMapping, saveBatmanAccessoryMapping } from "./avatar_accessory_mappings.js";
+import { diagnoseBatmanAccessoryFit } from "./avatar_accessory_fit.js";
 
 const status = document.getElementById("status");
 const profile = new URLSearchParams(location.search).get("profile");
@@ -184,7 +185,16 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
     setAccessoryTransformInputs(descriptor);
     const handle = attachBatmanAccessory({vrm, accessoryGltf:gltf, descriptor, catalogRecord:record, profileId:profile, modelSha256:vrmSha256});
     accessoryHandles.set(assetId, {handle, descriptor});
-    accessoryStatus.textContent = "Attached " + assetId + " to " + anchor + (savedMapping ? " using its saved position." : ".");
+    vrm.scene.updateMatrixWorld(true);
+    handle.object.updateMatrixWorld(true);
+    const avatarBox = new THREE.Box3().setFromObject(vrm.scene);
+    const accessoryBox = new THREE.Box3().setFromObject(handle.object);
+    const fit = diagnoseBatmanAccessoryFit({
+      avatarSize:avatarBox.getSize(new THREE.Vector3()),
+      accessorySize:accessoryBox.getSize(new THREE.Vector3())
+    });
+    accessoryStatus.textContent = "Attached " + assetId + " to " + anchor +
+      (savedMapping ? " using its saved position. " : ". ") + fit.message;
   } catch (error) { accessoryStatus.textContent = error.message; }
 });
 document.getElementById("accessory-remove").addEventListener("click", () => {
