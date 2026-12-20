@@ -1,0 +1,69 @@
+name: BATMAN P104 queued independent consent requests
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/core/permissions.py'
+      - 'tests/test_p030_permissions.py'
+      - '.github/workflows/batman-p104-queued-consent.yml'
+      - 'NEXT_PATCH.md'
+      - 'PATCHES.md'
+      - 'HANDOFF.md'
+  workflow_dispatch:
+concurrency:
+  group: p104-queued-consent-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            echo "P104 queued-consent regression $run"
+            python -m unittest discover -s tests -p "test_p030_permissions.py" -v
+            python -m unittest discover -s tests -p "test_p031_agent_hub.py" -v
+            python -m unittest discover -s tests -p "test_p032_agent_runtime.py" -v
+            python -m unittest discover -s tests -p "test_p034_agent_task_board.py" -v
+            python -m unittest discover -s tests -p "test_p103_agent_runtime_revocation.py" -v
+          done
+  windows:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "P104 queued-consent regression $run"
+            python -m unittest discover -s tests -p "test_p030_permissions.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p031_agent_hub.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p032_agent_runtime.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p034_agent_task_board.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p103_agent_runtime_revocation.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
