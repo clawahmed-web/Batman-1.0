@@ -112,11 +112,11 @@ class _LocalAvatarHandler(SimpleHTTPRequestHandler):
 class AvatarCreatorServer:
     """Serve the installed editor and selected VRM preview on an ephemeral loopback port."""
 
-    def __init__(self, installer, model_store=None, appearance_store=None):
+    def __init__(self, installer, model_store=None, appearance_store=None, asset_catalog=None):
         self.installer = installer
         self.model_store = model_store or AvatarModelStore()
         self.appearance_store = appearance_store or AvatarProfileStore(config_dir())
-        self.asset_catalog = AvatarAssetCatalog(config_dir() / "avatars" / "accessories", self.model_store.allowed_profiles)
+        self.asset_catalog = asset_catalog or AvatarAssetCatalog(config_dir() / "avatars" / "accessories", self.model_store.allowed_profiles)
         self._server = None
         self._thread = None
 
