@@ -1,0 +1,36 @@
+name: BATMAN P080 accessory fit diagnostics
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/dashboard/static/avatar_accessory_fit.js'
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'tests-js/avatar_accessory_fit.test.mjs'
+      - 'tests-js/avatar_accessory_preview_ui.test.mjs'
+      - '.github/workflows/batman-p080-accessory-fit.yml'
+  push:
+    branches: [qa/p080-accessory-fit-diagnostics-main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run P080 and accessory regression tests three times
+        shell: bash
+        run: |
+          set -e
+          for run in 1 2 3; do
+            node --test tests-js/avatar_accessory_fit.test.mjs tests-js/avatar_accessory_preview_ui.test.mjs tests-js/avatar_accessory_mappings.test.mjs tests-js/avatar_accessory_attachment.test.mjs
+          done
