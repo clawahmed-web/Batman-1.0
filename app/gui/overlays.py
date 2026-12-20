@@ -293,6 +293,7 @@ class PersonaLibraryDialog(QDialog):
         self.setMinimumSize(680, 520)
         self.setStyleSheet(f"QDialog {{ background: {C.BG}; color: {C.TEXT}; }}")
         self._persona_id = None
+        self._source_preset_id = ""
         self.selected_persona = None
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 16, 18, 16)
@@ -310,6 +311,34 @@ class PersonaLibraryDialog(QDialog):
         note.setFont(hud_font(8))
         note.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
         root.addWidget(note)
+
+        self.search_input = QLineEdit()
+        self.search_input.setObjectName("searchSavedPersonas")
+        self.search_input.setPlaceholderText("Search saved personas…")
+        self.search_input.setStyleSheet(
+            f"QLineEdit {{ background: #000d12; color: {C.TEXT}; "
+            f"border: 1px solid {C.BORDER}; padding: 5px; }}"
+        )
+        root.addWidget(self.search_input)
+
+        preset_row = QHBoxLayout()
+        self.preset_picker = QComboBox()
+        self.preset_picker.setObjectName("builtInPersonaPicker")
+        self.preset_picker.addItem("IMPORT A BUILT-IN PRESET…", "")
+        from core.persona_presets import list_persona_presets
+        for preset in list_persona_presets():
+            self.preset_picker.addItem(f"{preset.display_name} — {preset.summary}", preset.id)
+        self.import_preset_button = QPushButton("COPY TO LIBRARY")
+        self.import_preset_button.setObjectName("copyBuiltInPersona")
+        self.import_preset_button.setFixedHeight(30)
+        self.import_preset_button.setStyleSheet(
+            f"QPushButton {{ color: {C.TEXT_MED}; background: transparent; "
+            f"border: 1px solid {C.BORDER}; padding: 4px 10px; }}"
+            f"QPushButton:hover {{ color: {C.WHITE}; border-color: {C.PRI}; }}"
+        )
+        preset_row.addWidget(self.preset_picker, 2)
+        preset_row.addWidget(self.import_preset_button, 1)
+        root.addLayout(preset_row)
 
         columns = QHBoxLayout()
         self.persona_list = QListWidget()
@@ -374,12 +403,36 @@ class PersonaLibraryDialog(QDialog):
         root.addLayout(actions)
 
         self.persona_list.currentItemChanged.connect(self._load_selected)
+        self.search_input.textChanged.connect(self._filter_personas)
+        self.import_preset_button.clicked.connect(self._import_builtin_preset)
         self.new_button.clicked.connect(self._new_persona)
         self.save_button.clicked.connect(self._save_persona)
         self.delete_button.clicked.connect(self._delete_persona)
         self.use_button.clicked.connect(self._use_persona)
         self.close_button.clicked.connect(self.reject)
         self._refresh_list()
+
+    def _filter_personas(self, query):
+        query = query.casefold().strip()
+        for index in range(self.persona_list.count()):
+            item = self.persona_list.item(index)
+            item.setHidden(bool(query) and query not in item.text().casefold())
+
+    def _import_builtin_preset(self):
+        from core.persona_presets import get_persona_preset
+        preset_id = self.preset_picker.currentData()
+        if not preset_id:
+            QMessageBox.information(self, "Choose a preset", "Select a built-in preset to copy.")
+            return
+        preset = get_persona_preset(preset_id)
+        self._persona_id = None
+        self._source_preset_id = preset.id
+        self.name_input.setText(preset.display_name)
+        self.description_input.setText(preset.summary)
+        self.instructions_input.setPlainText(preset.persona)
+        self.status_label.setText(
+            f"BUILT-IN COPY · {preset.display_name} · Edit it, then SAVE to create your own copy."
+        )
 
     def _refresh_list(self, select_id=None):
         from core.persona_library import list_saved_personas
@@ -406,6 +459,7 @@ class PersonaLibraryDialog(QDialog):
         from core.persona_library import get_saved_persona
         persona = get_saved_persona(current.data(Qt.ItemDataRole.UserRole))
         self._persona_id = persona.id
+        self._source_preset_id = persona.source_preset_id
         self.name_input.setText(persona.name)
         self.description_input.setText(persona.description)
         self.instructions_input.setPlainText(persona.instructions)
@@ -416,6 +470,7 @@ class PersonaLibraryDialog(QDialog):
 
     def _new_persona(self):
         self._persona_id = None
+        self._source_preset_id = ""
         self.persona_list.clearSelection()
         self.name_input.clear()
         self.description_input.clear()
@@ -430,6 +485,7 @@ class PersonaLibraryDialog(QDialog):
                 self.instructions_input.toPlainText(),
                 description=self.description_input.text(),
                 persona_id=self._persona_id,
+                source_preset_id=self._source_preset_id,
             )
             self._refresh_list(saved.id)
             self.status_label.setText(f"SAVED · {saved.name}")
