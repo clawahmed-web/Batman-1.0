@@ -18,7 +18,7 @@ from core.paths import assert_isolated_install, config_dir
 _LOCK = RLock()
 _STORE_NAME = "batman_profile_tts_voices.json"
 _PROVIDER_ID = "edge_tts"
-_VOICE_ID = re.compile(r"[A-Za-z0-9-]{3,80}\\Z")
+_VOICE_ID = re.compile(r"[A-Za-z0-9-]{3,80}\Z")
 
 
 def _store_path() -> Path:
