@@ -1,0 +1,37 @@
+name: BATMAN P087 accessory save-state lifecycle
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'tests-js/avatar_accessory_preview_ui.test.mjs'
+      - 'tests-js/avatar_accessory_attachment.test.mjs'
+      - 'tests-js/avatar_accessory_mappings.test.mjs'
+      - '.github/workflows/batman-p087-accessory-save-state.yml'
+  workflow_dispatch:
+concurrency:
+  group: batman-p087-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run accessory lifecycle regressions three times
+        shell: bash
+        run: |
+          set -e
+          for run in 1 2 3; do
+            node --test tests-js/avatar_accessory_preview_ui.test.mjs tests-js/avatar_accessory_attachment.test.mjs tests-js/avatar_accessory_mappings.test.mjs
+          done
