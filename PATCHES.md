@@ -819,3 +819,12 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - On prior head `6047ce82a05cf5e479e82247151b4055e41a21a6`, P027–P030, P105, A02, P103, P037 and P038 checks passed. A03 packaging passed but clean-launch exposed the remaining fixed-six assertion in `windows_alpha/smoke.ps1`.
 - Follow-up head: `acf538d9754c50f7d8cac7a4f7f4194cd92c8c24`. Exact-head A03, P045, P027–P030, P105 and Windows source-Alpha checks have been triggered; results are pending.
 - Keep draft until all exact-head required checks pass. CI is not owner-device acceptance.
+
+## P116 — Rocky Persona preset refinement (candidate)
+- Refines the existing `rocky-inspired` preset as an inventive nonhuman engineer and loyal teammate, with scientific curiosity, testable problem-solving, adaptive communication and collaboration.
+- Keeps the stable preset ID unchanged so existing saved references remain valid.
+- Adds regression coverage for the defining high-level traits.
+- Persona-only change: assistant identity, voice, avatar and memory remain separate and untouched.
+- See [handoff/P116.md](handoff/P116.md). Exact-head CI pending; no merge or owner-device acceptance claimed.
+
+- Expanded P116 acceptance: P072 catalog/dialog and P091 saved-library import tests cover the Rocky copy-edit-save path and import/edit/save for Zero Two, Shrek and Darwin. Saved records retain source-preset provenance and remain independent of avatar state. Existing workflows run on Ubuntu and Windows.

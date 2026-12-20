@@ -68,3 +68,10 @@
 - P113 Ubuntu/Windows workflow is still queued at last inspection. Do not merge until the exact current head has successful live catalogue + synthesis smoke and focused regression checks on both platforms.
 - P103 and P109 workflows on that reviewed head completed successfully; unrelated P104/P105/P107/P108 and Windows portable packaging workflows were still queued/in progress. They are not P113 acceptance evidence.
 - Next after P113: inspect actual provider/assistant lifecycle and implement per-assistant voice preferences only where the current runtime supports a safe, testable switch; add a real speech preview action. Keep Persona and Avatar data models separate.
+
+## P116 — candidate in progress
+- Branch: `qa/p116-rocky-persona-refinement`.
+- Refines the existing Rocky Persona preset toward an inventive nonhuman engineer and collaborative problem-solver, preserving the stable `rocky-inspired` ID.
+- Adds focused regression coverage for Rocky's traits and for importing/editing/saving Zero Two, Shrek, Rocky and Darwin as user-owned Personas; saved records remain separate from Avatar state.
+- Validate P072 plus P067 and P089–P098 regressions before merge.
+- P106 and P114 exact-head CI remain independent pending gates; do not merge this candidate ahead of its own checks.
