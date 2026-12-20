@@ -44,7 +44,7 @@ class AssistantDispatcherTests(unittest.TestCase):
         self.addCleanup(runtime.close)
         registered = self.dispatcher.register(runtime)
         self.assertEqual(registered, (
-            "edith", "friday", "jarvis", "karen", "ultron", "vision"
+            "alfred", "edith", "friday", "jarvis", "karen", "ultron", "vision"
         ))
         self.assertEqual(hub.registered_profiles(), registered)
 
