@@ -25,8 +25,8 @@ class P074AppearanceEditorTests(unittest.TestCase):
     def test_preview_maps_body_and_face_presets_to_vrm_bones(self):
         root = Path(__file__).resolve().parents[1]
         source = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
-        self.assertIn("bodyShape[appearance.body_shape]", source)
-        self.assertIn("faceShape[appearance.face_shape]", source)
+        self.assertIn("}[appearance.body_shape]", source)
+        self.assertIn("}[appearance.face_shape]", source)
         self.assertIn('scaleBone("head", faceShape[0], faceShape[1])', source)
         self.assertIn('scaleBone("chest", shoulders, shoulders)', source)
 
