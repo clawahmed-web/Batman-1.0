@@ -138,13 +138,20 @@ class AgentTaskPanel(QDialog):
         for recipient in recipients:
             try:
                 ticket = self._board.submit(recipient, task)
+                if ticket.status == "denied" and ticket.future.done():
+                    try:
+                        ticket.future.result()
+                    except PermissionError as exc:
+                        if "recipient_unavailable" in str(exc):
+                            failures.append((recipient, "assistant unavailable"))
+                            continue
                 submitted.append((recipient, ticket))
             except Exception as exc:
                 failures.append((recipient, str(exc)))
         if submitted:
             self.task_input.clear()
             names = ", ".join(recipient.upper() for recipient, _ticket in submitted)
-            status = f"SUBMITTED {len(submitted)}/{len(recipients)} · {names}"
+            status = f"REQUESTS CREATED {len(submitted)}/{len(recipients)} · {names}"
             if failures:
                 status += " · FAILED: " + ", ".join(
                     f"{recipient.upper()} ({reason})" for recipient, reason in failures
