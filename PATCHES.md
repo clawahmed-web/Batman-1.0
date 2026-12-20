@@ -793,5 +793,5 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Alfred's provider default is `en-GB-RyanNeural`, a British English male voice. Users can choose from the live multilingual catalogue; the exact count is provider-controlled and is never hard-coded.
 - MP3 is decoded to BATMAN's 24 kHz mono PCM using PyAV. Optional packages: `edge-tts` and `av`.
 - Provider registry now distinguishes online no-key services from key-required cloud providers.
-- Focused metadata and registry tests run three times on Ubuntu and Windows. Real playback and exact live catalogue count still require an owner device and network.
+- Focused metadata and registry tests run three times on Ubuntu and Windows. A live network smoke test verifies 100+ voices, Arabic and British English locales, and successful British-voice MP3-to-PCM synthesis. Physical speaker playback still needs owner-device acceptance.
 - See [handoff/P113.md](handoff/P113.md). This provider is currently a pipeline-wide TTS selection; per-assistant voice routing remains a separate follow-up.
