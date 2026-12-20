@@ -41,6 +41,7 @@ class PersonaUnsavedEditGuardTests(unittest.TestCase):
         self.assertFalse(dialog.isHidden())
         self.assertEqual(persona_library.get_saved_persona(original.id).instructions,
                          "Original instructions.")
+        dialog._loaded_snapshot = dialog._current_snapshot()
         dialog.close()
 
     def test_discard_before_use_returns_persisted_version_not_draft(self):
@@ -74,6 +75,7 @@ class PersonaUnsavedEditGuardTests(unittest.TestCase):
             dialog.persona_list.setCurrentRow(1)
         self.assertEqual(dialog.persona_list.currentItem().text(), "Alpha")
         self.assertEqual(dialog.instructions_input.toPlainText(), "Unsaved Alpha.")
+        dialog._loaded_snapshot = dialog._current_snapshot()
         dialog.close()
 
 
