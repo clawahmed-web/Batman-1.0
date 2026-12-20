@@ -825,7 +825,7 @@ class MainWindow(QMainWindow):
                 "paused": bool(getattr(self, "_video_paused", False))}
 
     # ------------------------------------------------------------------
-    # Icon generation — arc-reactor style, rendered with Pillow
+    # BATMAN shield icon — rendered with Pillow
     # ------------------------------------------------------------------
     # BATMAN shield icon — rendered at high resolution for desktop shells
     # ------------------------------------------------------------------
