@@ -318,11 +318,28 @@ document.getElementById("accessory-reset").addEventListener("click", () => {
     accessoryStatus.textContent = "Position reset and saved for this exact model.";
   } catch (error) { accessoryStatus.textContent = error.message; }
 });
+function restoreSavedAccessoryTransform(entry) {
+  const saved = validateBatmanAccessoryDescriptor(entry.descriptor, profile, vrmSha256);
+  const anchor = vrm?.humanoid?.getNormalizedBoneNode(saved.anchorBone);
+  if (!anchor || typeof anchor.add !== "function")
+    throw new Error("The saved accessory anchor is unavailable on this model");
+  if (entry.handle.object.parent !== anchor) anchor.add(entry.handle.object);
+  entry.handle.object.position.set(saved.position.x, saved.position.y, saved.position.z);
+  entry.handle.object.rotation.set(saved.rotation.x, saved.rotation.y, saved.rotation.z);
+  entry.handle.object.scale.set(saved.scale.x, saved.scale.y, saved.scale.z);
+}
 accessorySelect.addEventListener("change", () => {
-  const entry = accessoryHandles.get(accessorySelect.value);
-  if (entry) setAccessoryTransformInputs(entry.descriptor);
-  else resetAccessoryTransformInputs();
-  refreshAccessoryBounds(accessorySelect.value);
+  try {
+    // Selection changes discard every transient preview and restore persisted mappings.
+    for (const entry of accessoryHandles.values()) restoreSavedAccessoryTransform(entry);
+    const entry = accessoryHandles.get(accessorySelect.value);
+    if (entry) setAccessoryTransformInputs(entry.descriptor);
+    else resetAccessoryTransformInputs();
+    refreshAccessoryBounds(accessorySelect.value);
+    accessoryStatus.textContent = entry ? "Loaded saved transform. Unsaved previews were discarded." : "Select and attach an accessory.";
+  } catch (error) {
+    accessoryStatus.textContent = "Could not restore saved accessory mapping: " + error.message;
+  }
 });
 resetAccessoryTransformInputs();
 
