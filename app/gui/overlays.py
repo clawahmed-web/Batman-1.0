@@ -562,7 +562,7 @@ class PersonaLibraryDialog(QDialog):
         if linked_profiles:
             linked_names = ", ".join(profile.display_name for profile in linked_profiles)
             confirmation = (
-                f"This Persona is linked to: {linked_names}.\\n\\n"
+                f"This Persona is linked to: {linked_names}.\n\n"
                 "Deleting it will not delete or modify those assistants. "
                 "Their saved instruction copies remain available as a fallback, "
                 "but the deleted library entry will no longer update them."
