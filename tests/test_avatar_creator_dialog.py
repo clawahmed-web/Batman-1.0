@@ -86,6 +86,8 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         class FakeSignal:
             def connect(self, callback):
                 self.callback = callback
+            def emit(self, *args):
+                self.callback(*args)
 
         class FakePage:
             def runJavaScript(self, script):
@@ -98,6 +100,8 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
                 self._page = FakePage()
             def setUrl(self, url):
                 self.loaded_url = url
+                # QWebEngine emits loadFinished asynchronously after navigation.
+                self.loadFinished.emit(True)
             def page(self):
                 return self._page
 
@@ -270,6 +274,8 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         class FakeSignal:
             def connect(self, callback):
                 self.callback = callback
+            def emit(self, *args):
+                self.callback(*args)
 
         class FakePage:
             def __init__(self):
@@ -284,6 +290,7 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
                 self._page = FakePage()
             def setUrl(self, url):
                 self.loaded_url = url
+                self.loadFinished.emit(True)
             def page(self):
                 return self._page
 

@@ -9,7 +9,8 @@ from PyQt6.QtCore import QThread, QUrl, Qt, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QMessageBox,
-    QProgressBar, QPushButton, QVBoxLayout, QWidget,
+    QDoubleSpinBox, QFormLayout, QGroupBox, QLineEdit, QProgressBar,
+    QPushButton, QVBoxLayout, QWidget,
 )
 
 try:
@@ -26,6 +27,11 @@ from core.paths import config_dir
 from gui.style import px_font
 from gui.theme import C
 
+
+BODY_SHAPE_OPTIONS = (("SLIM", "slim"), ("AVERAGE", "average"), ("ATHLETIC", "athletic"), ("BROAD", "broad"))
+FACE_SHAPE_OPTIONS = (("OVAL", "oval"), ("SQUARE", "square"), ("ROUND", "round"), ("HEART", "heart"))
+HAIR_STYLE_OPTIONS = (("SHORT", "short"), ("MEDIUM", "medium"), ("LONG", "long"), ("CURLY", "curly"), ("SHAVED", "shaved"), ("NONE", "none"))
+OUTFIT_OPTIONS = (("CASUAL", "casual"), ("BUSINESS", "business"), ("TACTICAL", "tactical"), ("FORMAL", "formal"), ("CUSTOM", "custom"))
 
 EXPRESSION_OPTIONS = (
     ("NEUTRAL", "neutral"),
@@ -235,6 +241,84 @@ class AvatarCreatorDialog(QDialog):
         expression_row.addWidget(self.expression, 1)
         layout.addLayout(expression_row)
 
+        appearance_group = QGroupBox("APPEARANCE EDITOR · PROFILE-SCOPED")
+        appearance_form = QFormLayout(appearance_group)
+        self.body_shape = QComboBox()
+        self.body_shape.setObjectName("avatarBodyShape")
+        for label, value in BODY_SHAPE_OPTIONS:
+            self.body_shape.addItem(label, value)
+        self.face_shape = QComboBox()
+        self.face_shape.setObjectName("avatarFaceShape")
+        for label, value in FACE_SHAPE_OPTIONS:
+            self.face_shape.addItem(label, value)
+        self.hair_style = QComboBox()
+        self.hair_style.setObjectName("avatarHairStyle")
+        for label, value in HAIR_STYLE_OPTIONS:
+            self.hair_style.addItem(label, value)
+        self.outfit = QComboBox()
+        self.outfit.setObjectName("avatarOutfit")
+        for label, value in OUTFIT_OPTIONS:
+            self.outfit.addItem(label, value)
+        appearance_form.addRow("BODY SHAPE", self.body_shape)
+        appearance_form.addRow("FACE SHAPE", self.face_shape)
+        appearance_form.addRow("HAIR STYLE", self.hair_style)
+        appearance_form.addRow("OUTFIT STYLE", self.outfit)
+
+        self.height_scale = QDoubleSpinBox()
+        self.height_scale.setObjectName("avatarHeightScale")
+        self.height_scale.setRange(0.85, 1.15)
+        self.height_scale.setSingleStep(0.05)
+        self.height_scale.setDecimals(2)
+        self.shoulder_scale = QDoubleSpinBox()
+        self.shoulder_scale.setObjectName("avatarShoulderScale")
+        self.shoulder_scale.setRange(0.8, 1.2)
+        self.shoulder_scale.setSingleStep(0.05)
+        self.shoulder_scale.setDecimals(2)
+        self.waist_scale = QDoubleSpinBox()
+        self.waist_scale.setObjectName("avatarWaistScale")
+        self.waist_scale.setRange(0.8, 1.2)
+        self.waist_scale.setSingleStep(0.05)
+        self.waist_scale.setDecimals(2)
+        self.musculature = QDoubleSpinBox()
+        self.musculature.setObjectName("avatarMusculature")
+        self.musculature.setRange(0.0, 1.0)
+        self.musculature.setSingleStep(0.1)
+        self.musculature.setDecimals(2)
+        appearance_form.addRow("HEIGHT", self.height_scale)
+        appearance_form.addRow("SHOULDERS", self.shoulder_scale)
+        appearance_form.addRow("WAIST", self.waist_scale)
+        appearance_form.addRow("MUSCULATURE", self.musculature)
+
+        self.hair_color = QLineEdit()
+        self.hair_color.setObjectName("avatarHairColor")
+        self.eye_color = QLineEdit()
+        self.eye_color.setObjectName("avatarEyeColor")
+        self.skin_color = QLineEdit()
+        self.skin_color.setObjectName("avatarSkinColor")
+        self.outfit_color = QLineEdit()
+        self.outfit_color.setObjectName("avatarOutfitColor")
+        for field in (self.hair_color, self.eye_color, self.skin_color, self.outfit_color):
+            field.setMaxLength(7)
+            field.setPlaceholderText("#RRGGBB")
+        appearance_form.addRow("HAIR COLOR", self.hair_color)
+        appearance_form.addRow("EYE COLOR", self.eye_color)
+        appearance_form.addRow("SKIN COLOR", self.skin_color)
+        appearance_form.addRow("OUTFIT COLOR", self.outfit_color)
+        self.save_appearance_button = QPushButton("SAVE APPEARANCE")
+        self.save_appearance_button.setObjectName("saveAvatarAppearance")
+        self.save_appearance_button.clicked.connect(self._save_appearance)
+        appearance_form.addRow(self.save_appearance_button)
+        layout.addWidget(appearance_group)
+
+        self.appearance_note = QLabel(
+            "Body proportions and named material colors are applied when the imported VRM exposes compatible bones/material names. "
+            "Face, hair and outfit style selections are saved as profile preferences; mesh replacement needs a compatible VRM asset."
+        )
+        self.appearance_note.setWordWrap(True)
+        self.appearance_note.setFont(px_font(8))
+        self.appearance_note.setStyleSheet(f"color: {C.TEXT_DIM};")
+        layout.addWidget(self.appearance_note)
+
         self.model_status = QLabel()
         self.model_status.setFont(px_font(10))
         self.model_status.setWordWrap(True)
@@ -324,6 +408,23 @@ class AvatarCreatorDialog(QDialog):
             index = self.expression.findData(appearance.expression)
             self.expression.setCurrentIndex(max(0, index))
             self.expression.blockSignals(False)
+            for widget, value in (
+                (self.body_shape, appearance.body_shape),
+                (self.face_shape, appearance.face_shape),
+                (self.hair_style, appearance.hair_style),
+                (self.outfit, appearance.outfit),
+            ):
+                widget.blockSignals(True)
+                widget.setCurrentIndex(max(0, widget.findData(value)))
+                widget.blockSignals(False)
+            self.height_scale.setValue(appearance.height_scale)
+            self.shoulder_scale.setValue(appearance.shoulder_scale)
+            self.waist_scale.setValue(appearance.waist_scale)
+            self.musculature.setValue(appearance.musculature)
+            self.hair_color.setText(appearance.hair_color)
+            self.eye_color.setText(appearance.eye_color)
+            self.skin_color.setText(appearance.skin_color)
+            self.outfit_color.setText(appearance.outfit_color)
         except Exception as exc:
             self.expression.blockSignals(False)
             self.status.setText(f"Could not read this profile's appearance: {exc}")
@@ -346,6 +447,34 @@ class AvatarCreatorDialog(QDialog):
             self.delete_button.setEnabled(False)
             self.preview_button.setEnabled(False)
             self.use_button.setEnabled(False)
+
+    def _save_appearance(self):
+        try:
+            profile_id = self._profile_id()
+            current = self.appearances.load(profile_id)
+            updated = replace(
+                current,
+                body_shape=str(self.body_shape.currentData()),
+                face_shape=str(self.face_shape.currentData()),
+                hair_style=str(self.hair_style.currentData()),
+                outfit=str(self.outfit.currentData()),
+                height_scale=self.height_scale.value(),
+                shoulder_scale=self.shoulder_scale.value(),
+                waist_scale=self.waist_scale.value(),
+                musculature=self.musculature.value(),
+                hair_color=self.hair_color.text().strip(),
+                eye_color=self.eye_color.text().strip(),
+                skin_color=self.skin_color.text().strip(),
+                outfit_color=self.outfit_color.text().strip(),
+            )
+            self.appearances.save(updated)
+            if self._preview_dialog is not None and self._preview_dialog.isVisible():
+                self._preview_dialog.reload_model()
+            self.status.setText(
+                f"{profile_id.upper()} appearance saved. Reopen or reload the preview to apply compatible VRM mappings."
+            )
+        except Exception as exc:
+            QMessageBox.warning(self, "Avatar Appearance", str(exc))
 
     def _save_expression(self):
         if not hasattr(self, "expression"):

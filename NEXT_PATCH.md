@@ -416,3 +416,15 @@ P063 auto-frames each imported VRM using its actual world-space bounds. Camera d
 - P065 merged as `18e640e4f68fef421f942cb3bda1a645b2ec44d3` with Linux regression, Windows memory/permissions and three actual UI captures passing.
 - P052 is now reapplied on `qa/p052-qwen3-after-p065`, based directly on current main to avoid the old PR's documentation conflict.
 - Require the Qwen3 contract workflow and A04 integration plus actual-weight Ollama run to pass on this new PR head. No merge until all pass.
+
+
+## 20 December 2026 · P072/P073 merged; P074 in review
+
+- P072 merged as `8e2f9a025d040c6c9e4b8c5606a5881054eeff81`; its dedicated Linux catalog and Windows Qt dialog workflows passed on both push and pull-request events, with three repetitions per focused test suite.
+- P073 merged as `a36fced33f02c8fa4a2461559a690d95b8c812d6`; saved per-assistant appearance is loaded into the local VRM preview.
+- P074 PR #52 (`qa/p074-avatar-appearance-editor`) adds profile-scoped body/face/hair/outfit preferences, proportion controls and validated color inputs. Compatible body/face presets map to normalized VRM bones; generic hair/outfit mesh replacement is not claimed because VRM assets do not share universal mesh/material names.
+- P074 is not accepted until its latest Linux and Windows Qt workflows pass three repetitions. Owner-PC visual acceptance remains separate.
+
+## Next after P074
+
+Build a model-aware customization layer: inspect imported VRM humanoid bones, expressions, meshes and material names; expose only controls supported by that specific model, and offer licensed replacement assets for hair/clothing where available. Keep every model and appearance profile isolated per assistant.

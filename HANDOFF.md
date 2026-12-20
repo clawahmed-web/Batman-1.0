@@ -559,3 +559,12 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P065 merged as `18e640e4f68fef421f942cb3bda1a645b2ec44d3`; the profile selector now correctly states that each assistant has separate memory, and its Linux/Windows/UI suites passed.
 - The previous P052 PR became dirty because both patches appended to the same handoff/roadmap files. P052 has been reapplied on `qa/p052-qwen3-after-p065`, directly based on the P065 mainline.
 - Preserve the Arabic variants matcher, 360-second request timeout, 60-minute Ollama job budget and PR-triggered actual-weight Qwen3 validation. Do not accept A04 until the full local-model job passes.
+
+
+## 20 December 2026 · Current handoff — P074
+
+- Current main after P072/P073: `8e2f9a025d040c6c9e4b8c5606a5881054eeff81`.
+- P074 PR #52: https://github.com/clawahmed-web/Batman-1.0/pull/52
+- Branch: `qa/p074-avatar-appearance-editor`.
+- Scope: AVATAR STUDIO controls for body/face presets, hair/outfit preference, height/shoulders/waist/musculature, and hair/eye/skin/outfit colors; persist via `AvatarProfileStore` per assistant. Compatible body/face bone mapping and named material color mapping only.
+- Validation: dedicated Linux + Windows Qt workflow, three repetitions. Do not merge until the latest head's jobs pass. Actual Windows owner-PC VRM visual review remains outstanding.

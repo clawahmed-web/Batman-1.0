@@ -539,3 +539,10 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Rebased the P052 test correction onto the P065 mainline to avoid documentation conflicts.
 - The real Qwen3 workflow accepts `قاهرة` and `القاهرة` (including common spelling variants), allows 360 seconds per request, and has a 60-minute Windows Ollama budget.
 - A04 runs on pull requests with actual local `qwen3:4b` weights, cloud disabled, three trials and evidence upload. Keep A04 open until it passes.
+
+
+## 20 December 2026 · P072–P074
+
+- P072 merged: `8e2f9a025d040c6c9e4b8c5606a5881054eeff81` — eight editable persona presets, separate from avatar appearance; Linux and Windows/Qt acceptance passed.
+- P073 merged: `a36fced33f02c8fa4a2461559a690d95b8c812d6` — saved per-assistant appearance is applied to the local VRM preview.
+- P074 candidate PR #52 — profile-scoped appearance editor for body/face presets, hair/outfit preferences, proportions and color values. Compatible bone/material mappings are applied where available; mesh replacement for arbitrary VRMs is explicitly not claimed. Await focused Linux/Windows Qt CI ×3 before merge.
