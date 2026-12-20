@@ -18,7 +18,6 @@ from . import audio
 from .base import DEFAULT_CAPS, Field
 
 DEFAULT_VOICE = "en-GB-RyanNeural"
-OUTPUT_FORMAT = "audio-24khz-48kbitrate-mono-mp3"
 _voice_rows: list[dict] | None = None
 _voice_lock = threading.Lock()
 _fetching = False
@@ -143,7 +142,6 @@ class EdgeTTS:
         import edge_tts
         communicator = edge_tts.Communicate(
             text, voice, rate=self.rate, volume=self.volume,
-            output_format=OUTPUT_FORMAT,
         )
         data = bytearray()
         async for event in communicator.stream():
