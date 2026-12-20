@@ -164,8 +164,10 @@ class TaskHistoryStore:
             )
             return cur.rowcount == 1
 
-    def list_result_shares(self, *, sender_profile: str, limit: int = 100) -> tuple[dict, ...]:
+    def list_result_shares(self, *, sender_profile: str, limit: int | None = None) -> tuple[dict, ...]:
         sender_profile = self._text(sender_profile, "sender_profile")
+        if limit is None:
+            limit = min(100, self.max_records)
         if type(limit) is not int or not 1 <= limit <= self.max_records:
             raise ValueError(f"limit must be between 1 and {self.max_records}")
         with self._connect() as db:
