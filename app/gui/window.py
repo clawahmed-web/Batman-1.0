@@ -147,7 +147,7 @@ class MainWindow(QMainWindow):
         if _ui_color and _ui_color.lower() != DEFAULT_UI_COLOR:
             apply_ui_accent(_ui_color)
 
-        self.setWindowTitle(f"{_display} — {APP_VERSION}")
+        self.setWindowTitle(f"{APP_VERSION} — {_display}")
         self.setMinimumSize(_MIN_W, _MIN_H)
         self.resize(_DEFAULT_W, _DEFAULT_H)
 
@@ -1264,13 +1264,17 @@ class MainWindow(QMainWindow):
 
         name_col = QVBoxLayout()
         name_col.setSpacing(0)
+        # BATMAN is the product identity; the selected profile is the assistant
+        # identity. Keep both visible without letting a JARVIS profile rename
+        # the application itself.
         display = self._assistant_name.upper()
-        self._title_lbl = QLabel(display)
-        self._title_lbl.setFont(px_font(19, QFont.Weight.Light, spacing=3.5))
+        self._title_lbl = QLabel("BATMAN")
+        self._title_lbl.setObjectName("batmanProductBrand")
+        self._title_lbl.setFont(px_font(19, QFont.Weight.Bold, spacing=3.5))
         self._title_lbl.setStyleSheet(f"color: {C.WHITE}; background: transparent;")
-        self._title_lbl.setToolTip(self._subtitle(display))
+        self._title_lbl.setToolTip("BATMAN — Personal AI System")
         name_col.addWidget(self._title_lbl)
-        self._sub_lbl = QLabel(f"{APP_VERSION}  ·  PERSONAL AI SYSTEM")
+        self._sub_lbl = QLabel(f"{display}  ·  PERSONAL AI SYSTEM")
         self._sub_lbl.setFont(px_font(9, QFont.Weight.DemiBold, spacing=2.2))
         self._sub_lbl.setStyleSheet(f"color: {C.PRI_DIM}; background: transparent;")
         name_col.addWidget(self._sub_lbl)
