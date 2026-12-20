@@ -278,6 +278,35 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertFalse(second_ran.is_set())
         self.assertFalse(third_ran.is_set())
 
+    def test_queued_only_resolution_refuses_a_request_after_promotion(self):
+        first_status, first_ran, _ = self._request()
+        first_id = self.shown[-1][0]
+        second_status, second_ran, _ = self._request(scope='tasks')
+        second_id = next(key for key in permissions._pending if key != first_id)
+
+        self.assertEqual((first_status, second_status),
+                         ('approval_pending', 'approval_pending'))
+        # While queued, cancellation is allowed and leaves the visible prompt intact.
+        self.assertTrue(permissions.resolve_request(
+            second_id, 'deny', queued_only=True
+        ))
+        self.assertEqual(permissions.pending_request_id(), first_id)
+        self.assertFalse(second_ran.is_set())
+
+        third_status, third_ran, _ = self._request(scope='files')
+        third_id = next(key for key in permissions._pending if key != first_id)
+        self.assertEqual(third_status, 'approval_pending')
+        self.assertTrue(permissions.resolve_request(first_id, 'once'))
+        self.assertTrue(first_ran.wait(2))
+        self.assertEqual(permissions.pending_request_id(), third_id)
+        # Once promoted, a queued-only action must not withdraw the visible prompt.
+        self.assertFalse(permissions.resolve_request(
+            third_id, 'deny', queued_only=True
+        ))
+        self.assertEqual(permissions.pending_request_id(), third_id)
+        self.assertFalse(third_ran.is_set())
+        self.assertTrue(permissions.resolve_request(third_id, 'deny'))
+
     def test_pending_consent_queue_has_a_hard_capacity(self):
         statuses = []
         cancelled = []
