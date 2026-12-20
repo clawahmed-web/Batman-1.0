@@ -23,6 +23,7 @@ class AssistantPermissionTests(unittest.TestCase):
         permissions._pending.clear()
         permissions._active_request_id = ""
         permissions._displayed_request_id = ""
+        permissions._transitioning = False
         self.shown = []
         self.hidden = threading.Event()
         permissions.bind(
@@ -35,6 +36,7 @@ class AssistantPermissionTests(unittest.TestCase):
         permissions._pending.clear()
         permissions._active_request_id = ""
         permissions._displayed_request_id = ""
+        permissions._transitioning = False
         permissions.bind(None, None, None)
 
     def _request(self, scope='memory', recipient='edith', sender='jarvis', on_cancel=None):
@@ -213,6 +215,47 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertEqual(permissions.pending_request_id(), '')
         self.assertFalse(second_ran.is_set())
         self.assertEqual(len(permissions._pending), 0)
+
+    def test_banner_hide_and_next_prompt_promotion_are_serialized(self):
+        first_status, _first_ran, _ = self._request()
+        first_id = self.shown[-1][0]
+        second_status, _second_ran, _ = self._request(scope='tasks')
+        second_id = next(key for key in permissions._pending if key != first_id)
+
+        hide_entered = threading.Event()
+        allow_hide = threading.Event()
+
+        def slow_hide():
+            hide_entered.set()
+            allow_hide.wait(2)
+
+        permissions.bind(
+            show=lambda *args: self.shown.append(args),
+            hide=slow_hide,
+            log=lambda _message: None,
+        )
+        resolved = {}
+        worker = threading.Thread(
+            target=lambda: resolved.setdefault(
+                "result", permissions.resolve_request(first_id, 'once')
+            )
+        )
+        worker.start()
+        self.assertTrue(hide_entered.wait(1))
+
+        third_status, _third_ran, _ = self._request(scope='files')
+        self.assertEqual(third_status, 'approval_pending')
+        self.assertEqual(len(self.shown), 1)
+        self.assertTrue(permissions._transitioning)
+
+        allow_hide.set()
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertTrue(resolved["result"])
+        self.assertFalse(permissions._transitioning)
+        self.assertEqual(self.shown[-1][0], second_id)
+        self.assertEqual(permissions.pending_request_id(), second_id)
+        self.assertEqual(len(self.shown), 2)
 
     def test_stale_visible_request_expires_when_queue_advances(self):
         first_cancelled = threading.Event()
