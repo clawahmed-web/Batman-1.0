@@ -198,6 +198,24 @@ class AgentTaskPanelTests(unittest.TestCase):
                     panel.close()
 
 
+    def test_refresh_preserves_selected_share_for_revoke_action(self):
+        class Runtime:
+            def submit(self, sender, recipient, payload, **kwargs):
+                return SimpleNamespace(task_id="ui-task-1", status="awaiting_approval", future=Future())
+        panel = AgentTaskPanel(Runtime(), "jarvis")
+        self.addCleanup(panel.close)
+        panel._history_store.record_result_share(
+            "ui-share-1", "source-task", "share-task", "jarvis", "friday", "awaiting_approval"
+        )
+        panel.refresh()
+        self.assertEqual(panel.share_audit.count(), 1)
+        panel.share_audit.setCurrentRow(0)
+        panel.refresh()
+        selected = panel.share_audit.currentItem()
+        self.assertIsNotNone(selected)
+        self.assertEqual(selected.data(Qt.ItemDataRole.UserRole), "ui-share-1")
+        self.assertEqual(selected.data(Qt.ItemDataRole.UserRole + 1), "awaiting_approval")
+
     def test_panel_exposes_batch_overview_and_explicit_share_audit_controls(self):
         class Runtime:
             def submit(self, sender, recipient, payload, **kwargs):
