@@ -19,6 +19,8 @@ class BatmanVisualIdentityTests(unittest.TestCase):
         self.assertIn("def _build_batman_icon(out_path: Path)", source)
         self.assertIn('"config" / "batman.ico"', source)
         self.assertIn("self._build_batman_icon(ico_path)", source)
+        self.assertIn("self.setWindowIcon(QIcon(str(_brand_icon)))", source)
+        self.assertIn("QFontDatabase, QIcon, QKeySequence", source)
         self.assertNotIn("_build_jarvis_icon", source)
 
     def test_desktop_shortcuts_use_product_brand_not_assistant_persona(self):
