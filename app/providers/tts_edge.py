@@ -101,7 +101,7 @@ def choices_for(field_key: str) -> tuple:
         return ()
     with _voice_lock:
         rows = list(_voice_rows or ())
-    return tuple(row["id"] for row in rows)
+    return tuple((row["id"], row["label"]) for row in rows)
 
 
 def voice_details() -> tuple[dict, ...]:
@@ -194,7 +194,7 @@ PROVIDER = {
          "local": False, "no_key": True, "values": {}},
     ),
     "needs": (
-        Field("voice", "Voice", kind="choice", choices=(),
+        Field("voice", "Voice", kind="choice", choices=(), required=False,
               default=DEFAULT_VOICE, hint="Choose a locale-specific voice; en-GB is British English"),
         Field("rate", "Speed", kind="text", default="+0%", required=False,
               advanced=True, hint="For example +10% or -5%"),
