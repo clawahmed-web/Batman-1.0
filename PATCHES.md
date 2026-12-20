@@ -819,3 +819,13 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - On prior head `6047ce82a05cf5e479e82247151b4055e41a21a6`, P027–P030, P105, A02, P103, P037 and P038 checks passed. A03 packaging passed but clean-launch exposed the remaining fixed-six assertion in `windows_alpha/smoke.ps1`.
 - Follow-up head: `acf538d9754c50f7d8cac7a4f7f4194cd92c8c24`. Exact-head A03, P045, P027–P030, P105 and Windows source-Alpha checks have been triggered; results are pending.
 - Keep draft until all exact-head required checks pass. CI is not owner-device acceptance.
+
+## P106 — cancel queued approvals without withdrawing the visible prompt (refreshed; validation pending)
+- Original PR #96 diverged after P107–P115 merged. The original history is preserved; no force-push or history rewrite was performed.
+- Refreshed branch: `qa/p106-cancel-queued-approvals-refresh`, based on P115 merge commit `99d196b6f7ce4a4450d058088c4be69488c454a7`.
+- Adds a confirmed task-panel action to cancel all requests still queued in the current runtime.
+- The permission resolver checks queued-vs-active status under the same lock used for promotion. If a request becomes the visible prompt first, queued-only cancellation cannot withdraw it.
+- Approved/running work is never forcibly interrupted; requests owned by other runtimes are untouched.
+- Preserves P115's registry-derived recipient-count assertion in the P034 Qt UI tests.
+- Focused runtime, permissions, board, UI and cross-platform CI must pass on the refreshed exact head before merge.
+- See [handoff/P106.md](handoff/P106.md).
