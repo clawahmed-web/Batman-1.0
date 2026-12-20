@@ -214,6 +214,27 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertFalse(second_ran.is_set())
         self.assertEqual(len(permissions._pending), 0)
 
+    def test_stale_visible_request_expires_when_queue_advances(self):
+        first_cancelled = threading.Event()
+        first_status, first_ran, _ = self._request(on_cancel=first_cancelled.set)
+        first_id = self.shown[-1][0]
+        second_status, second_ran, _ = self._request(scope='tasks')
+        second_id = next(key for key in permissions._pending if key != first_id)
+        permissions._pending[first_id].created_at -= permissions.REQUEST_TIMEOUT_SECONDS + 1
+
+        third_status, third_ran, _ = self._request(scope='files')
+        self.assertEqual(
+            (first_status, second_status, third_status),
+            ('approval_pending', 'approval_pending', 'approval_pending'),
+        )
+        self.assertTrue(first_cancelled.wait(1))
+        self.assertEqual(self.shown[-1][0], second_id)
+        self.assertEqual(permissions.pending_request_id(), second_id)
+        self.assertEqual(len(self.shown), 2)
+        self.assertFalse(first_ran.is_set())
+        self.assertFalse(second_ran.is_set())
+        self.assertFalse(third_ran.is_set())
+
     def test_pending_consent_queue_has_a_hard_capacity(self):
         statuses = []
         cancelled = []
