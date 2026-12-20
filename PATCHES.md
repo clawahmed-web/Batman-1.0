@@ -829,3 +829,10 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Preserves P115's registry-derived recipient-count assertion in the P034 Qt UI tests.
 - Focused runtime, permissions, board, UI and cross-platform CI must pass on the refreshed exact head before merge.
 - See [handoff/P106.md](handoff/P106.md).
+
+## P106 — queued approval cancellation (final validation candidate)
+- PR #110: https://github.com/clawahmed-web/Batman-1.0/pull/110
+- The runtime snapshots its own pending tickets; each cancellation rechecks queued-only state under the permission resolver lock, so a request promoted to the visible prompt is not withdrawn.
+- Regression coverage includes cancellation while another request is visible, promotion-before-cancel, active prompt preservation, runtime scoping, UI confirmation and cancellation count.
+- UI shutdown stops the task-panel refresh timer and MainWindow timers before profile-scoped temporary storage is torn down.
+- Exact-head CI remains mandatory; no merge or owner-device acceptance is claimed.
