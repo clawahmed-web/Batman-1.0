@@ -89,13 +89,19 @@ class AgentTaskBoardTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             store = TaskHistoryStore(Path(tmp) / "history.sqlite3")
             board = AgentTaskBoard(BatchRuntime(), "jarvis", store)
-            board.submit("edith", "Analyze the first angle", batch_id="batch-123")
+            private_prompt = "PRIVATE_BATCH_PROMPT_9f13"
+            private_output = "PRIVATE_BATCH_OUTPUT_4c82"
+            first = board.submit("edith", private_prompt, batch_id="batch-123")
+            first.future.set_result(private_output)
             board.submit("friday", "Analyze the second angle", batch_id="batch-123")
             snapshots = board.snapshots()
             self.assertEqual({row.batch_id for row in snapshots}, {"batch-123"})
             records = store.list_records(query="batch-123")
             self.assertEqual({row.task_id for row in records}, {"batch-task-1", "batch-task-2"})
             self.assertTrue(all(row.batch_id == "batch-123" for row in records))
+            persisted = (Path(tmp) / "history.sqlite3").read_bytes()
+            self.assertNotIn(private_prompt.encode(), persisted)
+            self.assertNotIn(private_output.encode(), persisted)
             reopened_store = TaskHistoryStore(Path(tmp) / "history.sqlite3")
             reopened_board = AgentTaskBoard(BatchRuntime(), "jarvis", reopened_store)
             recovered = reopened_board.snapshots()
