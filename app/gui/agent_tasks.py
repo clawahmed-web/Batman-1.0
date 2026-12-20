@@ -70,6 +70,10 @@ class AgentTaskPanel(QDialog):
         self.cancel_button = QPushButton("CANCEL PENDING")
         self.cancel_button.clicked.connect(self._cancel_selected)
         controls.addWidget(self.cancel_button)
+        self.cancel_queued_button = QPushButton("CANCEL QUEUED")
+        self.cancel_queued_button.setObjectName("agentTaskCancelQueued")
+        self.cancel_queued_button.clicked.connect(self._cancel_queued)
+        controls.addWidget(self.cancel_queued_button)
         self.retry_button = QPushButton("RETRY FAILED")
         self.retry_button.clicked.connect(self._retry_selected)
         controls.addWidget(self.retry_button)
@@ -272,6 +276,24 @@ class AgentTaskPanel(QDialog):
             self.status_label.setText("CANCELLED · approval withdrawn")
         else:
             self.status_label.setText("NOT CANCELLABLE · already running or finished")
+        self.refresh()
+
+    def _cancel_queued(self):
+        reply = QMessageBox.question(
+            self,
+            "CANCEL QUEUED APPROVALS",
+            "Cancel every request still waiting in the approval queue? "
+            "The approval currently shown will remain untouched.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        count = self._board.cancel_queued()
+        self.status_label.setText(
+            f"CANCELLED {count} QUEUED REQUESTS" if count
+            else "NO QUEUED REQUESTS TO CANCEL"
+        )
         self.refresh()
 
     def _retry_selected(self):
