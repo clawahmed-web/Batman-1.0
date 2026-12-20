@@ -78,3 +78,16 @@ test("bounds overlay is exclusive to the currently selected attached accessory",
   const refresh = preview.indexOf("refreshAccessoryBounds(accessorySelect.value)", selection);
   assert.ok(selection >= 0 && refresh > selection);
 });
+
+
+test("P083 previews bounded transform edits and anchor changes without persisting", () => {
+  assert.match(preview, /import \{ attachBatmanAccessory, validateBatmanAccessoryDescriptor \}/);
+  assert.match(preview, /function previewAccessoryTransform\(\)/);
+  assert.match(preview, /addEventListener\("input", previewAccessoryTransform\)/);
+  assert.match(preview, /addEventListener\("change", previewAccessoryTransform\)/);
+  assert.match(preview, /Live preview only — select APPLY \/ SAVE POSITION/);
+  const previewFn = preview.slice(preview.indexOf("function previewAccessoryTransform()"), preview.indexOf('document.getElementById("accessory-apply")'));
+  assert.match(previewFn, /validateBatmanAccessoryDescriptor/);
+  assert.doesNotMatch(previewFn, /saveBatmanAccessoryMapping/);
+  assert.match(previewFn, /refreshAccessoryBounds\(id\)/);
+});
