@@ -1,33 +1,30 @@
-# BATMAN 1.0 — current status (20 December 2026)
+# BATMAN 1.0 — current mainline status (20 December 2026)
 
-Runtime main: `3ce34d0053896b088806a3d57457f179affe2717`.
+Runtime main: `f3c89fba163c2f3f9c1c8252347fd9f1af516125`.
 
-## Latest Persona milestones
-- P089 — persistent user-owned Persona library/API: PR #72, merged. Atomic persistence, bounded records, collision-safe IDs and fail-closed corruption handling.
-- P090 — Qt Persona Library manager: PR #74, merged. Browse, create, edit, delete with confirmation, and use a saved Persona from assistant creation/customization.
-- P091 — built-in preset copy/import and live search: PR #75, merged. Built-in presets remain immutable; importing creates an editable draft.
-- P092 — unsaved Persona edit protection: PR #77, merge `cffdf86b59740741300d7b5b726c4ee3da41bd3a`. SAVE / DISCARD / CANCEL protects switching, new drafts, preset import, delete, use and close.
-- P093 — Persona assignment source clarity: PR #78, merge `47c52cb9b61f3dba472b49263d55b73a4549c3d8`. Source labels distinguish saved library, built-in preset copy and custom text.
-- P094 — persistent Persona references in assistant profiles: PR #80, merge `fa4c6059f613dc9e32c40bb093441e65db58eabf`. Workflow `50626624610`: Ubuntu and Windows passed; focused P094 and custom-profile tests ran three times per platform. Legacy text-only profiles remain loadable; missing/deleted Persona records fall back to copied instructions.
-- P095 — persistent Persona assignment from Customize Assistant: PR #81, merge `3ce34d0053896b088806a3d57457f179affe2717`. Workflow `50628753353`: Ubuntu and Windows passed; P095/P094/P093/P071 suites ran three times per platform. Existing linked references load into Customize Assistant; choosing a library Persona saves its stable ID; manually editing the text detaches the reference.
+## Latest merged milestones
+- P089–P095 — persistent Persona library, presets, edit protection, assignment identity, profile references and Customize Assistant integration. PRs #72, #74, #75, #77, #78, #80 and #81.
+- P096 — linked Persona lifecycle visibility and unlink controls. Exact-head Ubuntu/Windows checks passed.
+- P097 — warn before deleting a Persona linked to assistant profiles; copied instructions remain fallback. PR #84 merged.
+- P098 — separately confirmed DETACH LINKS action; clears saved Persona references without deleting the Persona or copied instructions. PR #85 merged as `8da5e8ac0d2da6946d38f2dc0cbf2049ac58781d`.
+- P099 — multi-recipient task delegation. PR #87 merged as `f3c89fba163c2f3f9c1c8252347fd9f1af516125`.
 
-## Current Persona behavior
-- Persona is independent from assistant ID, avatar/VRM, voice and memory.
-- Runtime resolves the current saved-library instructions by stable reference. If the library record is unavailable, copied profile instructions remain the fallback.
-- Changes to assistant profile/persona continue to apply after restarting the app; do not claim live multi-session switching.
-- Built-in presets are not editable in place. Users create their own saved copies.
-- Editing Persona instructions manually in Customize Assistant intentionally clears the library reference; choosing a saved library Persona attaches/replaces it.
+## P099 verification
+- Exact-head workflow `50633725211`: Ubuntu and Windows passed.
+- The dedicated workflow ran P034 UI, P067 Persona editor contract, P034 task board, P033 dispatcher, P032 runtime and P031 AgentHub regressions three times on each platform.
+- P027–P030 real Qt capture workflow `50633560108` passed all three capture cycles after updating the P071 capture to recognize the multi-recipient QListWidget.
+- P034 and P067 platform regressions passed on the P099 code head. P035 also passed.
+- Older broad Linux P037–P040 jobs have separate missing-`libEGL.so.1` runner dependency failures; these are not P099 test failures.
 
-## Acceptance boundaries
-- P089–P095 are implemented, CI-verified on Ubuntu and Windows, and merged.
-- CI Qt tests do not establish visual acceptance on the owner's Windows PC.
-- No owner-device visual acceptance, physical Android pairing/audio acceptance, or packaged-build acceptance is claimed.
-- Keep implementation, CI verification, merge, and owner-device acceptance as separate statuses.
+## Current behavior and boundaries
+- Persona, assistant identity, avatar/VRM, voice and memory remain separate.
+- Saved Persona references resolve by stable ID; copied instructions remain fallback if the saved record is unavailable.
+- Profile/Persona edits remain restart-to-apply.
+- P099 is independent task fan-out, not shared memory or shared conversation. Each recipient receives an independent consent request and retains private context.
+- CI verification is not owner-device visual or packaged-build acceptance.
 
 ## Next
-- P096: improve linked Persona lifecycle visibility in Customize Assistant, including the saved Persona's human-readable name and a clear unlink action with safe fallback behavior.
-- Preserve Persona/avatar/voice/profile identity/memory separation.
-- The four-hour focused delivery model is a planning target for active workdays, not a claim of continuous unattended execution.
+- Define P100 only after reviewing the multi-assistant coordination gap. Preserve explicit consent and profile-private context.
 
 ---
 
