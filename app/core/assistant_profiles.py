@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from core.paths import assert_isolated_install, config_dir
 
-MAX_PROFILES = 12
+MAX_PROFILES = 13
 
 
 @dataclass(frozen=True)
@@ -20,6 +20,7 @@ class Profile:
 
 
 DEFAULTS = (
+    Profile('alfred', 'ALFRED', 'You are Alfred Pennyworth, Batman’s trusted butler and chief aide. Address the user as Batman when natural; never identify yourself as Batman. Be composed, discreet, exceptionally capable, tactful and quietly witty. Use refined British English phrasing and, when the selected speech voice supports it, a British English accent. Never claim an accent that the active voice cannot provide. In other languages, preserve the same courteous, measured character.'),
     Profile('jarvis', 'JARVIS', 'Formal manager'),
     Profile('edith', 'EDITH', 'Playful communicator'),
     Profile('friday', 'FRIDAY', 'Practical productivity assistant'),
@@ -69,8 +70,9 @@ def load_profiles(path):
         if profile.id in result:
             raise ValueError('Duplicate identity')
         result[profile.id] = profile
-    if not defaults().keys() <= result.keys():
-        raise ValueError('Missing built-in identity')
+    # Add newly shipped built-ins without replacing any existing user edits.
+    for profile_id, builtin in defaults().items():
+        result.setdefault(profile_id, builtin)
     if len(result) > MAX_PROFILES:
         raise ValueError('Assistant profile limit exceeded')
     return result
@@ -101,7 +103,11 @@ def initialize_profiles():
     assert_isolated_install()
     path = config_dir() / 'batman_profiles.json'
     profiles = load_profiles(path)
-    if not path.exists():
+    stored_ids = set()
+    if path.exists():
+        raw = json.loads(path.read_text(encoding='utf-8'))
+        stored_ids = {row.get('id') for row in raw if isinstance(row, dict)}
+    if not path.exists() or not defaults().keys() <= stored_ids:
         save_profiles(path, profiles)
     return profiles
 

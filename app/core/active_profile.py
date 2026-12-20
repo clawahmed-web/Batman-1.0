@@ -5,7 +5,7 @@ import tempfile
 from core.assistant_profiles import initialize_profiles
 from core.paths import assert_isolated_install, config_dir
 
-DEFAULT_ID = 'jarvis'
+DEFAULT_ID = 'alfred'
 
 
 def get_active_profile():

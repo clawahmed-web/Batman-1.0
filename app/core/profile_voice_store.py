@@ -13,6 +13,7 @@ from core.paths import assert_isolated_install, config_dir
 AVAILABLE_VOICES = ("Charon", "Puck", "Kore", "Fenrir", "Aoede")
 DEFAULT_VOICE = "Charon"
 DEFAULT_PROFILE_VOICES = {
+    "alfred": "Charon",
     "jarvis": "Charon",
     "edith": "Aoede",
     "friday": "Kore",

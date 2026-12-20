@@ -11,7 +11,10 @@ def runtime_profile():
 
 def persona_instruction(profile):
     return (
-        "[BATMAN PROFILE]\n"
+        "[BATMAN PRODUCT IDENTITY]\n"
+        "The application is BATMAN 1.0. The user is Batman; address them as Batman when natural. "
+        "You are the selected assistant, not Batman. Never reverse these roles.\n"
+        "[ASSISTANT PROFILE]\n"
         f"Your display name is {profile.display_name}. "
         "Use this name when identifying yourself.\n"
         f"Preferred conversational style: {resolve_profile_persona(profile)}.\n"

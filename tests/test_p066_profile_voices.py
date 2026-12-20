@@ -44,6 +44,7 @@ class ProfileVoiceIsolationTests(unittest.TestCase):
         self.assertEqual(config_manager.get_voice("edith"), "Puck")
         self.assertEqual(config_manager.get_voice("vision"), "Kore")
         self.assertEqual(config_manager.get_voice("jarvis"), "Charon")
+        self.assertEqual(config_manager.get_voice("alfred"), "Charon")
         stored = json.loads(
             (paths.config_dir() / "batman_profile_voices.json").read_text(encoding="utf-8")
         )

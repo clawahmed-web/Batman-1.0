@@ -17,7 +17,7 @@ class ActiveProfileTest(unittest.TestCase):
         patch.dict('os.environ', {'LOCALAPPDATA': str(self.root)}).start()
 
     def test_default(self):
-        self.assertEqual(active.get_active_profile().id, 'jarvis')
+        self.assertEqual(active.get_active_profile().id, 'alfred')
 
     def test_all_profiles_persist(self):
         for key in profiles.defaults():

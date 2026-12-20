@@ -1351,3 +1351,14 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - Requests are not shown before runtime ID registration. Banner hide/promotion is serialized. Approved/running work is not forcibly interrupted.
 - P105 branch `qa/p105-approval-queue-visibility` exposes active-vs-queued consent state in the assistant task list without persisting ephemeral queue state.
 - P105 exact-head CI is pending. No owner-device visual acceptance is claimed.
+
+
+## P112 — Alfred default assistant and Batman role separation (candidate)
+- Adds ALFRED as a new built-in assistant profile; JARVIS, EDITH, FRIDAY, ULTRON, VISION and KAREN remain selectable under their existing stable IDs.
+- Fresh installs without an explicit active-profile choice now default to ALFRED. An explicitly saved profile selection, including JARVIS, is preserved.
+- Existing six-profile configuration files are migrated additively. Existing display names, Persona text and Persona references are retained; ALFRED is appended. The profile cap rises by one to avoid dropping custom profiles.
+- Runtime prompt makes the role boundary explicit: BATMAN is the product, the user is Batman, and the selected assistant is not Batman.
+- Alfred's instructions request composed, discreet, tactful behavior and refined British English; they only request a British audio accent when the selected voice actually supports it.
+- Alfred defaults to the existing Gemini Live Charon voice. The 100+ multilingual voice browser and confirmed British-accent audio selection are not part of P112 and remain follow-up work.
+- Focused tests cover fresh install, additive migration, preserved JARVIS selection, prompt roles, Persona preset preservation and voice isolation. Ubuntu/Windows CI ×3 pending exact-head validation.
+- See [handoff/P112.md](handoff/P112.md). No owner-device audio or visual acceptance is claimed.

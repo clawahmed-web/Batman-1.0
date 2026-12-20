@@ -40,3 +40,10 @@
 - Complete P105 exact-head Ubuntu/Windows UI and runtime regressions.
 - Verify the task list clearly distinguishes the visible approval from queued requests.
 - After P105, select P106 only after reviewing current mainline and the next real user-facing gap.
+
+
+## Current continuation — 20 December 2026
+- P111 responsive header PR #101 remains open pending its GitHub Actions run; do not mark merged until Ubuntu and Windows checks pass.
+- P112 Alfred default assistant candidate is on `qa/p112-alfred-default-identity`; validate exact-head Ubuntu/Windows tests before merge.
+- After P112, implement the provider-backed multilingual voice browser: discover actual ElevenLabs account voices, installed Piper catalogue voices and installed system voices; expose language/accent/provider metadata, preview and per-assistant persistence. Never advertise 100 voices unless the connected providers actually return them.
+- Then complete the full BATMAN interface redesign, including persona/avatar separation and the user-facing assistant selector.

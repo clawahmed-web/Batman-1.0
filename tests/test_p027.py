@@ -18,13 +18,14 @@ class RuntimeIdentityTests(unittest.TestCase):
         patch.dict('os.environ', {'LOCALAPPDATA': tmp.name}).start()
 
     def test_all_six_names_and_styles(self):
-        for key in ('jarvis','edith','friday','ultron','vision','karen'):
+        for key in ('alfred','jarvis','edith','friday','ultron','vision','karen'):
             active_profile.select_profile(key)
             runtime_profile.cache_clear()
             p = runtime_profile()
             self.assertEqual(p.id, key)
             self.assertIn(p.display_name, persona_instruction(p))
             self.assertIn(p.persona, persona_instruction(p))
+        self.assertIn('The user is Batman', persona_instruction(p))
 
     def test_restart_boundary(self):
         first = runtime_profile()
