@@ -28,7 +28,7 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import (
     QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
-    QMainWindow, QPushButton, QScrollArea, QSizePolicy, QSplitter,
+    QListWidget, QListWidgetItem, QMessageBox, QMainWindow, QPushButton, QScrollArea, QSizePolicy, QSplitter,
     QGraphicsScene, QGraphicsView, QGraphicsPixmapItem,
     QStackedWidget, QTextEdit, QVBoxLayout, QWidget, QProgressBar, QSlider,
 )
@@ -283,6 +283,188 @@ class HueWheel(QWidget):
 
 
 
+class PersonaLibraryDialog(QDialog):
+    """Manage reusable saved personas without changing assistant or avatar state."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("BATMAN · PERSONA LIBRARY")
+        self.setModal(True)
+        self.setMinimumSize(680, 520)
+        self.setStyleSheet(f"QDialog {{ background: {C.BG}; color: {C.TEXT}; }}")
+        self._persona_id = None
+        self.selected_persona = None
+        root = QVBoxLayout(self)
+        root.setContentsMargins(18, 16, 18, 16)
+        root.setSpacing(8)
+
+        title = QLabel("PERSONA LIBRARY  /  SAVED CHARACTERS")
+        title.setFont(hud_font(12, QFont.Weight.Bold))
+        title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
+        root.addWidget(title)
+        note = QLabel(
+            "Personas store behavior and communication style only. They do not "
+            "change an assistant's avatar, voice, identity or memory."
+        )
+        note.setWordWrap(True)
+        note.setFont(hud_font(8))
+        note.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        root.addWidget(note)
+
+        columns = QHBoxLayout()
+        self.persona_list = QListWidget()
+        self.persona_list.setObjectName("savedPersonaList")
+        self.persona_list.setMinimumWidth(190)
+        self.persona_list.setStyleSheet(
+            f"QListWidget {{ background: #000d12; color: {C.TEXT}; "
+            f"border: 1px solid {C.BORDER}; }} "
+            f"QListWidget::item:selected {{ background: {C.PRI_GHO}; color: {C.PRI}; }}"
+        )
+        columns.addWidget(self.persona_list, 1)
+
+        editor = QVBoxLayout()
+        self.name_input = QLineEdit()
+        self.name_input.setObjectName("savedPersonaName")
+        self.name_input.setPlaceholderText("Persona name")
+        self.description_input = QLineEdit()
+        self.description_input.setObjectName("savedPersonaDescription")
+        self.description_input.setPlaceholderText("Short description (optional)")
+        self.instructions_input = QTextEdit()
+        self.instructions_input.setObjectName("savedPersonaInstructions")
+        self.instructions_input.setPlaceholderText("Describe the persona's behavior, tone and working style…")
+        self.instructions_input.setAcceptRichText(False)
+        self.instructions_input.setMinimumHeight(260)
+        field_style = (
+            f"QLineEdit, QTextEdit {{ background: #000d12; color: {C.TEXT}; "
+            f"border: 1px solid {C.BORDER}; border-radius: 3px; padding: 5px; }}"
+        )
+        for field in (self.name_input, self.description_input, self.instructions_input):
+            field.setStyleSheet(field_style)
+            editor.addWidget(field)
+        columns.addLayout(editor, 2)
+        root.addLayout(columns, 1)
+
+        self.status_label = QLabel("Select a saved persona or create a new one.")
+        self.status_label.setWordWrap(True)
+        self.status_label.setFont(hud_font(8))
+        self.status_label.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        root.addWidget(self.status_label)
+
+        actions = QHBoxLayout()
+        self.new_button = QPushButton("NEW")
+        self.new_button.setObjectName("newSavedPersona")
+        self.save_button = QPushButton("SAVE")
+        self.save_button.setObjectName("saveSavedPersona")
+        self.delete_button = QPushButton("DELETE")
+        self.delete_button.setObjectName("deleteSavedPersona")
+        self.use_button = QPushButton("USE PERSONA")
+        self.use_button.setObjectName("useSavedPersona")
+        self.close_button = QPushButton("CLOSE")
+        for button in (self.new_button, self.save_button, self.delete_button,
+                       self.use_button, self.close_button):
+            button.setFont(hud_font(8, QFont.Weight.Bold))
+            button.setFixedHeight(30)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setStyleSheet(
+                f"QPushButton {{ color: {C.TEXT_MED}; background: transparent; "
+                f"border: 1px solid {C.BORDER}; padding: 4px 10px; }}"
+                f"QPushButton:hover {{ color: {C.WHITE}; border-color: {C.PRI}; }}"
+            )
+            actions.addWidget(button)
+        root.addLayout(actions)
+
+        self.persona_list.currentItemChanged.connect(self._load_selected)
+        self.new_button.clicked.connect(self._new_persona)
+        self.save_button.clicked.connect(self._save_persona)
+        self.delete_button.clicked.connect(self._delete_persona)
+        self.use_button.clicked.connect(self._use_persona)
+        self.close_button.clicked.connect(self.reject)
+        self._refresh_list()
+
+    def _refresh_list(self, select_id=None):
+        from core.persona_library import list_saved_personas
+        self.persona_list.blockSignals(True)
+        self.persona_list.clear()
+        selected = None
+        for persona in list_saved_personas():
+            item = QListWidgetItem(persona.name)
+            item.setData(Qt.ItemDataRole.UserRole, persona.id)
+            self.persona_list.addItem(item)
+            if persona.id == select_id:
+                selected = item
+        self.persona_list.blockSignals(False)
+        if selected is not None:
+            self.persona_list.setCurrentItem(selected)
+        elif self.persona_list.count():
+            self.persona_list.setCurrentRow(0)
+        else:
+            self._new_persona()
+
+    def _load_selected(self, current, _previous=None):
+        if current is None:
+            return
+        from core.persona_library import get_saved_persona
+        persona = get_saved_persona(current.data(Qt.ItemDataRole.UserRole))
+        self._persona_id = persona.id
+        self.name_input.setText(persona.name)
+        self.description_input.setText(persona.description)
+        self.instructions_input.setPlainText(persona.instructions)
+        self.status_label.setText(
+            f"SAVED · {persona.id}" +
+            (f" · SOURCE: {persona.source_preset_id}" if persona.source_preset_id else "")
+        )
+
+    def _new_persona(self):
+        self._persona_id = None
+        self.persona_list.clearSelection()
+        self.name_input.clear()
+        self.description_input.clear()
+        self.instructions_input.clear()
+        self.status_label.setText("NEW PERSONA · Save to add it to your library.")
+
+    def _save_persona(self):
+        from core.persona_library import save_persona
+        try:
+            saved = save_persona(
+                self.name_input.text(),
+                self.instructions_input.toPlainText(),
+                description=self.description_input.text(),
+                persona_id=self._persona_id,
+            )
+            self._refresh_list(saved.id)
+            self.status_label.setText(f"SAVED · {saved.name}")
+        except (ValueError, OSError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Persona not saved", str(exc))
+
+    def _delete_persona(self):
+        if not self._persona_id:
+            return
+        answer = QMessageBox.question(
+            self, "Delete saved persona",
+            "Delete this saved persona? Assistant profiles and avatars will not be changed.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        from core.persona_library import delete_saved_persona
+        try:
+            delete_saved_persona(self._persona_id)
+            self._persona_id = None
+            self._refresh_list()
+            self.status_label.setText("PERSONA DELETED · Assistant and avatar data unchanged.")
+        except (ValueError, OSError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Persona not deleted", str(exc))
+
+    def _use_persona(self):
+        if not self._persona_id:
+            QMessageBox.information(self, "Select a saved persona", "Save or select a persona before using it.")
+            return
+        from core.persona_library import get_saved_persona
+        self.selected_persona = get_saved_persona(self._persona_id)
+        self.accept()
+
+
 class CreateProfileDialog(QDialog):
     """Create a custom assistant identity without deleting or reusing existing IDs."""
 
@@ -378,6 +560,14 @@ class CreateProfileDialog(QDialog):
 
         self.preset_input.currentIndexChanged.connect(apply_selected_preset)
 
+        self.library_button = QPushButton("OPEN SAVED PERSONA LIBRARY")
+        self.library_button.setObjectName("openPersonaLibrary")
+        self.library_button.setFont(hud_font(8))
+        self.library_button.setFixedHeight(28)
+        self.library_button.setStyleSheet(button_style)
+        self.library_button.clicked.connect(self._open_persona_library)
+        root.addWidget(self.library_button)
+
         buttons = QHBoxLayout()
         cancel = QPushButton("CANCEL")
         cancel.setObjectName("cancelCreateProfile")
@@ -394,6 +584,12 @@ class CreateProfileDialog(QDialog):
         buttons.addWidget(save)
         root.addLayout(buttons)
 
+    def _open_persona_library(self):
+        dialog = PersonaLibraryDialog(self)
+        if dialog.exec() == QDialog.DialogCode.Accepted and dialog.selected_persona:
+            self.persona_input.setPlainText(dialog.selected_persona.instructions)
+            self.preset_input.setCurrentIndex(0)
+
     def values(self):
         return (
             self.id_input.text().strip(),
@@ -406,7 +602,7 @@ class CustomizeOverlay(QWidget):
     """Floating overlay — edit assistant identity, persona, voice and appearance."""
 
     saved = pyqtSignal(str, str, str, str, str)   # name, user, color, voice, persona
-    _OW, _OH = 400, 700
+    _OW, _OH = 400, 740
 
     def __init__(self, assistant_name="JARVIS", user_name="",
                  ui_color=DEFAULT_UI_COLOR, voice="", persona="", parent=None):
@@ -474,6 +670,18 @@ class CustomizeOverlay(QWidget):
             f"QTextEdit:focus {{ border: 1px solid {C.PRI}; }}"
         )
         lay.addWidget(self._persona_input)
+
+        self._persona_library_btn = QPushButton("OPEN PERSONA LIBRARY")
+        self._persona_library_btn.setObjectName("openPersonaLibrary")
+        self._persona_library_btn.setFixedHeight(26)
+        self._persona_library_btn.setFont(hud_font(8))
+        self._persona_library_btn.setStyleSheet(
+            f"QPushButton {{ color: {C.TEXT_MED}; background: transparent; "
+            f"border: 1px solid {C.BORDER}; padding: 3px 8px; }}"
+            f"QPushButton:hover {{ color: {C.WHITE}; border-color: {C.PRI}; }}"
+        )
+        self._persona_library_btn.clicked.connect(self._open_persona_library)
+        lay.addWidget(self._persona_library_btn)
 
         # ── Assistant voice — Gemini prebuilt voices ─────────────────────────
         # Names are language-neutral proper nouns, so the row reads the same in
@@ -570,6 +778,11 @@ class CustomizeOverlay(QWidget):
         cancel_btn.clicked.connect(self._cancel)
         btn_row.addWidget(cancel_btn)
         lay.addLayout(btn_row)
+
+    def _open_persona_library(self):
+        dialog = PersonaLibraryDialog(self)
+        if dialog.exec() == QDialog.DialogCode.Accepted and dialog.selected_persona:
+            self._persona_input.setPlainText(dialog.selected_persona.instructions)
 
     # ── voice selection ──────────────────────────────────────────────────────
     def _on_voice_pick(self, name: str):
