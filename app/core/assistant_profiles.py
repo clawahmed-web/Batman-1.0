@@ -8,6 +8,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from core.paths import assert_isolated_install, config_dir
 
+MAX_PROFILES = 12
+
 
 @dataclass(frozen=True)
 class Profile:
@@ -60,13 +62,17 @@ def load_profiles(path):
         result[profile.id] = profile
     if not defaults().keys() <= result.keys():
         raise ValueError('Missing built-in identity')
+    if len(result) > MAX_PROFILES:
+        raise ValueError('Assistant profile limit exceeded')
     return result
 
 
 def save_profiles(path, profiles):
     path = Path(path)
     rows = [validate_profile(p) for p in profiles.values()]
-    if any(k != p.id for k, p in profiles.items()) or not defaults().keys() <= profiles.keys():
+    if (any(k != p.id for k, p in profiles.items())
+            or not defaults().keys() <= profiles.keys()
+            or len(profiles) > MAX_PROFILES):
         raise ValueError('Invalid registry')
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix='.profiles-')

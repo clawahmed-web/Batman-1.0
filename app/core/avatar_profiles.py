@@ -98,9 +98,10 @@ class AvatarProfileStore:
 
     def __init__(self, root, allowed_profiles=None):
         self.root = Path(root).expanduser().resolve()
-        self.allowed_profiles = frozenset(allowed_profiles or {
-            "jarvis", "edith", "friday", "ultron", "vision", "karen"
-        })
+        if allowed_profiles is None:
+            from core.assistant_profiles import initialize_profiles
+            allowed_profiles = initialize_profiles().keys()
+        self.allowed_profiles = frozenset(allowed_profiles)
         if not self.allowed_profiles or any(
             not isinstance(item, str) or not PROFILE_ID.fullmatch(item)
             for item in self.allowed_profiles

@@ -28,7 +28,10 @@ class AvatarModelStore:
             from core.paths import config_dir
             root = config_dir() / "avatars" / "models"
         self.root = Path(os.path.abspath(Path(root).expanduser()))
-        self.allowed_profiles = frozenset(allowed_profiles or DEFAULT_PROFILES)
+        if allowed_profiles is None:
+            from core.assistant_profiles import initialize_profiles
+            allowed_profiles = initialize_profiles().keys()
+        self.allowed_profiles = frozenset(allowed_profiles)
         if not self.allowed_profiles or any(
             not isinstance(value, str) or not PROFILE_ID.fullmatch(value)
             for value in self.allowed_profiles
