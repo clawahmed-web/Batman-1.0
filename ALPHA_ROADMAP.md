@@ -59,3 +59,6 @@ P050 added the explicit, checksum-verified optional avatar creator installer. P0
 
 ## 19 December 2026 · P053 merged; P054 startup repair
 P053 merged with local full-body VRM preview support. P054 fixes a dialog-construction defect found during code review and adds runtime Qt coverage. The main HUD still uses the existing holographic head; embedding the VRM preview into the main window is a later, separate integration step.
+
+## 20 December 2026 · P117 Avatar Studio pose controls
+P117 adds per-assistant Idle, Standing, Arms Crossed and Seated pose choices, persists them through the existing validated AvatarAppearance model, and applies best-effort normalized VRM humanoid bone mappings in the local preview. The change does not alter Persona, assistant identity, voice or memory. Keep pose compatibility provisional until visually reviewed across multiple real VRM rigs. PR #115 is a draft and exact-head CI is pending. A04b physical Android pairing, microphone input, interruption and disconnect cleanup remain separate owner-device acceptance tasks.
