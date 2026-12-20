@@ -237,7 +237,9 @@ class AgentTaskBoardTests(unittest.TestCase):
             original = board.submit("edith", "private task", batch_id="batch-share")
             original.status = "completed"
             original.future.set_result("PRIVATE_RESULT_CONTENT_8f12")
-            shared = board.share_result(original.task_id, "friday")
+            with self.assertRaises(PermissionError):
+                board.share_result(original.task_id, "friday")
+            shared = board.share_result(original.task_id, "friday", confirmed=True)
             self.assertEqual(shared.status, "awaiting_approval")
             self.assertEqual(len(runtime.tickets), 2)
             sender, recipient, payload, _title, _detail, _ticket = runtime.tickets[1]
@@ -271,11 +273,11 @@ class AgentTaskBoardTests(unittest.TestCase):
             board = AgentTaskBoard(ShareRuntime(), "jarvis", store)
             pending = board.submit("edith", "private task")
             with self.assertRaises(ValueError):
-                board.share_result(pending.task_id, "friday")
+                board.share_result(pending.task_id, "friday", confirmed=True)
             pending.status = "completed"
             pending.future.set_result("result")
             with self.assertRaises(ValueError):
-                board.share_result(pending.task_id, "jarvis")
+                board.share_result(pending.task_id, "jarvis", confirmed=True)
 
 
 if __name__ == "__main__":
