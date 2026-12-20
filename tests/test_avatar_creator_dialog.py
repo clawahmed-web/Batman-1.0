@@ -301,7 +301,8 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
             widget.set_speaking(True)
             self.assertEqual(widget._state, "SPEAKING")
             widget.set_speaking(False)
-            self.assertEqual(widget._state, "IDLE")
+            self.assertEqual(widget._state, "LISTENING")
+            self.assertFalse(widget._speaking)
             widget.set_state("invalid")
             self.assertIn('setBatmanState("IDLE")', widget.browser.page().scripts[-1])
             widget.set_state("MUTED")
@@ -309,6 +310,52 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
             self.assertFalse(widget._speaking)
             window_source = (Path(__file__).resolve().parents[1] / "app" / "gui" / "window.py").read_text(encoding="utf-8")
             self.assertIn("self._avatar_hud_widget.set_state(state)", window_source)
+            widget.close()
+        app.processEvents()
+
+    def test_avatar_hud_restores_previous_state_after_speech_and_normalizes_aliases(self):
+        try:
+            from unittest.mock import patch
+            from PyQt6.QtWidgets import QApplication, QWidget
+            from gui import avatar_creator
+        except ImportError:
+            self.skipTest("PyQt6 is not installed in this test environment")
+
+        app = QApplication.instance() or QApplication([])
+
+        class FakeSignal:
+            def connect(self, callback):
+                self.callback = callback
+
+        class FakePage:
+            def __init__(self):
+                self.scripts = []
+            def runJavaScript(self, script):
+                self.scripts.append(script)
+
+        class FakeWebView(QWidget):
+            def __init__(self, parent=None):
+                super().__init__(parent)
+                self.loadFinished = FakeSignal()
+                self._page = FakePage()
+            def setUrl(self, url):
+                self.loaded_url = url
+            def page(self):
+                return self._page
+
+        with patch.object(avatar_creator, "QWebEngineView", FakeWebView):
+            widget = avatar_creator.AvatarHudWidget(
+                "http://127.0.0.1:43210/preview/?profile=jarvis", "jarvis"
+            )
+            widget.set_state("LISTENING")
+            widget.set_speaking(True)
+            self.assertEqual(widget._state, "SPEAKING")
+            widget.set_speaking(False)
+            self.assertEqual(widget._state, "LISTENING")
+            widget.set_state("MUTED")
+            self.assertEqual(widget._state, "STANDBY")
+            widget.set_state("PROCESSING")
+            self.assertEqual(widget._state, "THINKING")
             widget.close()
         app.processEvents()
 
