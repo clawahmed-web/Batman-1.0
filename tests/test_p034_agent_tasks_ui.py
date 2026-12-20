@@ -37,6 +37,15 @@ class AgentTaskPanelTests(unittest.TestCase):
                 return
         raise AssertionError(f"Recipient {profile_id} was not listed")
 
+    def test_close_stops_refresh_timer(self):
+        class Runtime:
+            def submit(self, *args, **kwargs):
+                raise AssertionError("No task should be submitted")
+        panel = AgentTaskPanel(Runtime(), "jarvis")
+        self.assertTrue(panel._timer.isActive())
+        panel.close()
+        self.assertFalse(panel._timer.isActive())
+
     def test_panel_lists_other_assistants_and_task_controls(self):
         class Runtime:
             def submit(self, sender, recipient, payload, **kwargs):
