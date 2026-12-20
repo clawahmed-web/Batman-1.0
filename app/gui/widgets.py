@@ -1241,7 +1241,7 @@ class IconButton(QPushButton):
         p.end()
 
 
-class ArcLogo(QWidget):
+class BatmanEmblem(QWidget):
     """BATMAN bat-shield insignia, painted in the live HUD accent."""
 
     def __init__(self, parent=None):
