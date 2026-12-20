@@ -1,0 +1,59 @@
+import unittest
+from unittest.mock import patch
+
+from providers import tts_edge
+
+
+class EdgeVoiceCatalogTests(unittest.TestCase):
+    def setUp(self):
+        self.cache = patch.object(tts_edge, "_voice_rows", None)
+        self.cache.start()
+        self.addCleanup(self.cache.stop)
+
+    def test_alfred_default_is_british_english_male_voice(self):
+        self.assertEqual(tts_edge.DEFAULT_VOICE, "en-GB-RyanNeural")
+        self.assertIn("British English", tts_edge.PROVIDER["needs"][0].hint)
+
+    def test_voice_metadata_keeps_locale_and_gender(self):
+        row = tts_edge._normalise_voice({
+            "ShortName": "en-GB-RyanNeural",
+            "Locale": "en-GB",
+            "Gender": "Male",
+            "FriendlyName": "Ryan",
+        })
+        self.assertEqual(row["id"], "en-GB-RyanNeural")
+        self.assertEqual(row["locale"], "en-GB")
+        self.assertEqual(row["gender"], "Male")
+        self.assertIn("en-GB", row["label"])
+
+    def test_catalog_choices_are_real_cached_voice_ids(self):
+        rows = [
+            {"id": "en-GB-RyanNeural", "locale": "en-GB", "gender": "Male",
+             "name": "Ryan", "label": "Ryan · en-GB · Male"},
+            {"id": "ar-EG-SalmaNeural", "locale": "ar-EG", "gender": "Female",
+             "name": "Salma", "label": "Salma · ar-EG · Female"},
+        ]
+        with patch.object(tts_edge, "_voice_rows", rows):
+            self.assertEqual(
+                set(tts_edge.choices_for("voice")),
+                {"en-GB-RyanNeural", "ar-EG-SalmaNeural"},
+            )
+            details = tts_edge.voice_details()
+            self.assertEqual(len(details), 2)
+            self.assertEqual(details[1]["locale"], "ar-EG")
+
+    def test_invalid_upstream_voice_rows_are_discarded(self):
+        with self.assertRaises(ValueError):
+            tts_edge._normalise_voice({"ShortName": "../bad", "Locale": "en-GB"})
+
+    def test_provider_is_registered_as_no_key_online_service(self):
+        self.assertEqual(tts_edge.PROVIDER["id"], "edge_tts")
+        entry = tts_edge.PROVIDER["catalog"][0]
+        self.assertFalse(entry["local"])
+        self.assertTrue(entry["no_key"])
+        self.assertEqual(tts_edge.PROVIDER["needs"][0].default,
+                         "en-GB-RyanNeural")
+
+
+if __name__ == "__main__":
+    unittest.main()
