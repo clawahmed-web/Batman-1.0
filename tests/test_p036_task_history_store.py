@@ -95,6 +95,14 @@ class TaskHistoryStoreTests(unittest.TestCase):
         migrated.record("new-1", "jarvis", "friday", "completed", batch_id="batch-new")
         self.assertEqual(migrated.get_record("new-1").batch_id, "batch-new")
 
+    def test_recovery_marks_active_share_audit_events_interrupted(self):
+        self.store.record_result_share(
+            "share-active", "source", "share-task", "jarvis", "friday", "awaiting_approval"
+        )
+        self.assertEqual(self.store.recover_incomplete(), 0)
+        rows = self.store.list_result_shares(sender_profile="jarvis")
+        self.assertEqual(rows[0]["status"], "interrupted")
+
     def test_rejects_invalid_status_and_retention(self):
         with self.assertRaises(ValueError):
             self.store.record("t", "jarvis", "edith", "secret")
