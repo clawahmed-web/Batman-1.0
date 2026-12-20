@@ -443,3 +443,16 @@ Local accessory preview integration is implemented on `qa/p078-avatar-accessory-
 - Supports apply/save, reset/save, restore on attach, and explicit re-anchoring only to a humanoid bone exposed by the active model.
 - Adds mapping persistence tests and preview contract checks; Linux and Windows suites are configured for three repetitions.
 - No visual fit claim: a real VRM plus compatible GLB must still be loaded and visually accepted on the owner device.
+
+
+## 20 December 2026 · P079 merged; P080 in review
+
+- P079 PR [#57](https://github.com/clawahmed-web/Batman-1.0/pull/57) merged to main as `49cac708e724f669f2f06fd990586c31d71c8cf1`.
+- Its latest Linux and Windows workflow [50614323130](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50614323130) completed successfully; both platforms ran the server and focused accessory suites three times.
+- P079 fixes validation order so an unavailable humanoid anchor is rejected before a saved mapping is written.
+- P080 PR [#58](https://github.com/clawahmed-web/Batman-1.0/pull/58) adds non-blocking accessory-to-avatar size diagnostics based on world-space bounds.
+- P080 warnings are explicitly heuristic: they do not claim collision detection, correct rig placement or guaranteed visual fit.
+- P080 Linux/Windows workflow [50614641244](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50614641244) is pending. Require both platforms and three repetitions before merging.
+
+- Review correction: avatar world-space bounds are now captured before attaching the accessory, preventing the accessory from inflating its own comparison baseline. The preview test asserts this ordering, and the Box3 integration assertion was corrected.
+- Latest PR head `4a3cc5d28a25ddbfc3e0a8c7e7da0d3586ec41ea`; latest dedicated workflow [50614807520](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50614807520) remains queued. Do not merge until Linux and Windows finish successfully.
