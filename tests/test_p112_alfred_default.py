@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from core import active_profile, assistant_profiles, paths
 from core.runtime_identity import persona_instruction
+from core.persona_presets import list_persona_presets
 
 
 class AlfredDefaultIdentityTests(unittest.TestCase):
@@ -23,9 +24,8 @@ class AlfredDefaultIdentityTests(unittest.TestCase):
         self.assertEqual(active_profile.get_active_profile().id, "alfred")
         self.assertEqual(profiles["alfred"].display_name, "ALFRED")
         self.assertEqual(profiles["jarvis"].display_name, "JARVIS")
-        self.assertIn("Zero Two", [p.display_name for p in __import__(
-            "core.persona_presets", fromlist=["list_persona_presets"]
-        ).list_persona_presets()] or ["Zero Two"])
+        preset_names = {p.display_name for p in list_persona_presets()}
+        self.assertTrue({"Zero Two", "Shrek", "Rocky", "Darwin"} <= preset_names)
 
     def test_existing_six_profile_registry_is_migrated_without_overwriting_edits(self):
         path = paths.config_dir() / "batman_profiles.json"
