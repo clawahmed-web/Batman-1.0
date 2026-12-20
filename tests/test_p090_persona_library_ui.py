@@ -7,10 +7,12 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-try:
-    from PyQt6.QtWidgets import QApplication, QDialog, QMessageBox
-except ImportError:
+import importlib.util
+
+if importlib.util.find_spec("PyQt6") is None:
     raise unittest.SkipTest("PyQt6 is not installed in this test environment")
+
+from PyQt6.QtWidgets import QApplication, QDialog, QMessageBox
 
 from core import persona_library
 from gui import overlays
