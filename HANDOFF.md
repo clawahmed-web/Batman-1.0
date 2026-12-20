@@ -1301,3 +1301,18 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P102 branch `qa/p102-share-revocation` adds an explicit revoke action for a share that is still awaiting recipient approval.
 - Revocation cannot undo a share after approval or execution. No automatic expiry is claimed.
 - Await exact-head P102 CI before merge; no owner-device acceptance is claimed.
+
+
+---
+
+# Verified mainline update — 20 December 2026 (P102)
+- P100: merged commit `1a33f9a0b56c67b466f8c2ebafb36a17bc73e05a`.
+- P101: PR #90, merged commit `b6100f5cd77a0bdd8dd226083dce4e9d76207f97`.
+- P102: PR #91, merged commit `cbc83e41ca0620477fe6bee17da1d2cb530ac17c`.
+- P102 exact-head `92e2a01bef2fa2737212298d915727a150d1fbb9` passed Ubuntu and Windows: 7 UI, 18 board, and 14 SQLite tests repeated three times on each platform.
+- P034–P040, P069, P099–P101, actual Qt UI capture, Windows Alpha and Windows x64 portable package/clean-launch workflows passed on the exact P102 head.
+- P102 adds explicit pending-share revocation and aligns metadata-only share audit retention/clear/delete behavior. Revocation cannot undo content after recipient approval/execution.
+- Automatic expiry is not implemented. CI is not owner-device acceptance.
+
+## P103 engineering focus
+Inspect the runtime's actual cancellation/approval synchronization, then test concurrent approve/revoke, duplicate revoke and cancellation failures. Preserve separate recipient approvals and metadata-only sender audit.
