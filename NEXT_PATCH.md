@@ -1,3 +1,15 @@
+# Current mainline — P082 merged (20 December 2026)
+
+- `main`: `7640b393670fd0be9801a758467ba2ecbe875e2d`.
+- PR #60 / P082 is merged. Linux and Windows accessory regression suites passed ×3 on its tested head.
+- P077–P082 merged status and capability limits are reconciled in `PATCHES.md` and `HANDOFF.md` on branch `docs/reconcile-p077-p082-mainline`.
+- PR #61 (four-hour delivery operating model) remains open and separate from runtime work.
+- **Next implementation: P083 — not started.** The current accessory pipeline supports rigid GLB attachments with explicit model/profile/hash mapping, transform controls, heuristic fit diagnostics and selected-only bounds. It does not support skinned-mesh retargeting or collision detection.
+- P083 scope must be selected from inspected current source/UI behavior; do not infer acceptance from patch numbering. Require focused Linux and Windows tests on the latest PR head before merge.
+- Owner-device visual acceptance remains outstanding. No new BATMAN UI change is being claimed by this documentation reconciliation.
+
+---
+
 # BATMAN P082 — in review (20 December 2026)
 
 - P080 merged: `195927ac9b992216dc0c17bb51ee8843fe54ede5`.
