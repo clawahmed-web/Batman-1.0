@@ -1,6 +1,7 @@
 """Freeze the selected assistant identity for one application process."""
 from functools import lru_cache
 from core.active_profile import get_active_profile
+from core.assistant_profiles import resolve_profile_persona
 
 
 @lru_cache(maxsize=1)
