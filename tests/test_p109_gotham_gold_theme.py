@@ -20,7 +20,7 @@ class GothamGoldThemeTests(unittest.TestCase):
         }
         for key, value in expected.items():
             self.assertRegex(self.source, rf"^    {key}\s*=\s*\"{re.escape(value)}\"$",
-                             msg=f"Unexpected Gotham palette value for {key}", flags=re.MULTILINE)
+                             msg=f"Unexpected Gotham palette value for {key}")
 
     def test_default_ui_accent_is_derived_from_gotham_primary(self):
         self.assertIn('DEFAULT_UI_COLOR = _PALETTE_DEFAULTS["PRI"]', self.source)
