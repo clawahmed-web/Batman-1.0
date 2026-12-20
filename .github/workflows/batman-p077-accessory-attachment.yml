@@ -6,6 +6,7 @@ on:
       - 'app/dashboard/static/avatar_accessory_attachment.js'
       - 'app/dashboard/static/avatar_preview.html'
       - 'app/core/avatar_creator_server.py'
+      - 'tests/test_avatar_creator_server.py'
       - 'tests-js/avatar_accessory_preview_ui.test.mjs'
       - 'tests-js/avatar_accessory_attachment.test.mjs'
       - '.github/workflows/batman-p077-accessory-attachment.yml'
@@ -25,9 +26,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Run server route tests three times
+        shell: bash
+        run: |
+          set -e
+          for run in 1 2 3; do
+            PYTHONPATH=app python -m unittest discover -s tests -p test_avatar_creator_server.py
+          done
       - name: Run focused attachment tests three times
         shell: bash
         run: |
