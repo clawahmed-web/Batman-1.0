@@ -43,6 +43,11 @@
 
 
 ## Current continuation — 20 December 2026
+- P111 responsive BATMAN header is merged on main (PR #101, exact-head Ubuntu/Windows checks passed).
+- P112 makes Alfred the default assistant and defines the Batman user/assistant role boundary; merged on main (PR #102, focused Ubuntu/Windows tests passed three times).
+- P113 is open as PR #103. It adds the live Microsoft Edge multilingual voice catalogue, a British English voice default and PCM synthesis; validate live 100+ voice/audio smoke and all profile/UI compatibility checks before merge.
+- Next after P113: per-assistant pipeline voice routing and voice preview/test controls, followed by the larger BATMAN interface redesign and Persona/Avatar experience.
+
 - P111 responsive header PR #101 remains open pending its GitHub Actions run; do not mark merged until Ubuntu and Windows checks pass.
 - P112 Alfred default assistant candidate is on `qa/p112-alfred-default-identity`; validate exact-head Ubuntu/Windows tests before merge.
 - P113 adds a live Microsoft Edge TTS catalogue with a British English default and multilingual voice metadata. Next: add per-assistant voice routing and a unified voice preview/test workflow; preserve the current Gemini Live, Piper, system and ElevenLabs paths.
