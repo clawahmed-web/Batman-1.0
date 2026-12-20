@@ -96,6 +96,11 @@ class AgentTaskBoardTests(unittest.TestCase):
             records = store.list_records(query="batch-123")
             self.assertEqual({row.task_id for row in records}, {"batch-task-1", "batch-task-2"})
             self.assertTrue(all(row.batch_id == "batch-123" for row in records))
+            reopened_store = TaskHistoryStore(Path(tmp) / "history.sqlite3")
+            reopened_board = AgentTaskBoard(BatchRuntime(), "jarvis", reopened_store)
+            recovered = reopened_board.snapshots()
+            self.assertEqual({row.batch_id for row in recovered}, {"batch-123"})
+            self.assertTrue(all(row.status == "interrupted" for row in recovered))
 
     def test_batch_id_validation_is_bounded(self):
         with self.assertRaises(ValueError):
