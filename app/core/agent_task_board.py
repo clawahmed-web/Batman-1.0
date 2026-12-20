@@ -150,12 +150,36 @@ class AgentTaskBoard:
         )
         return ticket
 
+    def revoke_result_share(self, share_id: str, *, confirmed: bool = False) -> bool:
+        """Withdraw a share only while its separate recipient approval is pending."""
+        if confirmed is not True:
+            raise PermissionError("Explicit user confirmation is required to revoke a share")
+        if self._history_store is None:
+            raise RuntimeError("Persistent task history is unavailable")
+        if not isinstance(share_id, str) or not share_id.strip():
+            raise ValueError("A share ID is required")
+        share_id = share_id.strip()
+        with self._lock:
+            ticket = self._share_tickets.get(share_id)
+        if ticket is None:
+            raise KeyError("This share is no longer revocable in the current session")
+        if ticket.future.done() or str(ticket.status) not in {"requesting_approval", "awaiting_approval"}:
+            raise ValueError("A share can only be revoked before recipient approval or execution")
+        cancel = getattr(self._runtime, "cancel", None)
+        if not callable(cancel) or not cancel(ticket.task_id):
+            return False
+        self._history_store.set_status(ticket.task_id, "cancelled")
+        self._history_store.update_result_share_status(share_id, "revoked")
+        with self._lock:
+            self._share_tickets.pop(share_id, None)
+        return True
+
     def result_share_events(self):
         if self._history_store is None:
             return ()
         with self._lock:
             tracked = tuple(self._share_tickets.items())
-        terminal = {"completed", "failed", "denied", "cancelled", "interrupted"}
+        terminal = {"completed", "failed", "denied", "cancelled", "interrupted", "revoked"}
         for share_id, ticket in tracked:
             status = str(ticket.status)
             if status in {"requesting_approval", "awaiting_approval", "running", *terminal}:
