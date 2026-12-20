@@ -185,7 +185,7 @@ class AgentTaskBoard:
         records = [{name: getattr(row, name) for name in fields} for row in rows]
         if format == "json":
             return json.dumps({
-                "schema": "batman.task-history.metadata.v1",
+                "schema": "batman.task-history.metadata.v2",
                 "exported_at": datetime.now(timezone.utc).isoformat(),
                 "records": records,
             }, ensure_ascii=False, indent=2) + "\n"
