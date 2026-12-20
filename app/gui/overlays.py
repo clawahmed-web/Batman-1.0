@@ -832,8 +832,6 @@ class CustomizeOverlay(QWidget):
         )
         lay.addWidget(self._persona_source_label)
         self._persona_input.textChanged.connect(self._mark_persona_custom)
-        self._refresh_persona_source_label()
-
         self._persona_library_btn = QPushButton("OPEN PERSONA LIBRARY")
         self._persona_library_btn.setObjectName("openPersonaLibrary")
         self._persona_library_btn.setFixedHeight(26)
@@ -860,6 +858,7 @@ class CustomizeOverlay(QWidget):
         persona_actions.addWidget(self._persona_unlink_btn)
         lay.addLayout(persona_actions)
         self._persona_unlink_btn.setEnabled(bool(self.selected_persona_id))
+        self._refresh_persona_source_label()
 
         # ── Assistant voice — Gemini prebuilt voices ─────────────────────────
         # Names are language-neutral proper nouns, so the row reads the same in
