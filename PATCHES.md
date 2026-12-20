@@ -819,3 +819,11 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - On prior head `6047ce82a05cf5e479e82247151b4055e41a21a6`, P027–P030, P105, A02, P103, P037 and P038 checks passed. A03 packaging passed but clean-launch exposed the remaining fixed-six assertion in `windows_alpha/smoke.ps1`.
 - Follow-up head: `acf538d9754c50f7d8cac7a4f7f4194cd92c8c24`. Exact-head A03, P045, P027–P030, P105 and Windows source-Alpha checks have been triggered; results are pending.
 - Keep draft until all exact-head required checks pass. CI is not owner-device acceptance.
+
+## P117 — per-assistant VRM pose editor (candidate)
+- Adds a profile-scoped Pose selector to Avatar Studio: idle, standing, arms crossed and seated.
+- Persists the selected pose in the existing validated AvatarAppearance record; no new global state or cross-assistant sharing.
+- The local VRM preview applies best-effort normalized humanoid bone rotations and restores each bone's original rotation before switching presets, preventing cumulative transforms.
+- Adds regression coverage for the editor control, save/load isolation and preview pose application.
+- Pose results depend on the imported VRM rig and its available humanoid bones; automated source/UI tests are not visual acceptance on a real model or owner device.
+- Branch: `qa/p117-avatar-pose-editor`; draft PR to follow exact-head CI checks.
