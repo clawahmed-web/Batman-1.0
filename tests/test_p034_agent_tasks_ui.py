@@ -46,7 +46,7 @@ class AgentTaskPanelTests(unittest.TestCase):
         panel = AgentTaskPanel(Runtime(), "jarvis")
         self.addCleanup(panel.close)
         self.assertEqual(panel.windowTitle(), "BATMAN · ASSISTANT TASKS")
-        self.assertEqual(panel.recipient.count(), 5)
+        self.assertEqual(panel.recipient.count(), len(initialize_profiles()) - 1)
         self.assertIsNotNone(panel.findChild(QListWidget, "agentTaskRecipients"))
         self.assertIsNotNone(panel.findChild(QListWidget, "agentTaskResults"))
         self.assertEqual(panel.cancel_button.text(), "CANCEL PENDING")
