@@ -435,6 +435,20 @@ def resolve_request(request_id: str, choice: str) -> bool:
     return True
 
 
+def request_state(request_id: str) -> str:
+    """Return ephemeral consent state for one request: active, queued, or none."""
+    if not isinstance(request_id, str) or not request_id:
+        return "none"
+    with _lock:
+        if request_id not in _pending:
+            return "none"
+        if (_active_request_id == request_id
+                and _displayed_request_id == request_id
+                and not _transitioning):
+            return "active"
+        return "queued"
+
+
 def pending_request_id() -> str:
     """Return only the request currently shown to the user."""
     with _lock:
