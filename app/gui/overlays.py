@@ -303,6 +303,17 @@ class CreateProfileDialog(QDialog):
             widget.setStyleSheet(f"color: {color}; background: transparent;")
             return widget
 
+        field_style = (
+            f"QLineEdit {{ background: #000d12; color: {C.TEXT}; "
+            f"border: 1px solid {C.BORDER}; border-radius: 3px; padding: 4px 8px; }}"
+            f"QLineEdit:focus {{ border: 1px solid {C.PRI}; }}"
+        )
+        button_style = (
+            f"QPushButton {{ color: {C.TEXT_MED}; background: transparent; "
+            f"border: 1px solid {C.BORDER}; border-radius: 3px; padding: 4px 10px; }}"
+            f"QPushButton:hover {{ color: {C.WHITE}; border-color: {C.PRI}; }}"
+        )
+
         title = label("NEW ASSISTANT PROFILE", 12, color=C.PRI,
                      align=Qt.AlignmentFlag.AlignLeft)
         root.addWidget(title)
@@ -321,7 +332,7 @@ class CreateProfileDialog(QDialog):
         self.id_input.setObjectName("customProfileId")
         self.id_input.setPlaceholderText("e.g. scout")
         self.id_input.setMaxLength(32)
-        self.id_input.setStyleSheet(_fs())
+        self.id_input.setStyleSheet(field_style)
         root.addWidget(self.id_input)
 
         root.addWidget(label("DISPLAY NAME", 8, color=C.TEXT_DIM,
@@ -330,7 +341,7 @@ class CreateProfileDialog(QDialog):
         self.name_input.setObjectName("customProfileName")
         self.name_input.setPlaceholderText("e.g. SCOUT")
         self.name_input.setMaxLength(64)
-        self.name_input.setStyleSheet(_fs())
+        self.name_input.setStyleSheet(field_style)
         root.addWidget(self.name_input)
 
         root.addWidget(label("PERSONA / CHARACTER", 8, color=C.TEXT_DIM,
@@ -360,7 +371,7 @@ class CreateProfileDialog(QDialog):
             button.setFixedHeight(30)
             button.setFont(hud_font(8))
             button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.setStyleSheet(btn_css("off"))
+            button.setStyleSheet(button_style)
         buttons.addWidget(cancel)
         buttons.addWidget(save)
         root.addLayout(buttons)
