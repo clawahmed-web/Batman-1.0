@@ -9,6 +9,7 @@ on:
       - 'tests/test_p034_agent_tasks_ui.py'
       - 'tests/test_p034_agent_task_board.py'
       - 'tests/test_p036_task_history_store.py'
+      - 'tests/test_p037_interrupted_task_recovery.py'
       - 'tests/test_p038_task_history_search_delete.py'
       - '.github/workflows/batman-p100-task-batch-grouping.yml'
       - 'handoff/P100.md'
@@ -50,6 +51,7 @@ jobs:
             python -m unittest discover -s tests -p "test_p034_agent_tasks_ui.py" -v
             python -m unittest discover -s tests -p "test_p034_agent_task_board.py" -v
             python -m unittest discover -s tests -p "test_p036_task_history_store.py" -v
+            python -m unittest discover -s tests -p "test_p037_interrupted_task_recovery.py" -v
             python -m unittest discover -s tests -p "test_p038_task_history_search_delete.py" -v
           done
   windows:
