@@ -68,3 +68,13 @@ test("bounds overlay follows live accessory transforms and remains opt-in", () =
   assert.match(preview, /helper\.box\.setFromObject\(entry\.handle\.object\)/);
   assert.match(preview, /refreshAccessoryBounds\(accessorySelect\.value\)/);
 });
+
+
+test("bounds overlay is exclusive to the currently selected attached accessory", () => {
+  assert.match(preview, /if \(existingId !== id\) removeAccessoryBounds\(existingId\)/);
+  assert.match(preview, /id !== accessorySelect\.value/);
+  assert.match(preview, /boundsToggle\.addEventListener\("change", \(\) => \{\s*refreshAccessoryBounds\(accessorySelect\.value\)/);
+  const selection = preview.indexOf('accessorySelect.addEventListener("change"');
+  const refresh = preview.indexOf("refreshAccessoryBounds(accessorySelect.value)", selection);
+  assert.ok(selection >= 0 && refresh > selection);
+});

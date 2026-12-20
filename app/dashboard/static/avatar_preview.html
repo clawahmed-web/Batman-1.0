@@ -154,8 +154,12 @@ function removeAccessoryBounds(id) {
   accessoryBoundsHelpers.delete(id);
 }
 function refreshAccessoryBounds(id) {
+  // The overlay represents the current selection only; never leave stale helpers on other accessories.
+  for (const existingId of accessoryBoundsHelpers.keys()) {
+    if (existingId !== id) removeAccessoryBounds(existingId);
+  }
   removeAccessoryBounds(id);
-  if (!boundsToggle.checked) return;
+  if (!boundsToggle.checked || !id || id !== accessorySelect.value) return;
   const entry = accessoryHandles.get(id);
   if (!entry?.handle?.object) return;
   entry.handle.object.updateWorldMatrix(true, true);
@@ -167,7 +171,7 @@ function refreshAccessoryBounds(id) {
   accessoryBoundsHelpers.set(id, helper);
 }
 boundsToggle.addEventListener("change", () => {
-  for (const id of accessoryHandles.keys()) refreshAccessoryBounds(id);
+  refreshAccessoryBounds(accessorySelect.value);
 });
 
 const accessorySelect = document.getElementById("accessory-select");
@@ -294,6 +298,7 @@ accessorySelect.addEventListener("change", () => {
   const entry = accessoryHandles.get(accessorySelect.value);
   if (entry) setAccessoryTransformInputs(entry.descriptor);
   else resetAccessoryTransformInputs();
+  refreshAccessoryBounds(accessorySelect.value);
 });
 resetAccessoryTransformInputs();
 
