@@ -21,6 +21,7 @@ DEFAULT_VOICE = "en-GB-RyanNeural"
 _voice_rows: list[dict] | None = None
 _voice_lock = threading.Lock()
 _fetching = False
+_voice_callbacks: list = []
 
 
 def _normalise_voice(row: dict) -> dict:
@@ -63,18 +64,25 @@ def catalog(refresh: bool = False) -> list[dict]:
 
 
 def prefetch(on_ready=None) -> None:
-    """Refresh the remote catalogue off the Qt thread when settings open."""
+    """Fetch off the caller thread and notify every waiting settings surface."""
     global _fetching
     with _voice_lock:
         ready = _voice_rows is not None
-        if ready or _fetching:
+        if ready:
             start = False
+            callbacks = [on_ready] if on_ready else []
         else:
-            _fetching = True
-            start = True
+            if on_ready:
+                _voice_callbacks.append(on_ready)
+            start = not _fetching
+            if start:
+                _fetching = True
     if ready:
-        if on_ready:
-            on_ready()
+        for callback in callbacks:
+            try:
+                callback()
+            except Exception:
+                pass
         return
     if not start:
         return
@@ -86,9 +94,11 @@ def prefetch(on_ready=None) -> None:
         finally:
             with _voice_lock:
                 _fetching = False
-            if on_ready:
+                callbacks = list(_voice_callbacks)
+                _voice_callbacks.clear()
+            for callback in callbacks:
                 try:
-                    on_ready()
+                    callback()
                 except Exception:
                     pass
 
