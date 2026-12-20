@@ -9,15 +9,17 @@ from threading import Thread
 from urllib.parse import unquote, urlsplit
 
 from core.avatar_model_store import AvatarModelStore
+from core.avatar_asset_catalog import AvatarAssetCatalog
 from core.avatar_profiles import AvatarProfileStore
 from core.paths import config_dir
 
 
 class _LocalAvatarHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, preview_file=None, model_store=None, appearance_store=None, **kwargs):
+    def __init__(self, *args, preview_file=None, model_store=None, appearance_store=None, asset_catalog=None, **kwargs):
         self.preview_file = Path(preview_file)
         self.model_store = model_store
         self.appearance_store = appearance_store
+        self.asset_catalog = asset_catalog
         super().__init__(*args, **kwargs)
 
     def log_message(self, _format, *_args):
@@ -38,6 +40,43 @@ class _LocalAvatarHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlsplit(self.path)
+
+        if parsed.path.startswith("/accessories/") and parsed.path.endswith(".json"):
+            profile_id = unquote(parsed.path[len("/accessories/"):-len(".json")])
+            try:
+                metadata = self.model_store.metadata(profile_id)
+                records = self.asset_catalog.list_assets(profile_id)
+                model_hash = (metadata or {}).get("sha256")
+                eligible = [record for record in records
+                            if record.get("compatible_model_sha256") == model_hash and model_hash]
+                payload = json.dumps(eligible, separators=(",", ":")).encode("utf-8")
+            except (ValueError, OSError, TypeError):
+                self.send_error(404)
+                return
+            self._send_bytes(payload, "application/json; charset=utf-8")
+            return
+        if parsed.path.startswith("/accessories/") and parsed.path.endswith(".glb"):
+            parts = parsed.path[len("/accessories/"):].split("/")
+            if len(parts) != 2:
+                self.send_error(404)
+                return
+            profile_id, asset_file = unquote(parts[0]), unquote(parts[1])
+            if not asset_file.endswith(".glb"):
+                self.send_error(404)
+                return
+            asset_id = asset_file[:-4]
+            try:
+                records = self.asset_catalog.list_assets(profile_id)
+                record = next((item for item in records if item.get("asset_id") == asset_id), None)
+                metadata = self.model_store.metadata(profile_id)
+                if not record or not metadata or record.get("compatible_model_sha256") != metadata.get("sha256"):
+                    raise ValueError("Accessory is not compatible with the active VRM")
+                payload = (self.asset_catalog.root / profile_id / asset_file).read_bytes()
+            except (ValueError, OSError, StopIteration):
+                self.send_error(404)
+                return
+            self._send_bytes(payload, "model/gltf-binary")
+            return
         if parsed.path == "/preview/":
             if not self.preview_file.is_file():
                 self.send_error(404)
@@ -77,6 +116,7 @@ class AvatarCreatorServer:
         self.installer = installer
         self.model_store = model_store or AvatarModelStore()
         self.appearance_store = appearance_store or AvatarProfileStore(config_dir())
+        self.asset_catalog = AvatarAssetCatalog(config_dir() / "avatars" / "accessories", self.model_store.allowed_profiles)
         self._server = None
         self._thread = None
 
@@ -104,6 +144,7 @@ class AvatarCreatorServer:
             preview_file=preview_file,
             model_store=self.model_store,
             appearance_store=self.appearance_store,
+            asset_catalog=self.asset_catalog,
         )
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         server.daemon_threads = True
