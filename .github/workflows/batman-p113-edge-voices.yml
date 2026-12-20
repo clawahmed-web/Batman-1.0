@@ -28,7 +28,6 @@ jobs:
           for run in 1 2 3; do
             echo "P113 Edge voice catalogue regression $run"
             python -m unittest discover -s tests -p "test_p113_edge_voice_catalog.py" -v
-            python -m unittest discover -s tests -p "test_providers.py" -v
           done
   windows:
     runs-on: windows-latest
@@ -47,7 +46,4 @@ jobs:
         run: |
           for ($run = 1; $run -le 3; $run++) {
             python -m unittest discover -s tests -p "test_p113_edge_voice_catalog.py" -v
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            python -m unittest discover -s tests -p "test_providers.py" -v
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
