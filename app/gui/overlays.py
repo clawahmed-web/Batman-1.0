@@ -736,8 +736,12 @@ class CreateProfileDialog(QDialog):
             self.selected_persona_name = persona.name
             self.persona_source_label.setText(
                 f"PERSONA SOURCE: SAVED LIBRARY · {persona.name} "
-                "(new profile stores the instruction text; source link is session-only)"
+                "(saved library reference is stored with this assistant profile)"
             )
+
+    def persona_reference(self):
+        """Return the saved-library ID selected in this editor, if still selected."""
+        return self.selected_persona_id
 
     def values(self):
         return (

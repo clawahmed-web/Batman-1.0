@@ -11,7 +11,7 @@ _UNSET = object()
 
 
 
-def create_profile(profile_id, display_name, persona):
+def create_profile(profile_id, display_name, persona, persona_ref=""):
     """Create one stable custom assistant profile without deleting any history."""
     assert_isolated_install()
     with _LOCK:
@@ -20,7 +20,7 @@ def create_profile(profile_id, display_name, persona):
             raise ValueError(f"At most {MAX_PROFILES} assistant profiles are supported")
         if not isinstance(profile_id, str) or profile_id in profiles:
             raise ValueError("Assistant profile ID is invalid or already in use")
-        candidate = validate_profile(Profile(profile_id, display_name, persona))
+        candidate = validate_profile(Profile(profile_id, display_name, persona, persona_ref))
         if any(
             existing.display_name.casefold() == candidate.display_name.casefold()
             for existing in profiles.values()
@@ -31,7 +31,7 @@ def create_profile(profile_id, display_name, persona):
         return candidate
 
 
-def edit_profile(profile_id, *, display_name=_UNSET, persona=_UNSET):
+def edit_profile(profile_id, *, display_name=_UNSET, persona=_UNSET, persona_ref=_UNSET):
     assert_isolated_install()
     with _LOCK:
         profiles = initialize_profiles()
@@ -43,6 +43,8 @@ def edit_profile(profile_id, *, display_name=_UNSET, persona=_UNSET):
             changes['display_name'] = display_name
         if persona is not _UNSET:
             changes['persona'] = persona
+        if persona_ref is not _UNSET:
+            changes['persona_ref'] = persona_ref
         updated = validate_profile(replace(old, **changes))
         if updated != old:
             profiles[profile_id] = updated

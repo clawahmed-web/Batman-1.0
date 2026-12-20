@@ -1,0 +1,72 @@
+name: BATMAN P094 persistent Persona reference
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/core/assistant_profiles.py'
+      - 'app/core/profile_editor.py'
+      - 'app/core/runtime_identity.py'
+      - 'app/gui/overlays.py'
+      - 'app/gui/window.py'
+      - 'tests/test_p094_persistent_persona_reference.py'
+      - '.github/workflows/batman-p094-persistent-persona-reference.yml'
+  push:
+    branches: [qa/p094-persistent-persona-reference]
+    paths:
+      - 'app/core/assistant_profiles.py'
+      - 'app/core/profile_editor.py'
+      - 'app/core/runtime_identity.py'
+      - 'app/gui/overlays.py'
+      - 'app/gui/window.py'
+      - 'tests/test_p094_persistent_persona_reference.py'
+      - '.github/workflows/batman-p094-persistent-persona-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libdbus-1-3
+      - run: python -m pip install "PyQt6>=6.6,<7" psutil
+      - run: python -m compileall -q app tests
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            echo "P094 persistent Persona reference regression $run"
+            python -m unittest discover -s tests -p "test_p094_persistent_persona_reference.py" -v
+            python -m unittest discover -s tests -p "test_p071_custom_profiles.py" -v
+          done
+  windows:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "PyQt6>=6.6,<7" psutil
+      - run: python -m compileall -q app tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "P094 persistent Persona reference regression $run"
+            python -m unittest discover -s tests -p "test_p094_persistent_persona_reference.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p071_custom_profiles.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
