@@ -1,0 +1,47 @@
+name: BATMAN P111 responsive header
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/gui/window.py'
+      - 'tests/test_p111_responsive_batman_header.py'
+      - '.github/workflows/batman-p111-responsive-header.yml'
+  workflow_dispatch:
+concurrency:
+  group: p111-responsive-header-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/gui/window.py tests/test_p111_responsive_batman_header.py
+      - run: |
+          for run in 1 2 3; do
+            echo "P111 responsive header regression $run"
+            python -m unittest discover -s tests -p "test_p111_responsive_batman_header.py" -v
+          done
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/gui/window.py tests/test_p111_responsive_batman_header.py
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "P111 responsive header regression $run"
+            python -m unittest discover -s tests -p "test_p111_responsive_batman_header.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
