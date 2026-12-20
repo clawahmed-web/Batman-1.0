@@ -105,6 +105,21 @@ class EdgeVoicePrefetchTests(unittest.TestCase):
 
         self.assertCountEqual(notified, ["first", "second"])
 
+    def test_catalogue_failure_notifies_panels_and_resets_fetch_state(self):
+        from providers import tts_edge
+
+        notified = threading.Event()
+        with (
+            patch.object(tts_edge, "_voice_rows", None),
+            patch.object(tts_edge, "_fetching", False),
+            patch.object(tts_edge, "_voice_callbacks", []),
+            patch.object(tts_edge, "_fetch_voice_rows", side_effect=RuntimeError("offline")),
+        ):
+            tts_edge.prefetch(notified.set)
+            self.assertTrue(notified.wait(2))
+            self.assertFalse(tts_edge._fetching)
+            self.assertEqual(tts_edge._voice_callbacks, [])
+
     def test_cached_catalogue_notifies_new_panel_without_refetching(self):
         from providers import tts_edge
 
