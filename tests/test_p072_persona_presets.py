@@ -29,7 +29,7 @@ class PersonaPresetCatalogTests(unittest.TestCase):
         self.assertIn("nonhuman engineer", rocky.persona.lower())
         self.assertIn("testable solutions", rocky.persona.lower())
         self.assertIn("teamwork", rocky.persona.lower())
-        self.assertNotIn("catchphrases", rocky.summary.lower())
+        self.assertIn("without relying on copied dialogue or catchphrases", rocky.persona.lower())
 
     def test_unknown_preset_is_rejected(self):
         with self.assertRaises(KeyError):
