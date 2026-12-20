@@ -62,7 +62,7 @@ class AgentTaskPanelTests(unittest.TestCase):
         self._check_recipient(panel, "edith")
         panel.task_input.setPlainText("Summarize the notes")
         panel._submit()
-        self.assertEqual(panel.status_label.text().split(" · ")[0], "SUBMITTED")
+        self.assertIn("SUBMITTED 1/1", panel.status_label.text())
         self.assertEqual(panel.tasks.count(), 1)
 
 
