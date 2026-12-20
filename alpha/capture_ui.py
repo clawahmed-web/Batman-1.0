@@ -65,7 +65,9 @@ def main():
     from PyQt6.QtTest import QTest
     from PyQt6.QtCore import qVersion
     profiles = initialize_profiles()
-    assert len(profiles) == 6
+    # Built-in profiles may grow; assert required identities, not a stale count.
+    required_profiles = {"alfred", "jarvis", "edith", "friday", "ultron", "vision", "karen"}
+    assert required_profiles <= set(profiles)
     ui = desktop.JarvisUI('face.png')
     win = ui._win
     win.resize(1440, 900)

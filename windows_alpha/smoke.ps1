@@ -85,7 +85,13 @@ foreach ($i in 1..3) {
             }
         }
         $rows = @(Get-Content $profiles -Raw | ConvertFrom-Json)
-        if ($rows.Count -ne 6) { throw 'Incorrect profile count' }
+        # Registry growth is additive; validate the stable built-in identities, not a fixed row count.
+        $profileIds = @($rows | ForEach-Object { [string]$_.id })
+        $requiredProfileIds = @('alfred','jarvis','edith','friday','ultron','vision','karen')
+        $missingProfileIds = @($requiredProfileIds | Where-Object { $_ -notin $profileIds })
+        if ($missingProfileIds.Count -gt 0) {
+            throw "Missing built-in profiles: $($missingProfileIds -join ', ')"
+        }
         $png = "$($evidence.FullName)/launch-$i.png"
         Save-BatmanWindow $p.MainWindowHandle $png
         if (-not $p.CloseMainWindow() -or -not $p.WaitForExit(20000) -or $p.ExitCode -ne 0) {
