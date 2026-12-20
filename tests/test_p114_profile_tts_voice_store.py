@@ -80,9 +80,9 @@ class EdgeVoicePrefetchTests(unittest.TestCase):
             await asyncio.to_thread(release.wait, 5)
             return [{"id": "en-GB-RyanNeural", "label": "Ryan · en-GB · Male"}]
 
-        with patch("providers.tts_edge._voice_rows", None), \\
-             patch("providers.tts_edge._fetching", False), \\
-             patch("providers.tts_edge._voice_callbacks", []), \\
+        with patch("providers.tts_edge._voice_rows", None), \
+             patch("providers.tts_edge._fetching", False), \
+             patch("providers.tts_edge._voice_callbacks", []), \
              patch("providers.tts_edge._fetch_voice_rows", side_effect=slow_catalogue):
             from providers import tts_edge
             tts_edge.prefetch(lambda: notified.append("first"))
@@ -118,7 +118,7 @@ class PipelineVoiceRoutingTests(unittest.TestCase):
         FakeEdgeTTS.__module__ = "providers.tts_edge"
         engine = engine_pipeline.PipelineEngine(llm=object(), tts=FakeEdgeTTS())
         with patch("core.runtime_identity.runtime_profile",
-                   return_value=SimpleNamespace(id="edith")), \\
+                   return_value=SimpleNamespace(id="edith")), \
              patch("core.profile_tts_voice_store.get_profile_tts_voice",
                    return_value="ar-EG-SalmaNeural") as get_voice:
             asyncio.run(engine._speak("Hello Batman."))
@@ -136,7 +136,7 @@ class PipelineVoiceRoutingTests(unittest.TestCase):
                 yield b"pcm"
 
         engine = engine_pipeline.PipelineEngine(llm=object(), tts=OtherTTS())
-        with patch("core.runtime_identity.runtime_profile") as profile, \\
+        with patch("core.runtime_identity.runtime_profile") as profile, \
              patch("core.profile_tts_voice_store.get_profile_tts_voice") as get_voice:
             asyncio.run(engine._speak("Hello Batman."))
 
