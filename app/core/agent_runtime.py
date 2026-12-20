@@ -78,7 +78,11 @@ class AgentTaskRuntime:
             # The consent request is not yet displayable while this callback
             # runs. If shutdown won the race, deny it before the banner appears.
             if cancel_now:
-                permissions.resolve_request(request_id, "deny")
+                with self._lock:
+                    self._cancel_requested.add(task_id)
+                if not permissions.resolve_request(request_id, "deny"):
+                    with self._lock:
+                        self._cancel_requested.discard(task_id)
 
         def cancelled() -> None:
             with self._lock:
