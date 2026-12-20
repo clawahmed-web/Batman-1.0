@@ -172,8 +172,8 @@ class EdgeTTS:
     def probe(self) -> tuple[bool, str]:
         if find_spec("edge_tts") is None:
             return False, "Install edge-tts to use Microsoft Edge voices."
-        if find_spec("av") is None:
-            return False, "Install av to decode speech audio: pip install av."
+        if find_spec("av") is None or find_spec("numpy") is None:
+            return False, "Install audio dependencies: pip install av numpy."
         try:
             rows = catalog()
         except Exception as exc:
@@ -211,8 +211,8 @@ PROVIDER = {
     "kind": "tts",
     "label": "Microsoft Edge TTS",
     "hint": "Hundreds of multilingual online voices · no API key · includes British English",
-    "requires": ("edge_tts", "av"),
-    "install": "edge-tts av",
+    "requires": ("edge_tts", "av", "numpy"),
+    "install": "edge-tts av numpy",
     "catalog": (
         {"id": "edge_tts", "label": "Microsoft Edge voices",
          "note": "online · no API key · multilingual · dynamic voice list",
@@ -232,4 +232,6 @@ PROVIDER = {
 
 
 def available() -> bool:
-    return find_spec("edge_tts") is not None and find_spec("av") is not None
+    return (find_spec("edge_tts") is not None
+            and find_spec("av") is not None
+            and find_spec("numpy") is not None)
