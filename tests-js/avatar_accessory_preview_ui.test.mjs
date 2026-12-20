@@ -49,3 +49,22 @@ test("preview captures avatar bounds before parenting the accessory", () => {
   const fit = preview.indexOf("avatarSize:avatarBoxBeforeAttach.getSize");
   assert.ok(baseline >= 0 && baseline < attach && fit > attach);
 });
+
+
+test("preview exposes an opt-in selected-accessory bounds overlay", () => {
+  assert.match(preview, /id="accessory-bounds-toggle"/);
+  assert.match(preview, /new THREE\.Box3Helper\(bounds, 0x42d9ff\)/);
+  assert.match(preview, /SHOW SELECTED ACCESSORY BOUNDS/);
+});
+test("bounds overlay is removed and disposed with its accessory", () => {
+  const cleanup = preview.indexOf("function removeAccessoryBounds(id)");
+  const remove = preview.indexOf("removeAccessoryBounds(id); entry.handle.detach()");
+  assert.ok(cleanup >= 0 && remove > cleanup);
+  assert.match(preview, /helper\.geometry\?\.dispose\(\)/);
+  assert.match(preview, /helper\.material\?\.dispose\(\)/);
+});
+test("bounds overlay follows live accessory transforms and remains opt-in", () => {
+  assert.match(preview, /if \(boundsToggle\.checked\)/);
+  assert.match(preview, /helper\.box\.setFromObject\(entry\.handle\.object\)/);
+  assert.match(preview, /refreshAccessoryBounds\(accessorySelect\.value\)/);
+});
