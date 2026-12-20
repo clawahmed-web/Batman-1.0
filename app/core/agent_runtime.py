@@ -132,11 +132,12 @@ class AgentTaskRuntime:
                 return "none"
         return permissions.request_state(request_id)
 
-    def cancel(self, task_id: str) -> bool:
-        """Cancel only a task still waiting for human approval.
+    def cancel(self, task_id: str, *, queued_only: bool = False) -> bool:
+        """Cancel a pending approval; optionally require it to still be queued.
 
-        Once approved/running, execution is not forcibly interrupted; the caller
-        receives False and the task continues normally.
+        A queued-only cancellation is rechecked atomically by the permission
+        resolver so promotion to the visible prompt cannot be withdrawn by it.
+        Approved/running work is never forcibly interrupted.
         """
         with self._lock:
             ticket = self._tickets.get(task_id)
@@ -145,13 +146,31 @@ class AgentTaskRuntime:
                     or not request_id or ticket.future.done()):
                 return False
             self._cancel_requested.add(task_id)
-        resolved = permissions.resolve_request(request_id, "deny")
+        resolved = permissions.resolve_request(
+            request_id, "deny", queued_only=queued_only
+        )
         if not resolved:
+            state = permissions.request_state(request_id)
             with self._lock:
                 self._cancel_requested.discard(task_id)
-                self._permission_requests.pop(task_id, None)
+                if state == "none":
+                    self._permission_requests.pop(task_id, None)
             return False
         return True
+
+    def cancel_queued(self) -> int:
+        """Cancel every still-queued approval owned by this runtime only."""
+        with self._lock:
+            candidates = [
+                task_id for task_id, ticket in self._tickets.items()
+                if (ticket.status == "awaiting_approval" and not ticket.future.done()
+                    and self._permission_requests.get(task_id))
+            ]
+        cancelled = 0
+        for task_id in candidates:
+            if self.cancel(task_id, queued_only=True):
+                cancelled += 1
+        return cancelled
 
     def close(self, *, wait: bool = True) -> None:
         with self._lock:
