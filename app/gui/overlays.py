@@ -294,6 +294,7 @@ class PersonaLibraryDialog(QDialog):
         self.setStyleSheet(f"QDialog {{ background: {C.BG}; color: {C.TEXT}; }}")
         self._persona_id = None
         self._source_preset_id = ""
+        self._loaded_snapshot = None
         self.selected_persona = None
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 16, 18, 16)
@@ -418,7 +419,51 @@ class PersonaLibraryDialog(QDialog):
             item = self.persona_list.item(index)
             item.setHidden(bool(query) and query not in item.text().casefold())
 
+    def _ask_unsaved_changes(self):
+        box = QMessageBox(self)
+        box.setWindowTitle("Unsaved Persona Changes")
+        box.setText("This Persona has unsaved changes. Save them before continuing?")
+        save_button = box.addButton("SAVE", QMessageBox.ButtonRole.AcceptRole)
+        discard_button = box.addButton("DISCARD", QMessageBox.ButtonRole.DestructiveRole)
+        cancel_button = box.addButton("CANCEL", QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(save_button)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is save_button:
+            return "save"
+        if clicked is discard_button:
+            return "discard"
+        return "cancel"
+
+    def _has_unsaved_changes(self):
+        if self._loaded_snapshot is None:
+            return bool(
+                self.name_input.text().strip()
+                or self.description_input.text().strip()
+                or self.instructions_input.toPlainText().strip()
+            )
+        return self._current_snapshot() != self._loaded_snapshot
+
+    def _current_snapshot(self):
+        return (
+            self.name_input.text().strip(),
+            self.description_input.text().strip(),
+            self.instructions_input.toPlainText().strip(),
+        )
+
+    def _guard_unsaved_changes(self):
+        if not self._has_unsaved_changes():
+            return True
+        choice = self._ask_unsaved_changes()
+        if choice == "discard":
+            return True
+        if choice == "save":
+            return self._save_persona()
+        return False
+
     def _import_builtin_preset(self):
+        if not self._guard_unsaved_changes():
+            return
         from core.persona_presets import get_persona_preset
         preset_id = self.preset_picker.currentData()
         if not preset_id:
@@ -427,6 +472,7 @@ class PersonaLibraryDialog(QDialog):
         preset = get_persona_preset(preset_id)
         self._persona_id = None
         self._source_preset_id = preset.id
+        self._loaded_snapshot = None
         self.name_input.setText(preset.display_name)
         self.description_input.setText(preset.summary)
         self.instructions_input.setPlainText(preset.persona)
@@ -456,6 +502,11 @@ class PersonaLibraryDialog(QDialog):
     def _load_selected(self, current, _previous=None):
         if current is None:
             return
+        if not self._guard_unsaved_changes():
+            self.persona_list.blockSignals(True)
+            self.persona_list.setCurrentItem(_previous)
+            self.persona_list.blockSignals(False)
+            return
         from core.persona_library import get_saved_persona
         persona = get_saved_persona(current.data(Qt.ItemDataRole.UserRole))
         self._persona_id = persona.id
@@ -463,14 +514,18 @@ class PersonaLibraryDialog(QDialog):
         self.name_input.setText(persona.name)
         self.description_input.setText(persona.description)
         self.instructions_input.setPlainText(persona.instructions)
+        self._loaded_snapshot = self._current_snapshot()
         self.status_label.setText(
             f"SAVED · {persona.id}" +
             (f" · SOURCE: {persona.source_preset_id}" if persona.source_preset_id else "")
         )
 
     def _new_persona(self):
+        if not self._guard_unsaved_changes():
+            return
         self._persona_id = None
         self._source_preset_id = ""
+        self._loaded_snapshot = None
         self.persona_list.clearSelection()
         self.name_input.clear()
         self.description_input.clear()
@@ -487,13 +542,16 @@ class PersonaLibraryDialog(QDialog):
                 persona_id=self._persona_id,
                 source_preset_id=self._source_preset_id,
             )
+            self._loaded_snapshot = self._current_snapshot()
             self._refresh_list(saved.id)
             self.status_label.setText(f"SAVED · {saved.name}")
+            return True
         except (ValueError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, "Persona not saved", str(exc))
+            return False
 
     def _delete_persona(self):
-        if not self._persona_id:
+        if not self._persona_id or not self._guard_unsaved_changes():
             return
         answer = QMessageBox.question(
             self, "Delete saved persona",
@@ -513,12 +571,19 @@ class PersonaLibraryDialog(QDialog):
             QMessageBox.warning(self, "Persona not deleted", str(exc))
 
     def _use_persona(self):
+        if not self._guard_unsaved_changes():
+            return
         if not self._persona_id:
             QMessageBox.information(self, "Select a saved persona", "Save or select a persona before using it.")
             return
         from core.persona_library import get_saved_persona
         self.selected_persona = get_saved_persona(self._persona_id)
         self.accept()
+
+    def reject(self):
+        if not self._guard_unsaved_changes():
+            return
+        super().reject()
 
 
 class CreateProfileDialog(QDialog):
