@@ -806,4 +806,4 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Pipeline speech resolves the selected assistant's Edge voice on each utterance. An unset override leaves the provider default unchanged; clearing an override restores that default.
 - Invalid profile IDs, unsupported providers, malformed voice IDs and corrupt existing preference files fail safely without overwriting user data.
 - Focused store and pipeline compatibility tests are included in the Ubuntu/Windows voice workflow (three repetitions).
-- Customize Assistant now exposes the profile-scoped Edge voice selector and real speech preview. CI validates UI wiring; physical speaker playback still requires owner-device acceptance. See [handoff/P114.md](handoff/P114.md).
+- Customize Assistant now exposes the profile-scoped Edge voice selector and real speech preview. Concurrent settings panels share the same asynchronous catalogue fetch. CI validates UI wiring; physical speaker playback still requires owner-device acceptance. See [handoff/P114.md](handoff/P114.md).
