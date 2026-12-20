@@ -1,6 +1,8 @@
 """Qt desktop panel for submitting and tracking consent-gated assistant tasks."""
 from __future__ import annotations
 
+import uuid
+
 from PyQt6.QtCore import QTimer, Qt
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
@@ -133,11 +135,12 @@ class AgentTaskPanel(QDialog):
         if not recipients:
             self.status_label.setText("NOT SENT · SELECT AT LEAST ONE RECIPIENT")
             return
+        batch_id = uuid.uuid4().hex[:12]
         submitted = []
         failures = []
         for recipient in recipients:
             try:
-                ticket = self._board.submit(recipient, task)
+                ticket = self._board.submit(recipient, task, batch_id=batch_id)
                 if ticket.status == "denied" and ticket.future.done():
                     try:
                         ticket.future.result()
@@ -151,7 +154,7 @@ class AgentTaskPanel(QDialog):
         if submitted:
             self.task_input.clear()
             names = ", ".join(recipient.upper() for recipient, _ticket in submitted)
-            status = f"REQUESTS CREATED {len(submitted)}/{len(recipients)} · {names}"
+            status = f"REQUESTS CREATED {len(submitted)}/{len(recipients)} · BATCH {batch_id[:8]} · {names}"
             if failures:
                 status += " · FAILED: " + ", ".join(
                     f"{recipient.upper()} ({reason})" for recipient, reason in failures
@@ -291,11 +294,13 @@ class AgentTaskPanel(QDialog):
             if (status == "all" or item.status == status)
             and (not query or query in item.task_id.casefold()
                  or query in item.recipient.casefold()
-                 or query in item.status.casefold())
+                 or query in item.status.casefold()
+                 or (item.batch_id is not None and query in item.batch_id.casefold()))
         )
         self.tasks.clear()
         for item in snapshots:
-            line = f"{item.recipient.upper()} · {item.status.upper()} · {item.task_id[:8]}"
+            batch_label = f"BATCH {item.batch_id[:8]} · " if item.batch_id else ""
+            line = f"{batch_label}{item.recipient.upper()} · {item.status.upper()} · {item.task_id[:8]}"
             if item.status == "interrupted":
                 line += "\nOriginal task text not saved · enter replacement text above"
             if item.result:
