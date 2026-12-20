@@ -122,14 +122,68 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertTrue(cancelled2.is_set())
         self.assertFalse(ran2.is_set())
 
-    def test_second_pending_request_is_rejected_and_not_mixed(self):
-        self.assertEqual(self._request()[0], 'approval_pending')
-        cancelled = threading.Event()
-        status, ran, _ = self._request(scope='tasks', on_cancel=cancelled.set)
-        self.assertEqual(status, 'denied_pending_request')
-        self.assertTrue(cancelled.is_set())
-        self.assertFalse(ran.is_set())
+    def test_multiple_pending_requests_queue_and_require_independent_approval(self):
+        first_status, first_ran, _ = self._request()
+        first_id = self.shown[-1][0]
+        second_cancelled = threading.Event()
+        second_status, second_ran, _ = self._request(
+            scope='tasks', on_cancel=second_cancelled.set
+        )
+        second_id = next(key for key in permissions._pending if key != first_id)
+        third_cancelled = threading.Event()
+        third_status, third_ran, _ = self._request(
+            scope='files', on_cancel=third_cancelled.set
+        )
+        third_id = next(key for key in permissions._pending
+                        if key not in {first_id, second_id})
+
+        self.assertEqual(
+            (first_status, second_status, third_status),
+            ('approval_pending', 'approval_pending', 'approval_pending'),
+        )
         self.assertEqual(len(self.shown), 1)
+        self.assertEqual(permissions.pending_request_id(), first_id)
+        # A queued request cannot be approved before its own banner is shown.
+        self.assertFalse(permissions.resolve_request(second_id, 'once'))
+        self.assertFalse(second_ran.is_set())
+
+        self.assertTrue(permissions.resolve_request(first_id, 'once'))
+        self.assertTrue(first_ran.wait(2))
+        self.assertEqual(len(self.shown), 2)
+        self.assertEqual(self.shown[-1][0], second_id)
+        self.assertEqual(permissions.pending_request_id(), second_id)
+
+        # The sender may revoke a queued request without hiding the active one.
+        self.assertTrue(permissions.resolve_request(third_id, 'deny'))
+        self.assertTrue(third_cancelled.wait(1))
+        self.assertEqual(permissions.pending_request_id(), second_id)
+        self.assertEqual(len(self.shown), 2)
+        self.assertFalse(third_ran.is_set())
+
+        self.assertTrue(permissions.resolve_request(second_id, 'once'))
+        self.assertTrue(second_ran.wait(2))
+        self.assertEqual(permissions.pending_request_id(), '')
+        self.assertEqual(len(permissions._pending), 0)
+
+    def test_expired_queued_request_is_cancelled_before_it_is_shown(self):
+        first_status, first_ran, _ = self._request()
+        first_id = self.shown[-1][0]
+        expired_cancelled = threading.Event()
+        second_status, second_ran, _ = self._request(
+            scope='tasks', on_cancel=expired_cancelled.set
+        )
+        second_id = next(key for key in permissions._pending if key != first_id)
+        permissions._pending[second_id].created_at -= permissions.REQUEST_TIMEOUT_SECONDS + 1
+
+        self.assertEqual((first_status, second_status),
+                         ('approval_pending', 'approval_pending'))
+        self.assertTrue(permissions.resolve_request(first_id, 'once'))
+        self.assertTrue(first_ran.wait(2))
+        self.assertTrue(expired_cancelled.wait(1))
+        self.assertEqual(len(self.shown), 1)
+        self.assertEqual(permissions.pending_request_id(), '')
+        self.assertFalse(second_ran.is_set())
+        self.assertEqual(len(permissions._pending), 0)
 
     def test_invalid_profile_or_scope_is_rejected(self):
         with self.assertRaises(ValueError):
