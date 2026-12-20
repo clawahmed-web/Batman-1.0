@@ -1,7 +1,7 @@
 """Privacy-minimal, bounded persistence for delegated task lifecycle metadata.
 
 Task text, prompts, provider output, credentials, and conversation content are
-never accepted by this store. Only opaque IDs, profile IDs, status and timestamps
+never accepted by this store. Only opaque task/batch IDs, profile IDs, status and timestamps
 are persisted. Call recover_incomplete() once during application startup.
 """
 from __future__ import annotations
@@ -106,7 +106,7 @@ class TaskHistoryStore:
                     recipient_profile=excluded.recipient_profile,
                     status=excluded.status,
                     updated_at=excluded.updated_at,
-                    batch_id=excluded.batch_id
+                    batch_id=COALESCE(excluded.batch_id, task_history.batch_id)
             """, (task_id, sender_profile, recipient_profile, status, now, now, batch_id))
             db.execute("""
                 DELETE FROM task_history WHERE task_id IN (
