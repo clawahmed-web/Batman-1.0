@@ -86,4 +86,6 @@
 - Reduced-motion preference scales the procedural offsets down. Missing bones are skipped safely.
 - Python HUD/preview APIs can send explicit assistant states to the browser motion controller.
 - Node tests cover continuous body-part movement, state differences, assistant style differences, bounded offsets and reduced-motion behavior. P058 CI runs these alongside the Python regression suite.
-- Remaining acceptance: exact-head Ubuntu/Windows CI, browser-level visual inspection on representative VRM models, and owner-device GPU/VRM confirmation. This patch does not claim imported animation clips or physical-device acceptance.
+- Follow-up exact-head review found a Windows P074 HUD regression: `PROCESSING` fell back to IDLE and direct `set_state(SPEAKING)` did not synchronize the speaking flag. Fixed in `app/gui/avatar_creator.py`; `MUTED` now maps to STANDBY. Added regression coverage and documented the state mapping in `handoff/P118.md`.
+- Final PR head after the fix: `0b3067c4cb8b99b10c0a328901b08548e161131c`. Fresh workflows have been triggered; P057/P058 and relevant Windows/Ubuntu checks remain pending. Do not merge until exact-head required checks pass.
+- Remaining acceptance: browser-level visual inspection on representative VRM models and owner-device GPU/VRM confirmation. This patch does not claim imported animation clips or physical-device acceptance.
