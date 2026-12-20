@@ -19,6 +19,7 @@
 - Add a separately confirmed REVOKE PENDING SHARE action.
 - A successful revocation cancels the recipient's pending approval request and records `revoked` in the metadata-only audit trail.
 - Revocation is blocked after the request enters running or any terminal state, and after the in-memory ticket is no longer available.
+- Share-audit metadata follows history retention and clear/delete actions; active share requests are preserved until terminal.
 - Ubuntu and Windows focused tests run three repetitions. Merge only after exact-head CI passes.
 
 ## Acceptance boundaries
