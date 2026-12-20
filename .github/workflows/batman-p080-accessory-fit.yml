@@ -1,4 +1,4 @@
-name: BATMAN P080 accessory fit diagnostics
+name: BATMAN P081 accessory fit diagnostics
 on:
   pull_request:
     branches: [main]
@@ -10,7 +10,7 @@ on:
       - '.github/workflows/batman-p080-accessory-fit.yml'
   workflow_dispatch:
 concurrency:
-  group: batman-p080-${{ github.event.pull_request.number || github.ref }}
+  group: batman-p081-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run P080 and accessory regression tests three times
+      - name: Run P081 and accessory regression tests three times
         shell: bash
         run: |
           set -e
