@@ -3093,6 +3093,7 @@ class MainWindow(QMainWindow):
 
     def _open_customize(self):
         from memory.config_manager import get_voice
+        from core.assistant_profiles import resolve_profile_persona
         cfg = _read_full_config()
         if self._customize_overlay:
             try:
@@ -3105,7 +3106,7 @@ class MainWindow(QMainWindow):
             cfg.get("user_name", ""),
             cfg.get("ui_color", "") or DEFAULT_UI_COLOR,
             get_voice(),
-            runtime_profile().persona,
+            resolve_profile_persona(runtime_profile()),
             persona_ref=runtime_profile().persona_ref,
             parent=cw,
         )
