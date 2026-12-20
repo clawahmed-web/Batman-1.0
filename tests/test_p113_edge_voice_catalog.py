@@ -100,6 +100,9 @@ class EdgeVoiceCatalogTests(unittest.TestCase):
         entry = tts_edge.PROVIDER["catalog"][0]
         self.assertFalse(entry["local"])
         self.assertTrue(entry["no_key"])
+        self.assertEqual(set(tts_edge.PROVIDER["requires"]),
+                         {"edge_tts", "av", "numpy"})
+        self.assertIn("numpy", tts_edge.PROVIDER["install"])
         self.assertEqual(tts_edge.PROVIDER["needs"][0].default,
                          "en-GB-RyanNeural")
         self.assertEqual(registry.missing_fields("edge_tts", {}), [])
