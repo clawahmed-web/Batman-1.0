@@ -45,5 +45,5 @@
 ## Current continuation — 20 December 2026
 - P111 responsive header PR #101 remains open pending its GitHub Actions run; do not mark merged until Ubuntu and Windows checks pass.
 - P112 Alfred default assistant candidate is on `qa/p112-alfred-default-identity`; validate exact-head Ubuntu/Windows tests before merge.
-- After P112, implement the provider-backed multilingual voice browser: discover actual ElevenLabs account voices, installed Piper catalogue voices and installed system voices; expose language/accent/provider metadata, preview and per-assistant persistence. Never advertise 100 voices unless the connected providers actually return them.
+- P113 adds a live Microsoft Edge TTS catalogue with a British English default and multilingual voice metadata. Next: add per-assistant voice routing and a unified voice preview/test workflow; preserve the current Gemini Live, Piper, system and ElevenLabs paths.
 - Then complete the full BATMAN interface redesign, including persona/avatar separation and the user-facing assistant selector.
