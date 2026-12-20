@@ -1,0 +1,64 @@
+name: BATMAN P072 persona preset acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/core/persona_presets.py'
+      - 'app/gui/avatar_creator.py'
+      - 'app/gui/overlays.py'
+      - 'tests/test_p072_persona_presets.py'
+      - 'tests/test_p072_persona_preset_dialog.py'
+      - '.github/workflows/batman-p072-persona-presets.yml'
+  push:
+    branches: [qa/p072-persona-presets-clean]
+    paths:
+      - 'app/core/persona_presets.py'
+      - 'app/gui/avatar_creator.py'
+      - 'app/gui/overlays.py'
+      - 'tests/test_p072_persona_presets.py'
+      - 'tests/test_p072_persona_preset_dialog.py'
+      - '.github/workflows/batman-p072-persona-presets.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-catalog:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            echo "P072 catalog regression $run"
+            python -m unittest discover -s tests -p "test_p072_persona_presets.py" -v
+          done
+  windows-dialog:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "PyQt6>=6.6,<7"
+      - run: python -m compileall -q app tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "P072 Qt dialog regression $run"
+            python -m unittest discover -s tests -p "test_p072_persona_preset_dialog.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
