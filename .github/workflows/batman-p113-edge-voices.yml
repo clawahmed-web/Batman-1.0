@@ -5,6 +5,7 @@ on:
     paths:
       - 'app/providers/tts_edge.py'
       - 'app/providers/registry.py'
+      - 'app/gui/providers_panel.py'
       - 'tests/test_p113_edge_voice_catalog.py'
       - '.github/workflows/batman-p113-edge-voices.yml'
   workflow_dispatch:
@@ -41,7 +42,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py tests/test_p113_edge_voice_catalog.py
+      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py tests/test_p113_edge_voice_catalog.py
       - shell: pwsh
         run: |
           for ($run = 1; $run -le 3; $run++) {
