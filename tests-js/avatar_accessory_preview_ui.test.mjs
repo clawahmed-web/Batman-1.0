@@ -145,3 +145,11 @@ test("P087 resets mapping state after a successful attach or removal", () => {
   const removeHandler = preview.slice(removeStart, removeEnd);
   assert.match(removeHandler, /accessoryHandles\.delete\(id\);\s*setAccessorySaveState\(false\)/);
 });
+
+
+test("P088 clears detached accessory transform values after removal", () => {
+  const start = preview.indexOf('document.getElementById("accessory-remove").addEventListener("click"');
+  const end = preview.indexOf('const transformKinds', start);
+  const handler = preview.slice(start, end);
+  assert.match(handler, /accessoryHandles\.delete\(id\);\s*resetAccessoryTransformInputs\(\);\s*setAccessorySaveState\(false\)/);
+});
