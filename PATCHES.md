@@ -826,3 +826,5 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Adds regression coverage for the defining high-level traits.
 - Persona-only change: assistant identity, voice, avatar and memory remain separate and untouched.
 - See [handoff/P116.md](handoff/P116.md). Exact-head CI pending; no merge or owner-device acceptance claimed.
+
+- Expanded P116 acceptance: P072 catalog/dialog and P091 saved-library import tests now cover the full Rocky copy-edit-save path; existing workflows run on Ubuntu and Windows.
