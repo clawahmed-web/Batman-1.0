@@ -1,0 +1,197 @@
+"""Microsoft Edge speech provider: no API key, multilingual voice catalogue.
+
+The voice catalogue is fetched from the service when the provider settings are
+opened. Voice IDs are stored as provider values; labels include locale and
+gender so users can distinguish regional voices. Audio is converted to the
+24 kHz mono PCM format expected by the BATMAN pipeline.
+"""
+from __future__ import annotations
+
+import asyncio
+import io
+import re
+import threading
+from importlib.util import find_spec
+from typing import AsyncIterator
+
+from . import audio
+from .base import DEFAULT_CAPS, Field
+
+DEFAULT_VOICE = "en-GB-RyanNeural"
+OUTPUT_FORMAT = "audio-24khz-48kbitrate-mono-mp3"
+_voice_rows: list[dict] | None = None
+_voice_lock = threading.Lock()
+
+
+def _normalise_voice(row: dict) -> dict:
+    """Keep only stable, display-safe metadata from the upstream voice row."""
+    short = str(row.get("ShortName") or "").strip()
+    locale = str(row.get("Locale") or "").strip()
+    gender = str(row.get("Gender") or "").strip()
+    friendly = str(row.get("FriendlyName") or short).strip()
+    if not short or not re.fullmatch(r"[A-Za-z0-9-]{3,80}", short):
+        raise ValueError("Invalid Edge TTS voice ID")
+    label = " · ".join(part for part in (friendly, locale, gender) if part)
+    return {"id": short, "locale": locale, "gender": gender,
+            "name": friendly, "label": label}
+
+
+async def _fetch_voice_rows() -> list[dict]:
+    import edge_tts
+    rows = await edge_tts.list_voices()
+    result = []
+    for row in rows or ():
+        try:
+            result.append(_normalise_voice(row))
+        except (TypeError, ValueError):
+            continue
+    return sorted(result, key=lambda row: (row["locale"].casefold(),
+                                            row["name"].casefold(),
+                                            row["id"].casefold()))
+
+
+def catalog(refresh: bool = False) -> list[dict]:
+    """Return the service's real voice list, cached for this process."""
+    global _voice_rows
+    with _voice_lock:
+        if _voice_rows is not None and not refresh:
+            return [dict(row) for row in _voice_rows]
+    rows = asyncio.run(_fetch_voice_rows())
+    with _voice_lock:
+        _voice_rows = rows
+        return [dict(row) for row in rows]
+
+
+def prefetch(on_ready=None) -> None:
+    """Refresh the remote catalogue off the Qt thread when settings open."""
+    with _voice_lock:
+        if _voice_rows is not None:
+            if on_ready:
+                on_ready()
+            return
+
+    def work():
+        try:
+            catalog()
+        finally:
+            if on_ready:
+                try:
+                    on_ready()
+                except Exception:
+                    pass
+
+    threading.Thread(target=work, daemon=True).start()
+
+
+def choices_for(field_key: str) -> tuple:
+    if field_key != "voice":
+        return ()
+    with _voice_lock:
+        rows = list(_voice_rows or ())
+    return tuple(row["id"] for row in rows)
+
+
+def voice_details() -> tuple[dict, ...]:
+    """Metadata for the currently cached catalogue, including language tags."""
+    with _voice_lock:
+        return tuple(dict(row) for row in (_voice_rows or ()))
+
+
+class EdgeTTS:
+    def __init__(self, cfg: dict):
+        self.voice = str(cfg.get("voice") or DEFAULT_VOICE).strip()
+        self.rate = str(cfg.get("rate") or "+0%")
+        self.volume = str(cfg.get("volume") or "+0%")
+        self.caps = dict(DEFAULT_CAPS)
+        self.caps["audio_out"] = True
+
+    async def _sentence(self, text: str, voice: str) -> bytes:
+        import edge_tts
+        communicator = edge_tts.Communicate(
+            text, voice, rate=self.rate, volume=self.volume,
+            output_format=OUTPUT_FORMAT,
+        )
+        data = bytearray()
+        async for event in communicator.stream():
+            if event.get("type") == "audio":
+                data.extend(event.get("data") or b"")
+        if not data:
+            return b""
+        return await asyncio.to_thread(_decode_mp3, bytes(data))
+
+    async def speak(self, text: str, voice: str = "",
+                    language: str = "") -> AsyncIterator[bytes]:
+        selected = str(voice or self.voice or DEFAULT_VOICE).strip()
+        if not re.fullmatch(r"[A-Za-z0-9-]{3,80}", selected):
+            raise RuntimeError("Invalid Microsoft Edge voice ID")
+        sentences = [part.strip() for part in re.split(r"(?<=[.!?؟。！？])\s*", text or "")
+                     if part.strip()]
+        for sentence in sentences:
+            pcm = await self._sentence(sentence, selected)
+            for piece in audio.chunk(pcm):
+                yield piece
+
+    def probe(self) -> tuple[bool, str]:
+        if find_spec("edge_tts") is None:
+            return False, "Install edge-tts to use Microsoft Edge voices."
+        if find_spec("av") is None:
+            return False, "Install av to decode speech audio: pip install av."
+        try:
+            rows = catalog()
+        except Exception as exc:
+            return False, f"Voice catalogue unavailable: {type(exc).__name__}: {str(exc)[:100]}"
+        return True, f"Microsoft Edge TTS ready · {len(rows)} voices · no API key"
+
+
+def _decode_mp3(data: bytes) -> bytes:
+    """Decode MP3 to the mono 24 kHz PCM contract used by the pipeline."""
+    try:
+        import av
+    except ImportError as exc:
+        raise RuntimeError("MP3 decoding needs PyAV: pip install av") from exc
+    with av.open(io.BytesIO(data)) as container:
+        resampler = av.AudioResampler(format="s16", layout="mono",
+                                      rate=audio.SPEAKER_RATE)
+        chunks = []
+        for frame in container.decode(audio=0):
+            for converted in resampler.resample(frame):
+                chunks.append(converted.to_ndarray().reshape(-1))
+        for converted in resampler.resample(None):
+            chunks.append(converted.to_ndarray().reshape(-1))
+    if not chunks:
+        return b""
+    import numpy as np
+    return np.concatenate(chunks).astype("<i2").tobytes()
+
+
+def _make(cfg: dict) -> EdgeTTS:
+    return EdgeTTS(cfg)
+
+
+PROVIDER = {
+    "id": "edge_tts",
+    "kind": "tts",
+    "label": "Microsoft Edge TTS",
+    "hint": "Hundreds of multilingual online voices · no API key · includes British English",
+    "requires": ("edge_tts", "av"),
+    "install": "edge-tts av",
+    "catalog": (
+        {"id": "edge_tts", "label": "Microsoft Edge voices",
+         "note": "online · no API key · multilingual · dynamic voice list",
+         "local": False, "no_key": True, "values": {}},
+    ),
+    "needs": (
+        Field("voice", "Voice", kind="choice", choices=(),
+              default=DEFAULT_VOICE, hint="Choose a locale-specific voice; en-GB is British English"),
+        Field("rate", "Speed", kind="text", default="+0%", required=False,
+              advanced=True, hint="For example +10% or -5%"),
+        Field("volume", "Volume", kind="text", default="+0%", required=False,
+              advanced=True, hint="For example +10% or -5%"),
+    ),
+    "caps": {"audio_out": True},
+    "factory": _make,
+}
+
+
+def available() -> bool:
+    return find_spec("edge_tts") is not None and find_spec("av") is not None
