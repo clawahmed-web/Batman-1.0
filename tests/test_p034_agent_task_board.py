@@ -171,6 +171,38 @@ class AgentTaskBoardTests(unittest.TestCase):
             self.board.submit("edith", "Do work", batch_id="x" * 129)
         self.assertEqual(self.runtime.calls, [])
 
+    def test_snapshot_exposes_ephemeral_approval_state_only(self):
+        import tempfile
+        from pathlib import Path
+        from core.task_history_store import TaskHistoryStore
+
+        class ApprovalRuntime:
+            def __init__(self):
+                self.states = {}
+                self.ticket = None
+            def submit(self, sender, recipient, payload, *, title, detail):
+                self.ticket = SimpleNamespace(
+                    task_id="approval-state-task",
+                    status="awaiting_approval",
+                    future=Future(),
+                )
+                return self.ticket
+            def approval_state(self, task_id):
+                return self.states.get(task_id, "")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = TaskHistoryStore(Path(tmp) / "history.sqlite3")
+            runtime = ApprovalRuntime()
+            board = AgentTaskBoard(runtime, "jarvis", store)
+            board.submit("edith", "Show the active consent state")
+            runtime.states["approval-state-task"] = "active"
+            self.assertEqual(board.snapshots()[0].approval_state, "active")
+            runtime.states["approval-state-task"] = "queued"
+            self.assertEqual(board.snapshots()[0].approval_state, "queued")
+
+            recovered = AgentTaskBoard(ApprovalRuntime(), "jarvis", store)
+            self.assertEqual(recovered.snapshots()[0].approval_state, "")
+
     def test_snapshot_exposes_pending_status_without_result(self):
         self.board.submit("edith", "Do work")
         row, = self.board.snapshots()
