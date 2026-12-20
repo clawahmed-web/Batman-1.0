@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const preview = readFileSync("app/dashboard/static/avatar_preview.html", "utf8");
+const server = readFileSync("app/core/avatar_creator_server.py", "utf8");
+
+test("preview exposes explicit profile-scoped accessory controls", () => {
+  for (const id of ["accessory-select", "accessory-anchor", "accessory-attach", "accessory-remove"])
+    assert.match(preview, new RegExp('id="' + id + '"'));
+  assert.match(preview, /attachBatmanAccessory/);
+  assert.match(preview, /crypto\.subtle\.digest\("SHA-256"/);
+});
+test("preview requires catalog hash and explicit anchor before attachment", () => {
+  assert.match(preview, /compatibleModelSha256:vrmSha256/);
+  assert.match(preview, /anchorBone:anchor/);
+  assert.match(preview, /catalogRecord:record/);
+});
+test("server lists and serves only assets compatible with active model hash", () => {
+  assert.match(server, /record\.get\("compatible_model_sha256"\) == model_hash/);
+  assert.match(server, /record\.get\("compatible_model_sha256"\) != metadata\.get\("sha256"\)/);
+  assert.match(server, /self\.asset_catalog\.list_assets\(profile_id\)/);
+});
