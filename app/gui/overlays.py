@@ -825,21 +825,14 @@ class CustomizeOverlay(QWidget):
         lay.addWidget(self._persona_input)
         self.selected_persona_id = persona_ref or ""
         self.selected_persona_name = ""
-        self._persona_source_label = QLabel(
-            "PERSONA SOURCE: SAVED LIBRARY · LINKED" if self.selected_persona_id
-            else "PERSONA SOURCE: CUSTOM TEXT"
-        )
+        self._persona_source_label = QLabel("PERSONA SOURCE: CUSTOM TEXT")
         self._persona_source_label.setWordWrap(True)
         self._persona_source_label.setStyleSheet(
             f"color: {C.TEXT_DIM}; background: transparent;"
         )
         lay.addWidget(self._persona_source_label)
         self._persona_input.textChanged.connect(self._mark_persona_custom)
-        if self.selected_persona_id:
-            self._persona_source_label.setText(
-                "PERSONA SOURCE: SAVED LIBRARY · LINKED "
-                "(manual edits detach this reference)"
-            )
+        self._refresh_persona_source_label()
 
         self._persona_library_btn = QPushButton("OPEN PERSONA LIBRARY")
         self._persona_library_btn.setObjectName("openPersonaLibrary")
@@ -851,7 +844,22 @@ class CustomizeOverlay(QWidget):
             f"QPushButton:hover {{ color: {C.WHITE}; border-color: {C.PRI}; }}"
         )
         self._persona_library_btn.clicked.connect(self._open_persona_library)
-        lay.addWidget(self._persona_library_btn)
+        self._persona_unlink_btn = QPushButton("UNLINK")
+        self._persona_unlink_btn.setObjectName("unlinkPersonaReference")
+        self._persona_unlink_btn.setFixedHeight(26)
+        self._persona_unlink_btn.setFont(hud_font(8))
+        self._persona_unlink_btn.setStyleSheet(
+            f"QPushButton {{ color: {C.TEXT_DIM}; background: transparent; "
+            f"border: 1px solid {C.BORDER}; padding: 3px 8px; }}"
+            f"QPushButton:hover {{ color: {C.WHITE}; border-color: {C.RED}; }}"
+        )
+        self._persona_unlink_btn.clicked.connect(self._unlink_persona_reference)
+        persona_actions = QHBoxLayout()
+        persona_actions.setSpacing(6)
+        persona_actions.addWidget(self._persona_library_btn, stretch=1)
+        persona_actions.addWidget(self._persona_unlink_btn)
+        lay.addLayout(persona_actions)
+        self._persona_unlink_btn.setEnabled(bool(self.selected_persona_id))
 
         # ── Assistant voice — Gemini prebuilt voices ─────────────────────────
         # Names are language-neutral proper nouns, so the row reads the same in
@@ -949,10 +957,34 @@ class CustomizeOverlay(QWidget):
         btn_row.addWidget(cancel_btn)
         lay.addLayout(btn_row)
 
+    def _refresh_persona_source_label(self):
+        """Show the linked library name, or explain a stale reference safely."""
+        self.selected_persona_name = ""
+        if self.selected_persona_id:
+            try:
+                from core.persona_library import get_saved_persona
+                saved = get_saved_persona(self.selected_persona_id)
+                self.selected_persona_name = saved.name
+                self._persona_source_label.setText(
+                    f"PERSONA SOURCE: SAVED LIBRARY · {saved.name} "
+                    "(updates follow the saved library entry)"
+                )
+            except (KeyError, ValueError, OSError, RuntimeError):
+                self._persona_source_label.setText(
+                    "PERSONA SOURCE: MISSING LIBRARY ENTRY · USING COPIED TEXT"
+                )
+        else:
+            self._persona_source_label.setText("PERSONA SOURCE: CUSTOM TEXT")
+        self._persona_unlink_btn.setEnabled(bool(self.selected_persona_id))
+
+    def _unlink_persona_reference(self):
+        """Keep current instructions as a safe copy while detaching the library ID."""
+        self.selected_persona_id = ""
+        self._refresh_persona_source_label()
+
     def _mark_persona_custom(self):
         self.selected_persona_id = ""
-        self.selected_persona_name = ""
-        self._persona_source_label.setText("PERSONA SOURCE: CUSTOM TEXT")
+        self._refresh_persona_source_label()
 
     def _open_persona_library(self):
         dialog = PersonaLibraryDialog(self)
@@ -961,10 +993,7 @@ class CustomizeOverlay(QWidget):
             self._persona_input.setPlainText(persona.instructions)
             self.selected_persona_id = persona.id
             self.selected_persona_name = persona.name
-            self._persona_source_label.setText(
-                f"PERSONA SOURCE: SAVED LIBRARY · {persona.name} "
-                "(reference will be saved with this assistant)"
-            )
+            self._refresh_persona_source_label()
 
     # ── voice selection ──────────────────────────────────────────────────────
     def _on_voice_pick(self, name: str):
