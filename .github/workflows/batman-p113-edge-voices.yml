@@ -1,0 +1,53 @@
+name: BATMAN P113 multilingual Edge voices
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/providers/tts_edge.py'
+      - 'app/providers/registry.py'
+      - 'tests/test_p113_edge_voice_catalog.py'
+      - '.github/workflows/batman-p113-edge-voices.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py tests/test_p113_edge_voice_catalog.py
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            echo "P113 Edge voice catalogue regression $run"
+            python -m unittest discover -s tests -p "test_p113_edge_voice_catalog.py" -v
+            python -m unittest discover -s tests -p "test_providers.py" -v
+          done
+  windows:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py tests/test_p113_edge_voice_catalog.py
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            python -m unittest discover -s tests -p "test_p113_edge_voice_catalog.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_providers.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
