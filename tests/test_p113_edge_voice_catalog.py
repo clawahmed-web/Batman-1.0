@@ -36,7 +36,8 @@ class EdgeVoiceCatalogTests(unittest.TestCase):
         with patch.object(tts_edge, "_voice_rows", rows):
             self.assertEqual(
                 set(tts_edge.choices_for("voice")),
-                {"en-GB-RyanNeural", "ar-EG-SalmaNeural"},
+                {("en-GB-RyanNeural", "Ryan · en-GB · Male"),
+                 ("ar-EG-SalmaNeural", "Salma · ar-EG · Female")},
             )
             details = tts_edge.voice_details()
             self.assertEqual(len(details), 2)
