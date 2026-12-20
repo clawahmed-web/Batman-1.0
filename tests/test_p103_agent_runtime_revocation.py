@@ -1,0 +1,113 @@
+"""Approval/revocation race coverage for the real task runtime and consent gate."""
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from core import paths, permissions
+from core.agent_hub import AgentHub
+from core.agent_runtime import AgentTaskRuntime
+from core.assistant_profiles import initialize_profiles
+
+
+class AgentRuntimeRevocationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="batman-p103-runtime-")
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        self._patches = [
+            patch.object(paths, "_SOURCE_ROOT", root / "Batman"),
+            patch.object(paths, "is_compiled", return_value=False),
+            patch.dict("os.environ", {"LOCALAPPDATA": str(root)}),
+        ]
+        for item in self._patches:
+            item.start()
+            self.addCleanup(item.stop)
+        initialize_profiles()
+        permissions._pending.clear()
+        self.shown = []
+        permissions.bind(
+            show=lambda *args: self.shown.append(args),
+            hide=lambda: None,
+            log=lambda _message: None,
+        )
+        self.addCleanup(lambda: permissions.bind(None, None, None))
+        self.addCleanup(permissions._pending.clear)
+
+    def _runtime_and_ticket(self, calls):
+        hub = AgentHub()
+        hub.register("edith", lambda envelope: calls.append(envelope.payload["task"]) or "done")
+        runtime = AgentTaskRuntime(hub, max_workers=1, max_outstanding=2)
+        self.addCleanup(runtime.close)
+        ticket = runtime.submit(
+            "jarvis", "edith", {"task": "race-safe"}, 
+            title="Share a task", detail="Run only after this exact approval."
+        )
+        self.assertEqual(ticket.status, "awaiting_approval")
+        self.assertTrue(self.shown)
+        return runtime, ticket, self.shown[-1][0]
+
+    def test_approval_and_revocation_race_has_exactly_one_winner(self):
+        # Repeated barrier races exercise the actual permissions._pending
+        # atomic pop and AgentTaskRuntime.cancel callback path.
+        for _ in range(40):
+            calls = []
+            runtime, ticket, request_id = self._runtime_and_ticket(calls)
+            barrier = threading.Barrier(3)
+            outcomes = {}
+
+            def approve():
+                barrier.wait()
+                outcomes["approve"] = permissions.resolve_request(request_id, "once")
+
+            def revoke():
+                barrier.wait()
+                outcomes["revoke"] = runtime.cancel(ticket.task_id)
+
+            approver = threading.Thread(target=approve)
+            revoker = threading.Thread(target=revoke)
+            approver.start()
+            revoker.start()
+            barrier.wait()
+            approver.join(2)
+            revoker.join(2)
+            self.assertFalse(approver.is_alive())
+            self.assertFalse(revoker.is_alive())
+            self.assertEqual(sum(bool(value) for value in outcomes.values()), 1)
+
+            if outcomes["revoke"]:
+                self.assertEqual(ticket.status, "cancelled")
+                with self.assertRaises(PermissionError):
+                    ticket.future.result(timeout=1)
+                self.assertEqual(calls, [])
+            else:
+                self.assertTrue(outcomes["approve"])
+                self.assertEqual(ticket.future.result(timeout=2), "done")
+                self.assertEqual(calls, ["race-safe"])
+                self.assertNotIn(ticket.task_id, runtime._permission_requests)
+            runtime.close()
+
+    def test_duplicate_revoke_only_resolves_once(self):
+        calls = []
+        runtime, ticket, _request_id = self._runtime_and_ticket(calls)
+        self.assertTrue(runtime.cancel(ticket.task_id))
+        self.assertFalse(runtime.cancel(ticket.task_id))
+        self.assertEqual(ticket.status, "cancelled")
+        self.assertEqual(calls, [])
+
+    def test_failed_cancel_resolution_does_not_leave_cancel_intent(self):
+        calls = []
+        runtime, ticket, request_id = self._runtime_and_ticket(calls)
+        with patch("core.agent_runtime.permissions.resolve_request", return_value=False):
+            self.assertFalse(runtime.cancel(ticket.task_id))
+        self.assertNotIn(ticket.task_id, runtime._cancel_requested)
+        self.assertEqual(ticket.status, "awaiting_approval")
+        self.assertTrue(permissions.resolve_request(request_id, "once"))
+        self.assertEqual(ticket.future.result(timeout=2), "done")
+        self.assertEqual(calls, ["race-safe"])
+        self.assertNotIn(ticket.task_id, runtime._permission_requests)
+
+
+if __name__ == "__main__":
+    unittest.main()
