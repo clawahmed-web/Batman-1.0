@@ -23,6 +23,7 @@ class TaskSnapshot:
     status: str
     result: str = ""
     batch_id: str | None = None
+    approval_state: str = ""
 
 
 class AgentTaskBoard:
@@ -220,10 +221,18 @@ class AgentTaskBoard:
             status = str(ticket.status)
             if self._history_store is not None:
                 self._history_store.set_status(task_id, status)
+            approval_state = ""
+            state_reader = getattr(self._runtime, "approval_state", None)
+            if callable(state_reader):
+                try:
+                    approval_state = str(state_reader(task_id) or "")
+                except Exception:
+                    approval_state = ""
             result.append(TaskSnapshot(
                 task_id=task_id, recipient=recipient,
                 status=status, result=text[:12000],
                 batch_id=self._ticket_batches.get(task_id),
+                approval_state=approval_state,
             ))
         if self._history_store is not None:
             known = {row.task_id for row in result}
