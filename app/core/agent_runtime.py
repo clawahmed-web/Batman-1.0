@@ -99,7 +99,7 @@ class AgentTaskRuntime:
                 on_request=requested,
             )
             with self._lock:
-                if not ticket.future.done():
+                if not ticket.future.done() and not self._closed:
                     ticket.status = {
                         "approval_pending": "awaiting_approval",
                         "allowed_by_grant": "running",
