@@ -45,8 +45,10 @@ class _LocalAvatarHandler(SimpleHTTPRequestHandler):
             profile_id = unquote(parsed.path[len("/accessories/"):-len(".json")])
             try:
                 metadata = self.model_store.metadata(profile_id)
+                if not metadata or not metadata.get("sha256"):
+                    raise ValueError("No active VRM model for this profile")
                 records = self.asset_catalog.list_assets(profile_id)
-                model_hash = (metadata or {}).get("sha256")
+                model_hash = metadata.get("sha256")
                 eligible = [record for record in records
                             if record.get("compatible_model_sha256") == model_hash and model_hash]
                 payload = json.dumps(eligible, separators=(",", ":")).encode("utf-8")
