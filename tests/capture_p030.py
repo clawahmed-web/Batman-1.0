@@ -49,10 +49,12 @@ def main():
         )
 
         ran = threading.Event()
+        completed = threading.Event()
         status = permissions.request_share(
             "jarvis", "edith", "memory", "Share selected memory with EDITH",
             "Only the explicitly selected memory entries are shared with EDITH.",
             run=lambda: (ran.set() or "shared"),
+            report=lambda _result: completed.set(),
         )
         assert status == "approval_pending"
         QTest.qWait(250)
@@ -64,6 +66,9 @@ def main():
         assert banner.grab().save(str(output / "permission-always-allow.png"))
         QTest.mouseClick(always, QtButtonLeft)
         assert ran.wait(2)
+        # The run callback signals before the worker writes its audit record.
+        # Wait for report (after the audit write) before removing the temp store.
+        assert completed.wait(2)
         assert permissions.has_grant("jarvis", "edith", "memory")
         win._open_permission_manager()
         QTest.qWait(250)
@@ -78,10 +83,12 @@ def main():
         manager.hide()
 
         adult_ran = threading.Event()
+        adult_completed = threading.Event()
         status = permissions.request_share(
             "jarvis", "edith", "adult_fantasy", "Share private adult-fantasy context",
             "This content requires a separate approval every time and can never be saved as a permanent grant.",
             run=lambda: (adult_ran.set() or "shared"),
+            report=lambda _result: adult_completed.set(),
         )
         assert status == "approval_pending"
         QTest.qWait(250)
@@ -92,6 +99,7 @@ def main():
         once = adult_banner.findChild(QPushButton, "permissionAllowOnce")
         QTest.mouseClick(once, QtButtonLeft)
         assert adult_ran.wait(2)
+        assert adult_completed.wait(2)
         assert not permissions.has_grant("jarvis", "edith", "adult_fantasy")
         print("Actual Qt consent UI verified: once/always/deny controls, scoped grant, revoke, adult-fantasy once-only.")
         permissions.bind(None, None, None)
