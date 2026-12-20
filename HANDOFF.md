@@ -1362,3 +1362,13 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - Alfred defaults to the existing Gemini Live Charon voice. The 100+ multilingual voice browser and confirmed British-accent audio selection are not part of P112 and remain follow-up work.
 - Focused tests cover fresh install, additive migration, preserved JARVIS selection, prompt roles, Persona preset preservation and voice isolation. Ubuntu/Windows CI ×3 pending exact-head validation.
 - See [handoff/P112.md](handoff/P112.md). No owner-device audio or visual acceptance is claimed.
+
+
+## P113 — multilingual Microsoft Edge voice catalogue (candidate)
+- Adds an optional Microsoft Edge TTS provider to the pipeline engine. It uses the real remote voice catalogue and does not require an API key; it does require internet access.
+- The catalogue is fetched asynchronously when ENGINE & PROVIDERS opens, cached for the session, and displayed with friendly name, locale and gender while preserving stable voice IDs as stored values.
+- Alfred's provider default is `en-GB-RyanNeural`, a British English male voice. Users can choose from the live multilingual catalogue; the exact count is provider-controlled and is never hard-coded.
+- MP3 is decoded to BATMAN's 24 kHz mono PCM using PyAV. Optional packages: `edge-tts` and `av`.
+- Provider registry now distinguishes online no-key services from key-required cloud providers.
+- Focused metadata and registry tests run three times on Ubuntu and Windows. Real playback and exact live catalogue count still require an owner device and network.
+- See [handoff/P113.md](handoff/P113.md). This provider is currently a pipeline-wide TTS selection; per-assistant voice routing remains a separate follow-up.
