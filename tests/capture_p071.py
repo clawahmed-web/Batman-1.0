@@ -10,7 +10,7 @@ os.environ.setdefault("QT_LOGGING_RULES", "qt.multimedia.*=false")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
 
 from PyQt6.QtCore import QTimer
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtCore import Qt\nfrom PyQt6.QtWidgets import QApplication
 
 from core import active_profile, paths, profile_voice_store
 from core.assistant_profiles import initialize_profiles
@@ -72,7 +72,7 @@ def main():
                 raise AssertionError("Task submission is not part of this capture")
 
         panel = AgentTaskPanel(IdleRuntime(), "jarvis", win)
-        assert panel.recipient.findData("scout") >= 0
+        assert any(\n            panel.recipient.item(index).data(Qt.ItemDataRole.UserRole) == "scout"\n            for index in range(panel.recipient.count())\n        ), "New assistant is missing from the multi-recipient task list"
         panel.close()
         assert win.grab().save(str(output / "BATMAN-P071-custom-assistant.png"))
         runtime_profile.cache_clear()
