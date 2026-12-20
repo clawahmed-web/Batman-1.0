@@ -2601,6 +2601,8 @@ class MainWindow(QMainWindow):
             widget = AvatarHudWidget(
                 url, profile_id, self._hud_cam_stack, expression=expression
             )
+            widget.set_state(getattr(self.hud, "state", "IDLE"))
+            widget.set_speaking(bool(getattr(self.hud, "speaking", False)))
             widget.return_requested.connect(self._restore_holographic_head)
             self._avatar_hud_server = server
             self._avatar_hud_widget = widget
@@ -3486,6 +3488,7 @@ class MainWindow(QMainWindow):
         self.hud.state    = state
         self.hud.speaking = (state == "SPEAKING")
         if self._avatar_hud_widget is not None:
+            self._avatar_hud_widget.set_state(state)
             self._avatar_hud_widget.set_speaking(state == "SPEAKING")
         if hasattr(self, "_state_chip"):
             self._state_chip.set_state(state)

@@ -90,18 +90,27 @@ class AvatarPreviewDialog(QDialog):
         layout.addLayout(toolbar)
         self.browser = QWebEngineView(self)
         self._expression = expression if expression in {value for _, value in EXPRESSION_OPTIONS} else "neutral"
+        self._state = {"thinking": "THINKING", "happy": "HAPPY", "concerned": "CONCERNED", "focused": "FOCUSED"}.get(self._expression, "IDLE")
         self.browser.loadFinished.connect(self._apply_expression)
         self.browser.setUrl(QUrl(url))
         layout.addWidget(self.browser)
 
     def set_expression(self, expression: str) -> None:
         self._expression = expression if expression in {value for _, value in EXPRESSION_OPTIONS} else "neutral"
+        self._state = {"thinking": "THINKING", "happy": "HAPPY", "concerned": "CONCERNED", "focused": "FOCUSED"}.get(self._expression, "IDLE")
+        self._apply_expression()
+
+    def set_state(self, state: str) -> None:
+        value = str(state or "").upper()
+        self._state = "THINKING" if value == "PROCESSING" else (value if value in {"IDLE", "LISTENING", "SPEAKING", "THINKING", "HAPPY", "CONCERNED", "FOCUSED", "STANDBY"} else "IDLE")
         self._apply_expression()
 
     def _apply_expression(self, *_args) -> None:
         self.browser.page().runJavaScript(
             "if (window.setBatmanExpression) window.setBatmanExpression("
-            + json.dumps(self._expression) + ");"
+            + json.dumps(self._expression) + "); "
+            + "if (window.setBatmanState) window.setBatmanState("
+            + json.dumps(self._state) + ");"
         )
 
     def reset_view(self) -> None:
@@ -149,6 +158,7 @@ class AvatarHudWidget(QWidget):
         layout.addLayout(header)
         self.browser = QWebEngineView(self)
         self._speaking = False
+        self._state = "IDLE"
         self._expression = expression if expression in {value for _, value in EXPRESSION_OPTIONS} else "neutral"
         self.browser.loadFinished.connect(self._apply_avatar_state)
         self.browser.setUrl(QUrl(url))
@@ -164,10 +174,22 @@ class AvatarHudWidget(QWidget):
 
     def set_expression(self, expression: str) -> None:
         self._expression = expression if expression in {value for _, value in EXPRESSION_OPTIONS} else "neutral"
+        self._state = {"thinking": "THINKING", "happy": "HAPPY", "concerned": "CONCERNED", "focused": "FOCUSED"}.get(self._expression, "IDLE")
         self._apply_avatar_state()
 
     def set_speaking(self, speaking: bool) -> None:
         self._speaking = bool(speaking)
+        if self._speaking:
+            self._state = "SPEAKING"
+        elif self._state == "SPEAKING":
+            self._state = "IDLE"
+        self._apply_avatar_state()
+
+    def set_state(self, state: str) -> None:
+        value = str(state or "").upper()
+        value = {"PROCESSING": "THINKING", "MUTED": "STANDBY"}.get(value, value)
+        self._state = value if value in {"IDLE", "LISTENING", "SPEAKING", "THINKING", "HAPPY", "CONCERNED", "FOCUSED", "STANDBY"} else "IDLE"
+        self._speaking = self._state == "SPEAKING"
         self._apply_avatar_state()
 
     def _apply_avatar_state(self, *_args) -> None:
@@ -175,6 +197,8 @@ class AvatarHudWidget(QWidget):
         self.browser.page().runJavaScript(
             "if (window.setBatmanExpression) window.setBatmanExpression("
             + json.dumps(self._expression) + "); "
+            + "if (window.setBatmanState) window.setBatmanState("
+            + json.dumps(self._state) + "); "
             + f"if (window.setBatmanSpeaking) window.setBatmanSpeaking({speaking});"
         )
 

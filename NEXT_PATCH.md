@@ -75,3 +75,17 @@
 - The VRM runtime remains responsible for idle, speech-reactive and expression-driven movement; legacy saved pose values are preserved but ignored.
 - P074 and preview-page regression tests now guard against static pose overrides. Exact-head Ubuntu/Windows and P057/P058 motion workflows remain required.
 - Next: audit animation lifecycle, model reload/disposal and per-profile avatar isolation; then continue compatible hair/outfit mesh assets and accessory fitting. Physical Android acceptance remains separate from CI.
+
+
+## P118 — smart additive full-body avatar motion (candidate)
+- Branch: `qa/p118-smart-avatar-motion-rebased`, based on current `main` after P117 merged as `cb1ea6a2027205320025aae227486c4411a13258` (PR #115). Active review: PR #117.
+- Adds a procedural motion layer for hips, spine, chest, head, upper/lower arms and upper legs when those normalized humanoid bones exist.
+- Motion is continuous and state-driven: idle, listening, speaking, thinking, happy, concerned, focused and standby. State changes blend over 320 ms to avoid snapping; speech adds restrained, pulsed gestures rather than locking the avatar into a pose.
+- ALFRED, JARVIS, EDITH, FRIDAY, ULTRON, VISION and KAREN have distinct movement timing/energy profiles. Rocky remains a Persona preset and does not create a separate assistant motion identity. These are avatar motion styles, not Persona instructions.
+- Motion is additive: the previous offset is removed before the VRM update and reapplied afterward, so offsets do not accumulate and source animation remains the base pose.
+- Reduced-motion preference scales the procedural offsets down. Missing bones are skipped safely.
+- Python HUD/preview APIs can send explicit assistant states to the browser motion controller.
+- Node tests cover continuous body-part movement, state differences, assistant style differences, bounded offsets and reduced-motion behavior. P058 CI runs these alongside the Python regression suite.
+- Follow-up exact-head review found a Windows P074 HUD regression: `PROCESSING` fell back to IDLE and direct `set_state(SPEAKING)` did not synchronize the speaking flag. Fixed in `app/gui/avatar_creator.py`; `MUTED` now maps to STANDBY. Added regression coverage and documented the state mapping in `handoff/P118.md`.
+- Final PR head after the fix: `0b3067c4cb8b99b10c0a328901b08548e161131c`. Fresh workflows have been triggered; P057/P058 and relevant Windows/Ubuntu checks remain pending. Do not merge until exact-head required checks pass.
+- Remaining acceptance: browser-level visual inspection on representative VRM models and owner-device GPU/VRM confirmation. This patch does not claim imported animation clips or physical-device acceptance.

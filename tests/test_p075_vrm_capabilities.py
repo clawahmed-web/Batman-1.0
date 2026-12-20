@@ -13,7 +13,7 @@ class P075VrmCapabilityTests(unittest.TestCase):
             "getNormalizedBoneNode", "getExpression", "vrm.scene.traverse",
             "object.isMesh", "material.name", "materialMatches",
             "hairMeshReplacement: false", "outfitMeshReplacement: false",
-            "renderBatmanVrmCapabilities",
+            "proceduralBodyMotion", "renderBatmanVrmCapabilities",
         ):
             with self.subTest(token=token):
                 self.assertIn(token, source)
