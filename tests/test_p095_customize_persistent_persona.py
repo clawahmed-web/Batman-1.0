@@ -17,6 +17,13 @@ class CustomizePersistentPersonaTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+        from providers import tts_edge
+        cls._prefetch_patch = patch.object(tts_edge, "prefetch")
+        cls._prefetch_patch.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._prefetch_patch.stop()
 
     def test_existing_persona_reference_is_loaded_and_preserved_on_save(self):
         dialog = overlays.CustomizeOverlay(
