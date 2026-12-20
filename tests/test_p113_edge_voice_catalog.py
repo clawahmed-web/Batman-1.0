@@ -1,3 +1,6 @@
+import asyncio
+import sys
+import types
 import unittest
 from unittest.mock import patch
 
@@ -65,6 +68,28 @@ class EdgeVoiceCatalogTests(unittest.TestCase):
             details = tts_edge.voice_details()
             self.assertEqual(len(details), 2)
             self.assertEqual({row["locale"] for row in details}, {"en-GB", "ar-EG"})
+
+    def test_sentence_uses_current_edge_tts_communicate_signature(self):
+        calls = {}
+
+        class FakeCommunicate:
+            def __init__(self, text, voice, *, rate, volume):
+                calls.update(text=text, voice=voice, rate=rate, volume=volume)
+
+            async def stream(self):
+                yield {"type": "audio", "data": b"fake-mp3"}
+
+        fake_module = types.SimpleNamespace(Communicate=FakeCommunicate)
+        engine = tts_edge.EdgeTTS({"rate": "+5%", "volume": "-2%"})
+        with patch.dict(sys.modules, {"edge_tts": fake_module}), \
+             patch.object(tts_edge, "_decode_mp3", return_value=b"pcm-data"):
+            result = asyncio.run(engine._sentence("Hello", "en-GB-LibbyNeural"))
+
+        self.assertEqual(result, b"pcm-data")
+        self.assertEqual(calls, {
+            "text": "Hello", "voice": "en-GB-LibbyNeural",
+            "rate": "+5%", "volume": "-2%",
+        })
 
     def test_invalid_upstream_voice_rows_are_discarded(self):
         with self.assertRaises(ValueError):
