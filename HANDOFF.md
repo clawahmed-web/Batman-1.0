@@ -581,3 +581,12 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Owner-PC visual acceptance with a real VRM and compatible GLB remains outstanding. Do not label CI or static UI contract tests as device visual acceptance.
 - P084 has not started. Select scope after reviewing the next real user-facing gap in the current Avatar Studio; prefer functional visual feedback and test it on Linux/Windows before merge.
 - Four-hour focused delivery model remains the planning target, not a claim of continuous unattended execution.
+
+## 20 December 2026 · Current handoff — P088 merged
+
+- Current main: `034371b23c9bbff97ee25b1e583e2dc82957f165`.
+- P088 PR #70 merged after exact-head Ubuntu and Windows workflows passed three focused regression repetitions per platform.
+- P084–P088 accessory editor lifecycle now covers persisted transform restoration, explicit discard, saved/unsaved status, reset after attach/removal, and neutral transform controls after removal.
+- P088 CI is not owner-device visual acceptance. Test with an actual VRM and compatible GLB on the owner's Windows PC before claiming visual acceptance.
+- P089 has not started. Review a concrete remaining runtime gap and add behavior-level tests before implementation.
+- Four-hour focused delivery model remains a planning target, not a claim of continuous unattended execution.
