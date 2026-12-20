@@ -1,0 +1,57 @@
+name: BATMAN P107 interface branding
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/gui/window.py'
+      - 'app/gui/theme.py'
+      - 'app/core/assistant_profiles.py'
+      - 'tests/test_p107_batman_branding.py'
+      - '.github/workflows/batman-p107-interface-branding.yml'
+      - 'README.md'
+  workflow_dispatch:
+concurrency:
+  group: p107-interface-branding-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/gui tests/test_p107_batman_branding.py
+      - run: |
+          for run in 1 2 3; do
+            echo "P107 branding regression $run"
+            python -m unittest discover -s tests -p "test_p107_batman_branding.py" -v
+          done
+  windows:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/gui tests/test_p107_batman_branding.py
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "P107 branding regression $run"
+            python -m unittest discover -s tests -p "test_p107_batman_branding.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
