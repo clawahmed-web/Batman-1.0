@@ -471,3 +471,12 @@ Local accessory preview integration is implemented on `qa/p078-avatar-accessory-
 
 - Review correction: avatar world-space bounds are now captured before attaching the accessory, preventing the accessory from inflating its own comparison baseline. The preview test asserts this ordering, and the Box3 integration assertion was corrected.
 - Latest PR head `4a3cc5d28a25ddbfc3e0a8c7e7da0d3586ec41ea`; latest dedicated workflow [50614807520](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50614807520) remains queued. Do not merge until Linux and Windows finish successfully.
+
+
+## Current status — P083 merged; P084 next
+
+- P083 PR #63 merged as `33566af97535858859486199fc79aabaeb9da600`.
+- Live accessory transforms and anchor changes preview immediately in the VRM scene; save remains an explicit user action.
+- Dedicated Linux and Windows P083 regression suites passed ×3.
+- Owner-device visual acceptance remains open.
+- P084: not started. Inspect current Avatar Studio interaction gaps before choosing scope; do not infer work from patch numbering.
