@@ -137,6 +137,8 @@ class AgentTaskBoard:
                 self._tickets.pop(oldest, None)
                 self._ticket_batches.pop(oldest, None)
             self._share_tickets[share_id] = ticket
+            while len(self._share_tickets) > 100:
+                self._share_tickets.pop(next(iter(self._share_tickets)))
         self._history_store.record(
             ticket.task_id, self._sender, recipient, str(ticket.status),
             batch_id=snapshot.batch_id,
@@ -151,11 +153,14 @@ class AgentTaskBoard:
             return ()
         with self._lock:
             tracked = tuple(self._share_tickets.items())
+        terminal = {"completed", "failed", "denied", "cancelled", "interrupted"}
         for share_id, ticket in tracked:
             status = str(ticket.status)
-            if status in {"requesting_approval", "awaiting_approval", "running",
-                           "completed", "failed", "denied", "cancelled", "interrupted"}:
+            if status in {"requesting_approval", "awaiting_approval", "running", *terminal}:
                 self._history_store.update_result_share_status(share_id, status)
+            if status in terminal:
+                with self._lock:
+                    self._share_tickets.pop(share_id, None)
         return self._history_store.list_result_shares(sender_profile=self._sender)
 
     def cleanup_stale(self, *, max_age_seconds: float = 86400.0) -> int:
