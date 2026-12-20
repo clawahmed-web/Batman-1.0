@@ -673,11 +673,27 @@ class CreateProfileDialog(QDialog):
             f"border: 1px solid {C.BORDER}; border-radius: 3px; padding: 5px 8px; }}"
         )
         root.addWidget(self.persona_input)
+        self.selected_persona_id = ""
+        self.selected_persona_name = ""
+        self.persona_source_label = QLabel("PERSONA SOURCE: CUSTOM TEXT")
+        self.persona_source_label.setObjectName("personaSourceStatus")
+        self.persona_source_label.setWordWrap(True)
+        self.persona_source_label.setStyleSheet(
+            f"color: {C.TEXT_DIM}; background: transparent;"
+        )
+        root.addWidget(self.persona_source_label)
+        self.persona_input.textChanged.connect(self._mark_persona_custom)
 
         def apply_selected_preset(index):
             preset_id = self.preset_input.itemData(index)
             if preset_id:
                 self.persona_input.setPlainText(get_persona_preset(preset_id).persona)
+                self.selected_persona_id = ""
+                self.selected_persona_name = ""
+                self.persona_source_label.setText(
+                    f"PERSONA SOURCE: BUILT-IN PRESET · {get_persona_preset(preset_id).display_name} "
+                    "(copied as editable instructions)"
+                )
 
         self.preset_input.currentIndexChanged.connect(apply_selected_preset)
 
@@ -705,11 +721,23 @@ class CreateProfileDialog(QDialog):
         buttons.addWidget(save)
         root.addLayout(buttons)
 
+    def _mark_persona_custom(self):
+        self.selected_persona_id = ""
+        self.selected_persona_name = ""
+        self.persona_source_label.setText("PERSONA SOURCE: CUSTOM TEXT")
+
     def _open_persona_library(self):
         dialog = PersonaLibraryDialog(self)
         if dialog.exec() == QDialog.DialogCode.Accepted and dialog.selected_persona:
-            self.persona_input.setPlainText(dialog.selected_persona.instructions)
+            persona = dialog.selected_persona
+            self.persona_input.setPlainText(persona.instructions)
             self.preset_input.setCurrentIndex(0)
+            self.selected_persona_id = persona.id
+            self.selected_persona_name = persona.name
+            self.persona_source_label.setText(
+                f"PERSONA SOURCE: SAVED LIBRARY · {persona.name} "
+                "(new profile stores the instruction text; source link is session-only)"
+            )
 
     def values(self):
         return (
@@ -791,6 +819,15 @@ class CustomizeOverlay(QWidget):
             f"QTextEdit:focus {{ border: 1px solid {C.PRI}; }}"
         )
         lay.addWidget(self._persona_input)
+        self.selected_persona_id = ""
+        self.selected_persona_name = ""
+        self._persona_source_label = QLabel("PERSONA SOURCE: CUSTOM TEXT")
+        self._persona_source_label.setWordWrap(True)
+        self._persona_source_label.setStyleSheet(
+            f"color: {C.TEXT_DIM}; background: transparent;"
+        )
+        lay.addWidget(self._persona_source_label)
+        self._persona_input.textChanged.connect(self._mark_persona_custom)
 
         self._persona_library_btn = QPushButton("OPEN PERSONA LIBRARY")
         self._persona_library_btn.setObjectName("openPersonaLibrary")
@@ -900,10 +937,22 @@ class CustomizeOverlay(QWidget):
         btn_row.addWidget(cancel_btn)
         lay.addLayout(btn_row)
 
+    def _mark_persona_custom(self):
+        self.selected_persona_id = ""
+        self.selected_persona_name = ""
+        self._persona_source_label.setText("PERSONA SOURCE: CUSTOM TEXT")
+
     def _open_persona_library(self):
         dialog = PersonaLibraryDialog(self)
         if dialog.exec() == QDialog.DialogCode.Accepted and dialog.selected_persona:
-            self._persona_input.setPlainText(dialog.selected_persona.instructions)
+            persona = dialog.selected_persona
+            self._persona_input.setPlainText(persona.instructions)
+            self.selected_persona_id = persona.id
+            self.selected_persona_name = persona.name
+            self._persona_source_label.setText(
+                f"PERSONA SOURCE: SAVED LIBRARY · {persona.name} "
+                "(applied as instruction text; source link is session-only)"
+            )
 
     # ── voice selection ──────────────────────────────────────────────────────
     def _on_voice_pick(self, name: str):
