@@ -547,3 +547,16 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P073 merged: `a36fced33f02c8fa4a2461559a690d95b8c812d6` — saved per-assistant appearance is applied to the local VRM preview.
 - P074 candidate PR #52 — profile-scoped appearance editor for body/face presets, hair/outfit preferences, proportions and color values. Compatible bone/material mappings are applied where available; mesh replacement for arbitrary VRMs is explicitly not claimed. Await focused Linux/Windows Qt CI ×3 before merge.
 \n\n## P075 — VRM capability-aware preview (candidate)\n- Added a local capability inspector for the active VRM: humanoid bones, available expression presets, mesh names and material names.\n- Preview shows supported/unavailable appearance capabilities per loaded model instead of implying every VRM supports every control.\n- No generic hair/clothing mesh replacement is claimed.\n- Validation pending: Linux and Windows focused regression ×3.\n\n\n## P076 — Licensed accessory asset catalog (candidate)\n- Adds a local, per-assistant catalog for hair/outfit GLB accessories.\n- Requires explicit license and attribution fields; accepts optional HTTPS source provenance.\n- Validates GLB structure, disallows external resource URLs, and verifies SHA-256 on listing.\n- Records optional compatible VRM model hash. No automatic attachment is claimed; assets remain catalogued until model-specific mapping exists.\n- Linux/Windows validation pending ×3.\n
+
+## Mainline reconciliation — 20 December 2026 (authoritative through P082)
+
+The entries above P077–P082 contain stale candidate labels and malformed escaped newlines. The following merged status supersedes those historical labels:
+
+- **P077 — merged:** rigid GLB accessory attachment using an explicit descriptor bound to assistant profile, exact VRM SHA-256, asset SHA-256, and an allowlisted humanoid anchor. Skinned/morph-target meshes are rejected; cloned resources are detached/disposed safely.
+- **P078 — merged:** accessory selection, explicit anchor selection, local asset serving, and attachment/removal controls in the VRM preview.
+- **P079 — merged:** validates the selected humanoid anchor and applies bounded position/rotation/scale mapping transforms.
+- **P080 — merged:** adds conservative size-ratio fit diagnostics. This is a heuristic, not mesh collision detection or guaranteed fit.
+- **P081 — merged:** adds an opt-in world-space bounding-box overlay for the selected accessory, refreshed during animation and cleaned up on removal.
+- **P082 — merged:** restricts the overlay to the currently selected attached accessory; selection changes clear stale helpers and refresh the new selection. Linux and Windows focused accessory regression suites passed three repetitions each before merge.
+
+P082 merge commit: `7640b393670fd0be9801a758467ba2ecbe875e2d` (PR #60). These features do not claim arbitrary hair/clothing mesh replacement, skinned accessory retargeting, collision detection, or owner-device visual acceptance.
