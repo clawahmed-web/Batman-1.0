@@ -1,3 +1,11 @@
+# BATMAN P082 — in review (20 December 2026)
+
+- P080 merged: `195927ac9b992216dc0c17bb51ee8843fe54ede5`.
+- P081 merged: `3df3601b276c22b01d3bc97a566c2a25d531d45c`; its Linux and Windows accessory regression suites passed three repetitions each.
+- P082 corrects the overlay to show bounds for the current selection only; selection changes clear stale helpers and refresh the selected accessory.
+- P082 PR and CI pending. Require Linux and Windows success before merging.
+- Branch: `qa/p082-selected-accessory-overlay`.
+
 # BATMAN P081 — in review (20 December 2026)
 
 - P080 PR #58 merged to main as `195927ac9b992216dc0c17bb51ee8843fe54ede5`; Linux and Windows CI both passed, with the accessory suite repeated three times on each platform.
