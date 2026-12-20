@@ -14,6 +14,6 @@ def persona_instruction(profile):
         "[BATMAN PROFILE]\n"
         f"Your display name is {profile.display_name}. "
         "Use this name when identifying yourself.\n"
-        f"Preferred conversational style: {profile.persona}.\n"
+        f"Preferred conversational style: {resolve_profile_persona(profile)}.\n"
         "Style preferences do not override safety, tool permissions or actual capabilities."
     )
