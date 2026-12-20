@@ -31,7 +31,8 @@ class AgentTaskPanel(QDialog):
         root.addWidget(title)
         note = QLabel(
             "Send one text task to one or more assistants. Each selected assistant gets "
-            "a separate approval request. Interrupted tasks are never replayed automatically; "
+            "a separate approval request. Approvals appear one at a time in FIFO order; "
+            "queued tasks remain independently cancellable. Interrupted tasks are never replayed automatically; "
             "enter replacement text to resubmit."
         )
         note.setWordWrap(True)
@@ -419,6 +420,10 @@ class AgentTaskPanel(QDialog):
         for item in snapshots:
             batch_label = f"BATCH {item.batch_id[:8]} · " if item.batch_id else ""
             line = f"{batch_label}{item.recipient.upper()} · {item.status.upper()} · {item.task_id[:8]}"
+            if item.approval_state == "active":
+                line += " · APPROVAL SHOWN"
+            elif item.approval_state == "queued":
+                line += " · QUEUED FOR APPROVAL"
             if item.status == "interrupted":
                 line += f"\nOriginal task text not saved · enter replacement text above"
             if item.result:
