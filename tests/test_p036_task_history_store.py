@@ -52,6 +52,13 @@ class TaskHistoryStoreTests(unittest.TestCase):
         self.assertEqual(self.store.clear(), 3)
         self.assertEqual(self.store.list_records(), ())
 
+    def test_status_upsert_without_batch_does_not_erase_existing_batch(self):
+        self.store.record("task-batch", "jarvis", "edith", "awaiting_approval", batch_id="batch-keep")
+        self.store.record("task-batch", "jarvis", "edith", "completed")
+        row = self.store.get_record("task-batch")
+        self.assertEqual(row.status, "completed")
+        self.assertEqual(row.batch_id, "batch-keep")
+
     def test_batch_id_is_persisted_and_searchable_without_task_content(self):
         self.store.record("t1", "jarvis", "edith", "completed", batch_id="batch-a1")
         self.store.record("t2", "jarvis", "friday", "failed", batch_id="batch-a1")
