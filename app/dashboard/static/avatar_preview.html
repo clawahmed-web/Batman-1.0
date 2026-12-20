@@ -476,6 +476,15 @@ function animate() {
     if (chest) chest.rotation.x = Math.sin(clock.elapsedTime * 1.25) * 0.008;
   }
   controls.update();
+  if (boundsToggle.checked) {
+    for (const [id, helper] of accessoryBoundsHelpers) {
+      const entry = accessoryHandles.get(id);
+      if (!entry?.handle?.object) continue;
+      entry.handle.object.updateWorldMatrix(true, true);
+      helper.box.setFromObject(entry.handle.object);
+      helper.updateMatrixWorld(true);
+    }
+  }
   renderer.render(scene, camera);
 }
 animate();
