@@ -175,10 +175,10 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
     const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((v) => v.toString(16).padStart(2,"0")).join("");
     if (hash !== record.sha256) throw new Error("Accessory SHA-256 mismatch");
     const gltf = await accessoryLoader.parseAsync(bytes, location.href);
-    const anchor = document.getElementById("accessory-anchor").value;
     let savedMapping = null;
     try { savedMapping = loadBatmanAccessoryMapping(localStorage, profile, vrmSha256, record.sha256); }
     catch (storageError) { accessoryStatus.textContent = "Saved position unavailable; using defaults."; }
+    const anchor = savedMapping?.anchorBone || document.getElementById("accessory-anchor").value;
     const descriptor = {profileId:profile, compatibleModelSha256:vrmSha256, assetSha256:record.sha256, anchorBone:anchor,
       position:savedMapping?.position || {x:0,y:0,z:0}, rotation:savedMapping?.rotation || {x:0,y:0,z:0}, scale:savedMapping?.scale || {x:1,y:1,z:1}};
     setAccessoryTransformInputs(descriptor);
@@ -219,9 +219,9 @@ document.getElementById("accessory-apply").addEventListener("click", () => {
     const entry = accessoryHandles.get(accessorySelect.value);
     if (!entry) throw new Error("Attach the selected accessory before applying its position");
     const next = {...entry.descriptor, ...readAccessoryTransform(), anchorBone:document.getElementById("accessory-anchor").value};
-    const validated = saveBatmanAccessoryMapping(localStorage, next);
-    const nextAnchor = vrm.humanoid.getNormalizedBoneNode(validated.anchorBone);
+    const nextAnchor = vrm?.humanoid?.getNormalizedBoneNode(next.anchorBone);
     if (!nextAnchor || typeof nextAnchor.add !== "function") throw new Error("The selected model has no compatible anchor bone");
+    const validated = saveBatmanAccessoryMapping(localStorage, next);
     if (entry.handle.object.parent !== nextAnchor) nextAnchor.add(entry.handle.object);
     entry.handle.object.position.set(validated.position.x, validated.position.y, validated.position.z);
     entry.handle.object.rotation.set(validated.rotation.x, validated.rotation.y, validated.rotation.z);
