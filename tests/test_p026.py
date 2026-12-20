@@ -51,7 +51,7 @@ class EditorTest(unittest.TestCase):
             with redirect_stdout(out):
                 self.assertEqual(main(list(args)), 0)
             return json.loads(out.getvalue())
-        self.assertEqual(len(run('list')), 6)
+        self.assertEqual(len(run('list')), len(profiles.defaults()))
         self.assertEqual(run('edit', 'karen', '--name', 'كارين')['display_name'], 'كارين')
         self.assertEqual(run('select', 'karen')['id'], 'karen')
         self.assertEqual(run('active')['display_name'], 'كارين')
