@@ -26,6 +26,10 @@ class BatmanVisualIdentityTests(unittest.TestCase):
         self.assertIn('desktop / "BATMAN 1.0.lnk"', source)
         self.assertIn('desktop / "BATMAN 1.0.app"', source)
         self.assertIn('desktop / "BATMAN 1.0.desktop"', source)
+        self.assertIn('mac_dir / "BATMAN"', source)
+        self.assertIn('<string>com.batman.personal-ai</string>', source)
+        self.assertNotIn('J.A.R.V.I.S.lnk', source)
+        self.assertNotIn('J.A.R.V.I.S.app', source)
         self.assertIn('self._sub_lbl = QLabel(f"{display}  ·  PERSONAL AI SYSTEM")', source)
         self.assertIn("runtime_profile().display_name", source)
 
