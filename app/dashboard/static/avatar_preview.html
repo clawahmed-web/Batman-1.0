@@ -43,6 +43,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin } from "@pixiv/three-vrm";
 import { inspectBatmanVrmCapabilities, renderBatmanVrmCapabilities } from "./avatar_capabilities.js";
 import { attachBatmanAccessory } from "./avatar_accessory_attachment.js";
+import { diagnoseBatmanAccessoryFit } from "./avatar_accessory_fit.js";
 import { loadBatmanAccessoryMapping, saveBatmanAccessoryMapping } from "./avatar_accessory_mappings.js";
 
 const status = document.getElementById("status");
@@ -184,7 +185,22 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
     setAccessoryTransformInputs(descriptor);
     const handle = attachBatmanAccessory({vrm, accessoryGltf:gltf, descriptor, catalogRecord:record, profileId:profile, modelSha256:vrmSha256});
     accessoryHandles.set(assetId, {handle, descriptor});
-    accessoryStatus.textContent = "Attached " + assetId + " to " + anchor + (savedMapping ? " using its saved position." : ".");
+    let fitMessage = "Fit diagnostics unavailable; inspect the accessory visually.";
+    try {
+      vrm.scene.updateMatrixWorld(true);
+      handle.object.updateMatrixWorld(true);
+      const avatarBox = new THREE.Box3().setFromObject(vrm.scene);
+      const accessoryBox = new THREE.Box3().setFromObject(handle.object);
+      const fit = diagnoseBatmanAccessoryFit({
+        avatarSize:avatarBox.getSize(new THREE.Vector3()),
+        accessorySize:accessoryBox.getSize(new THREE.Vector3())
+      });
+      fitMessage = fit.message;
+    } catch (fitError) {
+      console.warn("Accessory fit diagnostics unavailable", fitError);
+    }
+    accessoryStatus.textContent = "Attached " + assetId + " to " + anchor +
+      (savedMapping ? " using its saved position. " : ". ") + fitMessage;
   } catch (error) { accessoryStatus.textContent = error.message; }
 });
 document.getElementById("accessory-remove").addEventListener("click", () => {
