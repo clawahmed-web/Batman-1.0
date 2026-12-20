@@ -774,3 +774,17 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Keep this state ephemeral; do not add queue positions to SQLite or treat queueing as approval.
 - Add runtime, board and Qt UI coverage for promotion and cancellation.
 - Branch: `qa/p105-approval-queue-visibility`; await exact-head CI before merge.
+
+
+## P105 — active and queued approval visibility (merged)
+- **Merged:** PR #95, commit `132447912472b9342ac981fe757c32e6d76d2796`.
+- Exact-head P105 workflow `50645271216` passed Ubuntu and Windows; Qt UI tests ran three times on Windows.
+- P034 task-panel workflow `50645271255` passed both platforms.
+- Task rows now distinguish `APPROVAL SHOWN` from `QUEUED FOR APPROVAL`. Queue state remains ephemeral and is not persisted.
+
+## P106 — cancel queued approvals (candidate)
+- Add a confirmed bulk action scoped to queued approvals in the current runtime.
+- Atomically refuse queued-only cancellation if the request has already been promoted to the visible prompt.
+- Never cancel active approval, approved/running work, or another runtime's tasks.
+- Add resolver, runtime, board and Qt UI regression coverage.
+- Branch: `qa/p106-cancel-queued-approvals`; await exact-head CI before merge.
