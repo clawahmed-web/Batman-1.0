@@ -1,0 +1,57 @@
+name: BATMAN P112 Alfred default identity
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/core/assistant_profiles.py'
+      - 'app/core/active_profile.py'
+      - 'app/core/profile_voice_store.py'
+      - 'app/core/runtime_identity.py'
+      - 'tests/test_p025.py'
+      - 'tests/test_p026.py'
+      - 'tests/test_p027.py'
+      - 'tests/test_p066_profile_voices.py'
+      - 'tests/test_p112_alfred_default.py'
+      - '.github/workflows/batman-p112-alfred-default.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/core/assistant_profiles.py app/core/active_profile.py app/core/profile_voice_store.py app/core/runtime_identity.py tests
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            echo "P112 regression $run"
+            python -m unittest tests.test_p025 tests.test_p026 tests.test_p027 tests.test_p066_profile_voices tests.test_p112_alfred_default -v
+          done
+  windows:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/core/assistant_profiles.py app/core/active_profile.py app/core/profile_voice_store.py app/core/runtime_identity.py tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "P112 regression $run"
+            python -m unittest tests.test_p025 tests.test_p026 tests.test_p027 tests.test_p066_profile_voices tests.test_p112_alfred_default -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
