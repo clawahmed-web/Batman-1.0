@@ -198,6 +198,32 @@ class AgentTaskPanelTests(unittest.TestCase):
                     panel.close()
 
 
+    def test_refresh_preserves_selected_share_for_revoke_action(self):
+        class Runtime:
+            def submit(self, sender, recipient, payload, **kwargs):
+                return SimpleNamespace(task_id="ui-task-1", status="awaiting_approval", future=Future())
+        with tempfile.TemporaryDirectory(prefix="batman-p102-ui-") as tmp:
+            root = Path(tmp)
+            with patch.object(paths, "_SOURCE_ROOT", root / "Batman"), \
+                 patch.object(paths, "is_compiled", return_value=False), \
+                 patch.dict(os.environ, {"LOCALAPPDATA": str(root)}):
+                initialize_profiles()
+                panel = AgentTaskPanel(Runtime(), "jarvis")
+                try:
+                    panel._history_store.record_result_share(
+                        "ui-share-1", "source-task", "share-task", "jarvis", "friday", "awaiting_approval"
+                    )
+                    panel.refresh()
+                    self.assertEqual(panel.share_audit.count(), 1)
+                    panel.share_audit.setCurrentRow(0)
+                    panel.refresh()
+                    selected = panel.share_audit.currentItem()
+                    self.assertIsNotNone(selected)
+                    self.assertEqual(selected.data(Qt.ItemDataRole.UserRole), "ui-share-1")
+                    self.assertEqual(selected.data(Qt.ItemDataRole.UserRole + 1), "awaiting_approval")
+                finally:
+                    panel.close()
+
     def test_panel_exposes_batch_overview_and_explicit_share_audit_controls(self):
         class Runtime:
             def submit(self, sender, recipient, payload, **kwargs):
@@ -208,6 +234,7 @@ class AgentTaskPanelTests(unittest.TestCase):
         self.assertIsNotNone(panel.findChild(QListWidget, "agentTaskBatchOverview"))
         self.assertIsNotNone(panel.findChild(QListWidget, "agentTaskShareAudit"))
         self.assertIsNotNone(panel.findChild(QPushButton, "agentTaskShareResult"))
+        self.assertIsNotNone(panel.findChild(QPushButton, "agentTaskRevokeShare"))
 
 
 if __name__ == "__main__":

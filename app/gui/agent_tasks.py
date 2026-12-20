@@ -130,7 +130,11 @@ class AgentTaskPanel(QDialog):
         self.share_audit = QListWidget()
         self.share_audit.setObjectName("agentTaskShareAudit")
         self.share_audit.setMaximumHeight(88)
+        self.revoke_share_button = QPushButton("REVOKE PENDING SHARE")
+        self.revoke_share_button.setObjectName("agentTaskRevokeShare")
+        self.revoke_share_button.clicked.connect(self._revoke_selected_share)
         root.addWidget(self.share_audit)
+        root.addWidget(self.revoke_share_button)
         self._timer = QTimer(self)
         self._timer.setInterval(500)
         self._timer.timeout.connect(self.refresh)
@@ -221,6 +225,37 @@ class AgentTaskPanel(QDialog):
         self.status_label.setText(
             f"SHARE REQUEST CREATED · {recipient.upper()} · APPROVAL REQUIRED · {ticket.task_id[:8]}"
         )
+        self.refresh()
+
+    def _revoke_selected_share(self):
+        item = self.share_audit.currentItem()
+        if item is None:
+            self.status_label.setText("REVOKE BLOCKED · SELECT A PENDING SHARE")
+            return
+        share_id = item.data(Qt.ItemDataRole.UserRole)
+        if not share_id:
+            self.status_label.setText("REVOKE BLOCKED · SHARE ID UNAVAILABLE")
+            return
+        if item.data(Qt.ItemDataRole.UserRole + 1) not in {"requesting_approval", "awaiting_approval"}:
+            self.status_label.setText("REVOKE BLOCKED · SHARE IS NO LONGER PENDING")
+            return
+        answer = QMessageBox.question(
+            self, "Revoke pending share?",
+            "Withdraw this result-share request before the recipient approves or starts it? "
+            "The recipient will not receive the shared result if withdrawal succeeds.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            self.status_label.setText("REVOKE CANCELLED")
+            return
+        try:
+            revoked = self._board.revoke_result_share(share_id, confirmed=True)
+        except Exception as exc:
+            self.status_label.setText(f"REVOKE BLOCKED · {exc}")
+            self.refresh()
+            return
+        self.status_label.setText("SHARE REVOKED" if revoked else "REVOKE FAILED · request may have changed")
         self.refresh()
 
     def _selected_task_id(self):
@@ -340,6 +375,15 @@ class AgentTaskPanel(QDialog):
         self.refresh()
 
     def refresh(self):
+        selected_task_id = self._selected_task_id()
+        selected_share_id = (
+            self.share_audit.currentItem().data(Qt.ItemDataRole.UserRole)
+            if self.share_audit.currentItem() is not None else None
+        )
+        selected_batch_id = (
+            self.batch_overview.currentItem().data(Qt.ItemDataRole.UserRole)
+            if self.batch_overview.currentItem() is not None else None
+        )
         self._board.cleanup_stale()
         all_snapshots = self._board.snapshots()
         self.batch_overview.clear()
@@ -359,6 +403,8 @@ class AgentTaskPanel(QDialog):
             )
             group_item.setData(Qt.ItemDataRole.UserRole, batch_id)
             self.batch_overview.addItem(group_item)
+            if batch_id == selected_batch_id:
+                self.batch_overview.setCurrentItem(group_item)
         query = self.history_search.text().strip().casefold()
         status = self.history_status.currentData()
         snapshots = tuple(
@@ -380,9 +426,16 @@ class AgentTaskPanel(QDialog):
             row = QListWidgetItem(line)
             row.setData(Qt.ItemDataRole.UserRole, item.task_id)
             self.tasks.addItem(row)
+            if item.task_id == selected_task_id:
+                self.tasks.setCurrentItem(row)
         self.share_audit.clear()
         for event in self._board.result_share_events():
-            self.share_audit.addItem(
+            audit_item = QListWidgetItem(
                 f"{event['source_task_id'][:8]} → {event['recipient_profile'].upper()} · "
                 f"{event['status'].upper()} · SHARE {event['share_id'][:8]}"
             )
+            audit_item.setData(Qt.ItemDataRole.UserRole, event["share_id"])
+            audit_item.setData(Qt.ItemDataRole.UserRole + 1, event["status"])
+            self.share_audit.addItem(audit_item)
+            if event["share_id"] == selected_share_id:
+                self.share_audit.setCurrentItem(audit_item)

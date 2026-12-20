@@ -14,7 +14,7 @@ from pathlib import Path
 
 STATUSES = frozenset({
     "requesting_approval", "awaiting_approval", "running",
-    "completed", "failed", "denied", "cancelled", "interrupted", "resubmitted",
+    "completed", "failed", "denied", "cancelled", "interrupted", "resubmitted", "revoked",
 })
 ACTIVE_STATUSES = ("requesting_approval", "awaiting_approval", "running")
 
@@ -253,6 +253,12 @@ class TaskHistoryStore:
                 f"AND status NOT IN ({marks})",
                 (task_id, sender_profile, *ACTIVE_STATUSES),
             )
+            if cur.rowcount == 1:
+                db.execute(
+                    f"DELETE FROM task_result_shares WHERE sender_profile=? "
+                    f"AND (source_task_id=? OR share_task_id=?) AND status NOT IN ({marks})",
+                    (sender_profile, task_id, task_id, *ACTIVE_STATUSES),
+                )
             return cur.rowcount == 1
 
     def prune(self, *, retention_days: int = 30) -> int:
@@ -264,18 +270,29 @@ class TaskHistoryStore:
                 "DELETE FROM task_history WHERE updated_at < ? AND status NOT IN (?, ?, ?)",
                 (cutoff, *ACTIVE_STATUSES),
             )
-            return cur.rowcount
+            shares = db.execute(
+                "DELETE FROM task_result_shares WHERE updated_at < ? AND status NOT IN (?, ?, ?)",
+                (cutoff, *ACTIVE_STATUSES),
+            )
+            return cur.rowcount + shares.rowcount
 
     def delete(self, task_id: str) -> bool:
         task_id = self._text(task_id, "task_id")
         with self._connect() as db:
             cur = db.execute("DELETE FROM task_history WHERE task_id=?", (task_id,))
+            if cur.rowcount == 1:
+                db.execute(
+                    "DELETE FROM task_result_shares WHERE (source_task_id=? OR share_task_id=?) "
+                    "AND status NOT IN (?, ?, ?)",
+                    (task_id, task_id, *ACTIVE_STATUSES),
+                )
             return cur.rowcount == 1
 
     def clear(self) -> int:
         with self._connect() as db:
             cur = db.execute("DELETE FROM task_history")
-            return cur.rowcount
+            shares = db.execute("DELETE FROM task_result_shares")
+            return cur.rowcount + shares.rowcount
 
 
     def prune_for_profile(self, sender_profile: str, *, retention_days: int = 30) -> int:
@@ -290,7 +307,12 @@ class TaskHistoryStore:
                 "AND status NOT IN (?, ?, ?)",
                 (sender_profile, cutoff, *ACTIVE_STATUSES),
             )
-            return cur.rowcount
+            shares = db.execute(
+                "DELETE FROM task_result_shares WHERE sender_profile=? AND updated_at < ? "
+                "AND status NOT IN (?, ?, ?)",
+                (sender_profile, cutoff, *ACTIVE_STATUSES),
+            )
+            return cur.rowcount + shares.rowcount
 
     def clear_for_profile(self, sender_profile: str) -> int:
         """Clear terminal records for one sender; active tasks remain intact."""
@@ -301,4 +323,8 @@ class TaskHistoryStore:
                 f"DELETE FROM task_history WHERE sender_profile=? AND status NOT IN ({marks})",
                 (sender_profile, *ACTIVE_STATUSES),
             )
-            return cur.rowcount
+            shares = db.execute(
+                f"DELETE FROM task_result_shares WHERE sender_profile=? AND status NOT IN ({marks})",
+                (sender_profile, *ACTIVE_STATUSES),
+            )
+            return cur.rowcount + shares.rowcount

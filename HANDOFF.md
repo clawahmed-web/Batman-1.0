@@ -1293,3 +1293,11 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Current candidate adds a batch overview, status aggregation, an explicit share action, recipient-specific re-approval, and privacy-minimal share audit metadata.
 - Candidate tests cover board, history store and Qt panel. Cross-platform workflow `.github/workflows/batman-p101-batch-overview-sharing.yml` runs focused suites three times on Ubuntu and Windows.
 - Do not merge until exact-head CI passes. No owner-device visual acceptance is claimed.
+
+
+## 20 December 2026 · P101 merged; P102 candidate
+- P101 PR #90 merged as `b6100f5cd77a0bdd8dd226083dce4e9d76207f97`.
+- P101 exact-head Ubuntu/Windows focused regressions passed; actual Qt capture and Windows Alpha/portable package jobs also passed.
+- P102 branch `qa/p102-share-revocation` adds an explicit revoke action for a share that is still awaiting recipient approval.
+- Revocation cannot undo a share after approval or execution. No automatic expiry is claimed.
+- Await exact-head P102 CI before merge; no owner-device acceptance is claimed.
