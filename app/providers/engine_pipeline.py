@@ -608,6 +608,22 @@ class PipelineEngine:
         language = getattr(self._stt, "detected_language", "")
         if language and _accepts_language(self._tts):
             kwargs["language"] = language
+        # Edge TTS accepts a voice ID per utterance. Resolve it from the
+        # process-selected assistant so switching between assistant profiles
+        # never leaks one assistant's voice into another's speech. Gemini Live
+        # has a separate profile voice store and is intentionally untouched.
+        if (self._tts.__class__.__module__.endswith(".tts_edge")
+                and _accepts_argument(self._tts, "voice")):
+            try:
+                from core.runtime_identity import runtime_profile
+                from core.profile_tts_voice_store import get_profile_tts_voice
+                selected_voice = get_profile_tts_voice(runtime_profile().id, "edge_tts")
+                if selected_voice:
+                    kwargs["voice"] = selected_voice
+            except (ImportError, OSError, RuntimeError, ValueError):
+                # A bad optional preference must not take down speech. The
+                # provider's own configured British default remains available.
+                pass
         try:
             async for pcm in self._tts.speak(text, **kwargs):
                 if pcm:
@@ -973,7 +989,216 @@ def _take_sentences(buf: str) -> tuple:
     return out, buf
 
 
+def _accepts_argument(provider, name: str) -> bool:
+    """Whether a provider's speak method accepts one named optional argument."""
+    import inspect
+    try:
+        return name in inspect.signature(provider.speak).parameters
+    except Exception:
+        return False
+
+
 def _accepts_language(tts) -> bool:
+    """Whether this voice can be told what language to speak.
+
+    Asked rather than assumed, because the three voices differ and all three are
+    valid: ElevenLabs detects it from the text itself, the system voice cannot
+    change language at all, and Piper has one model per language and needs to be
+    told. Introspection keeps that a property of each provider rather than a
+    list kept here that goes stale."""
+    import inspect
+    try:
+        return "language" in inspect.signature(tts.speak).parameters
+    except Exception:
+        return False
+
+
+def _console(text: str) -> None:
+    """Print, on a console that may not be able to spell.
+
+    THIS PROJECT HAS ALREADY BEEN KILLED BY THIS ONCE. A status line carrying an
+    emoji raised UnicodeEncodeError on a non-UTF-8 console - cp1254 on a Turkish
+    Windows, cp1251 on a Russian one, cp932 on a Japanese one - and because the
+    print sat outside the tool's own try/except it escaped into the receive loop
+    and took the session down. Mark LV fixed that occurrence.
+
+    The first version of the timing report brought it straight back, with
+    box-drawing characters, and made it worse: this print sits INSIDE
+    `_generate`'s try, so the failure was caught and reported as "the language
+    model failed". A diagnostic that blames the wrong component is worse than no
+    diagnostic, and it was the tests that noticed rather than a user.
+
+    So the report is ASCII, and this is the second line of defence - an
+    exception's own text can contain any character at all.
+    """
+    try:
+        print(text)
+    except Exception:
+        try:
+            enc = getattr(sys.stdout, "encoding", None) or "ascii"
+            print(text.encode(enc, "replace").decode(enc, "replace"))
+        except Exception:
+            pass                # a message is never worth an exception
+
+
+def _name_of(provider) -> str:
+    """What to call a provider in a timing line — the model or voice actually in
+    use, because "think 16.2s" is only actionable once you know which model."""
+    if provider is None:
+        return "none"
+    # `last_voice` first: a language-following voice picks per turn, and the
+    # report has to name what actually spoke rather than what was configured.
+    for attr in ("last_voice", "model", "model_name", "voice"):
+        value = getattr(provider, attr, "")
+        if value:
+            extra = ""
+            if getattr(provider, "device", ""):
+                extra = f"/{provider.device}"
+            return f"{value}{extra}"
+    engine = getattr(provider, "_engine", "")
+    return str(engine) if engine else provider.__class__.__name__
+
+
+def _target_of(provider) -> str:
+    """Where a provider was pointed, for an error message that can be acted on.
+
+    "All connection attempts failed" is httpx's wording and it names no host, so
+    on its own it cannot tell anybody whether their local server is down or a
+    hosted one is unreachable. The provider knows; it just was not being asked.
+    """
+    for attr in ("base", "base_url", "endpoint"):
+        value = getattr(provider, attr, "")
+        if value:
+            return str(value)
+    for attr in ("voice_id", "model", "model_name"):
+        value = getattr(provider, attr, "")
+        if value:
+            return str(value)
+    return provider.__class__.__name__ if provider is not None else ""
+
+
+def _failure_line(what: str, exc: Exception) -> str:
+    """What the assistant SAYS when a part of itself is broken.
+
+    Spoken out loud, so it is a sentence rather than a stack trace — but it says
+    which part, because "please try again" on a server that is not running is
+    advice that cannot work and wastes the listener's time."""
+    name = type(exc).__name__.lower()
+    if "connect" in name or "timeout" in name:
+        return (f"I could not reach {what}. It looks like the server is not "
+                f"running or the address is wrong — the details are in the log.")
+    return f"Something went wrong with {what}. The details are in the log."
+
+
+def _pcm_of(audio: Any) -> bytes:
+    """The raw samples out of whatever `send_realtime_input` was handed.
+
+    THIS IS WHERE THE ENGINE FIRST MET THE REAL CALLER AND LOST.
+        main.py sends `audio=types.Blob(data=..., mime_type=...)` — an SDK
+        object, because that is what the Live API wants. Every test here had
+        passed a plain dict, so the engine read a dict, got a Blob, took `len()`
+        of it, and raised.
+
+        That exception is not survivable where it happens: `_send_realtime` is a
+        member of the session's TaskGroup, so one TypeError cancels the receive
+        loop, the microphone, playback and every monitor with it, and the connect
+        loop starts over. The symptom is an assistant that reconnects every few
+        seconds, reloads its speech model each time, and comes back asleep — with
+        nothing in the log to say why.
+
+        The lesson is not "handle Blob". It is that a contract written against
+        the caller has to be tested against the caller.
+    """
+    if audio is None:
+        return b""
+    if isinstance(audio, (bytes, bytearray, memoryview)):
+        return bytes(audio)
+    if isinstance(audio, dict):
+        return bytes(audio.get("data") or b"")
+    data = getattr(audio, "data", None)          # types.Blob and anything like it
+    if isinstance(data, (bytes, bytearray, memoryview)):
+        return bytes(data)
+    if isinstance(data, str):
+        # Some SDK paths carry base64 rather than raw bytes.
+        import base64
+        try:
+            return base64.b64decode(data)
+        except Exception:
+            return b""
+    return b""
+
+
+def _text_of(content: Any) -> str:
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        return "\n".join(p.get("text", "") for p in content
+                         if isinstance(p, dict) and p.get("type") == "text").strip()
+    return ""
+
+
+def _stringify(value: Any) -> str:
+    """A tool's result, as the string a chat API expects."""
+    if isinstance(value, str):
+        return value
+    if value is None:
+        return "ok"
+    try:
+        return json.dumps(value, ensure_ascii=False, default=str)
+    except Exception:
+        return str(value)
+
+
+def _parse_prompt_call(text: str, known: set[str]) -> Optional[FunctionCall]:
+    """A tool call out of a prompt-mode model's reply.
+
+    The model was asked for {"tool": ..., "args": {...}} and nothing else, and
+    it will often wrap it in a code fence or a sentence anyway. The name is
+    checked against the tools actually declared: a model that invents one is
+    answering, not calling, and the reply should reach the user as words.
+    """
+    if not text or "{" not in text:
+        return None
+    chunk = text[text.find("{"):text.rfind("}") + 1]
+    try:
+        obj = json.loads(chunk)
+    except Exception:
+        return None
+    if not isinstance(obj, dict):
+        return None
+    name = str(obj.get("tool") or obj.get("name") or "").strip()
+    if name not in known:
+        return None
+    args = obj.get("args") if isinstance(obj.get("args"), dict) else {}
+    return FunctionCall(id=f"call_{name}", name=name, args=args)
+
+
+def _make(cfg: dict) -> PipelineEngine:
+    """Built from the ids stored in the panel, resolved through the registry."""
+    from memory.config_manager import get_provider_config
+    from . import registry
+
+    def part(slot: str):
+        pid = str(cfg.get(slot) or "").strip()
+        return registry.build(pid, get_provider_config(pid)) if pid else None
+
+    llm = part("llm")
+    if llm is None:
+        raise RuntimeError("the pipeline engine needs a language model")
+    return PipelineEngine(llm, part("stt"), part("tts"),
+                          config=cfg.get("live_config"), log=cfg.get("log"))
+
+
+PROVIDER = {
+    "id": "pipeline",
+    "kind": "engine",
+    "label": "Local pipeline",
+    "hint": "Speech recognition, a language model and speech synthesis, assembled",
+    "requires": (),
+    "needs": (),        # its parts are chosen in the panel, not typed in
+    "caps": {},         # taken from whatever fills its slots
+    "factory": _make,
+}
     """Whether this voice can be told what language to speak.
 
     Asked rather than assumed, because the three voices differ and all three are
