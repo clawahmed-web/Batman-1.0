@@ -39,8 +39,14 @@ export function validateBatmanAccessoryDescriptor(descriptor, activeProfile, mod
  * accessoryGltf must already be loaded from the verified local catalog.
  * The returned disposer detaches and disposes only cloned resources.
  */
-export function attachBatmanAccessory({ vrm, accessoryGltf, descriptor, profileId, modelSha256 }) {
+export function attachBatmanAccessory({ vrm, accessoryGltf, descriptor, catalogRecord, profileId, modelSha256 }) {
   const mapping = validateBatmanAccessoryDescriptor(descriptor, profileId, modelSha256);
+  if (!catalogRecord || catalogRecord.profile_id !== profileId ||
+      catalogRecord.sha256 !== mapping.assetSha256 ||
+      catalogRecord.compatible_model_sha256 !== modelSha256 ||
+      catalogRecord.attachment_status !== "catalogued_not_attached") {
+    throw new Error("Accessory catalog record does not authorize this profile/model/asset combination");
+  }
   if (!vrm || !vrm.humanoid || !vrm.scene || !accessoryGltf || !accessoryGltf.scene)
     throw new TypeError("Loaded VRM and accessory GLTF are required");
   const anchor = vrm.humanoid.getNormalizedBoneNode(mapping.anchorBone);
