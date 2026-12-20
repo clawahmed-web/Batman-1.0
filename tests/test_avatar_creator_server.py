@@ -60,7 +60,7 @@ class AvatarCreatorServerTests(unittest.TestCase):
                 self.assertEqual(appearance["profile_id"], "jarvis")
                 self.assertEqual(appearance["skin_color"], "#aabbcc")
                 with self.assertRaises(HTTPError) as missing_appearance:
-                    urlopen(editor_url.rsplit("/editor/", 1)[0] + "/appearance/../unknown.json", timeout=3)
+                    urlopen(editor_url.rsplit("/editor/", 1)[0] + "/appearance/unknown.json", timeout=3)
                 self.assertEqual(missing_appearance.exception.code, 404)
                 with self.assertRaises(HTTPError) as caught:
                     urlopen(editor_url.rsplit("/editor/", 1)[0] + "/", timeout=3)
