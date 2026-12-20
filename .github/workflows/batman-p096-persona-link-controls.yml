@@ -5,12 +5,14 @@ on:
     paths:
       - 'app/gui/overlays.py'
       - 'tests/test_p096_persona_link_controls.py'
+      - 'tests/test_p095_customize_persistent_persona.py'
       - '.github/workflows/batman-p096-persona-link-controls.yml'
   push:
     branches: [qa/p096-persona-link-controls]
     paths:
       - 'app/gui/overlays.py'
       - 'tests/test_p096_persona_link_controls.py'
+      - 'tests/test_p095_customize_persistent_persona.py'
       - '.github/workflows/batman-p096-persona-link-controls.yml'
   workflow_dispatch:
 permissions:
