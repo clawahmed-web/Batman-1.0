@@ -43,7 +43,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin } from "@pixiv/three-vrm";
 import { inspectBatmanVrmCapabilities, renderBatmanVrmCapabilities } from "./avatar_capabilities.js";
-import { attachBatmanAccessory } from "./avatar_accessory_attachment.js";
+import { attachBatmanAccessory, validateBatmanAccessoryDescriptor } from "./avatar_accessory_attachment.js";
 import { diagnoseBatmanAccessoryFit } from "./avatar_accessory_fit.js";
 import { loadBatmanAccessoryMapping, saveBatmanAccessoryMapping } from "./avatar_accessory_mappings.js";
 
@@ -265,6 +265,30 @@ function readAccessoryTransform() {
 function resetAccessoryTransformInputs() {
   setAccessoryTransformInputs({position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}});
 }
+function previewAccessoryTransform() {
+  const id = accessorySelect.value, entry = accessoryHandles.get(id);
+  if (!entry) return;
+  try {
+    const candidate = validateBatmanAccessoryDescriptor({
+      ...entry.descriptor, ...readAccessoryTransform(),
+      anchorBone:document.getElementById("accessory-anchor").value
+    }, profile, vrmSha256);
+    const nextAnchor = vrm?.humanoid?.getNormalizedBoneNode(candidate.anchorBone);
+    if (!nextAnchor || typeof nextAnchor.add !== "function")
+      throw new Error("The selected model has no compatible anchor bone");
+    if (entry.handle.object.parent !== nextAnchor) nextAnchor.add(entry.handle.object);
+    entry.handle.object.position.set(candidate.position.x, candidate.position.y, candidate.position.z);
+    entry.handle.object.rotation.set(candidate.rotation.x, candidate.rotation.y, candidate.rotation.z);
+    entry.handle.object.scale.set(candidate.scale.x, candidate.scale.y, candidate.scale.z);
+    refreshAccessoryBounds(id);
+    accessoryStatus.textContent = "Live preview only — select APPLY / SAVE POSITION to keep this mapping.";
+  } catch (error) {
+    accessoryStatus.textContent = "Preview not applied: " + error.message;
+  }
+}
+for (const kind of transformKinds) for (const axis of ["x","y","z"])
+  document.getElementById("accessory-" + kind + "-" + axis).addEventListener("input", previewAccessoryTransform);
+document.getElementById("accessory-anchor").addEventListener("change", previewAccessoryTransform);
 document.getElementById("accessory-apply").addEventListener("click", () => {
   try {
     const entry = accessoryHandles.get(accessorySelect.value);
