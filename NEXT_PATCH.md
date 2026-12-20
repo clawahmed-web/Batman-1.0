@@ -68,3 +68,9 @@
 - P113 Ubuntu/Windows workflow is still queued at last inspection. Do not merge until the exact current head has successful live catalogue + synthesis smoke and focused regression checks on both platforms.
 - P103 and P109 workflows on that reviewed head completed successfully; unrelated P104/P105/P107/P108 and Windows portable packaging workflows were still queued/in progress. They are not P113 acceptance evidence.
 - Next after P113: inspect actual provider/assistant lifecycle and implement per-assistant voice preferences only where the current runtime supports a safe, testable switch; add a real speech preview action. Keep Persona and Avatar data models separate.
+
+## Current continuation — 20 December 2026 (mainline refresh)
+- P115 profile-registry compatibility is merged to main as PR #106, squash commit `99d196b6f7ce4a4450d058088c4be69488c454a7`. Its exact-head 34/34 checks passed, including three fresh Windows portable clean launches.
+- P114 per-assistant Edge TTS voice routing was refreshed onto `qa/p114-edge-tts-mainline-refresh`, based on the P115 merge commit. The old PR #105 is retained for history; validate and review the refreshed branch before opening/merging its replacement PR.
+- Required P114 acceptance: exact-head Ubuntu/Windows catalogue and synthesis smoke, profile-scoped routing/store tests, real UI capture, P105 compatibility, A02/A03 Windows package checks. Owner-device speaker playback remains a separate acceptance step.
+- Do not begin P116 until P114 is integrated or explicitly parked. Then review current main and select the next user-facing gap. Preserve the separation between Persona and Avatar, and between BATMAN the application and the selectable assistant identities.
