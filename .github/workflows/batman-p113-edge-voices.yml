@@ -11,6 +11,7 @@ on:
       - 'tests/test_p033_assistant_dispatch.py'
       - 'tests/test_p071_custom_profiles.py'
       - 'tests/capture_p028.py'
+      - 'tests/smoke_p113_edge_catalog.py'
       - '.github/workflows/batman-p113-edge-voices.yml'
   workflow_dispatch:
 permissions:
@@ -27,7 +28,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py tests/test_p113_edge_voice_catalog.py
+      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py tests/test_p113_edge_voice_catalog.py tests/smoke_p113_edge_catalog.py
+      - run: python -m pip install edge-tts av
+      - run: python tests/smoke_p113_edge_catalog.py
       - run: |
           set -e
           for run in 1 2 3; do
@@ -49,7 +52,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py tests/test_p113_edge_voice_catalog.py
+      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py tests/test_p113_edge_voice_catalog.py tests/smoke_p113_edge_catalog.py
+      - run: python -m pip install edge-tts av
+      - run: python tests/smoke_p113_edge_catalog.py
       - shell: pwsh
         run: |
           for ($run = 1; $run -le 3; $run++) {
