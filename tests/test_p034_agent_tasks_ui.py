@@ -12,7 +12,7 @@ from core.assistant_profiles import initialize_profiles
 
 try:
     from PyQt6.QtCore import Qt
-    from PyQt6.QtWidgets import QApplication, QListWidget
+    from PyQt6.QtWidgets import QApplication, QListWidget, QPushButton
     from gui.agent_tasks import AgentTaskPanel
 except ImportError:
     QApplication = None
