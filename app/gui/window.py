@@ -3092,6 +3092,7 @@ class MainWindow(QMainWindow):
             get_voice(),
             resolve_profile_persona(runtime_profile()),
             persona_ref=runtime_profile().persona_ref,
+            profile_id=runtime_profile().id,
             parent=cw,
         )
         ov.on_preview = self._preview_ui_color
