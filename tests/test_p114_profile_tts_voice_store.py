@@ -1,0 +1,79 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from core import profile_tts_voice_store as store
+from providers import engine_pipeline
+
+
+class ProfileTTSVoiceStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.path = Path(self.temp.name) / "batman_profile_tts_voices.json"
+        self.path_patch = patch.object(store, "_store_path", return_value=self.path)
+        self.profile_patch = patch.object(
+            store, "_validated_profiles",
+            return_value={"alfred": object(), "edith": object(), "jarvis": object()},
+        )
+        self.path_patch.start()
+        self.profile_patch.start()
+        self.addCleanup(self.path_patch.stop)
+        self.addCleanup(self.profile_patch.stop)
+        self.addCleanup(self.temp.cleanup)
+
+    def test_voice_overrides_are_isolated_by_assistant(self):
+        store.save_profile_tts_voice("alfred", "en-GB-RyanNeural")
+        store.save_profile_tts_voice("edith", "en-US-AnaNeural")
+        self.assertEqual(store.get_profile_tts_voice("alfred"), "en-GB-RyanNeural")
+        self.assertEqual(store.get_profile_tts_voice("edith"), "en-US-AnaNeural")
+        self.assertEqual(store.get_profile_tts_voice("jarvis"), "")
+
+    def test_clear_returns_only_that_profile_to_provider_default(self):
+        store.save_profile_tts_voice("alfred", "en-GB-RyanNeural")
+        store.save_profile_tts_voice("edith", "en-US-AnaNeural")
+        store.clear_profile_tts_voice("alfred")
+        self.assertEqual(store.get_profile_tts_voice("alfred"), "")
+        self.assertEqual(store.get_profile_tts_voice("edith"), "en-US-AnaNeural")
+
+    def test_unknown_profile_and_provider_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "Unknown assistant"):
+            store.save_profile_tts_voice("not-a-profile", "en-GB-RyanNeural")
+        with self.assertRaisesRegex(ValueError, "Unsupported"):
+            store.save_profile_tts_voice("alfred", "en-GB-RyanNeural", "other_tts")
+
+    def test_invalid_voice_id_is_rejected(self):
+        for voice in ("", "../voice", "voice with spaces", "x" * 81):
+            with self.subTest(voice=voice), self.assertRaises(ValueError):
+                store.save_profile_tts_voice("alfred", voice)
+
+    def test_corrupt_existing_file_is_preserved_on_write(self):
+        self.path.write_text("{broken", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "existing file was preserved"):
+            store.save_profile_tts_voice("alfred", "en-GB-RyanNeural")
+        self.assertEqual(self.path.read_text(encoding="utf-8"), "{broken")
+
+    def test_unrecognised_stored_profile_is_rejected_without_overwrite(self):
+        self.path.write_text(json.dumps({"intruder": {"edge_tts": "en-GB-RyanNeural"}}),
+                             encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "existing file was preserved"):
+            store.save_profile_tts_voice("alfred", "en-GB-RyanNeural")
+
+
+class PipelineVoiceRoutingTests(unittest.TestCase):
+    def test_named_argument_introspection(self):
+        class AcceptsVoice:
+            async def speak(self, text, voice="", language=""):
+                yield b"pcm"
+
+        class NoVoice:
+            async def speak(self, text):
+                yield b"pcm"
+
+        self.assertTrue(engine_pipeline._accepts_argument(AcceptsVoice(), "voice"))
+        self.assertFalse(engine_pipeline._accepts_argument(NoVoice(), "voice"))
+
+
+if __name__ == "__main__":
+    unittest.main()
