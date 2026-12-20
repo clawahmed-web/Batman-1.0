@@ -21,6 +21,8 @@ class AssistantPermissionTests(unittest.TestCase):
         patch.dict('os.environ', {'LOCALAPPDATA': str(self.root)}).start()
         initialize_profiles()
         permissions._pending.clear()
+        permissions._active_request_id = ""
+        permissions._displayed_request_id = ""
         self.shown = []
         self.hidden = threading.Event()
         permissions.bind(
@@ -31,6 +33,8 @@ class AssistantPermissionTests(unittest.TestCase):
 
     def tearDown(self):
         permissions._pending.clear()
+        permissions._active_request_id = ""
+        permissions._displayed_request_id = ""
         permissions.bind(None, None, None)
 
     def _request(self, scope='memory', recipient='edith', sender='jarvis', on_cancel=None):
@@ -184,6 +188,29 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertEqual(permissions.pending_request_id(), '')
         self.assertFalse(second_ran.is_set())
         self.assertEqual(len(permissions._pending), 0)
+
+    def test_pending_consent_queue_has_a_hard_capacity(self):
+        statuses = []
+        cancelled = []
+        for index in range(permissions.MAX_PENDING_REQUESTS):
+            status = permissions.request_share(
+                'jarvis', 'edith', 'tasks',
+                f'Queued request {index}', 'Bounded test request',
+                run=lambda: 'unused',
+                on_cancel=lambda: cancelled.append(True),
+            )
+            statuses.append(status)
+        self.assertTrue(all(status == 'approval_pending' for status in statuses))
+        overflow = permissions.request_share(
+            'jarvis', 'edith', 'tasks', 'Overflow request',
+            'Must fail closed when the queue is full',
+            run=lambda: 'unused',
+            on_cancel=lambda: cancelled.append(True),
+        )
+        self.assertEqual(overflow, 'denied_queue_full')
+        self.assertEqual(len(permissions._pending), permissions.MAX_PENDING_REQUESTS)
+        self.assertEqual(len(self.shown), 1)
+        self.assertEqual(len(cancelled), 1)
 
     def test_invalid_profile_or_scope_is_rejected(self):
         with self.assertRaises(ValueError):
