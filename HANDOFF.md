@@ -1339,3 +1339,15 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - Runtime shutdown denies every still-pending request owned by that runtime, including queued requests; approved/running work is not forcibly interrupted.
 - Consent UI waits until the runtime has registered its request ID before displaying a prompt.
 - P104 exact-head Ubuntu/Windows CI is pending. No merge or owner-device acceptance is claimed.
+
+
+---
+
+# Verified mainline update — P104 merged / P105 in progress (20 December 2026)
+- P104 PR #94 merged as `cddf510c61c7528ca555fbb8655e40c9f518c4ae`.
+- Exact-head P104 workflow `50644767109` passed Ubuntu and Windows; P030, P031, P032, P034 task-board and P103 runtime suites each ran three times per platform.
+- P031 workflow `50644767133` and P069 workflow `50644767122` also passed on Ubuntu and Windows.
+- P104 adds a bounded FIFO consent queue (maximum 32), independent queued cancellation, visible-request-only approval, expiry-on-promotion, and runtime-shutdown cleanup.
+- Requests are not shown before runtime ID registration. Banner hide/promotion is serialized. Approved/running work is not forcibly interrupted.
+- P105 branch `qa/p105-approval-queue-visibility` exposes active-vs-queued consent state in the assistant task list without persisting ephemeral queue state.
+- P105 exact-head CI is pending. No owner-device visual acceptance is claimed.
