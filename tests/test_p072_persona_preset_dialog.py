@@ -6,6 +6,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtWidgets import QApplication
 from gui.overlays import CreateProfileDialog
+from core.assistant_profiles import Profile
+from gui import avatar_creator
 
 
 class PersonaPresetDialogTests(unittest.TestCase):
@@ -29,6 +31,17 @@ class PersonaPresetDialogTests(unittest.TestCase):
         dialog.preset_input.setCurrentIndex(0)
         self.assertEqual(dialog.persona_input.toPlainText(), "Custom instructions")
         dialog.close()
+
+    def test_avatar_studio_lists_custom_assistant_profiles(self):
+        profiles = {
+            "jarvis": Profile("jarvis", "JARVIS", "Manager"),
+            "scout": Profile("scout", "SCOUT", "Research assistant"),
+        }
+        with patch.object(avatar_creator, "initialize_profiles", return_value=profiles):
+            self.assertEqual(
+                avatar_creator.assistant_profile_options(),
+                (("JARVIS", "jarvis"), ("SCOUT", "scout")),
+            )
 
 
 if __name__ == "__main__":
