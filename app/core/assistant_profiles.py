@@ -16,6 +16,7 @@ class Profile:
     id: str
     display_name: str
     persona: str
+    persona_ref: str = ""
 
 
 DEFAULTS = (
@@ -44,7 +45,15 @@ def clean_text(value, limit):
 def validate_profile(profile):
     if not isinstance(profile, Profile) or not isinstance(profile.id, str) or not re.fullmatch(r'[a-z][a-z0-9_-]{0,31}', profile.id):
         raise ValueError('Invalid profile identity')
-    return Profile(profile.id, clean_text(profile.display_name, 64), clean_text(profile.persona, 2000))
+    persona_ref = profile.persona_ref
+    if not isinstance(persona_ref, str) or (persona_ref and not re.fullmatch(r"[a-z][a-z0-9_-]{0,47}", persona_ref)):
+        raise ValueError("Invalid Persona library reference")
+    return Profile(
+        profile.id,
+        clean_text(profile.display_name, 64),
+        clean_text(profile.persona, 2000),
+        persona_ref,
+    )
 
 
 def load_profiles(path):
@@ -95,3 +104,17 @@ def initialize_profiles():
     if not path.exists():
         save_profiles(path, profiles)
     return profiles
+
+
+def resolve_profile_persona(profile):
+    """Resolve a saved Persona reference, falling back safely to profile text."""
+    profile = validate_profile(profile)
+    if profile.persona_ref:
+        try:
+            from core.persona_library import get_saved_persona
+            return get_saved_persona(profile.persona_ref).instructions
+        except (KeyError, ValueError, OSError, RuntimeError):
+            # A deleted, corrupt, or unavailable library entry must never make
+            # an existing assistant unusable. Its copied instructions remain.
+            pass
+    return profile.persona
