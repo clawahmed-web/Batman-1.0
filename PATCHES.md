@@ -799,3 +799,11 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Provider registry now distinguishes online no-key services from key-required cloud providers.
 - Focused metadata and registry tests run three times on Ubuntu and Windows. A live network smoke test verifies 100+ voices, Arabic and British English locales, and successful British-voice MP3-to-PCM synthesis. Physical speaker playback still needs owner-device acceptance.
 - See [handoff/P113.md](handoff/P113.md). This provider is currently a pipeline-wide TTS selection; per-assistant voice routing remains a separate follow-up.
+
+
+## P114 — per-assistant Edge TTS voice routing (candidate)
+- Adds a separate atomic preference store for Edge TTS voice overrides, keyed by stable assistant profile ID. Gemini Live preferences remain in their existing store.
+- Pipeline speech resolves the selected assistant's Edge voice on each utterance. An unset override leaves the provider default unchanged; clearing an override restores that default.
+- Invalid profile IDs, unsupported providers, malformed voice IDs and corrupt existing preference files fail safely without overwriting user data.
+- Focused store and pipeline compatibility tests are included in the Ubuntu/Windows P113 voice workflow (three repetitions).
+- UI voice selector and real speech preview are still pending; no physical speaker playback is claimed. See [handoff/P114.md](handoff/P114.md).
