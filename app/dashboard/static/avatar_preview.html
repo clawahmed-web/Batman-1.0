@@ -220,6 +220,7 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
     const avatarBoxBeforeAttach = new THREE.Box3().setFromObject(vrm.scene);
     const handle = attachBatmanAccessory({vrm, accessoryGltf:gltf, descriptor, catalogRecord:record, profileId:profile, modelSha256:vrmSha256});
     accessoryHandles.set(assetId, {handle, descriptor});
+    setAccessorySaveState(false);
     refreshAccessoryBounds(assetId);
     let fitMessage = "Fit diagnostics unavailable; inspect the accessory visually.";
     try {
@@ -241,7 +242,7 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
 document.getElementById("accessory-remove").addEventListener("click", () => {
   const id = accessorySelect.value, entry = accessoryHandles.get(id);
   if (!entry) { accessoryStatus.textContent = "Selected asset is not attached."; return; }
-  removeAccessoryBounds(id); entry.handle.detach(); accessoryHandles.delete(id); accessoryStatus.textContent = "Removed " + id + ".";
+  removeAccessoryBounds(id); entry.handle.detach(); accessoryHandles.delete(id); setAccessorySaveState(false); accessoryStatus.textContent = "Removed " + id + ".";
 });
 
 
