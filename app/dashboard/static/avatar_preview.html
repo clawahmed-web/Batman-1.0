@@ -193,6 +193,61 @@ document.getElementById("accessory-remove").addEventListener("click", () => {
   entry.handle.detach(); accessoryHandles.delete(id); accessoryStatus.textContent = "Removed " + id + ".";
 });
 
+
+const transformKinds = ["position", "rotation", "scale"];
+function setAccessoryTransformInputs(descriptor) {
+  for (const kind of transformKinds) for (const axis of ["x","y","z"])
+    document.getElementById("accessory-" + kind + "-" + axis).value = descriptor[kind]?.[axis] ?? (kind === "scale" ? 1 : 0);
+}
+function readAccessoryTransform() {
+  const result = {};
+  for (const kind of transformKinds) {
+    result[kind] = {};
+    for (const axis of ["x","y","z"]) {
+      const value = Number(document.getElementById("accessory-" + kind + "-" + axis).value);
+      if (!Number.isFinite(value)) throw new Error("Enter valid numeric transform values");
+      result[kind][axis] = value;
+    }
+  }
+  return result;
+}
+function resetAccessoryTransformInputs() {
+  setAccessoryTransformInputs({position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}});
+}
+document.getElementById("accessory-apply").addEventListener("click", () => {
+  try {
+    const entry = accessoryHandles.get(accessorySelect.value);
+    if (!entry) throw new Error("Attach the selected accessory before applying its position");
+    const next = {...entry.descriptor, ...readAccessoryTransform(), anchorBone:document.getElementById("accessory-anchor").value};
+    const validated = saveBatmanAccessoryMapping(localStorage, next);
+    const nextAnchor = vrm.humanoid.getNormalizedBoneNode(validated.anchorBone);
+    if (!nextAnchor || typeof nextAnchor.add !== "function") throw new Error("The selected model has no compatible anchor bone");
+    if (entry.handle.object.parent !== nextAnchor) nextAnchor.add(entry.handle.object);
+    entry.handle.object.position.set(validated.position.x, validated.position.y, validated.position.z);
+    entry.handle.object.rotation.set(validated.rotation.x, validated.rotation.y, validated.rotation.z);
+    entry.handle.object.scale.set(validated.scale.x, validated.scale.y, validated.scale.z);
+    entry.descriptor = validated;
+    accessoryStatus.textContent = "Position saved for this assistant, exact VRM model and accessory.";
+  } catch (error) { accessoryStatus.textContent = error.message; }
+});
+document.getElementById("accessory-reset").addEventListener("click", () => {
+  try {
+    resetAccessoryTransformInputs();
+    const entry = accessoryHandles.get(accessorySelect.value);
+    if (!entry) { accessoryStatus.textContent = "Default values loaded. Attach the accessory to save them."; return; }
+    const defaults = {...entry.descriptor, position:{x:0,y:0,z:0}, rotation:{x:0,y:0,z:0}, scale:{x:1,y:1,z:1}};
+    entry.handle.object.position.set(0,0,0); entry.handle.object.rotation.set(0,0,0); entry.handle.object.scale.set(1,1,1);
+    entry.descriptor = saveBatmanAccessoryMapping(localStorage, defaults);
+    accessoryStatus.textContent = "Position reset and saved for this exact model.";
+  } catch (error) { accessoryStatus.textContent = error.message; }
+});
+accessorySelect.addEventListener("change", () => {
+  const entry = accessoryHandles.get(accessorySelect.value);
+  if (entry) setAccessoryTransformInputs(entry.descriptor);
+  else resetAccessoryTransformInputs();
+});
+resetAccessoryTransformInputs();
+
 let head = null;
 let chest = null;
 const originalBoneScales = new Map();
