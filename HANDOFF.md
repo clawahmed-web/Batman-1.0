@@ -569,3 +569,14 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Scope: AVATAR STUDIO controls for body/face presets, hair/outfit preference, height/shoulders/waist/musculature, and hair/eye/skin/outfit colors; persist via `AvatarProfileStore` per assistant. Compatible body/face bone mapping and named material color mapping only.
 - Validation: dedicated Linux + Windows Qt workflow, three repetitions. Do not merge until the latest head's jobs pass. Actual Windows owner-PC VRM visual review remains outstanding.
 \n\n## 20 December 2026 · P075 handoff\n- P074 merged as `e3e39b77cd41ab9aeb945dcbfbcef88380d53abd`; latest Windows and Linux jobs passed on tested head `30993600210adf36606b58ff0a6d6a16d6555933`.\n- P075 branch: `qa/p075-vrm-capability-inspector`. Adds active-model inspection for bones, expressions, meshes and materials; preview reports only detected capabilities.\n- Hair/outfit mesh replacement remains unsupported, not simulated. Await P075 Linux/Windows workflows ×3 before merge.\n\n\n## 20 December 2026 · P076 handoff\n- P075 merged as `1203441398f0727f9d36af4e0aab85818dc146c2`; Linux and Windows workflows passed, focused suites ×3.\n- P076 branch: `qa/p076-vrm-asset-manifest`. Adds profile-scoped licensed GLB accessory catalog with SHA-256 verification, no external resource URLs, and optional model compatibility hash.\n- Important limitation: cataloguing is not rendering. Assets are explicitly `catalogued_not_attached` until a safe model-specific attachment/mapping workflow is implemented and visually accepted.\n- Await Linux and Windows checks ×3 before merge.\n
+
+## 20 December 2026 — Development operating model
+
+- New operating model drafted on branch `process/4-hour-delivery-model`: `docs/DEVELOPMENT_OPERATING_MODEL.md`.
+- Planning capacity: four focused engineering hours per active development day, allocated 60% implementation, 25% tests/debugging/regression, 15% review/integration/documentation.
+- This is a planning target, not a claim of continuous agent execution or guaranteed unattended daily work.
+- Progress is now reported by capability state: implemented, CI-verified on latest PR head, merged, and owner-device accepted. Patch count is not completion percentage.
+- Independent lanes may run in parallel only with explicit ownership/interfaces; shared files, dependent work, integration and release remain gated.
+- Every patch requires focused tests, current-head CI review, truthful evidence, and handoff updates. No PR is called shipped before merge.
+- P082 remains open in PR #60 at the time of this handoff; do not start dependent follow-up work from an assumed merged state.
+- Process documentation is awaiting review/merge via PR; it is not yet part of main.
