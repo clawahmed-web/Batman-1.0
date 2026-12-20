@@ -40,7 +40,6 @@ class AgentTaskPanel(QDialog):
         self.recipient = QListWidget()
         self.recipient.setObjectName("agentTaskRecipients")
         self.recipient.setMaximumHeight(104)
-        self.recipient.setSelectionMode(QListWidget.SelectionMode.NoSelection)
         for profile in initialize_profiles().values():
             if profile.id == sender_profile_id:
                 continue
