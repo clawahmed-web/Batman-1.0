@@ -739,6 +739,10 @@ class CreateProfileDialog(QDialog):
                 "(new profile stores the instruction text; source link is session-only)"
             )
 
+    def persona_reference(self):
+        """Return the saved-library ID selected in this editor, if still selected."""
+        return self.selected_persona_id
+
     def values(self):
         return (
             self.id_input.text().strip(),
