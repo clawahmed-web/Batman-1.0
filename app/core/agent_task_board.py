@@ -79,9 +79,10 @@ class AgentTaskBoard:
         if row is None:
             raise KeyError("Task is no longer in the local task history")
         recipient, ticket, task, _created = row
+        batch_id = self._ticket_batches.get(task_id)
         if not ticket.future.done() or str(ticket.status) not in {"failed", "denied", "cancelled"}:
             raise ValueError("Only failed, denied, or cancelled tasks can be retried")
-        return self.submit(recipient, task)
+        return self.submit(recipient, task, batch_id=batch_id)
 
     def resubmit_interrupted(self, task_id: str, task: str):
         """Create a new task from user-entered text; always requests fresh consent."""
@@ -96,7 +97,7 @@ class AgentTaskBoard:
             raise ValueError("Enter replacement task text (1–8000 characters)")
         # The old payload was intentionally not persisted. The user must supply
         # the new text, and this call goes through the normal P030 consent flow.
-        ticket = self.submit(record.recipient_profile, task.strip())
+        ticket = self.submit(record.recipient_profile, task.strip(), batch_id=record.batch_id)
         self._history_store.set_status(task_id, "resubmitted")
         return ticket
 
