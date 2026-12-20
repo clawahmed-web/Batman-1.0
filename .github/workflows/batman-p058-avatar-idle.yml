@@ -4,12 +4,16 @@ on:
     branches: [qa/p058-vrm-idle-animation]
     paths:
       - 'app/dashboard/static/avatar_preview.html'
+      - 'app/dashboard/static/avatar_motion.js'
+      - 'tests-js/avatar_motion.test.mjs'
       - 'tests/test_avatar_creator_dialog.py'
       - '.github/workflows/batman-p058-avatar-idle.yml'
   pull_request:
-    branches: [main]
+    branches: [main, qa/p117-avatar-pose-editor]
     paths:
       - 'app/dashboard/static/avatar_preview.html'
+      - 'app/dashboard/static/avatar_motion.js'
+      - 'tests-js/avatar_motion.test.mjs'
       - 'tests/test_avatar_creator_dialog.py'
       - '.github/workflows/batman-p058-avatar-idle.yml'
   workflow_dispatch:
@@ -27,6 +31,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests-js/avatar_motion.test.mjs
       - run: python -m compileall -q app tests
       - run: |
           for run in 1 2 3; do
@@ -48,7 +56,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install PyQt6 PyQt6-WebEngine
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: python -m compileall -q app tests
+      - run: node --test tests-js/avatar_motion.test.mjs
       - shell: pwsh
         run: |
           for ($run = 1; $run -le 3; $run++) {
