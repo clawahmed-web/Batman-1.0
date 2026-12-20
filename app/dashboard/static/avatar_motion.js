@@ -1,4 +1,10 @@
 const STATES = new Set(["IDLE", "LISTENING", "SPEAKING", "THINKING", "HAPPY", "CONCERNED", "FOCUSED", "STANDBY"]);
+
+export function normalizeBatmanMotionState(value) {
+  const requested = String(value || "").toUpperCase();
+  const normalized = { PROCESSING: "THINKING", MUTED: "STANDBY" }[requested] || requested;
+  return STATES.has(normalized) ? normalized : null;
+}
 const STYLES = {
   alfred: { tempo: 0.78, energy: 0.68, gesture: 0.55, poise: 0.72 },
   jarvis: { tempo: 1.00, energy: 0.82, gesture: 0.88, poise: 0.86 },
@@ -24,10 +30,7 @@ export function computeBatmanMotionPose({
   reducedMotion = false
 } = {}) {
   const t = Number.isFinite(time) ? Math.max(0, time) : 0;
-  const requestedState = String(state).toUpperCase();
-  const normalizedState = requestedState === "PROCESSING"
-    ? "THINKING"
-    : (STATES.has(requestedState) ? requestedState : "IDLE");
+  const normalizedState = normalizeBatmanMotionState(state) || "IDLE";
   const style = STYLES[String(profileId).toLowerCase()] || DEFAULT_STYLE;
   const scale = reducedMotion ? 0.28 : 1;
   const phase = t * style.tempo;
@@ -153,6 +156,7 @@ export function createBatmanMotionController(THREE, vrm, profileId, options = {}
   let previousState = "IDLE";
   let transitionProgress = 1;
   let speaking = false;
+  let resumeState = "IDLE";
   let disposed = false;
   const reducedMotion = options.reducedMotion ??
     Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
@@ -167,19 +171,30 @@ export function createBatmanMotionController(THREE, vrm, profileId, options = {}
   }
 
   function setState(nextState) {
-    const requested = String(nextState || "").toUpperCase();
-    const value = requested === "PROCESSING" ? "THINKING" : requested;
-    if (!STATES.has(value) || value === state) return;
+    const value = normalizeBatmanMotionState(nextState);
+    if (!value) return false;
+    if (value === state) {
+      speaking = value === "SPEAKING";
+      return true;
+    }
     previousState = state;
+    if (value === "SPEAKING") {
+      if (state !== "SPEAKING") resumeState = state;
+      speaking = true;
+    } else {
+      speaking = false;
+      resumeState = value;
+    }
     state = value;
-    if (value !== "SPEAKING") speaking = false;
     transitionProgress = 0;
+    return true;
   }
 
   function setSpeaking(active) {
-    speaking = Boolean(active);
-    if (speaking) setState("SPEAKING");
-    else if (state === "SPEAKING") setState("IDLE");
+    if (Boolean(active)) return setState("SPEAKING");
+    if (state === "SPEAKING") return setState(resumeState || "IDLE");
+    speaking = false;
+    return true;
   }
 
   function update(delta) {
