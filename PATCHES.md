@@ -565,3 +565,15 @@ P082 merge commit: `7640b393670fd0be9801a758467ba2ecbe875e2d` (PR #60).
 P083 merge commit: `33566af97535858859486199fc79aabaeb9da600` (PR #63). Dedicated P083 Linux and Windows accessory regression suites passed three repetitions each.
 
 Limitations remain: no arbitrary hair/clothing mesh replacement, skinned-mesh retargeting, collision detection, or owner-device visual acceptance is claimed.
+
+## Mainline reconciliation — P084–P088 (20 December 2026)
+
+- **P084 — merged:** restore persisted accessory transforms and anchors when selection changes; transient previews are discarded.
+- **P085 — merged:** explicit DISCARD UNSAVED PREVIEW restores the saved transform without persisting the preview.
+- **P086 — merged:** expose MAPPING SAVED / UNSAVED PREVIEW state and clear the unsaved state after save or discard.
+- **P087 — merged:** reset mapping save-state after successful accessory attach/removal.
+- **P088 — merged:** reset transform input controls after removing the selected accessory; saved-state indicator returns to MAPPING SAVED.
+
+P088 PR #70 was merged as `034371b23c9bbff97ee25b1e583e2dc82957f165`. Its exact head `bd7a95ae545c2a7c623771f7154351b5934f0f62` passed the dedicated Ubuntu and Windows accessory UI regression job three times per platform.
+
+These CI results verify the focused UI contract tests, not visual acceptance on the owner's PC. The editor still requires owner-device review with a real VRM and compatible GLB.
