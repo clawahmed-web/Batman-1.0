@@ -125,8 +125,12 @@ class EdgeVoicePrefetchTests(unittest.TestCase):
 
         first_notified = threading.Event()
         second_notified = threading.Event()
+        attempts = []
 
-        async def recovered_catalogue():
+        async def flaky_catalogue():
+            attempts.append("attempt")
+            if len(attempts) == 1:
+                raise RuntimeError("offline")
             return [{
                 "id": "en-GB-RyanNeural",
                 "locale": "en-GB",
@@ -139,15 +143,13 @@ class EdgeVoicePrefetchTests(unittest.TestCase):
             patch.object(tts_edge, "_voice_rows", None),
             patch.object(tts_edge, "_fetching", False),
             patch.object(tts_edge, "_voice_callbacks", []),
-            patch.object(
-                tts_edge, "_fetch_voice_rows",
-                side_effect=[RuntimeError("offline"), recovered_catalogue()],
-            ),
+            patch.object(tts_edge, "_fetch_voice_rows", side_effect=flaky_catalogue),
         ):
             tts_edge.prefetch(first_notified.set)
             self.assertTrue(first_notified.wait(2))
             tts_edge.prefetch(second_notified.set)
             self.assertTrue(second_notified.wait(2))
+            self.assertEqual(len(attempts), 2)
             self.assertEqual(
                 tts_edge.choices_for("voice"),
                 (("en-GB-RyanNeural", "Ryan · en-GB · Male"),),
