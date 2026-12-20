@@ -11,6 +11,7 @@ from core import paths
 from core.assistant_profiles import initialize_profiles
 
 try:
+    from PyQt6.QtCore import Qt
     from PyQt6.QtWidgets import QApplication, QListWidget
     from gui.agent_tasks import AgentTaskPanel
 except ImportError:
@@ -24,6 +25,18 @@ class AgentTaskPanelTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
 
+
+    @staticmethod
+    def _check_recipient(panel, profile_id, checked=True):
+        for index in range(panel.recipient.count()):
+            item = panel.recipient.item(index)
+            if item.data(Qt.ItemDataRole.UserRole) == profile_id:
+                item.setCheckState(
+                    Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
+                )
+                return
+        raise AssertionError(f"Recipient {profile_id} was not listed")
+
     def test_panel_lists_other_assistants_and_task_controls(self):
         class Runtime:
             def submit(self, sender, recipient, payload, **kwargs):
@@ -34,6 +47,7 @@ class AgentTaskPanelTests(unittest.TestCase):
         self.addCleanup(panel.close)
         self.assertEqual(panel.windowTitle(), "BATMAN · ASSISTANT TASKS")
         self.assertEqual(panel.recipient.count(), 5)
+        self.assertIsNotNone(panel.findChild(QListWidget, "agentTaskRecipients"))
         self.assertIsNotNone(panel.findChild(QListWidget, "agentTaskResults"))
         self.assertEqual(panel.cancel_button.text(), "CANCEL PENDING")
         self.assertEqual(panel.retry_button.text(), "RETRY FAILED")
@@ -45,9 +59,10 @@ class AgentTaskPanelTests(unittest.TestCase):
         }
         self.assertTrue({"requesting_approval", "awaiting_approval", "running"} <= status_values)
         self.assertTrue({"completed", "failed", "denied", "cancelled", "interrupted", "resubmitted"} <= status_values)
+        self._check_recipient(panel, "edith")
         panel.task_input.setPlainText("Summarize the notes")
         panel._submit()
-        self.assertEqual(panel.status_label.text().split(" · ")[0], "SUBMITTED")
+        self.assertIn("SUBMITTED 1/1", panel.status_label.text())
         self.assertEqual(panel.tasks.count(), 1)
 
 
@@ -73,28 +88,70 @@ class AgentTaskPanelTests(unittest.TestCase):
                 runtime = MultiRuntime()
                 panel = AgentTaskPanel(runtime, "jarvis")
                 try:
-                    edith_index = panel.recipient.findData("edith")
-                    friday_index = panel.recipient.findData("friday")
-                    self.assertGreaterEqual(edith_index, 0)
-                    self.assertGreaterEqual(friday_index, 0)
-
-                    panel.recipient.setCurrentIndex(edith_index)
-                    panel.task_input.setPlainText("Summarize EDITH's notes")
-                    panel._submit()
-
-                    panel.recipient.setCurrentIndex(friday_index)
-                    panel.task_input.setPlainText("Review FRIDAY's checklist")
+                    self._check_recipient(panel, "edith")
+                    self._check_recipient(panel, "friday")
+                    panel.task_input.setPlainText("Prepare a shared comparison, but answer independently.")
                     panel._submit()
 
                     self.assertEqual(
                         [(sender, recipient) for sender, recipient, _payload in runtime.calls],
                         [("jarvis", "edith"), ("jarvis", "friday")],
                     )
+                    self.assertEqual(
+                        [payload["task"] for _sender, _recipient, payload in runtime.calls],
+                        ["Prepare a shared comparison, but answer independently."] * 2,
+                    )
+                    self.assertIn("SUBMITTED 2/2", panel.status_label.text())
                     self.assertEqual(panel.tasks.count(), 2)
                     self.assertIn("EDITH · AWAITING_APPROVAL", panel.tasks.item(0).text())
                     self.assertIn("FRIDAY · AWAITING_APPROVAL", panel.tasks.item(1).text())
                 finally:
                     panel.close()
+
+
+    def test_multi_recipient_submit_keeps_successes_when_one_recipient_fails(self):
+        class PartialRuntime:
+            def __init__(self):
+                self.calls = []
+            def submit(self, sender, recipient, payload, **kwargs):
+                if recipient == "friday":
+                    raise RuntimeError("recipient unavailable")
+                self.calls.append((sender, recipient, payload))
+                future = Future()
+                return SimpleNamespace(
+                    task_id="partial-success", status="awaiting_approval", future=future
+                )
+
+        with tempfile.TemporaryDirectory(prefix="batman-p099-") as tmp:
+            root = Path(tmp)
+            with patch.object(paths, "_SOURCE_ROOT", root / "Batman"), \
+                 patch.object(paths, "is_compiled", return_value=False), \
+                 patch.dict(os.environ, {"LOCALAPPDATA": str(root)}):
+                initialize_profiles()
+                panel = AgentTaskPanel(PartialRuntime(), "jarvis")
+                try:
+                    self._check_recipient(panel, "edith")
+                    self._check_recipient(panel, "friday")
+                    panel.task_input.setPlainText("Run independent analysis.")
+                    panel._submit()
+                    self.assertEqual(len(panel._board._tickets), 1)
+                    self.assertIn("SUBMITTED 1/2", panel.status_label.text())
+                    self.assertIn("FRIDAY (recipient unavailable)", panel.status_label.text())
+                finally:
+                    panel.close()
+
+    def test_submit_requires_at_least_one_checked_recipient(self):
+        class Runtime:
+            def submit(self, *args, **kwargs):
+                raise AssertionError("No task should be submitted")
+        panel = AgentTaskPanel(Runtime(), "jarvis")
+        try:
+            panel.task_input.setPlainText("Do not send without a recipient.")
+            panel._submit()
+            self.assertIn("SELECT AT LEAST ONE RECIPIENT", panel.status_label.text())
+        finally:
+            panel.close()
+
 
 
 if __name__ == "__main__":
