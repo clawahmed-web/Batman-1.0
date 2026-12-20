@@ -21,6 +21,10 @@ class EdgeVoiceCatalogTests(unittest.TestCase):
         self.assertEqual(tts_edge.DEFAULT_VOICE, "en-GB-RyanNeural")
         self.assertIn("British English", tts_edge.PROVIDER["needs"][0].hint)
 
+    def test_engine_accepts_a_per_utterance_voice_override(self):
+        import inspect
+        self.assertIn("voice", inspect.signature(tts_edge.EdgeTTS.speak).parameters)
+
     def test_engine_uses_british_default_when_no_voice_is_saved(self):
         engine = tts_edge.EdgeTTS({})
         self.assertEqual(engine.voice, "en-GB-RyanNeural")
