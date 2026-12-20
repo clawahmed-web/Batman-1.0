@@ -16,3 +16,4 @@ Read AGENTS.md, HANDOFF.md, PATCHES.md and NEXT_PATCH.md before changing the app
 
 The BATMAN desktop defaults to a Gotham-inspired gold-on-black palette; users can still choose a different accent colour in Appearance.
 The default background now includes a quiet Gotham skyline; grid, hex, stars and plain remain selectable in Appearance.
+The BATMAN header adapts to compact desktop widths while keeping assistant, task and permission controls available.

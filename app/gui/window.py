@@ -1131,6 +1131,7 @@ class MainWindow(QMainWindow):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self._apply_header_density()
         self._fit_side_columns()
         cw = self.centralWidget()
         for ov in self._popups():
@@ -1242,7 +1243,8 @@ class MainWindow(QMainWindow):
             "Select assistant for next launch. Restart BATMAN to apply. "
             "Each assistant has a separate conversation memory."
         )
-        self._profile_selector.setMinimumWidth(140)
+        self._profile_selector.setMinimumWidth(100)
+        self._profile_selector.setMaximumWidth(160)
         for profile in initialize_profiles().values():
             self._profile_selector.addItem(profile.display_name, profile.id)
         selected = get_active_profile().id
@@ -1265,6 +1267,7 @@ class MainWindow(QMainWindow):
         self._profile_pending.setStyleSheet(f"color: {C.AMB}; background: transparent;")
         lay.addWidget(self._profile_pending)
         agents_btn = QPushButton("ASSISTANT TASKS")
+        self._tasks_button = agents_btn
         agents_btn.setObjectName("assistantTasksButton")
         agents_btn.setFixedHeight(28)
         agents_btn.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
@@ -1273,6 +1276,7 @@ class MainWindow(QMainWindow):
         agents_btn.clicked.connect(self._open_agent_tasks)
         lay.addWidget(agents_btn)
         permission_btn = QPushButton("PERMISSIONS")
+        self._permission_button = permission_btn
         permission_btn.setObjectName("permissionManagerButton")
         permission_btn.setFixedHeight(28)
         permission_btn.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
@@ -1300,7 +1304,28 @@ class MainWindow(QMainWindow):
         self._date_lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
         clock_col.addWidget(self._date_lbl)
         lay.addLayout(clock_col)
+        self._apply_header_density()
         return w
+
+    def _apply_header_density(self):
+        """Keep the product header usable down to the supported 820px width."""
+        if not hasattr(self, "_header") or not hasattr(self, "_state_chip"):
+            return
+        width = self.width()
+        compact = width < 1040
+        tight = width < 900
+        self._profile_selector.setMinimumWidth(92 if tight else 100)
+        self._profile_selector.setMaximumWidth(118 if tight else (140 if compact else 160))
+        self._state_chip.setFixedSize(156 if tight else (184 if compact else 220), 32 if compact else 34)
+        self._tasks_button.setText("TASKS" if compact else "ASSISTANT TASKS")
+        self._permission_button.setText("ACCESS" if compact else "PERMISSIONS")
+        pending = bool(self._profile_pending.text())
+        self._profile_pending.setVisible(pending)
+        if pending:
+            self._profile_pending.setText("!" if tight else ("RESTART" if compact else "RESTART TO APPLY"))
+        self._date_lbl.setVisible(not tight)
+        self._clock_lbl.setFont(px_font(18 if tight else (20 if compact else 22),
+                                        QFont.Weight.Light, mono=True, spacing=1))
 
     def _select_next_profile(self, index: int):
         key = self._profile_selector.itemData(index)
@@ -1320,6 +1345,7 @@ class MainWindow(QMainWindow):
             return
         pending = selected.id != runtime_profile().id
         self._profile_pending.setText("RESTART TO APPLY" if pending else "")
+        self._apply_header_density()
         self._log.append_log(
             f"SYS: {selected.display_name} selected for next launch. "
             "Current conversation identity unchanged; each assistant's memory remains separate."
