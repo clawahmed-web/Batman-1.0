@@ -120,6 +120,39 @@ class EdgeVoicePrefetchTests(unittest.TestCase):
             self.assertFalse(tts_edge._fetching)
             self.assertEqual(tts_edge._voice_callbacks, [])
 
+    def test_catalogue_can_be_retried_after_an_offline_failure(self):
+        from providers import tts_edge
+
+        first_notified = threading.Event()
+        second_notified = threading.Event()
+
+        async def recovered_catalogue():
+            return [{
+                "id": "en-GB-RyanNeural",
+                "locale": "en-GB",
+                "gender": "Male",
+                "name": "Ryan",
+                "label": "Ryan · en-GB · Male",
+            }]
+
+        with (
+            patch.object(tts_edge, "_voice_rows", None),
+            patch.object(tts_edge, "_fetching", False),
+            patch.object(tts_edge, "_voice_callbacks", []),
+            patch.object(
+                tts_edge, "_fetch_voice_rows",
+                side_effect=[RuntimeError("offline"), recovered_catalogue()],
+            ),
+        ):
+            tts_edge.prefetch(first_notified.set)
+            self.assertTrue(first_notified.wait(2))
+            tts_edge.prefetch(second_notified.set)
+            self.assertTrue(second_notified.wait(2))
+            self.assertEqual(
+                tts_edge.choices_for("voice"),
+                (("en-GB-RyanNeural", "Ryan · en-GB · Male"),),
+            )
+
     def test_cached_catalogue_notifies_new_panel_without_refetching(self):
         from providers import tts_edge
 
