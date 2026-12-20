@@ -1345,6 +1345,7 @@ class MainWindow(QMainWindow):
             return
         pending = selected.id != runtime_profile().id
         self._profile_pending.setText("RESTART TO APPLY" if pending else "")
+        self._apply_header_density()
         self._log.append_log(
             f"SYS: {selected.display_name} selected for next launch. "
             "Current conversation identity unchanged; each assistant's memory remains separate."
