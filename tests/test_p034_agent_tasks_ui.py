@@ -198,6 +198,17 @@ class AgentTaskPanelTests(unittest.TestCase):
                     panel.close()
 
 
+    def test_panel_exposes_batch_overview_and_explicit_share_audit_controls(self):
+        class Runtime:
+            def submit(self, sender, recipient, payload, **kwargs):
+                future = Future()
+                return SimpleNamespace(task_id="ui-task-1", status="awaiting_approval", future=future)
+        panel = AgentTaskPanel(Runtime(), "jarvis")
+        self.addCleanup(panel.close)
+        self.assertIsNotNone(panel.findChild(QListWidget, "agentTaskBatchOverview"))
+        self.assertIsNotNone(panel.findChild(QListWidget, "agentTaskShareAudit"))
+        self.assertIsNotNone(panel.findChild(QPushButton, "agentTaskShareResult"))
+
 
 if __name__ == "__main__":
     unittest.main()
