@@ -586,3 +586,20 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Writes atomically and refuses to overwrite malformed/corrupt existing library data.
 - PR #72 merged as `66ecf579fc150ea313f512c3ec9498ee0dc99d28`. The exact PR head `a7780da256262d43bb0424492349262168f6fad7` passed dedicated Ubuntu and Windows tests three times each.
 - Scope boundary: P089 adds the storage/API layer only. The Qt Persona Library UI and apply-to-assistant workflow are not yet connected. No owner-device acceptance is claimed.
+
+
+## P090 — Persona Library UI (20 December 2026)
+
+- **P090 — merged:** Qt Persona Library manager supports browse, create, edit, delete with confirmation, and select.
+- Entry points are available in Create Assistant and Customize Assistant. Choosing a saved Persona copies its instruction text into the active editor; Persona remains separate from avatar, voice, profile identity and memory.
+- Dedicated workflow run `50625060578` passed on exact PR head `01e89db038e6cfefbae30df3cfab1213a745dbaf`: four Qt behavior tests passed three times each on Ubuntu and Windows. Ubuntu installs required Qt runtime libraries; tests fail rather than silently skip on Qt import errors.
+- PR #74 merged as `39c1b3a3537c638fb4a48630556cf516994c71cf`.
+- No owner-device visual acceptance is claimed.
+
+## P091 — Built-in preset import and Persona search (20 December 2026)
+
+- **P091 — merged:** Persona Library can copy any built-in preset into an editable user-owned draft; only SAVE creates the saved copy.
+- Source preset ID is retained as provenance. Live case-insensitive search filters saved persona names without modifying or deleting records.
+- Dedicated workflow run `50625203295` passed on exact PR head `e824462370b4346296ef1f1c5c104f28507736ea`: two Qt behavior tests passed three times each on Ubuntu and Windows.
+- PR #75 merged as `fc50c987377a758521fa850cee1d757f6a4d3db1`.
+- No owner-device visual acceptance is claimed.
