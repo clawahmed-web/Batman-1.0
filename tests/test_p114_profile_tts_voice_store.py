@@ -80,8 +80,7 @@ class EdgeVoicePrefetchTests(unittest.TestCase):
             await asyncio.to_thread(release.wait, 5)
             return [{"id": "en-GB-RyanNeural", "label": "Ryan · en-GB · Male"}]
 
-        with patch.object(engine_pipeline, "_unused", None, create=True), \\
-             patch("providers.tts_edge._voice_rows", None), \\
+        with patch("providers.tts_edge._voice_rows", None), \\
              patch("providers.tts_edge._fetching", False), \\
              patch("providers.tts_edge._voice_callbacks", []), \\
              patch("providers.tts_edge._fetch_voice_rows", side_effect=slow_catalogue):
