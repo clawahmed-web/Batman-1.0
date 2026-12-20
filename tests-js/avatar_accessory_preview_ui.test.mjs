@@ -21,3 +21,11 @@ test("server lists and serves only assets compatible with active model hash", ()
   assert.match(server, /record\.get\("compatible_model_sha256"\) != metadata\.get\("sha256"\)/);
   assert.match(server, /self\.asset_catalog\.list_assets\(profile_id\)/);
 });
+
+test("preview exposes bounded transform controls and persistent model-bound mappings", () => {
+  for (const id of ["accessory-position-x","accessory-position-y","accessory-position-z","accessory-rotation-x","accessory-rotation-y","accessory-rotation-z","accessory-scale-x","accessory-scale-y","accessory-scale-z","accessory-apply","accessory-reset"])
+    assert.match(preview, new RegExp('id="' + id + '"'));
+  assert.match(preview, /loadBatmanAccessoryMapping/);
+  assert.match(preview, /saveBatmanAccessoryMapping/);
+  assert.match(preview, /nextAnchor\.add\(entry\.handle\.object\)/);
+});
