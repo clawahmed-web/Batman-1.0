@@ -720,3 +720,6 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Successful revocation cancels the recipient task and records `revoked` in the metadata-only share audit.
 - Automatic expiry is intentionally deferred until a reliable scheduler and runtime cancellation contract are available.
 - Branch: `qa/p102-share-revocation`; await exact-head Ubuntu/Windows regression ×3.
+
+- P102 extends task-history retention/clear/delete semantics to metadata-only share audit rows; active share requests remain preserved.
+
