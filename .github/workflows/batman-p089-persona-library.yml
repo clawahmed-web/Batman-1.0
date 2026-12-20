@@ -1,0 +1,56 @@
+name: BATMAN P089 saved persona library
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/core/persona_library.py'
+      - 'tests/test_p089_persona_library.py'
+      - '.github/workflows/batman-p089-persona-library.yml'
+  push:
+    branches: [qa/p089-persona-library]
+    paths:
+      - 'app/core/persona_library.py'
+      - 'tests/test_p089_persona_library.py'
+      - '.github/workflows/batman-p089-persona-library.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            echo "P089 saved persona library regression $run"
+            python -m unittest discover -s tests -p "test_p089_persona_library.py" -v
+          done
+  windows:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "P089 saved persona library regression $run"
+            python -m unittest discover -s tests -p "test_p089_persona_library.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
