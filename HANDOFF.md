@@ -9,4 +9,5 @@ null
 - P104 branch `qa/p104-queued-consent-requests` replaces global pending-request rejection with a bounded FIFO consent queue.
 - Each request keeps its own recipient, scope, in-memory payload callback, request ID and consent decision. Only the visible request can be approved; queued requests can be cancelled independently.
 - The queue expires stale requests fail-closed and caps pending requests at 32. No task content is persisted and queueing never grants permission.
+- P104 additionally closes the shutdown race: requests are not shown until runtime tracking is registered; closing a runtime revokes its visible and queued approvals, while an approval that already won is not forcibly interrupted.
 - P104 exact-head Ubuntu/Windows CI is pending. No merge or owner-device acceptance is claimed.
