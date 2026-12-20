@@ -560,7 +560,7 @@ class PersonaLibraryDialog(QDialog):
         names = ", ".join(profile.display_name for profile in linked)
         answer = QMessageBox.question(
             self, "Detach linked assistants",
-            f"Detach these assistants from this saved Persona: {names}?\\n\\n"
+            f"Detach these assistants from this saved Persona: {names}?\n\n"
             "Each assistant keeps its own saved instruction copy. "
             "No assistant identity, avatar, voice or memory will be changed.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
@@ -584,6 +584,7 @@ class PersonaLibraryDialog(QDialog):
         self._persona_id = None
         self._source_preset_id = ""
         self._loaded_snapshot = None
+        self.detach_button.setEnabled(False)
         self.persona_list.clearSelection()
         self.name_input.clear()
         self.description_input.clear()
