@@ -808,3 +808,14 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - This is a test-contract correction; it does not change runtime profile registration or user profile data.
 - Trigger exact-head Ubuntu/Windows P034 UI, P105 approval-queue, and Windows Alpha smoke workflows. Merge only after relevant checks pass.
 - See handoff/P115.md.
+
+## P115 — profile-registry CI compatibility (open; exact-head validation pending)
+- PR #106: https://github.com/clawahmed-web/Batman-1.0/pull/106
+- Corrected stale fixed-size expectations after P112 introduced ALFRED as the seventh built-in assistant identity.
+- P034 task-recipient tests now derive the count from the registry, excluding the sender.
+- Windows source-Alpha UI capture validates the required built-in IDs.
+- Windows x64 portable smoke validates the required IDs in the extracted package; it no longer rejects the valid seven-profile configuration.
+- Added a regression test to prevent reintroducing the portable fixed-count assertion.
+- On prior head `6047ce82a05cf5e479e82247151b4055e41a21a6`, P027–P030, P105, A02, P103, P037 and P038 checks passed. A03 packaging passed but clean-launch exposed the remaining fixed-six assertion in `windows_alpha/smoke.ps1`.
+- Follow-up head: `acf538d9754c50f7d8cac7a4f7f4194cd92c8c24`. Exact-head A03, P045, P027–P030, P105 and Windows source-Alpha checks have been triggered; results are pending.
+- Keep draft until all exact-head required checks pass. CI is not owner-device acceptance.
