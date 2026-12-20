@@ -59,7 +59,10 @@ class CustomizePersistentPersonaTests(unittest.TestCase):
                 return QDialog.DialogCode.Accepted
 
         dialog = overlays.CustomizeOverlay(persona="Old instructions.")
-        with patch.object(overlays, "PersonaLibraryDialog", FakeLibraryDialog):
+        with (
+            patch.object(overlays, "PersonaLibraryDialog", FakeLibraryDialog),
+            patch("core.persona_library.get_saved_persona", return_value=persona),
+        ):
             dialog._open_persona_library()
         self.assertEqual(dialog._persona_input.toPlainText(), persona.instructions)
         self.assertEqual(dialog.selected_persona_id, persona.id)
