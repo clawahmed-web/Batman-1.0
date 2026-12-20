@@ -1191,23 +1191,27 @@ class CustomizeOverlay(QWidget):
 
                 async def collect():
                     provider = EdgeTTS({"voice": voice_id or DEFAULT_VOICE})
-                    return b"".join([
+                    pcm = b"".join([
                         chunk async for chunk in provider.speak(
                             "Good evening. I am ready to assist you.",
                             voice=voice_id or DEFAULT_VOICE,
                             language="en-GB",
                         )
                     ])
+                    return pcm, provider.last_voice
 
-                pcm = asyncio.run(collect())
+                pcm, actual_voice = asyncio.run(collect())
                 if not pcm:
                     raise RuntimeError("The voice returned no audio")
                 sd.play(np.frombuffer(pcm, dtype="<i2"), samplerate=audio.SPEAKER_RATE)
                 sd.wait()
-                message = f"Preview played · {voice_id or DEFAULT_VOICE}"
+                message = f"Preview played · {actual_voice or DEFAULT_VOICE}"
             except Exception as exc:
                 message = f"Preview failed · {type(exc).__name__}: {str(exc)[:100]}"
-            self.edge_preview_done.emit(message)
+            try:
+                self.edge_preview_done.emit(message)
+            except RuntimeError:
+                pass
 
         threading.Thread(target=work, daemon=True, name="edge-voice-preview").start()
 
