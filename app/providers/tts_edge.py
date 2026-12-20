@@ -137,6 +137,7 @@ class EdgeTTS:
         self.voice = str(cfg.get("voice") or DEFAULT_VOICE).strip()
         self.rate = str(cfg.get("rate") or "+0%")
         self.volume = str(cfg.get("volume") or "+0%")
+        self.last_voice = ""
         self.caps = dict(DEFAULT_CAPS)
         self.caps["audio_out"] = True
 
@@ -156,12 +157,14 @@ class EdgeTTS:
     async def speak(self, text: str, voice: str = "",
                     language: str = "") -> AsyncIterator[bytes]:
         selected = str(voice or self.voice or DEFAULT_VOICE).strip()
-        # Microsoft can retire or rename a voice ID. Resolve the British
-        # default against the live catalogue at synthesis time rather than
-        # sending a stale ID that fails only after the user presses SPEAK.
-        if selected == DEFAULT_VOICE:
-            rows = await asyncio.to_thread(catalog)
+        # Voice IDs are provider-managed. Resolve the live catalogue before
+        # every turn (cached after first fetch) so a previously saved ID that
+        # Microsoft has retired cannot break speech at runtime.
+        rows = await asyncio.to_thread(catalog)
+        published_ids = {str(row.get("id") or "") for row in rows}
+        if selected not in published_ids:
             selected = british_voice(rows)
+        self.last_voice = selected
         if not re.fullmatch(r"[A-Za-z0-9-]{3,80}", selected):
             raise RuntimeError("Invalid Microsoft Edge voice ID")
         sentences = [part.strip() for part in re.split(r"(?<=[.!?؟。！？])\s*", text or "")
