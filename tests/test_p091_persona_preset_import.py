@@ -75,6 +75,37 @@ class PersonaLibraryPresetImportTests(unittest.TestCase):
         self.assertNotIn("avatar", saved.__dataclass_fields__)
         dialog.close()
 
+    def test_zero_two_and_darwin_import_as_editable_user_owned_personas(self):
+        for preset_id, expected_name in (
+            ("zero-two-inspired", "Zero Two"),
+            ("darwin-inspired", "Darwin"),
+        ):
+            with self.subTest(preset=preset_id):
+                dialog = PersonaLibraryDialog()
+                index = dialog.preset_picker.findData(preset_id)
+                self.assertGreater(index, 0)
+                dialog.preset_picker.setCurrentIndex(index)
+                dialog._import_builtin_preset()
+
+                original = dialog.instructions_input.toPlainText()
+                self.assertTrue(original.strip())
+                self.assertEqual(dialog.name_input.text(), expected_name)
+                self.assertEqual(dialog._source_preset_id, preset_id)
+                self.assertIsNone(dialog._persona_id)
+
+                edited = original + " Respect the user's explicit boundaries."
+                dialog.instructions_input.setPlainText(edited)
+                self.assertTrue(dialog._save_persona())
+
+                saved = next(
+                    persona for persona in persona_library.list_saved_personas()
+                    if persona.source_preset_id == preset_id
+                )
+                self.assertEqual(saved.name, expected_name)
+                self.assertEqual(saved.instructions, edited)
+                self.assertNotIn("avatar", saved.__dataclass_fields__)
+                dialog.close()
+
     def test_search_filters_saved_personas_without_deleting_them(self):
         persona_library.save_persona("Zero Two", "Bold.")
         persona_library.save_persona("Shrek", "Blunt.")
