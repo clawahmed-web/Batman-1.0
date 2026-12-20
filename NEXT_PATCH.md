@@ -78,7 +78,7 @@
 
 
 ## P118 — smart additive full-body avatar motion (candidate)
-- Branch: `qa/p118-smart-avatar-motion`, based on P117's dynamic-motion cleanup.
+- Branch: `qa/p118-smart-avatar-motion-rebased`, based on current `main` after P117 merged as `cb1ea6a2027205320025aae227486c4411a13258` (PR #115). Active review: PR #117.
 - Adds a procedural motion layer for hips, spine, chest, head, upper/lower arms and upper legs when those normalized humanoid bones exist.
 - Motion is continuous and state-driven: idle, listening, speaking, thinking, happy, concerned, focused and standby. State changes blend over 320 ms to avoid snapping; speech adds restrained, pulsed gestures rather than locking the avatar into a pose.
 - ALFRED, JARVIS, EDITH, FRIDAY, ULTRON, VISION and KAREN have distinct movement timing/energy profiles. Rocky remains a Persona preset and does not create a separate assistant motion identity. These are avatar motion styles, not Persona instructions.
