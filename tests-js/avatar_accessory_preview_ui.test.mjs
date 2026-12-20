@@ -133,3 +133,15 @@ test("P086 exposes saved versus unsaved accessory mapping state and clears it on
   const discardFn = preview.slice(preview.indexOf('document.getElementById("accessory-discard")'), preview.indexOf('accessorySelect.addEventListener("change"'));
   assert.match(discardFn, /setAccessorySaveState\(false\)/);
 });
+
+
+test("P087 resets mapping state after a successful attach or removal", () => {
+  const attachStart = preview.indexOf('document.getElementById("accessory-attach").addEventListener("click"');
+  const attachEnd = preview.indexOf('document.getElementById("accessory-remove")', attachStart);
+  const attachHandler = preview.slice(attachStart, attachEnd);
+  assert.match(attachHandler, /accessoryHandles\.set\(assetId, \{handle, descriptor\}\);\s*setAccessorySaveState\(false\)/);
+  const removeStart = preview.indexOf('document.getElementById("accessory-remove").addEventListener("click"');
+  const removeEnd = preview.indexOf('const transformKinds', removeStart);
+  const removeHandler = preview.slice(removeStart, removeEnd);
+  assert.match(removeHandler, /accessoryHandles\.delete\(id\);\s*setAccessorySaveState\(false\)/);
+});
