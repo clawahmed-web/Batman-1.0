@@ -1,31 +1,31 @@
 # BATMAN 1.0 — current handoff (20 December 2026)
 
 ## Verified mainline
-- Main: `1a33f9a0b56c67b466f8c2ebafb36a17bc73e05a`.
-- P089–P100 are merged.
-- P099 multi-recipient dispatch preserves separate recipient tickets, consent prompts and private contexts.
-- P100 PR #89 merged as `1a33f9a0b56c67b466f8c2ebafb36a17bc73e05a`; exact-head Ubuntu and Windows task-batch regressions passed.
+- P100 is merged as `1a33f9a0b56c67b466f8c2ebafb36a17bc73e05a`.
+- P101 is merged as `b6100f5cd77a0bdd8dd226083dce4e9d76207f97` (PR #90).
+- P101 adds selectable batch grouping, per-recipient status visibility, explicit user-approved result sharing, recipient re-approval, and metadata-only audit records.
+- P101 exact-head CI passed on Ubuntu and Windows; actual Qt capture and Windows Alpha/portable packaging workflows passed.
 
-## Current multi-assistant behavior
-- Each recipient has a separate task request and approval.
-- A multi-recipient send has one opaque batch UUID, searchable and visible in task history.
-- Retry and interrupted-task resubmission retain batch lineage but require fresh approval.
-- Task prompts, private assistant output and conversation content are not persisted in task-history SQLite.
+## Multi-assistant safety invariants
+- Each recipient has an independent task request and approval.
+- Batch IDs group work; they do not merge contexts, memories or results.
+- Result sharing is never automatic. Sender confirmation and recipient approval are both required.
+- Task text, model output and conversation content are not persisted in task-history SQLite.
+- Revocation is supported only while the share request is awaiting recipient approval; once approval/execution begins, the sender cannot retract content already delivered.
+- No automatic share expiry is implemented in P102. Expiry needs a reliable scheduler and clear user-visible policy, so it remains deferred.
 
-## P101 — candidate, not merged
-- Branch: `qa/p101-batch-overview-sharing`.
-- Batch Overview groups recipients and shows independent status counts.
-- Individual task rows retain their own result and status.
-- SHARE RESULT requires exactly one selected recipient and a separate user confirmation.
-- The share creates a new task through the normal recipient approval flow; no automatic cross-assistant forwarding.
-- Audit storage records only IDs, sender/recipient, status and timestamps, never result text.
-- Focused Ubuntu/Windows workflow runs all relevant tests three times. Merge only after the exact latest head passes.
+## P102 — candidate
+- Branch: `qa/p102-share-revocation`.
+- Add a separately confirmed REVOKE PENDING SHARE action.
+- A successful revocation cancels the recipient's pending approval request and records `revoked` in the metadata-only audit trail.
+- Revocation is blocked after the request enters running or any terminal state, and after the in-memory ticket is no longer available.
+- Ubuntu and Windows focused tests run three repetitions. Merge only after exact-head CI passes.
 
 ## Acceptance boundaries
-- CI/offscreen Qt tests verify automated behavior, not visual acceptance on the owner's Windows PC.
-- No packaged-build, Android pairing/audio, GPU/VRM, or owner-device acceptance is claimed without separate evidence.
-- Keep implementation, CI verification, merge and owner-device acceptance as separate states.
+- CI/offscreen tests are automated evidence, not owner-device visual acceptance.
+- Windows Alpha and portable build CI are not proof of installation or acceptance on the owner's PC.
+- Keep implementation, CI verification, merge, packaged-build validation and owner-device acceptance as separate states.
 
 ## Next
-- Complete P101 regression validation and review.
-- After P101, continue with richer batch drill-down and share revocation/expiry semantics only after verifying the current consent lifecycle supports them safely.
+- Complete P102 exact-head regression and review.
+- After P102, evaluate durable expiry only if the task runtime provides a safe scheduling and cancellation contract.
