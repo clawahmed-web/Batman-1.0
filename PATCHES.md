@@ -1,30 +1,48 @@
-# BATMAN 1.0 — current mainline status (20 December 2026)
+# BATMAN 1.0 — current status (20 December 2026)
 
-Runtime main: `f3c89fba163c2f3f9c1c8252347fd9f1af516125`.
+## Verified mainline
+- Main: `0ed1f06c8cc364247e178275e97e34ea5bf467da`.
+- P089–P099 are merged.
+- P096–P098 completed the saved Persona lifecycle: linked Persona visibility, safe delete-impact warning, and separately confirmed DETACH LINKS while preserving copied instructions.
+- P099 PR #87 merged as `f3c89fba163c2f3f9c1c8252347fd9f1af516125`.
+- P099 exact-head workflow `50633725211`: Ubuntu and Windows passed; focused delegation regressions ran three times per platform.
+- P027–P030 actual Qt capture workflow `50633560108` passed three capture cycles after updating P071 to recognize the multi-recipient list.
+- P034 and P067 regressions passed on both platforms for the P099 code head. P035 also passed.
 
-## Latest merged milestones
-- P089–P095 — persistent Persona library, presets, edit protection, assignment identity, profile references and Customize Assistant integration. PRs #72, #74, #75, #77, #78, #80 and #81.
-- P096 — linked Persona lifecycle visibility and unlink controls. Exact-head Ubuntu/Windows checks passed.
-- P097 — warn before deleting a Persona linked to assistant profiles; copied instructions remain fallback. PR #84 merged.
-- P098 — separately confirmed DETACH LINKS action; clears saved Persona references without deleting the Persona or copied instructions. PR #85 merged as `8da5e8ac0d2da6946d38f2dc0cbf2049ac58781d`.
-- P099 — multi-recipient task delegation. PR #87 merged as `f3c89fba163c2f3f9c1c8252347fd9f1af516125`.
+## Current Persona behavior
+- Persona remains separate from assistant identity, avatar/VRM, voice and memory.
+- Built-in presets remain immutable; users copy them into their own library.
+- Linked profiles resolve saved Persona instructions by stable ID; copied profile instructions remain the fallback when the record is unavailable.
+- Manual instruction edits detach the library reference. UNLINK preserves visible instructions.
+- Changes follow the existing restart-to-apply boundary.
 
-## P099 verification
-- Exact-head workflow `50633725211`: Ubuntu and Windows passed.
-- The dedicated workflow ran P034 UI, P067 Persona editor contract, P034 task board, P033 dispatcher, P032 runtime and P031 AgentHub regressions three times on each platform.
-- P027–P030 real Qt capture workflow `50633560108` passed all three capture cycles after updating the P071 capture to recognize the multi-recipient QListWidget.
-- P034 and P067 platform regressions passed on the P099 code head. P035 also passed.
-- Older broad Linux P037–P040 jobs have separate missing-`libEGL.so.1` runner dependency failures; these are not P099 test failures.
+## Current multi-assistant task behavior
+- The task panel supports selecting one or more recipient assistants.
+- Each selected assistant receives a separate task request and an independent consent prompt.
+- Recipient task contexts and private memories remain isolated.
+- Partial failures are reported without discarding successful requests. Unavailable recipients are not counted as created requests.
+- Selecting no recipients blocks dispatch.
+- P099 is fan-out, not shared memory, shared conversation, or automatic synthesis.
 
-## Current behavior and boundaries
-- Persona, assistant identity, avatar/VRM, voice and memory remain separate.
-- Saved Persona references resolve by stable ID; copied instructions remain fallback if the saved record is unavailable.
-- Profile/Persona edits remain restart-to-apply.
-- P099 is independent task fan-out, not shared memory or shared conversation. Each recipient receives an independent consent request and retains private context.
-- CI verification is not owner-device visual or packaged-build acceptance.
+## P100 — in progress
+- Add a stable opaque batch ID to one multi-recipient send action.
+- Persist only the batch ID beside task metadata, keeping task text and model output out of SQLite.
+- Show the shared batch ID on each recipient row and support history search by batch.
+- Preserve independent task tickets, approvals and private contexts.
+- Add an additive SQLite migration for existing databases; legacy rows keep NULL batch IDs.
+- Metadata exports include batch_id and JSON export schema v2.
+- PR #89: https://github.com/clawahmed-web/Batman-1.0/pull/89
+- Exact-head Ubuntu/Windows CI is required before merge.
+
+## Acceptance boundaries
+- CI Qt/offscreen tests establish automated behavior, not visual acceptance on the owner's Windows PC.
+- No owner-device visual acceptance, packaged-build acceptance, physical Android pairing/audio acceptance, or GPU/VRM acceptance is claimed without separate evidence.
+- Keep implementation, CI verification, merge and owner-device acceptance as separate states.
 
 ## Next
-- Define P100 only after reviewing the multi-assistant coordination gap. Preserve explicit consent and profile-private context.
+- Complete P100 migration and batch-grouping validation.
+- After P100, assess whether grouped results need a user-controlled, consent-gated share action. Never auto-forward one assistant's private output to another.
+
 
 ---
 
