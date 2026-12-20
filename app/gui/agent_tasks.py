@@ -29,8 +29,8 @@ class AgentTaskPanel(QDialog):
         root.addWidget(title)
         note = QLabel(
             "Send one text task to one or more assistants. Each selected assistant gets "
-            "a separate approval request. Interrupted 
-            "tasks are never replayed automatically; enter replacement text to resubmit."
+            "a separate approval request. Interrupted tasks are never replayed automatically; "
+            "enter replacement text to resubmit."
         )
         note.setWordWrap(True)
         note.setStyleSheet(f"color: {C.TEXT_MED};")
