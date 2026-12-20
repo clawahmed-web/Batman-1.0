@@ -95,7 +95,7 @@ from gui.style import DISPLAY_CSS, btn_css, hud_font, px_font, scroll_css
 from gui.look import LOOK, AppearanceOverlay, Dock, DockButton, HudRoot, connector
 from gui.overlays import _framed as _hud_framed
 _hud_framed(AppearanceOverlay)
-from gui.widgets import (AppTiles, ArcLogo, CommandFrame, DataRow, HeaderBar,
+from gui.widgets import (AppTiles, BatmanEmblem, CommandFrame, DataRow, HeaderBar,
                          HoloPanel, IconButton, PanelText, RingGauge, RoutineRow, Sparkline,
                          StateChip, StatusStrip, TaskRow)
 
@@ -1214,7 +1214,7 @@ class MainWindow(QMainWindow):
         lay = QHBoxLayout(w)
         lay.setContentsMargins(14, 6, 14, 8)
         lay.setSpacing(10)
-        lay.addWidget(ArcLogo())
+        lay.addWidget(BatmanEmblem())
 
         name_col = QVBoxLayout()
         name_col.setSpacing(0)
