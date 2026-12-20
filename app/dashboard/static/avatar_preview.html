@@ -34,6 +34,7 @@
 <div id="accessory-transform" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px">
 <label style="font-size:11px">Position X<input id="accessory-position-x" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Position Y<input id="accessory-position-y" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Position Z<input id="accessory-position-z" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Rotation X<input id="accessory-rotation-x" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Rotation Y<input id="accessory-rotation-y" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Rotation Z<input id="accessory-rotation-z" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Scale X<input id="accessory-scale-x" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Scale Y<input id="accessory-scale-y" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px">Scale Z<input id="accessory-scale-z" type="number" step="0.01" style="width:100%;box-sizing:border-box"></label>
 </div>
+<label style="display:flex;align-items:center;gap:8px;font-size:12px"><input id="accessory-bounds-toggle" type="checkbox"> SHOW SELECTED ACCESSORY BOUNDS</label>
 <button id="accessory-attach" type="button">ATTACH SELECTED</button><button id="accessory-apply" type="button">APPLY / SAVE POSITION</button><button id="accessory-reset" type="button">RESET POSITION</button><button id="accessory-remove" type="button">REMOVE SELECTED</button>
 <div id="accessory-status" role="status">Only exact-model approved assets are listed.</div></div>
 <script type="module">
@@ -142,6 +143,33 @@ const accessoryLoader = new GLTFLoader();
 
 let vrmSha256 = null;
 const accessoryHandles = new Map();
+const accessoryBoundsHelpers = new Map();
+const boundsToggle = document.getElementById("accessory-bounds-toggle");
+function removeAccessoryBounds(id) {
+  const helper = accessoryBoundsHelpers.get(id);
+  if (!helper) return;
+  scene.remove(helper);
+  helper.geometry?.dispose();
+  helper.material?.dispose();
+  accessoryBoundsHelpers.delete(id);
+}
+function refreshAccessoryBounds(id) {
+  removeAccessoryBounds(id);
+  if (!boundsToggle.checked) return;
+  const entry = accessoryHandles.get(id);
+  if (!entry?.handle?.object) return;
+  entry.handle.object.updateWorldMatrix(true, true);
+  const bounds = new THREE.Box3().setFromObject(entry.handle.object);
+  if (bounds.isEmpty()) return;
+  const helper = new THREE.Box3Helper(bounds, 0x42d9ff);
+  helper.renderOrder = 10;
+  scene.add(helper);
+  accessoryBoundsHelpers.set(id, helper);
+}
+boundsToggle.addEventListener("change", () => {
+  for (const id of accessoryHandles.keys()) refreshAccessoryBounds(id);
+});
+
 const accessorySelect = document.getElementById("accessory-select");
 const accessoryStatus = document.getElementById("accessory-status");
 async function refreshAccessoryList() {
@@ -188,6 +216,7 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
     const avatarBoxBeforeAttach = new THREE.Box3().setFromObject(vrm.scene);
     const handle = attachBatmanAccessory({vrm, accessoryGltf:gltf, descriptor, catalogRecord:record, profileId:profile, modelSha256:vrmSha256});
     accessoryHandles.set(assetId, {handle, descriptor});
+    refreshAccessoryBounds(assetId);
     let fitMessage = "Fit diagnostics unavailable; inspect the accessory visually.";
     try {
       vrm.scene.updateMatrixWorld(true);
@@ -208,7 +237,7 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
 document.getElementById("accessory-remove").addEventListener("click", () => {
   const id = accessorySelect.value, entry = accessoryHandles.get(id);
   if (!entry) { accessoryStatus.textContent = "Selected asset is not attached."; return; }
-  entry.handle.detach(); accessoryHandles.delete(id); accessoryStatus.textContent = "Removed " + id + ".";
+  removeAccessoryBounds(id); entry.handle.detach(); accessoryHandles.delete(id); accessoryStatus.textContent = "Removed " + id + ".";
 });
 
 
@@ -244,6 +273,7 @@ document.getElementById("accessory-apply").addEventListener("click", () => {
     entry.handle.object.position.set(validated.position.x, validated.position.y, validated.position.z);
     entry.handle.object.rotation.set(validated.rotation.x, validated.rotation.y, validated.rotation.z);
     entry.handle.object.scale.set(validated.scale.x, validated.scale.y, validated.scale.z);
+    refreshAccessoryBounds(accessorySelect.value);
     entry.descriptor = validated;
     accessoryStatus.textContent = "Position saved for this assistant, exact VRM model and accessory.";
   } catch (error) { accessoryStatus.textContent = error.message; }
@@ -255,6 +285,7 @@ document.getElementById("accessory-reset").addEventListener("click", () => {
     if (!entry) { accessoryStatus.textContent = "Default values loaded. Attach the accessory to save them."; return; }
     const defaults = {...entry.descriptor, position:{x:0,y:0,z:0}, rotation:{x:0,y:0,z:0}, scale:{x:1,y:1,z:1}};
     entry.handle.object.position.set(0,0,0); entry.handle.object.rotation.set(0,0,0); entry.handle.object.scale.set(1,1,1);
+    refreshAccessoryBounds(accessorySelect.value);
     entry.descriptor = saveBatmanAccessoryMapping(localStorage, defaults);
     accessoryStatus.textContent = "Position reset and saved for this exact model.";
   } catch (error) { accessoryStatus.textContent = error.message; }
