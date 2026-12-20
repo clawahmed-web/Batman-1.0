@@ -110,6 +110,27 @@ def voice_details() -> tuple[dict, ...]:
         return tuple(dict(row) for row in (_voice_rows or ()))
 
 
+def british_voice(rows: list[dict] | None = None) -> str:
+    """Choose a currently published British voice, tolerating upstream ID changes.
+
+    Keep Ryan as the preferred ID when Microsoft still publishes it. If the
+    catalogue changes, prefer a British English male voice, then any en-GB
+    voice. The final constant is only a last-resort offline fallback.
+    """
+    available_rows = catalog() if rows is None else list(rows)
+    ids = {str(row.get("id") or "") for row in available_rows}
+    if DEFAULT_VOICE in ids:
+        return DEFAULT_VOICE
+    british = [row for row in available_rows
+               if str(row.get("locale") or "").casefold().startswith("en-gb")]
+    british.sort(key=lambda row: (
+        0 if str(row.get("gender") or "").casefold() == "male" else 1,
+        str(row.get("name") or "").casefold(),
+        str(row.get("id") or "").casefold(),
+    ))
+    return str(british[0]["id"]) if british else DEFAULT_VOICE
+
+
 class EdgeTTS:
     def __init__(self, cfg: dict):
         self.voice = str(cfg.get("voice") or DEFAULT_VOICE).strip()
@@ -135,6 +156,12 @@ class EdgeTTS:
     async def speak(self, text: str, voice: str = "",
                     language: str = "") -> AsyncIterator[bytes]:
         selected = str(voice or self.voice or DEFAULT_VOICE).strip()
+        # Microsoft can retire or rename a voice ID. Resolve the British
+        # default against the live catalogue at synthesis time rather than
+        # sending a stale ID that fails only after the user presses SPEAK.
+        if selected == DEFAULT_VOICE:
+            rows = await asyncio.to_thread(catalog)
+            selected = british_voice(rows)
         if not re.fullmatch(r"[A-Za-z0-9-]{3,80}", selected):
             raise RuntimeError("Invalid Microsoft Edge voice ID")
         sentences = [part.strip() for part in re.split(r"(?<=[.!?؟。！？])\s*", text or "")
