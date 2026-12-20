@@ -112,6 +112,52 @@ class AgentRuntimeRevocationTests(unittest.TestCase):
         self.assertTrue(runtime.cancel(second.task_id))
         self.assertEqual(runtime.approval_state(second.task_id), "none")
 
+    def test_cancel_queued_leaves_visible_approval_untouched(self):
+        calls = []
+        runtime, first, first_request = self._runtime_and_ticket(calls)
+        second = runtime.submit(
+            "friday", "edith", {"task": "bulk-queued-cancel"},
+            title="Queued task", detail="This one should be cancelled."
+        )
+
+        self.assertEqual(runtime.approval_state(first.task_id), "active")
+        self.assertEqual(runtime.approval_state(second.task_id), "queued")
+        self.assertEqual(runtime.cancel_queued(), 1)
+        self.assertEqual(runtime.approval_state(first.task_id), "active")
+        self.assertEqual(runtime.approval_state(second.task_id), "none")
+        self.assertEqual(first.status, "awaiting_approval")
+        self.assertEqual(second.status, "cancelled")
+        self.assertFalse(first.future.done())
+        with self.assertRaises(PermissionError):
+            second.future.result(timeout=1)
+        self.assertEqual(runtime.cancel_queued(), 0)
+
+        self.assertTrue(permissions.resolve_request(first_request, "once"))
+        self.assertEqual(first.future.result(timeout=2), "done")
+        self.assertEqual(calls, ["race-safe"])
+
+    def test_cancel_queued_does_not_cancel_a_request_promoted_during_the_batch(self):
+        calls = []
+        runtime, first, first_request = self._runtime_and_ticket(calls)
+        second = runtime.submit(
+            "friday", "edith", {"task": "promotion-race"},
+            title="Promoted task", detail="Must remain visible."
+        )
+        original_cancel = runtime.cancel
+
+        def promote_before_queued_cancel(task_id, *, queued_only=False):
+            permissions.resolve_request(first_request, "once")
+            return original_cancel(task_id, queued_only=queued_only)
+
+        runtime.cancel = promote_before_queued_cancel
+        self.assertEqual(runtime.cancel_queued(), 0)
+        self.assertEqual(runtime.approval_state(second.task_id), "active")
+        self.assertFalse(second.future.done())
+        runtime.cancel = original_cancel
+        self.assertTrue(runtime.cancel(second.task_id))
+        self.assertEqual(second.status, "cancelled")
+        self.assertEqual(first.future.result(timeout=2), "done")
+
     def test_runtime_close_revokes_visible_and_queued_approval_requests(self):
         calls = []
         runtime, first, first_request = self._runtime_and_ticket(calls)
