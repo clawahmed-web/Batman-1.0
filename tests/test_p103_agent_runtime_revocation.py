@@ -136,6 +136,32 @@ class AgentRuntimeRevocationTests(unittest.TestCase):
         self.assertEqual(first.future.result(timeout=2), "done")
         self.assertEqual(calls, ["race-safe"])
 
+    def test_cancel_queued_is_scoped_to_the_owning_runtime(self):
+        calls = []
+        runtime_a, first, _first_request = self._runtime_and_ticket(calls)
+        second = runtime_a.submit(
+            "friday", "edith", {"task": "runtime-a-queued"},
+            title="Runtime A queued task", detail="Only runtime A may cancel this."
+        )
+
+        hub_b = AgentHub()
+        hub_b.register("vision", lambda envelope: calls.append(envelope.payload["task"]) or "done")
+        runtime_b = AgentTaskRuntime(hub_b, max_workers=1, max_outstanding=2)
+        self.addCleanup(runtime_b.close)
+        third = runtime_b.submit(
+            "ultron", "vision", {"task": "runtime-b-queued"},
+            title="Runtime B queued task", detail="Runtime A must not cancel this."
+        )
+
+        self.assertEqual(runtime_a.approval_state(first.task_id), "active")
+        self.assertEqual(runtime_a.approval_state(second.task_id), "queued")
+        self.assertEqual(runtime_b.approval_state(third.task_id), "queued")
+        self.assertEqual(runtime_a.cancel_queued(), 1)
+        self.assertEqual(runtime_a.approval_state(first.task_id), "active")
+        self.assertEqual(runtime_a.approval_state(second.task_id), "none")
+        self.assertEqual(runtime_b.approval_state(third.task_id), "queued")
+        self.assertFalse(third.future.done())
+
     def test_cancel_queued_does_not_cancel_a_request_promoted_during_the_batch(self):
         calls = []
         runtime, first, first_request = self._runtime_and_ticket(calls)
