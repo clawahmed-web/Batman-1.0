@@ -35,3 +35,9 @@ test("preview validates the selected anchor before persisting a mapping", () => 
   const persistence = preview.indexOf("const validated = saveBatmanAccessoryMapping(localStorage, next)");
   assert.ok(anchorCheck >= 0 && persistence > anchorCheck);
 });
+
+test("preview reports conservative accessory fit diagnostics without blocking attachment", () => {
+  assert.match(preview, /diagnoseBatmanAccessoryFit/);
+  assert.match(preview, /new THREE\\.Box3\\(\\)\\.setFromObject\\(handle\\.object\\)/);
+  assert.match(preview, /Fit diagnostics unavailable; inspect the accessory visually/);
+});
