@@ -13,7 +13,7 @@ on:
       - 'tests-js/avatar_accessory_mappings.test.mjs'
       - '.github/workflows/batman-p077-accessory-attachment.yml'
   push:
-    branches: [qa/p077-model-bound-accessory-attach]
+    branches: [qa/p079-accessory-transform-mapping]
   workflow_dispatch:
 permissions:
   contents: read
