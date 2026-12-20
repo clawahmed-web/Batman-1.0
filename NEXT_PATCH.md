@@ -5,7 +5,16 @@
 - P101 merged: `b6100f5cd77a0bdd8dd226083dce4e9d76207f97` (PR #90).
 - P102 merged: `cbc83e41ca0620477fe6bee17da1d2cb530ac17c` (PR #91).
 - P103 merged: `8365c92885989549680230aa154bf32388089bfd` (PR #93).
-- P103 exact-head workflow `50642498139`: Ubuntu and Windows passed; each ran the real runtime approval/revocation race suite and permission regressions three times.
+- P104 merged: `cddf510c61c7528ca555fbb8655e40c9f518c4ae` (PR #94).
+
+## P104 — verified
+- Exact-head workflow `50644767109` passed on Ubuntu and Windows. P030, P031, P032, P034 task-board and P103 runtime regressions each ran three repetitions per platform.
+- P031 agent communication hub workflow `50644767133` passed on Ubuntu and Windows.
+- P069 cross-assistant concurrency workflow `50644767122` passed on Ubuntu and Windows.
+- Consent requests now use a bounded FIFO queue (maximum 32). Only the visible request can be approved; queued requests can be cancelled independently.
+- Requests are not displayed until the runtime has registered their IDs. Runtime shutdown denies its still-pending visible and queued requests, while approved/running work is not forcibly interrupted.
+- Queue promotion and banner hiding are serialized. Expired queued requests fail closed when they reach the front.
+- Task/result content remains in memory and is not added to SQLite. Queue state is not persisted.
 
 ## Multi-assistant safety invariants
 - Each recipient has an independent task request and approval.
@@ -16,21 +25,11 @@
 - Share-audit rows contain metadata only and follow history retention/clear/delete semantics. Active events are preserved until terminal.
 - Automatic share expiry is not implemented; do not claim otherwise.
 
-## P103 — merged
-- Approval and revocation compete for the same atomic pending permission request; exactly one may win.
-- Runtime releases resolved permission-request mappings after completion.
-- Real-runtime tests cover 40 synchronized approval/revocation races per invocation, duplicate revoke, and failed cancellation recovery.
-- Approved/running work is not forcibly interrupted.
-
-## P104 — in progress: queued independent consent requests
-- Replace the old global single-pending-request rejection with a bounded FIFO consent queue.
-- Each recipient retains a separate request ID, scope, payload callback, approval and cancellation outcome.
-- Only the request currently shown in the permission banner can be approved; queued requests cannot be approved early.
-- The next live request is shown after the active request is resolved. A queued request can be revoked without hiding or changing the active prompt.
-- Expired queued requests fail closed when they reach the front; the queue is capped at 32 requests.
-- Runtime shutdown revokes all still-pending consent requests, including queued requests, while leaving already-approved/running work unforced.
-- A request is not displayed until its runtime has registered the request ID, closing the shutdown-before-registration race.
-- Payloads remain in memory and are not persisted. No permission is granted by queueing.
+## P105 — in progress: approval queue visibility
+- Show which task currently owns the visible consent banner and which tasks are waiting in the FIFO queue.
+- Keep queue position/state ephemeral; do not persist it as task history or infer approval from a queued state.
+- Preserve independent request IDs, consent decisions and cancellation behavior.
+- Add runtime/board/UI tests for active-to-queued promotion and queue cancellation.
 
 ## Acceptance boundaries
 - CI/offscreen tests are automated evidence, not owner-device visual acceptance.
@@ -38,6 +37,6 @@
 - Keep implementation, CI verification, merge, packaged-build validation and owner-device acceptance separate.
 
 ## Next
-- Complete P104 exact-head Ubuntu/Windows regression ×3.
-- Review queue promotion, queued cancellation, expiry, and overflow behavior before merge.
-- After P104, inspect the task panel's multi-recipient status reporting and continue with P105 only after reviewing current mainline.
+- Complete P105 exact-head Ubuntu/Windows UI and runtime regressions.
+- Verify the task list clearly distinguishes the visible approval from queued requests.
+- After P105, select P106 only after reviewing current mainline and the next real user-facing gap.

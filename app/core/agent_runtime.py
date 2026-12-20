@@ -122,6 +122,16 @@ class AgentTaskRuntime:
         with self._lock:
             return self._tickets.get(task_id)
 
+    def approval_state(self, task_id: str) -> str:
+        """Return active/queued/none for a task's ephemeral consent request."""
+        with self._lock:
+            ticket = self._tickets.get(task_id)
+            request_id = self._permission_requests.get(task_id)
+            if (ticket is None or ticket.future.done() or not request_id
+                    or ticket.status not in {"requesting_approval", "awaiting_approval"}):
+                return "none"
+        return permissions.request_state(request_id)
+
     def cancel(self, task_id: str) -> bool:
         """Cancel only a task still waiting for human approval.
 

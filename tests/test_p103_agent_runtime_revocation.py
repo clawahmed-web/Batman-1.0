@@ -94,6 +94,24 @@ class AgentRuntimeRevocationTests(unittest.TestCase):
                 self.assertNotIn(ticket.task_id, runtime._permission_requests)
             runtime.close()
 
+    def test_runtime_reports_active_and_queued_approval_state(self):
+        calls = []
+        runtime, first, first_request = self._runtime_and_ticket(calls)
+        second = runtime.submit(
+            "friday", "edith", {"task": "queue-state"},
+            title="Queued task", detail="Must wait for the first consent."
+        )
+        self.assertEqual(runtime.approval_state(first.task_id), "active")
+        self.assertEqual(runtime.approval_state(second.task_id), "queued")
+
+        self.assertTrue(permissions.resolve_request(first_request, "once"))
+        self.assertEqual(first.future.result(timeout=2), "done")
+        self.assertEqual(runtime.approval_state(first.task_id), "none")
+        self.assertEqual(runtime.approval_state(second.task_id), "active")
+
+        self.assertTrue(runtime.cancel(second.task_id))
+        self.assertEqual(runtime.approval_state(second.task_id), "none")
+
     def test_runtime_close_revokes_visible_and_queued_approval_requests(self):
         calls = []
         runtime, first, first_request = self._runtime_and_ticket(calls)
