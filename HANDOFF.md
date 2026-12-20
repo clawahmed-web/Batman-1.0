@@ -1,8 +1,11 @@
 # BATMAN 1.0 — current status (20 December 2026)
 
 ## Verified mainline
-- Main: `0ed1f06c8cc364247e178275e97e34ea5bf467da`.
-- P089–P099 are merged.
+- Main: `afb7ee51524902344447095139d742309a955edb`.
+- P111 responsive BATMAN header merged as `9b91a3781d9cc72e5ae526c0015ce15bf867b08b` (PR #101); Ubuntu and Windows checks passed.
+- P112 Alfred default assistant and Batman role separation merged as `afb7ee51524902344447095139d742309a955edb` (PR #102); focused Ubuntu/Windows tests passed three times each.
+- P113 multilingual Edge voice provider open as PR #103; exact-head live voice/audio smoke and profile/UI compatibility checks pending.
+- P089–P099 are merged. P111 and P112 are now merged as listed above.
 - P096–P098 completed the saved Persona lifecycle: linked Persona visibility, safe delete-impact warning, and separately confirmed DETACH LINKS while preserving copied instructions.
 - P099 PR #87 merged as `f3c89fba163c2f3f9c1c8252347fd9f1af516125`.
 - P099 exact-head workflow `50633725211`: Ubuntu and Windows passed; focused delegation regressions ran three times per platform.
