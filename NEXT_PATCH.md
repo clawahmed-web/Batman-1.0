@@ -68,3 +68,9 @@
 - P113 Ubuntu/Windows workflow is still queued at last inspection. Do not merge until the exact current head has successful live catalogue + synthesis smoke and focused regression checks on both platforms.
 - P103 and P109 workflows on that reviewed head completed successfully; unrelated P104/P105/P107/P108 and Windows portable packaging workflows were still queued/in progress. They are not P113 acceptance evidence.
 - Next after P113: inspect actual provider/assistant lifecycle and implement per-assistant voice preferences only where the current runtime supports a safe, testable switch; add a real speech preview action. Keep Persona and Avatar data models separate.
+
+
+## P114 — in progress
+- Branch: `qa/p114-per-assistant-edge-voices-mainline`, based directly on the P113-merged mainline.
+- Edge TTS voice overrides are isolated by assistant profile and injected at utterance time; Gemini Live's existing per-profile voice settings remain separate.
+- Exact-head Ubuntu/Windows CI is required. The user-facing per-assistant selector and actual speech preview remain to be implemented before P114 acceptance.
