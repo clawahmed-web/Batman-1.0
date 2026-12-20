@@ -723,3 +723,19 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 
 - P102 extends task-history retention/clear/delete semantics to metadata-only share audit rows; active share requests remain preserved.
 
+
+
+## P102 — pending-share revocation (20 December 2026)
+- **Merged:** PR #91, merge commit `cbc83e41ca0620477fe6bee17da1d2cb530ac17c`.
+- Added a separately confirmed REVOKE PENDING SHARE action.
+- Revocation is permitted only while recipient approval remains pending and the runtime ticket is available.
+- Successful revocation cancels the recipient task and records `revoked` in metadata-only audit; task history records `cancelled`.
+- Share-audit cleanup now follows retention, profile clear, and explicit delete semantics while preserving active events.
+- Exact-head Ubuntu and Windows regressions passed three repetitions: 7 UI + 18 board + 14 SQLite tests per repetition on each platform.
+- P034–P040, P069, P099–P101, actual UI capture, Windows Alpha and portable clean-launch workflows passed on the exact head.
+- Automatic expiry remains deferred.
+
+## P103 — candidate
+- Inspect and harden the runtime's approval-versus-revocation state transition.
+- Add race, duplicate-revoke and cancellation-failure coverage.
+- Do not implement expiry without reliable scheduler and cancellation guarantees.
