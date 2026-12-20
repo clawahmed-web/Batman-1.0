@@ -980,7 +980,7 @@ class CustomizeOverlay(QWidget):
         edge_voice_row = QHBoxLayout()
         self._edge_voice_combo = QComboBox()
         self._edge_voice_combo.setObjectName("profileEdgeTTSVoice")
-        self._edge_voice_combo.addItem("Use provider default (British for Alfred)", "")
+        self._edge_voice_combo.addItem("Use provider default (factory default: British English)", "")
         self._edge_voice_combo.setFixedHeight(28)
         self._edge_voice_combo.setFont(hud_font(8))
         self._edge_voice_combo.setStyleSheet(
@@ -1152,7 +1152,7 @@ class CustomizeOverlay(QWidget):
         selected = self._edge_voice_saved
         self._edge_voice_combo.blockSignals(True)
         self._edge_voice_combo.clear()
-        self._edge_voice_combo.addItem("Use provider default (British for Alfred)", "")
+        self._edge_voice_combo.addItem("Use provider default (factory default: British English)", "")
         for row in rows or ():
             voice_id = str(row.get("id") or "")
             label = str(row.get("label") or voice_id)
