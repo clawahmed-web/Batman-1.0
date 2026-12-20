@@ -64,7 +64,7 @@ class TaskHistoryExportTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.store = TaskHistoryStore(Path(self.temp.name) / "history.sqlite3")
-        self.store.record("j-001", "jarvis", "edith", "completed")
+        self.store.record("j-001", "jarvis", "edith", "completed", batch_id="batch-export")
         self.store.record("f-001", "friday", "edith", "completed")
         self.board = AgentTaskBoard(HistoryRuntime(), "jarvis", self.store)
 
@@ -76,6 +76,7 @@ class TaskHistoryExportTests(unittest.TestCase):
         payload = json.loads(self.board.export_history(format="json"))
         self.assertEqual(payload["schema"], "batman.task-history.metadata.v2")
         self.assertEqual([row["task_id"] for row in payload["records"]], ["j-001"])
+        self.assertEqual(payload["records"][0]["batch_id"], "batch-export")
         self.assertEqual(set(payload["records"][0]), {
             "task_id", "sender_profile", "recipient_profile", "status", "created_at", "updated_at", "batch_id"
         })
@@ -87,6 +88,7 @@ class TaskHistoryExportTests(unittest.TestCase):
         import io
         rows = list(csv.DictReader(io.StringIO(self.board.export_history(format="csv"))))
         self.assertEqual([row["task_id"] for row in rows], ["j-001"])
+        self.assertEqual(rows[0]["batch_id"], "batch-export")
         self.assertEqual(set(rows[0]), {
             "task_id", "sender_profile", "recipient_profile", "status", "created_at", "updated_at", "batch_id"
         })
