@@ -205,6 +205,57 @@ def _render_ground(W: int, H: int, dpr: float, lines, core) -> QPixmap:
             p.setBrush(QBrush(with_alpha(c, a)))
             p.drawEllipse(QPointF(x, y), r, r)
 
+    elif kind == "gotham":
+        # A quiet Gotham skyline: deterministic architecture and sparse warm
+        # windows. This is a cached background, so the extra paint is one-off.
+        rnd = random.Random(110)
+        horizon = H * 0.79
+        beam = QPolygonF([
+            QPointF(W * 0.76, horizon + 12),
+            QPointF(W * 0.53, H * 0.13),
+            QPointF(W * 0.98, H * 0.13),
+        ])
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QBrush(with_alpha(C.PRI, 0.035)))
+        p.drawPolygon(beam)
+        signal_center = QPointF(W * 0.755, H * 0.255)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.setPen(QPen(with_alpha(C.PRI, 0.10), 1.2))
+        p.drawEllipse(signal_center, W * 0.115, W * 0.115)
+        p.setPen(Qt.PenStyle.NoPen)
+        x = -8.0
+        while x < W + 8:
+            bw = rnd.uniform(max(28, W * 0.035), max(48, W * 0.075))
+            bh = rnd.uniform(H * 0.12, H * 0.34)
+            top = horizon - bh
+            body = QRectF(x, top, bw, bh + 28)
+            shade = blend(C.PANEL, 0.82 if int(x // 40) % 2 else 0.68)
+            p.setBrush(QBrush(shade))
+            p.drawRect(body)
+            p.setPen(QPen(with_alpha(C.PRI, 0.16), 1))
+            p.drawLine(QLineF(x, top, x + bw, top))
+            p.setPen(Qt.PenStyle.NoPen)
+            # Sparse lit windows, fixed per render for a stable skyline.
+            cols = max(1, int(bw // 12))
+            rows = max(1, int(bh // 18))
+            for row_i in range(rows):
+                for col_i in range(cols):
+                    if rnd.random() < 0.34:
+                        wx = x + 5 + col_i * 12
+                        wy = top + 9 + row_i * 17
+                        if wx + 4 < x + bw and wy + 6 < horizon:
+                            p.setBrush(QBrush(with_alpha(C.PRI, rnd.uniform(0.24, 0.68))))
+                            p.drawRect(QRectF(wx, wy, 3.5, 6.0))
+            # Occasional antennae and narrow rooftop spires.
+            if rnd.random() < 0.24:
+                ax = x + bw * rnd.uniform(0.3, 0.7)
+                p.setPen(QPen(with_alpha(C.PRI, 0.24), 1))
+                p.drawLine(QLineF(ax, top, ax, top - rnd.uniform(8, 24)))
+                p.setPen(Qt.PenStyle.NoPen)
+            x += bw + rnd.uniform(3, 9)
+        p.setBrush(QBrush(blend(C.BG, 0.0)))
+        p.setPen(QPen(with_alpha(C.PRI, 0.22), 1))
+        p.drawLine(QLineF(0, horizon + 1, W, horizon + 1))
     # vignette: the pattern fades out toward the edges
     vg = QRadialGradient(ccx, ccy, max(W, H) * 0.75)
     vg.setColorAt(0.0, with_alpha(C.BG, 0.0))
