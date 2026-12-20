@@ -3092,6 +3092,7 @@ class MainWindow(QMainWindow):
             get_voice(),
             resolve_profile_persona(runtime_profile()),
             persona_ref=runtime_profile().persona_ref,
+            profile_id=runtime_profile().id,
             parent=cw,
         )
         ov.on_preview = self._preview_ui_color
@@ -3385,6 +3386,19 @@ class MainWindow(QMainWindow):
         self._agent_task_panel = None
 
     def closeEvent(self, event):
+        # Stop periodic UI work before child widgets and their temporary stores
+        # are torn down. A timer firing during shutdown can otherwise reopen a
+        # profile-scoped SQLite database after its temporary directory is gone.
+        for name in (
+            "_clock_tmr", "_metric_tmr", "_apps_tmr", "_tasks_tmr",
+            "_video_sync", "_ptt_release",
+        ):
+            timer = getattr(self, name, None)
+            if timer is not None:
+                timer.stop()
+        task_panel = getattr(self, "_agent_task_panel", None)
+        if task_panel is not None:
+            task_panel.close()
         runtime = getattr(self, "_agent_task_runtime", None)
         if runtime is not None:
             try:

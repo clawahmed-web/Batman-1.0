@@ -444,3 +444,12 @@ class AgentTaskPanel(QDialog):
             self.share_audit.addItem(audit_item)
             if event["share_id"] == selected_share_id:
                 self.share_audit.setCurrentItem(audit_item)
+
+    def closeEvent(self, event):
+        # Closing this non-modal dialog hides it but does not destroy it.
+        # Stop its polling timer so a closed panel cannot touch a temporary
+        # profile database after the owning window/test has torn it down.
+        timer = getattr(self, "_timer", None)
+        if timer is not None:
+            timer.stop()
+        super().closeEvent(event)

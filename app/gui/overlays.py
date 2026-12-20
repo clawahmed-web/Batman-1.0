@@ -832,11 +832,14 @@ class CreateProfileDialog(QDialog):
 class CustomizeOverlay(QWidget):
     """Floating overlay — edit assistant identity, persona, voice and appearance."""
 
-    saved = pyqtSignal(str, str, str, str, str, str)   # name, user, color, voice, persona, persona_ref
-    _OW, _OH = 400, 740
+    saved = pyqtSignal(str, str, str, str, str, str)   # name, user, color, Gemini voice, persona, persona_ref
+    edge_voices_ready = pyqtSignal(object)
+    edge_preview_done = pyqtSignal(str)
+    _OW, _OH = 420, 800
 
     def __init__(self, assistant_name="JARVIS", user_name="",
-                 ui_color=DEFAULT_UI_COLOR, voice="", persona="", persona_ref="", parent=None):
+                 ui_color=DEFAULT_UI_COLOR, voice="", persona="", persona_ref="",
+                 profile_id="", parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(f"""
@@ -961,6 +964,56 @@ class CustomizeOverlay(QWidget):
             voice_row.addWidget(b)
         lay.addLayout(voice_row)
         self._refresh_voice_btns()
+
+        # ── Pipeline voice — independent Edge TTS voice for this profile ────
+        self._profile_id = profile_id or ""
+        self._edge_voice_saved = ""
+        if self._profile_id:
+            try:
+                from core.profile_tts_voice_store import get_profile_tts_voice
+                self._edge_voice_saved = get_profile_tts_voice(self._profile_id)
+            except (OSError, RuntimeError, ValueError):
+                self._edge_voice_saved = ""
+        lay.addSpacing(4)
+        lay.addWidget(_lbl("PIPELINE VOICE · MICROSOFT EDGE", 8,
+                            color=C.TEXT_DIM, align=Qt.AlignmentFlag.AlignLeft))
+        edge_voice_row = QHBoxLayout()
+        self._edge_voice_combo = QComboBox()
+        self._edge_voice_combo.setObjectName("profileEdgeTTSVoice")
+        self._edge_voice_combo.addItem("Use provider default (factory default: British English)", "")
+        self._edge_voice_combo.setFixedHeight(28)
+        self._edge_voice_combo.setFont(hud_font(8))
+        self._edge_voice_combo.setStyleSheet(
+            f"QComboBox {{ background: #000d12; color: {C.TEXT}; "
+            f"border: 1px solid {C.BORDER}; padding: 3px 6px; }}"
+            f"QComboBox QAbstractItemView {{ background: #000d12; color: {C.TEXT}; }}"
+        )
+        edge_voice_row.addWidget(self._edge_voice_combo, stretch=1)
+        self._edge_preview_button = QPushButton("PREVIEW")
+        self._edge_preview_button.setObjectName("previewProfileEdgeVoice")
+        self._edge_preview_button.setFixedHeight(28)
+        self._edge_preview_button.setFont(hud_font(7, QFont.Weight.Bold))
+        self._edge_preview_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._edge_preview_button.setStyleSheet(
+            f"QPushButton {{ color: {C.PRI}; background: transparent; "
+            f"border: 1px solid {C.PRI_DIM}; padding: 3px 8px; }}"
+            f"QPushButton:hover {{ background: {C.PRI_GHO}; border-color: {C.PRI}; }}"
+            f"QPushButton:disabled {{ color: {C.TEXT_DIM}; border-color: {C.BORDER}; }}"
+        )
+        self._edge_preview_button.clicked.connect(self._preview_edge_voice)
+        edge_voice_row.addWidget(self._edge_preview_button)
+        lay.addLayout(edge_voice_row)
+        self._edge_voice_status = _lbl("Loading live voice catalogue…", 7,
+                                       color=C.TEXT_DIM, align=Qt.AlignmentFlag.AlignLeft)
+        self._edge_voice_status.setObjectName("profileEdgeVoiceStatus")
+        lay.addWidget(self._edge_voice_status)
+        self.edge_voices_ready.connect(self._populate_edge_voices)
+        self.edge_preview_done.connect(self._edge_preview_finished)
+        try:
+            from providers.tts_edge import prefetch, voice_details
+            prefetch(on_ready=lambda: self.edge_voices_ready.emit(voice_details()))
+        except Exception as exc:
+            self._edge_voice_status.setText(f"Voice catalogue unavailable: {type(exc).__name__}")
 
         # ── UI colour — colour wheel ─────────────────────────────────────────
         lay.addSpacing(4)
@@ -1094,6 +1147,78 @@ class CustomizeOverlay(QWidget):
                     QPushButton:hover {{ color: {C.TEXT}; border-color: {C.BORDER_B}; }}
                 """)
 
+    def _populate_edge_voices(self, rows):
+        """Populate live Edge voice IDs without blocking the overlay thread."""
+        selected = self._edge_voice_saved
+        self._edge_voice_combo.blockSignals(True)
+        self._edge_voice_combo.clear()
+        self._edge_voice_combo.addItem("Use provider default (factory default: British English)", "")
+        for row in rows or ():
+            voice_id = str(row.get("id") or "")
+            label = str(row.get("label") or voice_id)
+            if voice_id:
+                self._edge_voice_combo.addItem(label, voice_id)
+        if selected and self._edge_voice_combo.findData(selected) < 0:
+            self._edge_voice_combo.addItem(
+                f"Saved voice unavailable · {selected} (provider fallback)", selected
+            )
+        index = self._edge_voice_combo.findData(selected)
+        self._edge_voice_combo.setCurrentIndex(max(0, index))
+        self._edge_voice_combo.setEnabled(bool(rows))
+        self._edge_preview_button.setEnabled(bool(rows))
+        self._edge_voice_combo.blockSignals(False)
+        self._edge_voice_status.setText(
+            f"{len(rows or ())} live voices · saved per assistant profile"
+            if rows else "Could not load Edge voices · check internet and optional packages"
+        )
+
+    def _preview_edge_voice(self):
+        """Synthesize and play a short real sample away from the Qt thread."""
+        if not self._profile_id:
+            self._edge_voice_status.setText("Assistant profile unavailable.")
+            return
+        voice_id = self._edge_voice_combo.currentData() or ""
+        self._edge_preview_button.setEnabled(False)
+        self._edge_voice_status.setText("Synthesizing and playing preview…")
+
+        def work():
+            try:
+                import asyncio
+                import numpy as np
+                import sounddevice as sd
+                from providers import audio
+                from providers.tts_edge import DEFAULT_VOICE, EdgeTTS
+
+                async def collect():
+                    provider = EdgeTTS({"voice": voice_id or DEFAULT_VOICE})
+                    pcm = b"".join([
+                        chunk async for chunk in provider.speak(
+                            "Good evening. I am ready to assist you.",
+                            voice=voice_id or DEFAULT_VOICE,
+                            language="en-GB",
+                        )
+                    ])
+                    return pcm, provider.last_voice
+
+                pcm, actual_voice = asyncio.run(collect())
+                if not pcm:
+                    raise RuntimeError("The voice returned no audio")
+                sd.play(np.frombuffer(pcm, dtype="<i2"), samplerate=audio.SPEAKER_RATE)
+                sd.wait()
+                message = f"Preview played · {actual_voice or DEFAULT_VOICE}"
+            except Exception as exc:
+                message = f"Preview failed · {type(exc).__name__}: {str(exc)[:100]}"
+            try:
+                self.edge_preview_done.emit(message)
+            except RuntimeError:
+                pass
+
+        threading.Thread(target=work, daemon=True, name="edge-voice-preview").start()
+
+    def _edge_preview_finished(self, message: str):
+        self._edge_preview_button.setEnabled(self._edge_voice_combo.isEnabled())
+        self._edge_voice_status.setText(message)
+
     # ── colour flow ──────────────────────────────────────────────────────────
     def _set_color(self, hx: str, update_wheel: bool = True, preview: bool = True):
         """Updates the selected colour; hex box + wheel stay in sync, theme is live-previewed."""
@@ -1136,6 +1261,19 @@ class CustomizeOverlay(QWidget):
         name = self._name_input.text().strip()
         user = self._user_input.text().strip()
         persona = self._persona_input.toPlainText().strip()
+        if self._profile_id:
+            try:
+                from core.profile_tts_voice_store import (
+                    clear_profile_tts_voice, save_profile_tts_voice,
+                )
+                edge_voice = self._edge_voice_combo.currentData() or ""
+                if edge_voice:
+                    save_profile_tts_voice(self._profile_id, edge_voice)
+                else:
+                    clear_profile_tts_voice(self._profile_id)
+            except (ValueError, OSError, RuntimeError) as exc:
+                QMessageBox.warning(self, "Voice preference not saved", str(exc))
+                return
         self.saved.emit(
             name, user, self._sel_color or DEFAULT_UI_COLOR, self._sel_voice,
             persona, self.selected_persona_id

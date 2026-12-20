@@ -3,9 +3,16 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'app/core/profile_tts_voice_store.py'
+      - 'app/providers/engine_pipeline.py'
       - 'app/providers/tts_edge.py'
       - 'app/providers/registry.py'
       - 'app/gui/providers_panel.py'
+      - 'app/gui/overlays.py'
+      - 'app/gui/window.py'
+      - 'tests/test_p114_profile_tts_voice_store.py'
+      - 'tests/test_p095_customize_persistent_persona.py'
+      - 'tests/test_p066_profile_voices.py'
       - 'tests/test_p113_edge_voice_catalog.py'
       - 'tests/test_p024.py'
       - 'tests/test_p033_assistant_dispatch.py'
@@ -13,6 +20,7 @@ on:
       - 'tests/capture_p028.py'
       - 'tests/smoke_p113_edge_catalog.py'
       - 'handoff/P113.md'
+      - 'handoff/P114.md'
       - '.github/workflows/batman-p113-edge-voices.yml'
   workflow_dispatch:
 permissions:
@@ -29,13 +37,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py tests/test_p113_edge_voice_catalog.py tests/smoke_p113_edge_catalog.py
-      - run: python -m pip install edge-tts av numpy
+      - name: Install Qt runtime libraries for headless UI tests
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
+      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py tests/test_p113_edge_voice_catalog.py tests/test_p114_profile_tts_voice_store.py tests/test_p095_customize_persistent_persona.py tests/test_p066_profile_voices.py tests/smoke_p113_edge_catalog.py app/core/profile_tts_voice_store.py app/providers/engine_pipeline.py app/gui/overlays.py app/gui/window.py
+      - run: python -m pip install edge-tts av numpy PyQt6 sounddevice psutil
       - run: python tests/smoke_p113_edge_catalog.py
       - run: |
           set -e
           for run in 1 2 3; do
             echo "P113 Edge voice catalogue regression $run"
+            python -m unittest discover -s tests -p "test_p114_profile_tts_voice_store.py" -v
+            python -m unittest discover -s tests -p "test_p095_customize_persistent_persona.py" -v
+            python -m unittest discover -s tests -p "test_p066_profile_voices.py" -v
             python -m unittest discover -s tests -p "test_p113_edge_voice_catalog.py" -v
             python -m unittest discover -s tests -p "test_p024.py" -v
             python -m unittest discover -s tests -p "test_p033_assistant_dispatch.py" -v
@@ -53,13 +66,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m compileall -q app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py tests/test_p113_edge_voice_catalog.py tests/smoke_p113_edge_catalog.py
-      - run: python -m pip install edge-tts av numpy
+      - run: python -m compileall -q app/core/profile_tts_voice_store.py app/providers/engine_pipeline.py app/providers/tts_edge.py app/providers/registry.py app/gui/providers_panel.py app/gui/overlays.py app/gui/window.py tests/test_p113_edge_voice_catalog.py tests/test_p114_profile_tts_voice_store.py tests/test_p095_customize_persistent_persona.py tests/test_p066_profile_voices.py tests/smoke_p113_edge_catalog.py
+      - run: python -m pip install edge-tts av numpy PyQt6 sounddevice psutil
       - run: python tests/smoke_p113_edge_catalog.py
       - shell: pwsh
         run: |
           for ($run = 1; $run -le 3; $run++) {
-            foreach ($file in @("test_p113_edge_voice_catalog.py", "test_p024.py", "test_p033_assistant_dispatch.py", "test_p071_custom_profiles.py")) {
+            foreach ($file in @("test_p114_profile_tts_voice_store.py", "test_p095_customize_persistent_persona.py", "test_p066_profile_voices.py", "test_p113_edge_voice_catalog.py", "test_p024.py", "test_p033_assistant_dispatch.py", "test_p071_custom_profiles.py")) {
               python -m unittest discover -s tests -p $file -v
               if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             }

@@ -67,19 +67,29 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertEqual(status2, 'approval_pending')
         self.assertFalse(ran2.is_set())
 
+    def _wait_for_share_report(self, ran, results):
+        self.assertTrue(ran.wait(2))
+        # The operation signals completion before its worker writes the audit
+        # row. Wait for the report callback, which runs after that write, so
+        # TemporaryDirectory cleanup cannot race a daemon thread on Windows.
+        deadline = time.monotonic() + 2
+        while not results and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(results, ["shared"])
+
     def test_always_allow_is_scoped_to_recipient_and_permission_category(self):
-        status, ran, _ = self._request(scope='memory', recipient='edith')
+        status, ran, results = self._request(scope='memory', recipient='edith')
         request_id = self.shown[-1][0]
         self.assertEqual(status, 'approval_pending')
         self.assertTrue(permissions.resolve_request(request_id, 'always'))
-        self.assertTrue(ran.wait(2))
+        self._wait_for_share_report(ran, results)
         self.assertTrue(permissions.has_grant('jarvis', 'edith', 'memory'))
         self.assertFalse(permissions.has_grant('jarvis', 'edith', 'tasks'))
         self.assertFalse(permissions.has_grant('friday', 'edith', 'memory'))
         self.assertFalse(permissions.has_grant('edith', 'edith', 'memory'))
-        status2, ran2, _ = self._request(scope='memory', recipient='edith')
+        status2, ran2, results2 = self._request(scope='memory', recipient='edith')
         self.assertEqual(status2, 'allowed_by_grant')
-        self.assertTrue(ran2.wait(2))
+        self._wait_for_share_report(ran2, results2)
         self.assertEqual(len(self.shown), 1)
 
     def test_revocation_removes_only_requested_scope_or_all_for_recipient(self):
@@ -217,7 +227,7 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertEqual(len(permissions._pending), 0)
 
     def test_banner_hide_and_next_prompt_promotion_are_serialized(self):
-        first_status, _first_ran, _ = self._request()
+        first_status, first_ran, first_results = self._request()
         first_id = self.shown[-1][0]
         second_status, _second_ran, _ = self._request(scope='tasks')
         second_id = next(key for key in permissions._pending if key != first_id)
@@ -252,6 +262,14 @@ class AssistantPermissionTests(unittest.TestCase):
         worker.join(2)
         self.assertFalse(worker.is_alive())
         self.assertTrue(resolved["result"])
+        self.assertTrue(first_ran.wait(2))
+        # Approval starts a daemon worker. Wait for its report callback too:
+        # the worker writes the audit row after run() returns, so waiting only
+        # for first_ran can let TemporaryDirectory cleanup race that final write.
+        deadline = time.monotonic() + 2
+        while not first_results and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(first_results, ["shared"])
         self.assertFalse(permissions._transitioning)
         self.assertEqual(self.shown[-1][0], second_id)
         self.assertEqual(permissions.pending_request_id(), second_id)

@@ -8,6 +8,7 @@ on:
       - 'app/gui/agent_tasks.py'
       - 'tests/test_p037_interrupted_task_recovery.py'
       - 'tests/test_p034_agent_tasks_ui.py'
+      - 'tests/test_p030_permissions.py'
       - 'tests/test_p090_persona_library_ui.py'
       - '.github/workflows/batman-p040-task-status-filters.yml'
       - '.github/workflows/batman-p039-task-history-export.yml'

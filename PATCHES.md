@@ -819,3 +819,20 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - On prior head `6047ce82a05cf5e479e82247151b4055e41a21a6`, P027–P030, P105, A02, P103, P037 and P038 checks passed. A03 packaging passed but clean-launch exposed the remaining fixed-six assertion in `windows_alpha/smoke.ps1`.
 - Follow-up head: `acf538d9754c50f7d8cac7a4f7f4194cd92c8c24`. Exact-head A03, P045, P027–P030, P105 and Windows source-Alpha checks have been triggered; results are pending.
 - Keep draft until all exact-head required checks pass. CI is not owner-device acceptance.
+
+## P115 — profile-registry expansion compatibility (merged)
+- **Merged:** PR #106; squash commit `99d196b6f7ce4a4450d058088c4be69488c454a7`.
+- All 34 exact-head GitHub check runs passed on `27a36827c7528866995b7d77f8f9c2f6cd1b2c8b`.
+- P034 task-recipient expectations now derive from the live registry, excluding the sender.
+- Windows source-Alpha and portable clean-launch smoke validate the seven stable built-in profile IDs rather than fixed profile counts.
+- A03 Windows x64 portable package built successfully; extracted package launched successfully in three fresh installations, with visible ALFRED UI, isolated bundled runtime checks, all seven profile IDs and clean exit.
+- CI does not replace owner-device acceptance.
+
+## P114 — per-assistant Edge TTS voice routing (refreshed branch; validation pending)
+- Original PR #105 became divergent after P115 merged. Its implementation has been carried to `qa/p114-edge-tts-mainline-refresh`, based on the P115 merge commit.
+- Adds isolated Edge TTS voice preferences per stable assistant profile; Gemini Live preferences remain in their existing store.
+- The active assistant's override is resolved at utterance time. Clearing an override restores the provider default.
+- Customize Assistant exposes a profile-specific voice selector and speech-preview action; concurrent panels share catalogue prefetch.
+- Focused tests cover profile isolation, custom profiles, validation, corrupt-file preservation, callback fan-out and pipeline routing.
+- New exact-head CI is required before merge. Physical speaker playback and owner-device acceptance remain unverified.
+- See [handoff/P114.md](handoff/P114.md).
