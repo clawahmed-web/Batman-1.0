@@ -120,6 +120,44 @@ class AgentRuntimeRevocationTests(unittest.TestCase):
         self.assertEqual(runtime._permission_requests, {})
         self.assertEqual(calls, [])
 
+    def test_shutdown_during_submit_does_not_restore_awaiting_status(self):
+        hub = AgentHub()
+        hub.register("edith", lambda _envelope: "must-not-run")
+        original_transfer = hub.transfer
+        transfer_returned = threading.Event()
+        release_submit = threading.Event()
+
+        def blocked_transfer(*args, **kwargs):
+            status = original_transfer(*args, **kwargs)
+            transfer_returned.set()
+            release_submit.wait(2)
+            return status
+
+        hub.transfer = blocked_transfer
+        runtime = AgentTaskRuntime(hub, max_workers=1, max_outstanding=2)
+        self.addCleanup(runtime.close)
+        submitted = []
+
+        worker = threading.Thread(target=lambda: submitted.append(runtime.submit(
+            "jarvis", "edith", {"task": "shutdown-race"},
+            title="Shutdown race", detail="Runtime closes before submit returns."
+        )))
+        worker.start()
+        self.assertTrue(transfer_returned.wait(1))
+        ticket = next(iter(runtime._tickets.values()))
+        self.assertEqual(ticket.status, "requesting_approval")
+
+        runtime.close(wait=True)
+        release_submit.set()
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(len(submitted), 1)
+        self.assertEqual(ticket.status, "cancelled")
+        with self.assertRaises(PermissionError):
+            ticket.future.result(timeout=1)
+        self.assertEqual(permissions._pending, {})
+        self.assertEqual(runtime._permission_requests, {})
+
     def test_duplicate_revoke_only_resolves_once(self):
         calls = []
         runtime, ticket, _request_id = self._runtime_and_ticket(calls)
