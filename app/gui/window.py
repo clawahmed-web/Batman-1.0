@@ -827,106 +827,51 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     # Icon generation — arc-reactor style, rendered with Pillow
     # ------------------------------------------------------------------
+    # BATMAN shield icon — rendered at high resolution for desktop shells
+    # ------------------------------------------------------------------
     @staticmethod
-    def _build_jarvis_icon(out_path: Path) -> bool:
-        """
-        Render a JARVIS arc-reactor icon at 4× resolution and downsample
-        for crisp results at all sizes. Saves a multi-res .ico to out_path.
-        Returns True on success.
-        """
+    def _build_batman_icon(out_path: Path) -> bool:
+        """Render the BATMAN bat-shield mark as a crisp multi-resolution ICO."""
         try:
-            import math
             import PIL.Image
             import PIL.ImageDraw
             import PIL.ImageFilter
         except ImportError:
             return False
 
-        CYAN   = (0, 212, 255)
-        DIM    = (0, 100, 140)
-        DARK   = (0, 6, 10)
-        GLOW   = (0, 160, 200)
-        WHITE  = (220, 240, 255)
+        CYAN = (0, 212, 255)
+        WHITE = (220, 248, 255)
+        DARK = (0, 6, 10)
+        DIM = (0, 75, 105)
 
         def _render(sz: int) -> PIL.Image.Image:
-            S  = sz * 4                     # draw at 4× then downscale
-            img = PIL.Image.new("RGBA", (S, S), (0, 0, 0, 0))
-            d   = PIL.ImageDraw.Draw(img)
-            cx = cy = S // 2
-
-            # ── filled background circle ──────────────────────────────────
-            R = S // 2 - 2
-            d.ellipse([cx-R, cy-R, cx+R, cy+R], fill=(*DARK, 255))
-
-            # ── outer border ring ─────────────────────────────────────────
-            lw = max(2, S // 40)
-            d.ellipse([cx-R, cy-R, cx+R, cy+R],
-                      outline=(*CYAN, 220), width=lw)
-
-            # ── mid decorative ring ───────────────────────────────────────
-            R2 = int(R * 0.72)
-            d.ellipse([cx-R2, cy-R2, cx+R2, cy+R2],
-                      outline=(*DIM, 180), width=max(1, lw // 2))
-
-            # ── 6 radial spokes (hex bolt) ────────────────────────────────
-            R_inner = int(R * 0.30)
-            R_outer = int(R * 0.62)
-            spoke_w = max(1, S // 80)
-            for i in range(6):
-                angle = math.radians(i * 60 - 30)
-                x1 = cx + int(R_inner * math.cos(angle))
-                y1 = cy + int(R_inner * math.sin(angle))
-                x2 = cx + int(R_outer * math.cos(angle))
-                y2 = cy + int(R_outer * math.sin(angle))
-                d.line([x1, y1, x2, y2], fill=(*GLOW, 200), width=spoke_w)
-
-            # ── 6 tick marks on outer ring ────────────────────────────────
-            for i in range(6):
-                angle = math.radians(i * 60)
-                for dr in range(lw * 2):
-                    rx = (R - lw - dr)
-                    d.point(
-                        [cx + int(rx * math.cos(angle)),
-                         cy + int(rx * math.sin(angle))],
-                        fill=(*WHITE, 220),
-                    )
-
-            # ── inner glowing ring ────────────────────────────────────────
-            Ri = int(R * 0.26)
-            d.ellipse([cx-Ri, cy-Ri, cx+Ri, cy+Ri],
-                      outline=(*CYAN, 255), width=max(2, lw))
-
-            # ── bright glow soft blur applied before core ─────────────────
-            # (draw a slightly larger cyan circle on a separate layer)
-            glow_layer = PIL.Image.new("RGBA", (S, S), (0, 0, 0, 0))
-            gd = PIL.ImageDraw.Draw(glow_layer)
-            Rc = int(R * 0.13)
-            gd.ellipse([cx-Rc*2, cy-Rc*2, cx+Rc*2, cy+Rc*2],
-                       fill=(*CYAN, 110))
-            glow_layer = glow_layer.filter(PIL.ImageFilter.GaussianBlur(S // 14))
-            img = PIL.Image.alpha_composite(img, glow_layer)
-            d   = PIL.ImageDraw.Draw(img)
-
-            # ── core dot ──────────────────────────────────────────────────
-            d.ellipse([cx-Rc, cy-Rc, cx+Rc, cy+Rc], fill=(*WHITE, 255))
-
-            # ── downscale to target size ──────────────────────────────────
+            side = sz * 4
+            cx = cy = side // 2
+            img = PIL.Image.new("RGBA", (side, side), (0, 0, 0, 0))
+            glow = PIL.Image.new("RGBA", (side, side), (0, 0, 0, 0))
+            gd = PIL.ImageDraw.Draw(glow)
+            gd.ellipse((side * .08, side * .08, side * .92, side * .92), fill=(*CYAN, 85))
+            glow = glow.filter(PIL.ImageFilter.GaussianBlur(max(2, side // 18)))
+            img = PIL.Image.alpha_composite(img, glow)
+            d = PIL.ImageDraw.Draw(img)
+            shield = [(cx, int(side*.055)), (int(side*.86), int(side*.25)), (int(side*.81), int(side*.64)), (cx, int(side*.95)), (int(side*.19), int(side*.64)), (int(side*.14), int(side*.25))]
+            d.polygon(shield, fill=(*DARK, 255))
+            d.line(shield + [shield[0]], fill=(*CYAN, 255), width=max(2, side // 42), joint="curve")
+            inset = [(cx, int(side*.13)), (int(side*.77), int(side*.29)), (int(side*.73), int(side*.60)), (cx, int(side*.86)), (int(side*.27), int(side*.60)), (int(side*.23), int(side*.29))]
+            d.line(inset + [inset[0]], fill=(*DIM, 220), width=max(1, side // 90), joint="curve")
+            bat = [(int(side*.22), int(side*.40)), (int(side*.36), int(side*.37)), (int(side*.44), int(side*.44)), (cx, int(side*.34)), (int(side*.56), int(side*.44)), (int(side*.64), int(side*.37)), (int(side*.78), int(side*.40)), (int(side*.68), int(side*.56)), (int(side*.75), int(side*.64)), (int(side*.60), int(side*.61)), (cx, int(side*.77)), (int(side*.40), int(side*.61)), (int(side*.25), int(side*.64)), (int(side*.32), int(side*.56))]
+            d.polygon(bat, fill=(*WHITE, 255))
             return img.resize((sz, sz), PIL.Image.LANCZOS)
 
         try:
-            sizes  = [256, 128, 64, 48, 32, 16]
-            frames = [_render(s) for s in sizes]
-            frames[0].save(
-                out_path,
-                format="ICO",
-                append_images=frames[1:],
-                sizes=[(s, s) for s in sizes],
-            )
-            return True
-        except Exception as e:
-            print(f"[Shortcut] ⚠️  Icon generation failed: {e}")
+            sizes = [256, 128, 64, 48, 32, 16]
+            frames = [_render(size) for size in sizes]
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            frames[0].save(out_path, format="ICO", append_images=frames[1:], sizes=[(size, size) for size in sizes])
+            return out_path.is_file() and out_path.stat().st_size > 0
+        except Exception as exc:
+            print(f"[BATMAN] desktop icon generation failed: {exc}")
             return False
-
     @staticmethod
     def _create_lnk_windows(lnk: str, target: str, args: str,
                              work_dir: str, icon_loc: str) -> None:
@@ -1069,10 +1014,10 @@ class MainWindow(QMainWindow):
         python  = Path(sys.executable)
         desktop = self._get_desktop_dir()
 
-        # Arc-reactor icon (.ico — also exported as .png for Linux/macOS)
-        ico_path = Path(__file__).resolve().parent.parent / "config" / "jarvis.ico"
+        # BATMAN shield icon (.ico — also exported as .png for Linux/macOS).
+        ico_path = Path(__file__).resolve().parent.parent / "config" / "batman.ico"
         if not ico_path.exists():
-            self._build_jarvis_icon(ico_path)
+            self._build_batman_icon(ico_path)
 
         try:
             _os = platform.system()
@@ -1081,14 +1026,14 @@ class MainWindow(QMainWindow):
             if _os == "Windows":
                 pythonw  = python.parent / "pythonw.exe"
                 target   = str(pythonw if pythonw.exists() else python)
-                lnk      = str(desktop / "J.A.R.V.I.S.lnk")
+                lnk      = str(desktop / "BATMAN 1.0.lnk")
                 icon_loc = str(ico_path) if ico_path.exists() else f"{target},0"
                 self._create_lnk_windows(lnk, target, str(script),
                                          str(script.parent), icon_loc)
 
             # ── macOS — proper .app bundle (no Terminal window) ───────────────
             elif _os == "Darwin":
-                app     = desktop / "J.A.R.V.I.S.app"
+                app     = desktop / "BATMAN 1.0.app"
                 mac_dir = app / "Contents" / "MacOS"
                 res_dir = app / "Contents" / "Resources"
                 mac_dir.mkdir(parents=True, exist_ok=True)
@@ -1096,7 +1041,7 @@ class MainWindow(QMainWindow):
 
                 # Launcher executable (bash — runs as background process,
                 # macOS does NOT open Terminal for executables inside .app bundles)
-                launcher = mac_dir / "JARVIS"
+                launcher = mac_dir / "BATMAN"
                 launcher.write_text(
                     "#!/usr/bin/env bash\n"
                     f'cd "{script.parent}"\n'
@@ -1111,10 +1056,10 @@ class MainWindow(QMainWindow):
                     '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
                     '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'
                     '<plist version="1.0"><dict>\n'
-                    '  <key>CFBundleExecutable</key><string>JARVIS</string>\n'
+                    '  <key>CFBundleExecutable</key><string>BATMAN</string>\n'
                     '  <key>CFBundleIdentifier</key>'
-                    '<string>com.jarvis.assistant</string>\n'
-                    '  <key>CFBundleName</key><string>J.A.R.V.I.S</string>\n'
+                    '<string>com.batman.personal-ai</string>\n'
+                    '  <key>CFBundleName</key><string>BATMAN 1.0</string>\n'
                     '  <key>CFBundlePackageType</key><string>APPL</string>\n'
                     '  <key>CFBundleVersion</key><string>1.0</string>\n'
                     '</dict></plist>\n'
@@ -1152,10 +1097,10 @@ class MainWindow(QMainWindow):
                         png_path = ico_path  # fallback to .ico
 
                 icon_line = f"Icon={png_path}\n" if png_path.exists() else ""
-                desk = desktop / "J.A.R.V.I.S.desktop"
+                desk = desktop / "BATMAN 1.0.desktop"
                 desk.write_text(
                     "[Desktop Entry]\n"
-                    "Name=J.A.R.V.I.S\n"
+                    "Name=BATMAN 1.0\n"
                     f"Exec={python} {script}\n"
                     f"Path={script.parent}\n"
                     "Type=Application\n"
