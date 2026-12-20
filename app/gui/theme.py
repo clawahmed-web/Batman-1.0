@@ -97,33 +97,31 @@ _OS = platform.system()  # "Windows" | "Darwin" | "Linux"
 
 
 class C:
-    BG        = "#00060a"
-    PANEL     = "#010d14"
-    PANEL2    = "#010f18"
-    BORDER    = "#0d3347"
-    BORDER_B  = "#1a5c7a"
-    BORDER_A  = "#0f4060"
-    PRI       = "#00d4ff"
-    PRI_DIM   = "#007a99"
-    PRI_GHO   = "#001f2e"
+    # Gotham default: near-black surfaces, restrained brass borders and a warm
+    # signal-gold accent. Users can still choose any accent in Appearance.
+    BG        = "#050505"
+    PANEL     = "#101010"
+    PANEL2    = "#171717"
+    BORDER    = "#3d321b"
+    BORDER_B  = "#705a25"
+    BORDER_A  = "#51411f"
+    PRI       = "#f2c14e"
+    PRI_DIM   = "#a27a28"
+    PRI_GHO   = "#30240a"
     ACC       = "#ff6b00"
     ACC2      = "#ffcc00"
-    # Mark 58 Deck: what needs attention (a value running high, the voice while
-    # it speaks). Not linked to the accent the user picks, on purpose: amber
-    # has to stay amber against any cyan, green or violet.
+    # Status colours remain independent of the selected interface accent.
     AMB       = "#ffb547"
-    GREEN     = "#00ff88"
-    GREEN_D   = "#00aa55"
+    GREEN     = "#00e58a"
+    GREEN_D   = "#009b5d"
     RED       = "#ff3355"
     MUTED_C   = "#ff3366"
-    TEXT      = "#8ffcff"
-    TEXT_DIM  = "#3a8a9a"
-    TEXT_MED  = "#5ab8cc"
-    WHITE     = "#d8f8ff"
-    DARK      = "#000d14"
-    BAR_BG    = "#011520"
-
-
+    TEXT      = "#f2e7c9"
+    TEXT_DIM  = "#9b895d"
+    TEXT_MED  = "#c8b477"
+    WHITE     = "#fff7df"
+    DARK      = "#090806"
+    BAR_BG    = "#18130a"
 # Keys tied to the accent colour — status colours (ACC, GREEN, RED…) stay fixed
 _HUE_LINKED = (
     "BG", "PANEL", "PANEL2", "BORDER", "BORDER_B", "BORDER_A",
@@ -137,7 +135,7 @@ DEFAULT_UI_COLOR = _PALETTE_DEFAULTS["PRI"]
 
 def apply_ui_accent(accent_hex: str) -> bool:
     """
-    Re-derives the whole teal-family palette from the chosen accent colour
+    Re-derives the whole Gotham palette from the chosen accent colour
     (hue shift — brightness/saturation ratios are preserved, design stays intact).
     Painted elements (HUD, waveform, metrics) pick up the new colour on the next
     frame; stylesheet-based panels pick it up when they are rebuilt.
