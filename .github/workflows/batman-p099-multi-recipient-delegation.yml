@@ -5,13 +5,17 @@ on:
     paths:
       - 'app/gui/agent_tasks.py'
       - 'tests/test_p034_agent_tasks_ui.py'
+      - 'tests/test_p067_persona_ui.py'
       - '.github/workflows/batman-p099-multi-recipient-delegation.yml'
+      - 'handoff/P099.md'
   push:
-    branches: [qa/p099-multi-recipient-delegation]
+    branches: [qa/p099-multi-recipient-delegation-v2]
     paths:
       - 'app/gui/agent_tasks.py'
       - 'tests/test_p034_agent_tasks_ui.py'
+      - 'tests/test_p067_persona_ui.py'
       - '.github/workflows/batman-p099-multi-recipient-delegation.yml'
+      - 'handoff/P099.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,6 +40,7 @@ jobs:
           for run in 1 2 3; do
             echo "P099 multi-recipient delegation regression $run"
             python -m unittest discover -s tests -p "test_p034_agent_tasks_ui.py" -v
+            python -m unittest discover -s tests -p "test_p067_persona_ui.py" -v
             python -m unittest discover -s tests -p "test_p034_agent_task_board.py" -v
             python -m unittest discover -s tests -p "test_p033_assistant_dispatch.py" -v
             python -m unittest discover -s tests -p "test_p032_agent_runtime.py" -v
@@ -61,6 +66,8 @@ jobs:
           for ($run = 1; $run -le 3; $run++) {
             Write-Host "P099 multi-recipient delegation regression $run"
             python -m unittest discover -s tests -p "test_p034_agent_tasks_ui.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p067_persona_ui.py" -v
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             python -m unittest discover -s tests -p "test_p034_agent_task_board.py" -v
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

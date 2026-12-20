@@ -1262,3 +1262,11 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P098 branch `qa/p098-explicit-persona-detach` adds an explicit, separately confirmed action to clear only linked Persona references while preserving each assistant's instruction copy.
 - P098 is not merged. Await exact-head Ubuntu and Windows regression results ×3. See `handoff/P098.md`.
 - No owner-device visual or packaged-build acceptance is claimed.
+
+
+## 20 December 2026 · P098 merged; P099 candidate
+- P098 PR #85 merged as `8da5e8ac0d2da6946d38f2dc0cbf2049ac58781d` after exact-head workflow `50631463256` passed on Ubuntu and Windows.
+- P098 DETACH LINKS clears only selected assistant profile Persona references, preserves copied instructions and leaves the saved Persona record intact.
+- P099 branch `qa/p099-multi-recipient-delegation-v2` adds a multi-select recipient list for a single delegated task. Every recipient still receives an independent consent request; partial failures are reported without discarding successful submissions.
+- P099 is not merged; await exact-head Ubuntu/Windows CI ×3. See `handoff/P099.md`.
+- No owner-device visual or packaged-build acceptance is claimed.
