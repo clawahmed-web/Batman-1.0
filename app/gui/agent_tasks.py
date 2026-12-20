@@ -28,8 +28,8 @@ class AgentTaskPanel(QDialog):
         title.setStyleSheet(f"color: {C.PRI};")
         root.addWidget(title)
         note = QLabel(
-            "Send a text task to another assistant. Cross-assistant tasks remain "
-            "blocked until you approve them in the permission prompt. Interrupted "
+            "Send one text task to one or more assistants. Each selected assistant gets "
+            "a separate approval request. Interrupted 
             "tasks are never replayed automatically; enter replacement text to resubmit."
         )
         note.setWordWrap(True)
