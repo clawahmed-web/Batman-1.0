@@ -41,7 +41,7 @@ class SavedPersonaLibraryTests(unittest.TestCase):
 
     def test_names_are_unique_and_new_ids_are_stable_and_collision_safe(self):
         first = persona_library.save_persona("My Persona", "One.")
-        second = persona_library.save_persona("My Persona", "Two.")
+        second = persona_library.save_persona("My-Persona", "Two.")
         self.assertEqual((first.id, second.id), ("my-persona", "my-persona-2"))
         with self.assertRaisesRegex(ValueError, "already in use"):
             persona_library.save_persona("MY PERSONA", "Duplicate.")
