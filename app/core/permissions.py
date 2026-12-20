@@ -37,6 +37,7 @@ class _Pending:
     on_cancel: Optional[Callable[[], None]]
     created_at: float
     allow_always: bool
+    ready: bool = False
 
 
 _lock = threading.RLock()
@@ -162,6 +163,8 @@ def _present_next() -> None:
                         _pending.pop(candidate_id, None)
                         expired = candidate
                         break
+                    if not candidate.ready:
+                        return
                     request_id, pending = candidate_id, candidate
                     _active_request_id = candidate_id
                     break
@@ -355,6 +358,9 @@ def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
             _audit("denied_request_tracking_error", sender_profile_id, recipient_profile_id, scope)
             _present_next()
             return f"denied_request_tracking_error: {exc}"
+    with _lock:
+        if request_id in _pending:
+            _pending[request_id].ready = True
     _audit("requested", sender_profile_id, recipient_profile_id, scope)
     _present_next()
     return "approval_pending"
