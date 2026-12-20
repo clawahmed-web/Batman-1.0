@@ -36,7 +36,7 @@
 </div>
 <label style="display:flex;align-items:center;gap:8px;font-size:12px"><input id="accessory-bounds-toggle" type="checkbox"> SHOW SELECTED ACCESSORY BOUNDS</label>
 <button id="accessory-attach" type="button">ATTACH SELECTED</button><button id="accessory-apply" type="button">APPLY / SAVE POSITION</button><button id="accessory-discard" type="button">DISCARD UNSAVED PREVIEW</button><button id="accessory-reset" type="button">RESET POSITION</button><button id="accessory-remove" type="button">REMOVE SELECTED</button>
-<div id="accessory-status" role="status">Only exact-model approved assets are listed.</div></div>
+<div id="accessory-status" role="status">Only exact-model approved assets are listed.</div><div id="accessory-save-state" role="status" aria-live="polite">MAPPING SAVED</div></div>
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -265,6 +265,11 @@ function readAccessoryTransform() {
 function resetAccessoryTransformInputs() {
   setAccessoryTransformInputs({position:{x:0,y:0,z:0},rotation:{x:0,y:0,z:0},scale:{x:1,y:1,z:1}});
 }
+function setAccessorySaveState(unsaved) {
+  const indicator = document.getElementById("accessory-save-state");
+  indicator.textContent = unsaved ? "UNSAVED PREVIEW — APPLY TO SAVE OR DISCARD" : "MAPPING SAVED";
+  indicator.dataset.state = unsaved ? "unsaved" : "saved";
+}
 function previewAccessoryTransform() {
   const id = accessorySelect.value, entry = accessoryHandles.get(id);
   if (!entry) return;
@@ -281,6 +286,7 @@ function previewAccessoryTransform() {
     entry.handle.object.rotation.set(candidate.rotation.x, candidate.rotation.y, candidate.rotation.z);
     entry.handle.object.scale.set(candidate.scale.x, candidate.scale.y, candidate.scale.z);
     refreshAccessoryBounds(id);
+    setAccessorySaveState(true);
     accessoryStatus.textContent = "Live preview only — select APPLY / SAVE POSITION to keep this mapping.";
   } catch (error) {
     accessoryStatus.textContent = "Preview not applied: " + error.message;
@@ -303,6 +309,7 @@ document.getElementById("accessory-apply").addEventListener("click", () => {
     entry.handle.object.scale.set(validated.scale.x, validated.scale.y, validated.scale.z);
     refreshAccessoryBounds(accessorySelect.value);
     entry.descriptor = validated;
+    setAccessorySaveState(false);
     accessoryStatus.textContent = "Position saved for this assistant, exact VRM model and accessory.";
   } catch (error) { accessoryStatus.textContent = error.message; }
 });
@@ -315,6 +322,7 @@ document.getElementById("accessory-reset").addEventListener("click", () => {
     entry.handle.object.position.set(0,0,0); entry.handle.object.rotation.set(0,0,0); entry.handle.object.scale.set(1,1,1);
     refreshAccessoryBounds(accessorySelect.value);
     entry.descriptor = saveBatmanAccessoryMapping(localStorage, defaults);
+    setAccessorySaveState(false);
     accessoryStatus.textContent = "Position reset and saved for this exact model.";
   } catch (error) { accessoryStatus.textContent = error.message; }
 });
@@ -337,6 +345,7 @@ document.getElementById("accessory-discard").addEventListener("click", () => {
   try {
     restoreSavedAccessoryTransform(entry);
     setAccessoryTransformInputs(entry.descriptor);
+    setAccessorySaveState(false);
     refreshAccessoryBounds(accessorySelect.value);
     accessoryStatus.textContent = "Unsaved preview discarded. Saved transform restored.";
   } catch (error) {
@@ -350,6 +359,7 @@ accessorySelect.addEventListener("change", () => {
     const entry = accessoryHandles.get(accessorySelect.value);
     if (entry) setAccessoryTransformInputs(entry.descriptor);
     else resetAccessoryTransformInputs();
+    setAccessorySaveState(false);
     refreshAccessoryBounds(accessorySelect.value);
     accessoryStatus.textContent = entry ? "Loaded saved transform. Unsaved previews were discarded." : "Select and attach an accessory.";
   } catch (error) {
