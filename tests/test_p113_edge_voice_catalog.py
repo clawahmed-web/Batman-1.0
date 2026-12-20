@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from providers import tts_edge
+from providers import tts_edge, registry
 
 
 class EdgeVoiceCatalogTests(unittest.TestCase):
@@ -53,6 +53,7 @@ class EdgeVoiceCatalogTests(unittest.TestCase):
         self.assertTrue(entry["no_key"])
         self.assertEqual(tts_edge.PROVIDER["needs"][0].default,
                          "en-GB-RyanNeural")
+        self.assertEqual(registry.missing_fields("edge_tts", {}), [])
 
 
 if __name__ == "__main__":
