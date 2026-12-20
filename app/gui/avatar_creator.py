@@ -35,6 +35,14 @@ EXPRESSION_OPTIONS = (
     ("FOCUSED", "focused"),
 )
 
+def assistant_profile_options():
+    """Return current registry profiles so custom assistants can own VRM models."""
+    return tuple(
+        (profile.display_name, profile.id)
+        for profile in initialize_profiles().values()
+    )
+
+
 class _InstallWorker(QThread):
     progress = pyqtSignal(int, int)
     installed = pyqtSignal(str)
@@ -208,8 +216,8 @@ class AvatarCreatorDialog(QDialog):
         profile_label.setFont(px_font(9, spacing=1.5))
         self.profile = QComboBox()
         self.profile.setFont(px_font(10))
-        for profile in initialize_profiles().values():
-            self.profile.addItem(profile.display_name, profile.id)
+        for label, profile_id in assistant_profile_options():
+            self.profile.addItem(label, profile_id)
         self.profile.currentIndexChanged.connect(self._refresh_profile)
         profile_row.addWidget(profile_label)
         profile_row.addWidget(self.profile, 1)
