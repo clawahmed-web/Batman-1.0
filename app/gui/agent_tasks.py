@@ -126,6 +126,11 @@ class AgentTaskPanel(QDialog):
         self.tasks = QListWidget()
         self.tasks.setObjectName("agentTaskResults")
         root.addWidget(self.tasks, 1)
+        root.addWidget(QLabel("RESULT-SHARING AUDIT · METADATA ONLY"))
+        self.share_audit = QListWidget()
+        self.share_audit.setObjectName("agentTaskShareAudit")
+        self.share_audit.setMaximumHeight(88)
+        root.addWidget(self.share_audit)
         self._timer = QTimer(self)
         self._timer.setInterval(500)
         self._timer.timeout.connect(self.refresh)
@@ -336,11 +341,28 @@ class AgentTaskPanel(QDialog):
 
     def refresh(self):
         self._board.cleanup_stale()
-        snapshots = self._board.snapshots()
+        all_snapshots = self._board.snapshots()
+        self.batch_overview.clear()
+        groups = {}
+        for item in all_snapshots:
+            if item.batch_id:
+                groups.setdefault(item.batch_id, []).append(item)
+        for batch_id, rows in sorted(groups.items(), key=lambda pair: pair[0], reverse=True):
+            counts = {}
+            for row in rows:
+                counts[row.status] = counts.get(row.status, 0) + 1
+            summary = " · ".join(
+                f"{key.upper()} {value}" for key, value in sorted(counts.items())
+            )
+            group_item = QListWidgetItem(
+                f"BATCH {batch_id[:8]} · {len(rows)} RECIPIENTS · {summary}"
+            )
+            group_item.setData(Qt.ItemDataRole.UserRole, batch_id)
+            self.batch_overview.addItem(group_item)
         query = self.history_search.text().strip().casefold()
         status = self.history_status.currentData()
         snapshots = tuple(
-            item for item in snapshots
+            item for item in all_snapshots
             if (status == "all" or item.status == status)
             and (not query or query in item.task_id.casefold()
                  or query in item.recipient.casefold()
@@ -352,9 +374,15 @@ class AgentTaskPanel(QDialog):
             batch_label = f"BATCH {item.batch_id[:8]} · " if item.batch_id else ""
             line = f"{batch_label}{item.recipient.upper()} · {item.status.upper()} · {item.task_id[:8]}"
             if item.status == "interrupted":
-                line += "\nOriginal task text not saved · enter replacement text above"
+                line += f"\\nOriginal task text not saved · enter replacement text above"
             if item.result:
-                line += f"\n{item.result}"
+                line += f"\\n{item.result}"
             row = QListWidgetItem(line)
             row.setData(Qt.ItemDataRole.UserRole, item.task_id)
             self.tasks.addItem(row)
+        self.share_audit.clear()
+        for event in self._board.result_share_events():
+            self.share_audit.addItem(
+                f"{event['source_task_id'][:8]} → {event['recipient_profile'].upper()} · "
+                f"{event['status'].upper()} · SHARE {event['share_id'][:8]}"
+            )
