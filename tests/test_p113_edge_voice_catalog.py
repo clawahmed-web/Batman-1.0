@@ -7,6 +7,10 @@ from unittest.mock import patch
 from providers import tts_edge, registry
 
 
+async def _collect(stream):
+    return [chunk async for chunk in stream]
+
+
 class EdgeVoiceCatalogTests(unittest.TestCase):
     def setUp(self):
         self.cache = patch.object(tts_edge, "_voice_rows", None)
@@ -37,8 +41,32 @@ class EdgeVoiceCatalogTests(unittest.TestCase):
                  "gender": "Male", "name": "Ryan"}]
         self.assertEqual(tts_edge.british_voice(rows), "en-GB-RyanNeural")
 
-    def test_british_default_has_safe_fallback_when_no_british_voice_exists(self):
-        self.assertEqual(tts_edge.british_voice([]), "en-GB-RyanNeural")
+    def test_british_default_fails_clearly_when_catalogue_has_no_british_voice(self):
+        with self.assertRaisesRegex(RuntimeError, "no British English voice"):
+            tts_edge.british_voice([
+                {"id": "ar-EG-SalmaNeural", "locale": "ar-EG",
+                 "gender": "Female", "name": "Salma"},
+            ])
+
+    def test_speak_resolves_retired_default_to_live_british_voice(self):
+        selected = []
+
+        async def fake_sentence(text, voice):
+            selected.append(voice)
+            return b"pcm"
+
+        engine = tts_edge.EdgeTTS({})
+        rows = [
+            {"id": "en-GB-ThomasNeural", "locale": "en-GB",
+             "gender": "Male", "name": "Thomas"},
+        ]
+        with patch.object(tts_edge, "catalog", return_value=rows), \
+             patch.object(engine, "_sentence", side_effect=fake_sentence), \
+             patch.object(tts_edge.audio, "chunk", return_value=[b"pcm-chunk"]):
+            result = asyncio.run(_collect(engine.speak("Hello.", voice="en-GB-RyanNeural")))
+
+        self.assertEqual(result, [b"pcm-chunk"])
+        self.assertEqual(selected, ["en-GB-ThomasNeural"])
 
     def test_voice_metadata_keeps_locale_and_gender(self):
         row = tts_edge._normalise_voice({
