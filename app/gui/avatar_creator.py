@@ -19,6 +19,7 @@ except ImportError:  # optional fallback for source environments without WebEngi
 
 from core.avatar_creator_installer import AvatarCreatorInstaller
 from core.avatar_creator_server import AvatarCreatorServer
+from core.assistant_profiles import initialize_profiles
 from core.avatar_model_store import AvatarModelStore
 from core.avatar_profiles import AvatarProfileStore
 from core.paths import config_dir
@@ -34,14 +35,12 @@ EXPRESSION_OPTIONS = (
     ("FOCUSED", "focused"),
 )
 
-_PROFILES = (
-    ("JARVIS", "jarvis"),
-    ("EDITH", "edith"),
-    ("FRIDAY", "friday"),
-    ("ULTRON", "ultron"),
-    ("VISION", "vision"),
-    ("KAREN", "karen"),
-)
+def assistant_profile_options():
+    """Return registered assistants so custom profiles can own separate VRM models."""
+    return tuple(
+        (profile.display_name, profile.id)
+        for profile in initialize_profiles().values()
+    )
 
 
 class _InstallWorker(QThread):
@@ -217,7 +216,7 @@ class AvatarCreatorDialog(QDialog):
         profile_label.setFont(px_font(9, spacing=1.5))
         self.profile = QComboBox()
         self.profile.setFont(px_font(10))
-        for label, profile_id in _PROFILES:
+        for label, profile_id in assistant_profile_options():
             self.profile.addItem(label, profile_id)
         self.profile.currentIndexChanged.connect(self._refresh_profile)
         profile_row.addWidget(profile_label)
