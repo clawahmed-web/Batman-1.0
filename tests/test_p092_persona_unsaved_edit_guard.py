@@ -35,6 +35,8 @@ class PersonaUnsavedEditGuardTests(unittest.TestCase):
     def test_cancel_exit_keeps_dialog_open_and_does_not_write_edits(self):
         original = persona_library.save_persona("JARVIS", "Original instructions.")
         dialog = PersonaLibraryDialog()
+        dialog.show()
+        self.app.processEvents()
         dialog.instructions_input.setPlainText("Uncommitted changes.")
         with patch.object(dialog, "_ask_unsaved_changes", return_value="cancel"):
             dialog.reject()
