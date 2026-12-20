@@ -1,3 +1,10 @@
+# BATMAN P081 — in review (20 December 2026)
+
+- P080 PR #58 merged to main as `195927ac9b992216dc0c17bb51ee8843fe54ede5`; Linux and Windows CI both passed, with the accessory suite repeated three times on each platform.
+- P081 adds an opt-in world-space bounds overlay for the selected accessory, refreshed during animation and disposed on removal.
+- P081 does not claim collision detection or guaranteed visual fit. PR and CI are pending.
+- Branch: `qa/p081-accessory-bounds-overlay`. Require Linux and Windows success before merging.
+
 # Current mainline status — 19 December 2026
 
 Runtime code head at this reconciliation: `1af5edf4af58045b10bd6a438278eaee1171f0d5` (P070). This documentation update does not change runtime code.
