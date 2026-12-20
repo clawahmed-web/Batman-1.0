@@ -835,4 +835,4 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - The controller removes its prior offset before `vrm.update(delta)`, then reapplies a new offset, avoiding cumulative rotations and preserving the source pose/animation as the base.
 - Respects `prefers-reduced-motion` and skips absent bones. The capability panel reports whether the loaded humanoid has the minimum rig for procedural body motion.
 - Exact-head CI and real VRM/browser visual acceptance are pending; Node unit tests are not visual or hardware acceptance.
-- See `qa/p118-smart-avatar-motion` and the P118 handoff entry in `NEXT_PATCH.md`.
+- See `qa/p118-smart-avatar-motion-rebased` and the P118 handoff entry in `NEXT_PATCH.md` (PR #117).
