@@ -32,6 +32,7 @@ BODY_SHAPE_OPTIONS = (("SLIM", "slim"), ("AVERAGE", "average"), ("ATHLETIC", "at
 FACE_SHAPE_OPTIONS = (("OVAL", "oval"), ("SQUARE", "square"), ("ROUND", "round"), ("HEART", "heart"))
 HAIR_STYLE_OPTIONS = (("SHORT", "short"), ("MEDIUM", "medium"), ("LONG", "long"), ("CURLY", "curly"), ("SHAVED", "shaved"), ("NONE", "none"))
 OUTFIT_OPTIONS = (("CASUAL", "casual"), ("BUSINESS", "business"), ("TACTICAL", "tactical"), ("FORMAL", "formal"), ("CUSTOM", "custom"))
+POSE_OPTIONS = (("IDLE", "idle"), ("STANDING", "standing"), ("ARMS CROSSED", "arms_crossed"), ("SEATED", "seated"))
 
 EXPRESSION_OPTIONS = (
     ("NEUTRAL", "neutral"),
@@ -259,10 +260,15 @@ class AvatarCreatorDialog(QDialog):
         self.outfit.setObjectName("avatarOutfit")
         for label, value in OUTFIT_OPTIONS:
             self.outfit.addItem(label, value)
+        self.pose = QComboBox()
+        self.pose.setObjectName("avatarPose")
+        for label, value in POSE_OPTIONS:
+            self.pose.addItem(label, value)
         appearance_form.addRow("BODY SHAPE", self.body_shape)
         appearance_form.addRow("FACE SHAPE", self.face_shape)
         appearance_form.addRow("HAIR STYLE", self.hair_style)
         appearance_form.addRow("OUTFIT STYLE", self.outfit)
+        appearance_form.addRow("POSE", self.pose)
 
         self.height_scale = QDoubleSpinBox()
         self.height_scale.setObjectName("avatarHeightScale")
@@ -312,7 +318,7 @@ class AvatarCreatorDialog(QDialog):
 
         self.appearance_note = QLabel(
             "Body proportions and named material colors are applied when the imported VRM exposes compatible bones/material names. "
-            "Face, hair and outfit style selections are saved as profile preferences; mesh replacement needs a compatible VRM asset."
+            "Pose presets are best-effort VRM bone mappings; face, hair and outfit style selections remain profile preferences and mesh replacement needs a compatible VRM asset."
         )
         self.appearance_note.setWordWrap(True)
         self.appearance_note.setFont(px_font(8))
@@ -413,6 +419,7 @@ class AvatarCreatorDialog(QDialog):
                 (self.face_shape, appearance.face_shape),
                 (self.hair_style, appearance.hair_style),
                 (self.outfit, appearance.outfit),
+                (self.pose, appearance.pose),
             ):
                 widget.blockSignals(True)
                 widget.setCurrentIndex(max(0, widget.findData(value)))
@@ -458,6 +465,7 @@ class AvatarCreatorDialog(QDialog):
                 face_shape=str(self.face_shape.currentData()),
                 hair_style=str(self.hair_style.currentData()),
                 outfit=str(self.outfit.currentData()),
+                pose=str(self.pose.currentData()),
                 height_scale=self.height_scale.value(),
                 shoulder_scale=self.shoulder_scale.value(),
                 waist_scale=self.waist_scale.value(),
