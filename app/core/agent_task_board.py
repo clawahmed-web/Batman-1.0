@@ -126,11 +126,23 @@ class AgentTaskBoard:
             title="User-approved assistant result share",
             detail=f"The user selected task {task_id[:8]} and approved sharing its result with {recipient}. Your normal approval is still required.",
         )
+        with self._lock:
+            self._tickets[ticket.task_id] = (
+                recipient, ticket, snapshot.result, time.monotonic(),
+            )
+            self._ticket_batches[ticket.task_id] = snapshot.batch_id
+            while len(self._tickets) > 100:
+                oldest = next(iter(self._tickets))
+                self._tickets.pop(oldest, None)
+                self._ticket_batches.pop(oldest, None)
+            self._share_tickets[share_id] = ticket
+        self._history_store.record(
+            ticket.task_id, self._sender, recipient, str(ticket.status),
+            batch_id=snapshot.batch_id,
+        )
         self._history_store.record_result_share(
             share_id, task_id, ticket.task_id, self._sender, recipient, str(ticket.status),
         )
-        with self._lock:
-            self._share_tickets[share_id] = ticket
         return ticket
 
     def result_share_events(self):
