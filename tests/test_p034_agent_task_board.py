@@ -102,6 +102,62 @@ class AgentTaskBoardTests(unittest.TestCase):
             self.assertEqual({row.batch_id for row in recovered}, {"batch-123"})
             self.assertTrue(all(row.status == "interrupted" for row in recovered))
 
+    def test_retry_preserves_original_batch_identity(self):
+        import tempfile
+        from pathlib import Path
+        from core.task_history_store import TaskHistoryStore
+
+        class RetryRuntime:
+            def __init__(self):
+                self.tickets = []
+            def submit(self, sender, recipient, payload, *, title, detail):
+                future = Future()
+                ticket = SimpleNamespace(
+                    task_id=f"retry-{len(self.tickets) + 1}",
+                    status="awaiting_approval",
+                    future=future,
+                )
+                self.tickets.append(ticket)
+                return ticket
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = TaskHistoryStore(Path(tmp) / "history.sqlite3")
+            runtime = RetryRuntime()
+            board = AgentTaskBoard(runtime, "jarvis", store)
+            original = board.submit("edith", "Analyze this", batch_id="batch-retry")
+            original.status = "failed"
+            original.future.set_result("temporary failure")
+            retried = board.retry(original.task_id)
+            self.assertEqual(retried.task_id, "retry-2")
+            rows = store.list_records(query="batch-retry")
+            self.assertEqual({row.task_id for row in rows}, {"retry-1", "retry-2"})
+            self.assertTrue(all(row.batch_id == "batch-retry" for row in rows))
+
+    def test_resubmit_interrupted_preserves_batch_identity_with_fresh_ticket(self):
+        import tempfile
+        from pathlib import Path
+        from core.task_history_store import TaskHistoryStore
+
+        class ResubmitRuntime:
+            def submit(self, sender, recipient, payload, *, title, detail):
+                return SimpleNamespace(
+                    task_id="replacement-task",
+                    status="awaiting_approval",
+                    future=Future(),
+                )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store = TaskHistoryStore(Path(tmp) / "history.sqlite3")
+            store.record(
+                "interrupted-task", "jarvis", "edith", "interrupted",
+                batch_id="batch-recovery",
+            )
+            board = AgentTaskBoard(ResubmitRuntime(), "jarvis", store)
+            ticket = board.resubmit_interrupted("interrupted-task", "User supplied replacement text")
+            self.assertEqual(ticket.task_id, "replacement-task")
+            self.assertEqual(store.get_record("interrupted-task").status, "resubmitted")
+            self.assertEqual(store.get_record("replacement-task").batch_id, "batch-recovery")
+
     def test_batch_id_validation_is_bounded(self):
         with self.assertRaises(ValueError):
             self.board.submit("edith", "Do work", batch_id=" ")
