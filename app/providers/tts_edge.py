@@ -21,6 +21,7 @@ DEFAULT_VOICE = "en-GB-RyanNeural"
 OUTPUT_FORMAT = "audio-24khz-48kbitrate-mono-mp3"
 _voice_rows: list[dict] | None = None
 _voice_lock = threading.Lock()
+_fetching = False
 
 
 def _normalise_voice(row: dict) -> dict:
@@ -64,16 +65,28 @@ def catalog(refresh: bool = False) -> list[dict]:
 
 def prefetch(on_ready=None) -> None:
     """Refresh the remote catalogue off the Qt thread when settings open."""
+    global _fetching
     with _voice_lock:
-        if _voice_rows is not None:
-            if on_ready:
-                on_ready()
-            return
+        ready = _voice_rows is not None
+        if ready or _fetching:
+            start = False
+        else:
+            _fetching = True
+            start = True
+    if ready:
+        if on_ready:
+            on_ready()
+        return
+    if not start:
+        return
 
     def work():
+        global _fetching
         try:
             catalog()
         finally:
+            with _voice_lock:
+                _fetching = False
             if on_ready:
                 try:
                     on_ready()
