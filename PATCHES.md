@@ -547,3 +547,20 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - P073 merged: `a36fced33f02c8fa4a2461559a690d95b8c812d6` — saved per-assistant appearance is applied to the local VRM preview.
 - P074 candidate PR #52 — profile-scoped appearance editor for body/face presets, hair/outfit preferences, proportions and color values. Compatible bone/material mappings are applied where available; mesh replacement for arbitrary VRMs is explicitly not claimed. Await focused Linux/Windows Qt CI ×3 before merge.
 \n\n## P075 — VRM capability-aware preview (candidate)\n- Added a local capability inspector for the active VRM: humanoid bones, available expression presets, mesh names and material names.\n- Preview shows supported/unavailable appearance capabilities per loaded model instead of implying every VRM supports every control.\n- No generic hair/clothing mesh replacement is claimed.\n- Validation pending: Linux and Windows focused regression ×3.\n\n\n## P076 — Licensed accessory asset catalog (candidate)\n- Adds a local, per-assistant catalog for hair/outfit GLB accessories.\n- Requires explicit license and attribution fields; accepts optional HTTPS source provenance.\n- Validates GLB structure, disallows external resource URLs, and verifies SHA-256 on listing.\n- Records optional compatible VRM model hash. No automatic attachment is claimed; assets remain catalogued until model-specific mapping exists.\n- Linux/Windows validation pending ×3.\n
+
+## Mainline reconciliation — P077–P083 (20 December 2026)
+
+The entries above contain stale candidate labels. Current merged status:
+
+- **P077 — merged:** rigid GLB accessory attachment bound to assistant profile, exact VRM SHA-256, asset SHA-256 and explicit allowlisted humanoid anchor. Skinned/morph-target accessories are rejected.
+- **P078 — merged:** local accessory catalog selection, anchor selection, and preview attach/remove controls.
+- **P079 — merged:** validated humanoid anchor and bounded position/rotation/scale mapping.
+- **P080 — merged:** size-ratio fit diagnostics are heuristic only; not collision detection.
+- **P081 — merged:** opt-in world-space bounds overlay.
+- **P082 — merged:** bounds overlay is exclusive to the currently selected attached accessory and refreshes/cleans up on selection changes/removal.
+- **P083 — merged:** live transient preview for position, rotation, scale and anchor edits. The same profile/model-bound transform validation is applied; only explicit APPLY / SAVE POSITION persists. Selected bounds refresh during edits.
+
+P082 merge commit: `7640b393670fd0be9801a758467ba2ecbe875e2d` (PR #60).
+P083 merge commit: `33566af97535858859486199fc79aabaeb9da600` (PR #63). Dedicated P083 Linux and Windows accessory regression suites passed three repetitions each.
+
+Limitations remain: no arbitrary hair/clothing mesh replacement, skinned-mesh retargeting, collision detection, or owner-device visual acceptance is claimed.
