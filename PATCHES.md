@@ -636,3 +636,15 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Dedicated workflow run `50625203295` passed on exact PR head `e824462370b4346296ef1f1c5c104f28507736ea`: two Qt behavior tests passed three times each on Ubuntu and Windows.
 - PR #75 merged as `fc50c987377a758521fa850cee1d757f6a4d3db1`.
 - No owner-device visual acceptance is claimed.
+
+
+## P096 — linked Persona lifecycle controls (20 December 2026)
+- **P096 — merged:** Customize Assistant displays the linked saved Persona's human-readable name, identifies missing library entries while retaining copied instructions, and provides UNLINK without clearing the current instruction text.
+- PR #83 merged as `2a94fd580713c65faa553e0c16e13e3a5b4f0fd8`. Exact head `c54e83f2d215cb520c791a584f06f70102300d0c`; dedicated Ubuntu and Windows jobs passed, including three repetitions of P096/P095/P094/P093 focused tests.
+- No owner-device visual acceptance is claimed.
+
+## P097 — disclose linked assistants before Persona deletion (candidate)
+- Adds a read-only lookup for assistant profiles that reference a saved Persona.
+- DELETE confirmation names all linked assistants and explains that deletion preserves their profile records and copied-instruction fallback; cancellation leaves the library record intact.
+- Adds regression coverage for multiple linked assistants, fallback after confirmed deletion, cancellation, and invalid reference rejection.
+- Await exact-head Ubuntu and Windows focused regressions ×3 before merge. See `handoff/P097.md`.
