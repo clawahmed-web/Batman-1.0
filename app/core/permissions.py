@@ -21,6 +21,7 @@ PERSISTENT_SCOPES = frozenset({"memory", "tasks", "files", "conversation_context
 ONE_TIME_ONLY_SCOPES = frozenset({"adult_fantasy"})
 ALL_SCOPES = PERSISTENT_SCOPES | ONE_TIME_ONLY_SCOPES
 REQUEST_TIMEOUT_SECONDS = 90.0
+MAX_PENDING_REQUESTS = 32
 
 
 @dataclass
@@ -292,8 +293,8 @@ def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
                   on_cancel: Optional[Callable[[], None]] = None,
                   on_request: Optional[Callable[[str], None]] = None) -> str:
     """Request one cross-assistant share. A grant can skip the prompt only for
-    its exact recipient and scope. Otherwise a human must choose once/always/deny.
-    The payload itself is kept only inside the in-memory callback, never persisted.
+    its exact recipient and scope. Otherwise requests are queued FIFO and each
+    must receive its own visible once/always/deny decision. Payloads stay in memory.
     """
     _validate(sender_profile_id, recipient_profile_id, scope)
     if not str(title or "").strip() or not str(detail or "").strip():
@@ -317,7 +318,7 @@ def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
         _audit("denied_no_ui", sender_profile_id, recipient_profile_id, scope)
         return "denied_no_ui"
     with _lock:
-        if len(_pending) >= 32:
+        if len(_pending) >= MAX_PENDING_REQUESTS:
             if on_cancel:
                 on_cancel()
             _audit("denied_queue_full", sender_profile_id, recipient_profile_id, scope)
@@ -349,8 +350,6 @@ def request_share(sender_profile_id: str, recipient_profile_id: str, scope: str,
             return f"denied_request_tracking_error: {exc}"
     _audit("requested", sender_profile_id, recipient_profile_id, scope)
     _present_next()
-    return "approval_pending"
-    _log(f"SYS: Awaiting share approval — {p.title}")
     return "approval_pending"
 
 
