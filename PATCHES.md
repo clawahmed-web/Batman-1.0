@@ -739,3 +739,12 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Inspect and harden the runtime's approval-versus-revocation state transition.
 - Add race, duplicate-revoke and cancellation-failure coverage.
 - Do not implement expiry without reliable scheduler and cancellation guarantees.
+
+
+## P103 — approval/revocation race safety (candidate)
+- Uses the real `AgentTaskRuntime` and `permissions.resolve_request` path, not a fake cancellation runtime.
+- Approval and revocation race through the same pending-request registry; its atomic removal allows exactly one winner.
+- Releases the resolved permission-request ID from runtime memory when a task finishes, preventing stale mapping accumulation.
+- Adds 40 simultaneous approval/revocation races per test invocation, plus duplicate-revoke and failed-resolution recovery tests.
+- Dedicated Ubuntu/Windows workflow repeats the runtime race and existing permission-consent suites three times.
+- Branch: `qa/p103-approval-revocation-race`; do not merge until exact-head CI passes.

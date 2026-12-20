@@ -1316,3 +1316,12 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 
 ## P103 engineering focus
 Inspect the runtime's actual cancellation/approval synchronization, then test concurrent approve/revoke, duplicate revoke and cancellation failures. Preserve separate recipient approvals and metadata-only sender audit.
+
+
+## P103 — approval/revocation race safety (20 December 2026)
+- Branch: `qa/p103-approval-revocation-race`.
+- Inspected `AgentTaskRuntime.cancel` and `permissions.resolve_request`: both approval and revoke compete to atomically remove the same pending request. The winner owns the outcome; approved/running work is not forcibly interrupted.
+- Added cleanup of the in-memory permission-request mapping after task completion.
+- Added real-runtime threaded tests: 40 approval/revocation races per invocation, duplicate revocation, and failed cancellation resolution followed by normal approval.
+- Dedicated Ubuntu/Windows workflow repeats the focused runtime and permission tests three times.
+- Await exact-head CI; no merge or owner-device acceptance claimed.

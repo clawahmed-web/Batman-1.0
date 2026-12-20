@@ -66,6 +66,7 @@ class AgentTaskRuntime:
         def completed(result: str) -> None:
             with self._lock:
                 ticket.status = "completed" if not str(result).startswith("It failed:") else "failed"
+                self._permission_requests.pop(task_id, None)
             if not ticket.future.done():
                 ticket.future.set_result(str(result))
 
