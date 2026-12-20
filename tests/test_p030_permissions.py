@@ -217,7 +217,7 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertEqual(len(permissions._pending), 0)
 
     def test_banner_hide_and_next_prompt_promotion_are_serialized(self):
-        first_status, _first_ran, _ = self._request()
+        first_status, first_ran, first_results = self._request()
         first_id = self.shown[-1][0]
         second_status, _second_ran, _ = self._request(scope='tasks')
         second_id = next(key for key in permissions._pending if key != first_id)
@@ -252,6 +252,14 @@ class AssistantPermissionTests(unittest.TestCase):
         worker.join(2)
         self.assertFalse(worker.is_alive())
         self.assertTrue(resolved["result"])
+        self.assertTrue(first_ran.wait(2))
+        # Approval starts a daemon worker. Wait for its report callback too:
+        # the worker writes the audit row after run() returns, so waiting only
+        # for first_ran can let TemporaryDirectory cleanup race that final write.
+        deadline = time.monotonic() + 2
+        while not first_results and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(first_results, ["shared"])
         self.assertFalse(permissions._transitioning)
         self.assertEqual(self.shown[-1][0], second_id)
         self.assertEqual(permissions.pending_request_id(), second_id)
