@@ -3106,6 +3106,7 @@ class MainWindow(QMainWindow):
             cfg.get("ui_color", "") or DEFAULT_UI_COLOR,
             get_voice(),
             runtime_profile().persona,
+            persona_ref=runtime_profile().persona_ref,
             parent=cw,
         )
         ov.on_preview = self._preview_ui_color
@@ -3120,7 +3121,7 @@ class MainWindow(QMainWindow):
             retheme_all_widgets(old, current_palette())
 
     def _apply_name_update(self, name: str, user_name: str, ui_color: str = "",
-                           voice: str = "", persona: str = ""):
+                           voice: str = "", persona: str = "", persona_ref: str = ""):
         """Update all name/theme-dependent UI elements and persist to config."""
         from core.profile_editor import edit_profile
         current_profile = runtime_profile()
@@ -3129,12 +3130,14 @@ class MainWindow(QMainWindow):
         profile_changed = (
             new_name != current_profile.display_name
             or new_persona != current_profile.persona
+            or persona_ref != current_profile.persona_ref
         )
         try:
             edit_profile(
                 current_profile.id,
                 display_name=new_name,
                 persona=new_persona,
+                persona_ref=persona_ref,
             )
         except (ValueError, OSError, RuntimeError) as exc:
             self._log.append_log(f"ERR: Profile save failed — {exc}")
