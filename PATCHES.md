@@ -822,7 +822,17 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 
 ## P117 — preserve dynamic VRM avatar motion (candidate)
 - Removes the experimental static Pose selector and manual bone-rotation overrides from Avatar Studio and the local preview.
-- Keeps the VRM runtime's existing continuous update, idle animation, speech-reactive motion and expression handling in control of the skeleton.
+- Preserves the VRM runtime update and facial expression hooks. Before P118, the preview's procedural body movement was limited to subtle head/chest offsets; `vrm.update(delta)` alone did not prove a full-body idle animation or imported motion clip.
 - Leaves legacy AvatarAppearance.pose values untouched for backward compatibility; the preview no longer reads or applies them.
 - Adds regression assertions that static pose overrides stay absent and vrm.update(delta) remains active.
 - Branch: qa/p117-avatar-pose-editor; exact-head Ubuntu/Windows and P057/P058 avatar-motion workflows must pass before merge.
+
+
+## P118 — smart additive full-body avatar motion (candidate)
+- Adds `avatar_motion.js`, a continuous additive motion layer for humanoid VRM bones: hips, spine, chest, head, arms and upper legs.
+- State inputs cover idle, listening, speaking, thinking, happy, concerned, focused and standby. Speaking creates restrained rhythmic arm/head gestures while the underlying idle movement continues.
+- Built-in motion styles vary by assistant identity; Persona behavior and avatar motion remain separate systems.
+- The controller removes its prior offset before `vrm.update(delta)`, then reapplies a new offset, avoiding cumulative rotations and preserving the source pose/animation as the base.
+- Respects `prefers-reduced-motion` and skips absent bones. The capability panel reports whether the loaded humanoid has the minimum rig for procedural body motion.
+- Exact-head CI and real VRM/browser visual acceptance are pending; Node unit tests are not visual or hardware acceptance.
+- See `qa/p118-smart-avatar-motion` and the P118 handoff entry in `NEXT_PATCH.md`.
