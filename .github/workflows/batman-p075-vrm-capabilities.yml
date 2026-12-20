@@ -1,0 +1,66 @@
+name: BATMAN P075 VRM capability inspector
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'app/dashboard/static/avatar_capabilities.js'
+      - 'tests/test_p075_vrm_capabilities.py'
+      - '.github/workflows/batman-p075-vrm-capabilities.yml'
+  push:
+    branches: [qa/p075-vrm-capability-inspector]
+    paths:
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'app/dashboard/static/avatar_capabilities.js'
+      - 'tests/test_p075_vrm_capabilities.py'
+      - '.github/workflows/batman-p075-vrm-capabilities.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-vrm:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app tests
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            echo "P075 VRM capability regression $run"
+            python -m unittest discover -s tests -p "test_p075_vrm_capabilities.py" -v
+            python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
+            python -m unittest discover -s tests -p "test_p041_avatar_profiles.py" -v
+          done
+  windows-qt:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "PyQt6>=6.6,<7" psutil
+      - run: python -m compileall -q app tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "P075 Windows VRM capability regression $run"
+            python -m unittest discover -s tests -p "test_p075_vrm_capabilities.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p041_avatar_profiles.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

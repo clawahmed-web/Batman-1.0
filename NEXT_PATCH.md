@@ -428,3 +428,4 @@ P063 auto-frames each imported VRM using its actual world-space bounds. Camera d
 ## Next after P074
 
 Build a model-aware customization layer: inspect imported VRM humanoid bones, expressions, meshes and material names; expose only controls supported by that specific model, and offer licensed replacement assets for hair/clothing where available. Keep every model and appearance profile isolated per assistant.
+\n\n## 20 December 2026 · P075 candidate\n\nP075 adds model-aware VRM inspection in the local preview. It discovers normalized humanoid bones, expressions exposed by the loaded VRM expression manager, mesh names and material names, then reports which appearance controls have matching model support. Hair/outfit mesh replacement remains explicitly unsupported until compatible licensed assets and a safe replacement pipeline exist. Linux and Windows regression workflows run the focused suites three times.\n
