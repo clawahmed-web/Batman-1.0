@@ -836,3 +836,11 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Respects `prefers-reduced-motion` and skips absent bones. The capability panel reports whether the loaded humanoid has the minimum rig for procedural body motion.
 - Exact-head CI and real VRM/browser visual acceptance are pending; Node unit tests are not visual or hardware acceptance.
 - See `qa/p118-smart-avatar-motion-rebased` and the P118 handoff entry in `NEXT_PATCH.md` (PR #117).
+
+## P119 — avatar state lifecycle (candidate)
+- Adds one shared JavaScript normalizer for motion states and aliases: PROCESSING maps to THINKING; MUTED maps to STANDBY; unsupported states are rejected.
+- Makes speaking temporary. The motion controller remembers the state that was active before speech and restores it when speech ends, including LISTENING and THINKING.
+- Aligns the preview's public JavaScript state API and Python AvatarHudWidget behavior; changing expression updates the active state without leaving a stale speaking flag.
+- Adds regression coverage for aliases, invalid states, speech resume, Python HUD state transitions and preview integration.
+- P058 now runs when the Python HUD state bridge changes.
+- See `handoff/P119.md`. Keep the PR draft until exact-head Node, Ubuntu and Windows checks pass.
