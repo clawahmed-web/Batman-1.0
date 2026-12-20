@@ -1351,3 +1351,14 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - Requests are not shown before runtime ID registration. Banner hide/promotion is serialized. Approved/running work is not forcibly interrupted.
 - P105 branch `qa/p105-approval-queue-visibility` exposes active-vs-queued consent state in the assistant task list without persisting ephemeral queue state.
 - P105 exact-head CI is pending. No owner-device visual acceptance is claimed.
+
+
+---
+
+# Verified mainline update — P105 merged / P106 in progress (20 December 2026)
+- P105 PR #95 merged as `132447912472b9342ac981fe757c32e6d76d2796`.
+- Exact-head P105 workflow `50645271216` passed Ubuntu and Windows; Windows repeated permission, runtime, board and Qt UI tests three times.
+- P034 task-panel workflow `50645271255` passed Ubuntu and Windows.
+- P105 exposes ephemeral active/queued/none consent state and labels visible vs queued requests in the task panel. Queue state is not persisted.
+- P106 branch `qa/p106-cancel-queued-approvals` adds confirmed bulk cancellation for queued requests only, guarded atomically so a request promoted to active cannot be withdrawn by a queued-only action.
+- P106 exact-head CI is pending. No owner-device visual acceptance is claimed.
