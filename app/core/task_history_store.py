@@ -14,7 +14,7 @@ from pathlib import Path
 
 STATUSES = frozenset({
     "requesting_approval", "awaiting_approval", "running",
-    "completed", "failed", "denied", "cancelled", "interrupted", "resubmitted",
+    "completed", "failed", "denied", "cancelled", "interrupted", "resubmitted", "revoked",
 })
 ACTIVE_STATUSES = ("requesting_approval", "awaiting_approval", "running")
 
