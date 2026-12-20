@@ -7,6 +7,10 @@ on:
       - 'app/providers/registry.py'
       - 'app/gui/providers_panel.py'
       - 'tests/test_p113_edge_voice_catalog.py'
+      - 'tests/test_p024.py'
+      - 'tests/test_p033_assistant_dispatch.py'
+      - 'tests/test_p071_custom_profiles.py'
+      - 'tests/capture_p028.py'
       - '.github/workflows/batman-p113-edge-voices.yml'
   workflow_dispatch:
 permissions:
@@ -29,6 +33,9 @@ jobs:
           for run in 1 2 3; do
             echo "P113 Edge voice catalogue regression $run"
             python -m unittest discover -s tests -p "test_p113_edge_voice_catalog.py" -v
+            python -m unittest discover -s tests -p "test_p024.py" -v
+            python -m unittest discover -s tests -p "test_p033_assistant_dispatch.py" -v
+            python -m unittest discover -s tests -p "test_p071_custom_profiles.py" -v
           done
   windows:
     runs-on: windows-latest
