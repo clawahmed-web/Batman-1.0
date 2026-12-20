@@ -214,7 +214,7 @@ class AgentTaskPanel(QDialog):
             self.status_label.setText("SHARE CANCELLED")
             return
         try:
-            ticket = self._board.share_result(task_id, recipient)
+            ticket = self._board.share_result(task_id, recipient, confirmed=True)
         except Exception as exc:
             self.status_label.setText(f"SHARE BLOCKED · {exc}")
             return
