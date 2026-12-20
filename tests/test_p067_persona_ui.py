@@ -16,7 +16,8 @@ class PersonaEditorContractTests(unittest.TestCase):
 
     def test_main_window_passes_and_persists_active_profile_persona(self):
         source = (ROOT / "app" / "gui" / "window.py").read_text(encoding="utf-8")
-        self.assertIn("runtime_profile().persona,", source)
+        self.assertIn("resolve_profile_persona(runtime_profile()),", source)
+        self.assertIn("persona_ref=runtime_profile().persona_ref,", source)
         self.assertIn('new_persona = " ".join(persona.split()) or current_profile.persona', source)
         self.assertIn("persona=new_persona,", source)
         self.assertIn("persona_ref=persona_ref,", source)
