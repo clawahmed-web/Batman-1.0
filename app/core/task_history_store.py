@@ -190,9 +190,14 @@ class TaskHistoryStore:
     def recover_incomplete(self) -> int:
         marks = ",".join("?" for _ in ACTIVE_STATUSES)
         with self._connect() as db:
+            now = time.time()
             cur = db.execute(
                 f"UPDATE task_history SET status='interrupted', updated_at=? WHERE status IN ({marks})",
-                (time.time(), *ACTIVE_STATUSES),
+                (now, *ACTIVE_STATUSES),
+            )
+            db.execute(
+                f"UPDATE task_result_shares SET status='interrupted', updated_at=? WHERE status IN ({marks})",
+                (now, *ACTIVE_STATUSES),
             )
             return cur.rowcount
 
