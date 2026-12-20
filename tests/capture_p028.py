@@ -41,21 +41,21 @@ def main():
         win.show()
         QTest.qWait(1000)
         selector = win._profile_selector
-        assert selector.count() == 6, selector.count()
+        assert selector.count() == 7, selector.count()
         assert "separate conversation memory" in selector.toolTip().lower()
         assert {selector.itemData(i) for i in range(selector.count())} == {
-            "jarvis", "edith", "friday", "ultron", "vision", "karen"
+            "alfred", "jarvis", "edith", "friday", "ultron", "vision", "karen"
         }
         assert win.grab().save(str(output / "BATMAN-P028.png"))
         selector.setCurrentIndex(selector.findData("vision"))
         app.processEvents()
         assert get_active_profile().id == "vision"
-        assert runtime_profile().id == "jarvis"
+        assert runtime_profile().id == "alfred"
         assert win._profile_pending.text() == "RESTART TO APPLY"
         assert win.grab().save(str(output / "BATMAN-P028-selection.png"))
         win.close()
         app.processEvents()
-        print("Actual Qt MainWindow captured; six choices and restart boundary verified.")
+        print("Actual Qt MainWindow captured; seven choices and restart boundary verified.")
 
 
 if __name__ == "__main__":
