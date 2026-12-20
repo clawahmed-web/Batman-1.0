@@ -46,10 +46,12 @@ class P074AppearanceEditorTests(unittest.TestCase):
             models = Mock()
             models.metadata.return_value = None
             server = Mock()
-            with patch.object(avatar_creator, "AvatarCreatorInstaller", return_value=installer), \\
-                 patch.object(avatar_creator, "AvatarModelStore", return_value=models), \\
-                 patch.object(avatar_creator, "AvatarCreatorServer", return_value=server), \\
-                 patch.object(avatar_creator, "AvatarProfileStore", return_value=store):
+            with (
+                patch.object(avatar_creator, "AvatarCreatorInstaller", return_value=installer),
+                patch.object(avatar_creator, "AvatarModelStore", return_value=models),
+                patch.object(avatar_creator, "AvatarCreatorServer", return_value=server),
+                patch.object(avatar_creator, "AvatarProfileStore", return_value=store),
+            ):
                 dialog = avatar_creator.AvatarCreatorDialog()
                 dialog.profile.setCurrentIndex(dialog.profile.findData("jarvis"))
                 dialog.body_shape.setCurrentIndex(dialog.body_shape.findData("broad"))
