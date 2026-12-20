@@ -119,3 +119,17 @@ test("P085 provides an explicit discard action that restores the persisted trans
   assert.match(handler, /Unsaved preview discarded\. Saved transform restored\./);
   assert.doesNotMatch(handler, /saveBatmanAccessoryMapping/);
 });
+
+
+test("P086 exposes saved versus unsaved accessory mapping state and clears it on save or discard", () => {
+  assert.match(preview, /id="accessory-save-state"/);
+  assert.match(preview, /MAPPING SAVED/);
+  assert.match(preview, /UNSAVED PREVIEW — APPLY TO SAVE OR DISCARD/);
+  assert.match(preview, /indicator\.dataset\.state = unsaved \? "unsaved" : "saved"/);
+  const previewFn = preview.slice(preview.indexOf("function previewAccessoryTransform()"), preview.indexOf('document.getElementById("accessory-apply")'));
+  assert.match(previewFn, /setAccessorySaveState\(true\)/);
+  const applyFn = preview.slice(preview.indexOf('document.getElementById("accessory-apply")'), preview.indexOf('document.getElementById("accessory-reset")'));
+  assert.match(applyFn, /setAccessorySaveState\(false\)/);
+  const discardFn = preview.slice(preview.indexOf('document.getElementById("accessory-discard")'), preview.indexOf('accessorySelect.addEventListener("change"'));
+  assert.match(discardFn, /setAccessorySaveState\(false\)/);
+});
