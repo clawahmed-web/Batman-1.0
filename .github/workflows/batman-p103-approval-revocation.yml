@@ -8,6 +8,9 @@ on:
       - 'app/core/agent_hub.py'
       - 'tests/test_p103_agent_runtime_revocation.py'
       - 'tests/test_p030_permissions.py'
+      - 'tests/test_p031_agent_hub.py'
+      - 'tests/test_p032_agent_runtime.py'
+      - 'tests/test_p034_agent_task_board.py'
       - '.github/workflows/batman-p103-approval-revocation.yml'
       - 'NEXT_PATCH.md'
       - 'PATCHES.md'
@@ -38,6 +41,9 @@ jobs:
             echo "P103 real runtime approval/revocation regression $run"
             python -m unittest discover -s tests -p "test_p103_agent_runtime_revocation.py" -v
             python -m unittest discover -s tests -p "test_p030_permissions.py" -v
+            python -m unittest discover -s tests -p "test_p031_agent_hub.py" -v
+            python -m unittest discover -s tests -p "test_p032_agent_runtime.py" -v
+            python -m unittest discover -s tests -p "test_p034_agent_task_board.py" -v
           done
   windows:
     runs-on: windows-latest
@@ -59,5 +65,11 @@ jobs:
             python -m unittest discover -s tests -p "test_p103_agent_runtime_revocation.py" -v
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             python -m unittest discover -s tests -p "test_p030_permissions.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p031_agent_hub.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p032_agent_runtime.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p034_agent_task_board.py" -v
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
