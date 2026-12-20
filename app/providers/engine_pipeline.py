@@ -608,6 +608,20 @@ class PipelineEngine:
         language = getattr(self._stt, "detected_language", "")
         if language and _accepts_language(self._tts):
             kwargs["language"] = language
+        # Edge TTS accepts a voice ID per utterance. Resolve it from the
+        # process-selected assistant so one assistant's voice never leaks into
+        # another's speech. Gemini Live uses its own independent voice store.
+        if (self._tts.__class__.__module__.endswith(".tts_edge")
+                and _accepts_argument(self._tts, "voice")):
+            try:
+                from core.runtime_identity import runtime_profile
+                from core.profile_tts_voice_store import get_profile_tts_voice
+                selected_voice = get_profile_tts_voice(runtime_profile().id, "edge_tts")
+                if selected_voice:
+                    kwargs["voice"] = selected_voice
+            except (ImportError, OSError, RuntimeError, ValueError):
+                # An invalid optional override must not take down speech.
+                pass
         try:
             async for pcm in self._tts.speak(text, **kwargs):
                 if pcm:
@@ -971,6 +985,15 @@ def _take_sentences(buf: str) -> tuple:
             out.append(buf[:cut].strip())
             buf = buf[cut:].lstrip()
     return out, buf
+
+
+def _accepts_argument(provider, name: str) -> bool:
+    """Whether a provider's speak method accepts one named optional argument."""
+    import inspect
+    try:
+        return name in inspect.signature(provider.speak).parameters
+    except Exception:
+        return False
 
 
 def _accepts_language(tts) -> bool:
