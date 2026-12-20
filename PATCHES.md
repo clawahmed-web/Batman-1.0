@@ -705,3 +705,18 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Adds a bounded SQLite audit table containing source task ID, share task ID, sender, recipient, status and timestamps only. Result content is never passed to the audit store.
 - Adds tests for share eligibility, new approval requests, sender-scoped audit metadata, content exclusion from SQLite, and UI controls.
 - Branch: `qa/p101-batch-overview-sharing`. Await exact-head Ubuntu/Windows CI ×3 before merge.
+
+
+## P101 — batch overview and consent-gated result sharing (20 December 2026)
+- **Merged:** PR #90, merge commit `b6100f5cd77a0bdd8dd226083dce4e9d76207f97`.
+- Batch Overview groups recipients and shows per-recipient status counts while preserving independent task rows and contexts.
+- Result sharing requires sender confirmation and creates a separate recipient approval request.
+- Share audit records only IDs, sender/recipient, status and timestamps; no result content is stored.
+- Exact-head Ubuntu/Windows tests, Qt capture, and Windows Alpha/portable packaging workflows passed.
+
+## P102 — pending-share revocation (candidate)
+- Adds a separate REVOKE PENDING SHARE control with a second explicit confirmation.
+- Revocation is permitted only while the recipient approval request remains pending; running or completed shares cannot be retracted.
+- Successful revocation cancels the recipient task and records `revoked` in the metadata-only share audit.
+- Automatic expiry is intentionally deferred until a reliable scheduler and runtime cancellation contract are available.
+- Branch: `qa/p102-share-revocation`; await exact-head Ubuntu/Windows regression ×3.
