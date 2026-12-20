@@ -1,0 +1,48 @@
+name: BATMAN P109 Gotham gold theme
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/gui/theme.py'
+      - 'tests/test_p109_gotham_gold_theme.py'
+      - '.github/workflows/batman-p109-gotham-gold-theme.yml'
+      - 'README.md'
+  workflow_dispatch:
+concurrency:
+  group: p109-gotham-gold-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/gui/theme.py tests/test_p109_gotham_gold_theme.py
+      - run: |
+          for run in 1 2 3; do
+            echo "P109 Gotham theme regression $run"
+            python -m unittest discover -s tests -p "test_p109_gotham_gold_theme.py" -v
+          done
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q app/gui/theme.py tests/test_p109_gotham_gold_theme.py
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "P109 Gotham theme regression $run"
+            python -m unittest discover -s tests -p "test_p109_gotham_gold_theme.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
