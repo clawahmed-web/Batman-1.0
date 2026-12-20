@@ -299,7 +299,8 @@ class AgentTaskBoardTests(unittest.TestCase):
             self.assertEqual(runtime.cancelled, [shared.task_id])
             self.assertEqual(store.get_record(shared.task_id).status, "cancelled")
             self.assertEqual(store.list_result_shares(sender_profile="jarvis")[0]["status"], "revoked")
-            self.assertFalse(board.revoke_result_share(share_id, confirmed=True))
+            with self.assertRaises(KeyError):
+                board.revoke_result_share(share_id, confirmed=True)
 
     def test_share_revoke_is_blocked_after_recipient_approval_or_execution(self):
         import tempfile
