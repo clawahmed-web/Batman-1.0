@@ -123,6 +123,34 @@ class TaskHistoryStoreTests(unittest.TestCase):
         )
         self.assertFalse(self.store.update_result_share_status("missing", "failed"))
 
+    def test_share_audit_obeys_profile_retention_and_clear_without_dropping_active_events(self):
+        self.store.record_result_share(
+            "share-active", "source-a", "task-a", "jarvis", "friday", "awaiting_approval"
+        )
+        self.store.record_result_share(
+            "share-old", "source-b", "task-b", "jarvis", "edith", "completed"
+        )
+        with self.store._connect() as db:
+            db.execute("UPDATE task_result_shares SET updated_at=0 WHERE share_id='share-old'")
+        self.assertEqual(self.store.prune_for_profile("jarvis", retention_days=1), 1)
+        rows = self.store.list_result_shares(sender_profile="jarvis")
+        self.assertEqual([row["share_id"] for row in rows], ["share-active"])
+        self.store.record_result_share(
+            "share-revoked", "source-c", "task-c", "jarvis", "edith", "revoked"
+        )
+        self.assertEqual(self.store.clear_for_profile("jarvis"), 1)
+        self.assertEqual(
+            [row["share_id"] for row in self.store.list_result_shares(sender_profile="jarvis")],
+            ["share-active"],
+        )
+
+    def test_clear_removes_share_audit_records_too(self):
+        self.store.record_result_share(
+            "share-clear", "source-task", "share-task", "jarvis", "friday", "completed"
+        )
+        self.assertEqual(self.store.clear(), 1)
+        self.assertEqual(self.store.list_result_shares(sender_profile="jarvis"), ())
+
     def test_result_share_audit_is_sender_scoped_and_rejects_invalid_metadata(self):
         self.store.record_result_share(
             "share-1", "source-task", "share-task", "jarvis", "friday", "awaiting_approval"
