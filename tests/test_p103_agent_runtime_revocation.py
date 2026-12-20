@@ -26,6 +26,8 @@ class AgentRuntimeRevocationTests(unittest.TestCase):
             self.addCleanup(item.stop)
         initialize_profiles()
         permissions._pending.clear()
+        permissions._active_request_id = ""
+        permissions._displayed_request_id = ""
         self.shown = []
         permissions.bind(
             show=lambda *args: self.shown.append(args),
@@ -34,6 +36,8 @@ class AgentRuntimeRevocationTests(unittest.TestCase):
         )
         self.addCleanup(lambda: permissions.bind(None, None, None))
         self.addCleanup(permissions._pending.clear)
+        self.addCleanup(lambda: setattr(permissions, "_active_request_id", ""))
+        self.addCleanup(lambda: setattr(permissions, "_displayed_request_id", ""))
 
     def _runtime_and_ticket(self, calls):
         hub = AgentHub()
@@ -87,6 +91,34 @@ class AgentRuntimeRevocationTests(unittest.TestCase):
                 self.assertEqual(calls, ["race-safe"])
                 self.assertNotIn(ticket.task_id, runtime._permission_requests)
             runtime.close()
+
+    def test_runtime_close_revokes_visible_and_queued_approval_requests(self):
+        calls = []
+        runtime, first, first_request = self._runtime_and_ticket(calls)
+        second = runtime.submit(
+            "friday", "edith", {"task": "also-cancel"},
+            title="Second share", detail="Must be cancelled on shutdown."
+        )
+        second_request = next(
+            request_id for request_id in permissions._pending
+            if request_id != first_request
+        )
+        self.assertEqual(len(self.shown), 1)
+        self.assertEqual(first.status, "awaiting_approval")
+        self.assertEqual(second.status, "awaiting_approval")
+
+        runtime.close(wait=True)
+
+        self.assertEqual(first.status, "cancelled")
+        self.assertEqual(second.status, "cancelled")
+        with self.assertRaises(PermissionError):
+            first.future.result(timeout=1)
+        with self.assertRaises(PermissionError):
+            second.future.result(timeout=1)
+        self.assertEqual(permissions._pending, {})
+        self.assertEqual(permissions.pending_request_id(), "")
+        self.assertEqual(runtime._permission_requests, {})
+        self.assertEqual(calls, [])
 
     def test_duplicate_revoke_only_resolves_once(self):
         calls = []
