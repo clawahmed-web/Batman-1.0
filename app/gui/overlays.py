@@ -542,8 +542,8 @@ class PersonaLibraryDialog(QDialog):
                 persona_id=self._persona_id,
                 source_preset_id=self._source_preset_id,
             )
-            self._refresh_list(saved.id)
             self._loaded_snapshot = self._current_snapshot()
+            self._refresh_list(saved.id)
             self.status_label.setText(f"SAVED · {saved.name}")
             return True
         except (ValueError, OSError, RuntimeError) as exc:
