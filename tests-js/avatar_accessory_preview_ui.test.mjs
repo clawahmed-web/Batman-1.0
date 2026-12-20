@@ -29,3 +29,9 @@ test("preview exposes bounded transform controls and persistent model-bound mapp
   assert.match(preview, /saveBatmanAccessoryMapping/);
   assert.match(preview, /nextAnchor\.add\(entry\.handle\.object\)/);
 });
+
+test("preview validates the selected anchor before persisting a mapping", () => {
+  const anchorCheck = preview.indexOf('if (!nextAnchor || typeof nextAnchor.add !== "function")');
+  const persistence = preview.indexOf("const validated = saveBatmanAccessoryMapping(localStorage, next)");
+  assert.ok(anchorCheck >= 0 && persistence > anchorCheck);
+});
