@@ -242,7 +242,7 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
 document.getElementById("accessory-remove").addEventListener("click", () => {
   const id = accessorySelect.value, entry = accessoryHandles.get(id);
   if (!entry) { accessoryStatus.textContent = "Selected asset is not attached."; return; }
-  removeAccessoryBounds(id); entry.handle.detach(); accessoryHandles.delete(id); setAccessorySaveState(false); accessoryStatus.textContent = "Removed " + id + ".";
+  removeAccessoryBounds(id); entry.handle.detach(); accessoryHandles.delete(id); resetAccessoryTransformInputs(); setAccessorySaveState(false); accessoryStatus.textContent = "Removed " + id + ".";
 });
 
 
