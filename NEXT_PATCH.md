@@ -16,12 +16,13 @@
 - Share-audit rows contain metadata only and follow history retention/clear/delete semantics. Active events are preserved until terminal.
 - Automatic share expiry is not implemented; do not claim otherwise.
 
-## P103 — next engineering target
-- Review the actual task-runtime cancellation implementation and its state transitions before changing it.
-- Close the race between recipient approval/execution and sender revocation using one authoritative atomic state transition, if the runtime contract supports it.
-- Add tests for simultaneous approve/revoke, duplicate revoke, and runtime cancellation failure.
+## P103 — in progress: approval/revocation race safety
+- Harden the real runtime approval/revocation boundary using the consent gate's atomic request resolution.
+- Release resolved permission-request IDs when execution completes to avoid stale in-memory mappings.
+- Add real threaded tests for simultaneous approve/revoke, duplicate revoke and failed cancellation resolution.
+- Preserve the rule that approval wins OR revocation wins, never both; running work is not forcibly interrupted.
 - Keep share content out of SQLite and keep sender audit separate from recipient task state.
-- Do not add a timer-based expiry until cancellation, restart recovery and user-visible expiry policy are reliable.
+- Do not add timer-based expiry until cancellation, restart recovery and user-visible expiry policy are reliable.
 
 ## Acceptance boundaries
 - CI/offscreen tests are automated evidence, not owner-device visual acceptance.
