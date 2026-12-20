@@ -13,3 +13,5 @@ This unsigned Alpha covers startup. Hardware compatibility, real microphone, spe
 ## Development and import history
 
 Read AGENTS.md, HANDOFF.md, PATCHES.md and NEXT_PATCH.md before changing the application. The complete pinned public source is in app/ with the original license, portable path changes and profile additions. See [the upstream import](handoff/UPSTREAM-IMPORT.md) and UPSTREAM_MANIFEST.json. Previous extension sources and release archives remain preserved separately. See [the contents checklist](CONTENTS_CHECKLIST.md) and [original verification](handoff/IMPORT-VERIFICATION.md). Extension integration requires separate acceptance.
+
+The BATMAN desktop defaults to a Gotham-inspired gold-on-black palette; users can still choose a different accent colour in Appearance.
