@@ -569,3 +569,16 @@ P040 completes task-history status filtering by exposing all lifecycle states, i
 - Scope: AVATAR STUDIO controls for body/face presets, hair/outfit preference, height/shoulders/waist/musculature, and hair/eye/skin/outfit colors; persist via `AvatarProfileStore` per assistant. Compatible body/face bone mapping and named material color mapping only.
 - Validation: dedicated Linux + Windows Qt workflow, three repetitions. Do not merge until the latest head's jobs pass. Actual Windows owner-PC VRM visual review remains outstanding.
 \n\n## 20 December 2026 · P075 handoff\n- P074 merged as `e3e39b77cd41ab9aeb945dcbfbcef88380d53abd`; latest Windows and Linux jobs passed on tested head `30993600210adf36606b58ff0a6d6a16d6555933`.\n- P075 branch: `qa/p075-vrm-capability-inspector`. Adds active-model inspection for bones, expressions, meshes and materials; preview reports only detected capabilities.\n- Hair/outfit mesh replacement remains unsupported, not simulated. Await P075 Linux/Windows workflows ×3 before merge.\n\n\n## 20 December 2026 · P076 handoff\n- P075 merged as `1203441398f0727f9d36af4e0aab85818dc146c2`; Linux and Windows workflows passed, focused suites ×3.\n- P076 branch: `qa/p076-vrm-asset-manifest`. Adds profile-scoped licensed GLB accessory catalog with SHA-256 verification, no external resource URLs, and optional model compatibility hash.\n- Important limitation: cataloguing is not rendering. Assets are explicitly `catalogued_not_attached` until a safe model-specific attachment/mapping workflow is implemented and visually accepted.\n- Await Linux and Windows checks ×3 before merge.\n
+
+## 20 December 2026 · Mainline reconciliation through P082
+
+- Verified `main` at `7640b393670fd0be9801a758467ba2ecbe875e2d`; PR #60 (P082) is merged.
+- P077–P082 are merged in the current mainline. See the reconciled status in `PATCHES.md` for exact capability boundaries.
+- P077: rigid GLB attachment bound to assistant profile + exact VRM/asset hashes + explicit allowlisted humanoid anchor. No skinned-mesh retargeting.
+- P078–P079: preview selection/attach/remove controls and validated bounded transforms.
+- P080: size-ratio heuristic only; not collision detection.
+- P081–P082: opt-in world-space bounds helper, now exclusive to the selected accessory and refreshed/cleaned up on selection changes/removal.
+- P082 Linux and Windows focused accessory regression suites passed ×3 on the PR head before merge.
+- PR #61 (`process/4-hour-delivery-model`) remains open; its four-hour allocation is a planning target, not a claim of continuous execution.
+- Owner-PC visual acceptance remains outstanding. Do not present unrelated LOOK/JARVIS/MARK captures as BATMAN evidence.
+- Next implementation patch is P083. Select its scope only after inspecting the current UI and tests; require Linux/Windows latest-head CI before merge and actual BATMAN capture before claiming a visible UI milestone.
