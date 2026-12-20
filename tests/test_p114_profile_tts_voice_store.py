@@ -62,6 +62,45 @@ class ProfileTTSVoiceStoreTests(unittest.TestCase):
 
 
 class PipelineVoiceRoutingTests(unittest.TestCase):
+    def test_edge_tts_gets_active_profile_voice_override(self):
+        from types import SimpleNamespace
+
+        captured = {}
+
+        class FakeEdgeTTS:
+            async def speak(self, text, voice="", language=""):
+                captured.update(text=text, voice=voice, language=language)
+                yield b"pcm"
+
+        FakeEdgeTTS.__module__ = "providers.tts_edge"
+        engine = engine_pipeline.PipelineEngine(llm=object(), tts=FakeEdgeTTS())
+        with patch("core.runtime_identity.runtime_profile",
+                   return_value=SimpleNamespace(id="edith")), \\
+             patch("core.profile_tts_voice_store.get_profile_tts_voice",
+                   return_value="ar-EG-SalmaNeural") as get_voice:
+            asyncio.run(engine._speak("Hello Batman."))
+
+        self.assertEqual(captured["voice"], "ar-EG-SalmaNeural")
+        get_voice.assert_called_once_with("edith", "edge_tts")
+        self.assertFalse(engine._queue.empty())
+
+    def test_non_edge_provider_is_not_given_edge_voice_override(self):
+        captured = {}
+
+        class OtherTTS:
+            async def speak(self, text):
+                captured["text"] = text
+                yield b"pcm"
+
+        engine = engine_pipeline.PipelineEngine(llm=object(), tts=OtherTTS())
+        with patch("core.runtime_identity.runtime_profile") as profile, \\
+             patch("core.profile_tts_voice_store.get_profile_tts_voice") as get_voice:
+            asyncio.run(engine._speak("Hello Batman."))
+
+        profile.assert_not_called()
+        get_voice.assert_not_called()
+        self.assertEqual(captured["text"], "Hello Batman.")
+
     def test_named_argument_introspection(self):
         class AcceptsVoice:
             async def speak(self, text, voice="", language=""):
