@@ -908,6 +908,14 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Browser/WebGL visual quality and real speaker synchronization on the owner's PC remain separate acceptance checks. Arabic transcript phoneme mapping remains limited by P125; audio-derived fallback is retained.
 
 
+## P127 — interruption-safe VRM viseme reset (candidate)
+- Adds an explicit browser-side viseme schedule clear operation that clears queued frames and the currently applied mouth target together.
+- The desktop VRM widget invokes the clear operation whenever its speaking state transitions to non-speaking, including interruption, normal completion and shutdown paths that already publish the idle/listening state.
+- Prevents queued frames from becoming active again on the next animation tick after a stop event; no new audio transport or permission surface is introduced.
+- Adds focused Python source-contract coverage and a three-repeat Ubuntu/Windows workflow with Node scheduler/expression regressions.
+- Real device interruption timing and WebGL facial recovery remain separate acceptance checks.
+
+
 ## P121 review follow-up — 21 December 2026
-- P126 carries independent eye/head attention targets and their regression. The earlier shared target attenuated head movement twice.
+- P127 inherits independent eye/head attention targets and regression; the old shared target attenuated head motion twice.
 - P123 exact-head Ubuntu/Windows CI passed three repetitions per platform. Real-VRM visual acceptance remains separate.

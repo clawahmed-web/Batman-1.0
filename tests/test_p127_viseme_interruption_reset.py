@@ -1,0 +1,31 @@
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class VisemeInterruptionResetTests(unittest.TestCase):
+    def test_desktop_non_speaking_state_clears_browser_schedule(self):
+        source = (ROOT / "app" / "gui" / "avatar_creator.py").read_text(encoding="utf-8")
+        self.assertIn("window.clearBatmanVisemeSchedule", source)
+        self.assertIn("window.setBatmanSpeaking", source)
+        self.assertIn("if (!{speaking} && window.clearBatmanVisemeSchedule)", source)
+
+    def test_browser_clear_resets_queue_and_active_expression_target(self):
+        source = (ROOT / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        self.assertIn("window.clearBatmanVisemeSchedule = () =>", source)
+        self.assertIn("visemeScheduler.clear();", source)
+        self.assertIn("activeVisemeFrame = null;", source)
+        self.assertIn("expressionController?.setVisemeFrame(null);", source)
+
+    def test_speech_stop_cannot_replay_stale_queued_frames(self):
+        source = (ROOT / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        start = source.index("window.setBatmanSpeaking = (active) =>")
+        end = source.index("window.setBatmanExpression =", start)
+        stop_handler = source[start:end]
+        self.assertIn("window.clearBatmanVisemeSchedule?.()", stop_handler)
+        self.assertIn("if (Boolean(active))", stop_handler)
+
+
+if __name__ == "__main__":
+    unittest.main()

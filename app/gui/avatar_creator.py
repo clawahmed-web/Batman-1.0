@@ -241,6 +241,7 @@ class AvatarHudWidget(QWidget):
             + "if (window.setBatmanState) window.setBatmanState("
             + json.dumps(self._state) + "); "
             + f"if (window.setBatmanSpeaking) window.setBatmanSpeaking({speaking});"
+            + f"if (!{speaking} && window.clearBatmanVisemeSchedule) window.clearBatmanVisemeSchedule();"
         )
 
 
