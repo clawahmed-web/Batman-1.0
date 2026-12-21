@@ -146,6 +146,7 @@ const accessoryLoader = new GLTFLoader();
 let vrmSha256 = null;
 const accessoryHandles = new Map();
 const accessoryBoundsHelpers = new Map();
+const accessoryAbortControllers = new Set();
 const boundsToggle = document.getElementById("accessory-bounds-toggle");
 function removeAccessoryBounds(id) {
   const helper = accessoryBoundsHelpers.get(id);
@@ -198,6 +199,8 @@ async function refreshAccessoryList(generation = modelGeneration) {
   } catch (error) { if (!previewDisposed && generation === modelGeneration) accessoryStatus.textContent = error.message; }
 }
 document.getElementById("accessory-attach").addEventListener("click", async () => {
+  const requestController = new AbortController();
+  accessoryAbortControllers.add(requestController);
   try {
     const assetId = accessorySelect.value;
     if (!assetId || !vrm || !vrmSha256) throw new Error("Select an accessory after the VRM loads");
@@ -205,10 +208,10 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
     const targetModelSha = vrmSha256;
     const targetGeneration = modelGeneration;
     if (accessoryHandles.has(assetId)) throw new Error("Already attached");
-    const list = await (await fetch("/accessories/" + encodeURIComponent(profile) + ".json", {cache:"no-store"})).json();
+    const list = await (await fetch("/accessories/" + encodeURIComponent(profile) + ".json", {cache:"no-store", signal:requestController.signal})).json();
     const record = list.find((item) => item.asset_id === assetId);
     if (!record) throw new Error("Asset is not in the verified catalog");
-    const response = await fetch("/accessories/" + encodeURIComponent(profile) + "/" + encodeURIComponent(assetId) + ".glb", {cache:"no-store"});
+    const response = await fetch("/accessories/" + encodeURIComponent(profile) + "/" + encodeURIComponent(assetId) + ".glb", {cache:"no-store", signal:requestController.signal});
     if (!response.ok) throw new Error("Accessory file unavailable");
     const bytes = await response.arrayBuffer();
     const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((v) => v.toString(16).padStart(2,"0")).join("");
@@ -253,7 +256,8 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
     }
     accessoryStatus.textContent = "Attached " + assetId + " to " + anchor +
       (savedMapping ? " using its saved position. " : ". ") + fitMessage;
-  } catch (error) { accessoryStatus.textContent = error.message; }
+  } catch (error) { if (!previewDisposed && error.name !== "AbortError") accessoryStatus.textContent = error.message; }
+  finally { accessoryAbortControllers.delete(requestController); }
 });
 document.getElementById("accessory-remove").addEventListener("click", () => {
   const id = accessorySelect.value, entry = accessoryHandles.get(id);
@@ -469,6 +473,7 @@ let resumeMotionState = "IDLE";
 let activeExpression = "neutral";
 let modelGeneration = 0;
 let activeModelAbortController = null;
+let activeAppearanceAbortController = null;
 let previewDisposed = false;
 let animationFrameId = 0;
 const expressionMap = {
@@ -547,6 +552,10 @@ async function loadBatmanModel() {
   if (previewDisposed) return false;
   const generation = ++modelGeneration;
   activeModelAbortController?.abort();
+  activeAppearanceAbortController?.abort();
+  activeAppearanceAbortController = null;
+  for (const pending of accessoryAbortControllers) pending.abort();
+  accessoryAbortControllers.clear();
   const controller = new AbortController();
   activeModelAbortController = controller;
   status.textContent = "Loading " + profile.toUpperCase() + " VRM…";
@@ -592,7 +601,11 @@ async function loadBatmanModel() {
       document.getElementById("capabilities").textContent = "Model capability inspection unavailable.";
       console.warn("VRM capability inspection failed:", error);
     }
-    void loadBatmanAppearance(generation, controller.signal);
+    const appearanceController = new AbortController();
+    activeAppearanceAbortController = appearanceController;
+    void loadBatmanAppearance(generation, appearanceController.signal).finally(() => {
+      if (activeAppearanceAbortController === appearanceController) activeAppearanceAbortController = null;
+    });
     void refreshAccessoryList(generation);
     return true;
   } catch (error) {
@@ -685,6 +698,10 @@ window.addEventListener("pagehide", () => {
   modelGeneration += 1;
   activeModelAbortController?.abort();
   activeModelAbortController = null;
+  activeAppearanceAbortController?.abort();
+  activeAppearanceAbortController = null;
+  for (const pending of accessoryAbortControllers) pending.abort();
+  accessoryAbortControllers.clear();
   if (animationFrameId) cancelAnimationFrame(animationFrameId);
   clearCurrentAvatar();
   controls.dispose();
