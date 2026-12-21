@@ -123,6 +123,35 @@ class InterruptibleOutputTests(unittest.TestCase):
         self.assertEqual(old_stream.writes, [b"old device"])
         self.assertEqual(replacement.writes, [])
 
+    def test_error_from_detached_stream_is_suppressed_as_stale(self):
+        old_stream = FakeOutputStream()
+        old_stream.block_write = True
+        replacement = FakeOutputStream()
+        output = InterruptibleOutput()
+        output.attach(old_stream, generation=10)
+        result = []
+        errors = []
+
+        def write_old_stream():
+            try:
+                result.append(output.write(b"detached failure", generation=10))
+            except Exception as exc:
+                errors.append(exc)
+
+        writer = threading.Thread(target=write_old_stream)
+        writer.start()
+        self.assertTrue(old_stream.entered_write.wait(timeout=1))
+        output.detach(old_stream)
+        output.attach(replacement, generation=10)
+        old_stream.active = False
+        old_stream.release_write.set()
+        writer.join(timeout=1)
+
+        self.assertFalse(writer.is_alive())
+        self.assertEqual(result, [False])
+        self.assertEqual(errors, [])
+        self.assertEqual(replacement.writes, [])
+
     def test_detach_invalidates_stream_epoch_even_without_generation_change(self):
         first = FakeOutputStream()
         second = FakeOutputStream()
