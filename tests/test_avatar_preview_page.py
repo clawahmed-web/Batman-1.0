@@ -108,7 +108,10 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertIn('import { createBatmanExpressionController } from "./avatar_expression.js";', source)
         self.assertIn("candidateExpressionController = nextVrm.expressionManager", source)
         self.assertIn("createBatmanExpressionController(nextVrm.expressionManager, expressionMap)", source)
-        self.assertIn("expressionController?.update(delta, activeExpression, mouth, blink)", source)
+        self.assertIn("expressionController?.update(delta, activeExpression, 0, blink, activeVisemeFrame)", source)
+        self.assertIn("window.setBatmanVisemeFrame = (frame) =>", source)
+        self.assertIn("expressionController?.setVisemeFrame(frame)", source)
+        self.assertNotIn("Math.abs(Math.sin(clock.elapsedTime * 9.5))", source)
         self.assertIn("expressionController?.dispose()", source)
 
     def test_preview_integrates_read_only_humanoid_rig_diagnostics(self):
@@ -119,6 +122,17 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertIn("const rigReport = diagnoseBatmanHumanoidRig(vrm)", source)
         self.assertIn("window.batmanVrmRigDiagnostics = rigReport", source)
         self.assertIn('rigPanel.dataset.rigStatus = rigReport.status', source)
+
+
+    def test_preview_accepts_audio_viseme_frames_and_removes_synthetic_mouth_flap(self):
+        path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
+        source = path.read_text(encoding="utf-8")
+        self.assertIn("let activeVisemeFrame = null", source)
+        self.assertIn("window.setBatmanVisemeFrame = (frame) =>", source)
+        self.assertIn("activeVisemeFrame = frame", source)
+        self.assertIn("expressionController?.setVisemeFrame(null)", source)
+        self.assertIn("expressionController?.update(delta, activeExpression, 0, blink, activeVisemeFrame)", source)
+        self.assertNotIn("Math.abs(Math.sin(clock.elapsedTime * 9.5))", source)
 
 
 if __name__ == "__main__":
