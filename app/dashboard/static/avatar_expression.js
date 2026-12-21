@@ -2,9 +2,12 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export function computeBatmanExpressionWeights(expression = "neutral", mapping = {}) {
   const weights = {};
+  if (!mapping || typeof mapping !== "object" || Array.isArray(mapping)) return weights;
   for (const [preset, descriptor] of Object.entries(mapping)) {
+    if (!Array.isArray(descriptor) || descriptor.length < 2) continue;
     const [name, weight] = descriptor;
-    if (typeof name === "string" && Number.isFinite(weight)) weights[name] = preset === expression ? clamp(weight, 0, 1) : 0;
+    if (typeof name !== "string" || !name.trim() || !Number.isFinite(weight)) continue;
+    weights[name] = preset === expression ? clamp(weight, 0, 1) : 0;
   }
   return weights;
 }
@@ -46,20 +49,25 @@ export function createBatmanExpressionController(manager, mapping = {}, options 
   if (!manager || typeof manager.setValue !== "function") throw new TypeError("A VRM expression manager is required");
   const duration = clamp(Number(options.transitionSeconds) || 0.24, 0.08, 1.2);
   const visemeNames = ["aa", "ih", "ou", "ee", "oh"];
+  const validMapping = mapping && typeof mapping === "object" && !Array.isArray(mapping) ? mapping : {};
   const names = [...new Set([
-    ...Object.values(mapping).map(item => item?.[0]).filter(name => typeof name === "string"),
+    ...Object.values(validMapping)
+      .filter(item => Array.isArray(item) && typeof item[0] === "string" && item[0].trim())
+      .map(item => item[0]),
     ...visemeNames,
     "blink"
   ])];
   const current = new Map(names.map(name => [name, 0]));
-  let target = computeBatmanExpressionWeights("neutral", mapping);
+  let target = computeBatmanExpressionWeights("neutral", validMapping);
   let visemeTarget = computeBatmanVisemeWeights(null);
   let blinkTarget = 0;
   let disposed = false;
 
   function setTarget(expression = "neutral", blink = blinkTarget) {
-    target = computeBatmanExpressionWeights(expression, mapping);
+    if (disposed) return false;
+    target = computeBatmanExpressionWeights(expression, validMapping);
     blinkTarget = clamp(Number.isFinite(blink) ? blink : 0, 0, 1);
+    return true;
   }
 
   function setVisemeFrame(frame) {
@@ -88,11 +96,20 @@ export function createBatmanExpressionController(manager, mapping = {}, options 
   }
 
   function dispose() {
-    if (disposed) return;
-    for (const name of names) manager.setValue(name, 0);
-    current.clear();
-    visemeTarget = computeBatmanVisemeWeights(null);
+    if (disposed) return [];
+    // Mark closed before touching the external manager: a throwing setter must
+    // not leave a half-disposed controller that can still receive audio frames.
     disposed = true;
+    const failedNames = [];
+    for (const name of names) {
+      try { manager.setValue(name, 0); }
+      catch (_) { failedNames.push(name); }
+    }
+    current.clear();
+    target = {};
+    visemeTarget = computeBatmanVisemeWeights(null);
+    blinkTarget = 0;
+    return failedNames;
   }
 
   return {
