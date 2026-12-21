@@ -101,9 +101,6 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertIn("vrm.update(delta)", source)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_preview_integrates_read_only_humanoid_rig_diagnostics(self):
         path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
         source = path.read_text(encoding="utf-8")
@@ -112,3 +109,7 @@ if __name__ == "__main__":
         self.assertIn("const rigReport = diagnoseBatmanHumanoidRig(vrm)", source)
         self.assertIn("window.batmanVrmRigDiagnostics = rigReport", source)
         self.assertIn('rigPanel.dataset.rigStatus = rigReport.status', source)
+
+
+if __name__ == "__main__":
+    unittest.main()
