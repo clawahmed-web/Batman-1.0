@@ -107,9 +107,13 @@ test("disposal attempts every channel and permanently closes a failing manager",
   controller.setVisemeFrame([0.8, 0.9, 0.2]);
   controller.update(0.05, "happy");
   const managedCount = Object.keys(controller.getWeights()).length;
+  const zeroWritesBeforeDispose = attempted.filter(([, value]) => value === 0).length;
   const failed = controller.dispose();
   assert.ok(failed.includes("ih"));
-  assert.equal(attempted.filter(([, value]) => value === 0).length, managedCount);
+  assert.equal(
+    attempted.filter(([, value]) => value === 0).length - zeroWritesBeforeDispose,
+    managedCount
+  );
   const count = attempted.length;
   assert.deepEqual(controller.getWeights(), {});
   assert.equal(controller.setVisemeFrame([1, 1, 1]), false);
