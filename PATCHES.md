@@ -924,3 +924,8 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Add Node regressions for fully late batches, partial late trimming and backward-clock movement.
 - Exact-head Ubuntu/Windows CI is required; this does not establish real speaker synchronization or visual quality.
 - Branch: `qa/p128-viseme-late-frame-guard`; stacked on P127.
+
+
+## P121 review follow-up — 21 December 2026
+- P130 carries independent eye/head attention targets and regression; the previous shared target attenuated head motion twice.
+- P123 exact-head Ubuntu/Windows CI passed three repetitions per platform. Real-VRM visual acceptance remains separate.
