@@ -23,7 +23,7 @@ class VisemeInterruptionResetTests(unittest.TestCase):
         start = source.index("window.setBatmanSpeaking = (active) =>")
         end = source.index("window.setBatmanExpression =", start)
         stop_handler = source[start:end]
-        self.assertIn("window.clearBatmanVisemeSchedule()", stop_handler)
+        self.assertIn("window.clearBatmanVisemeSchedule?.()", stop_handler)
         self.assertIn("if (Boolean(active))", stop_handler)
 
 
