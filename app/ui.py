@@ -23,6 +23,7 @@ import psutil
 # Before any Qt import: Qt's video backend prints signed stream URLs otherwise.
 os.environ.setdefault("QT_LOGGING_RULES", "qt.multimedia.*=false")
 
+from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtWidgets import QApplication
 
 from gui import hud as _gui_hud
@@ -99,14 +100,28 @@ def _apply_ui_scale() -> None:
         os.environ["QT_SCALE_FACTOR"] = f"{scale:.2f}"
 
 
+class _AppQuitBridge(QObject):
+    """Marshal process-wide Qt quit requests onto the GUI event thread."""
+    requested = pyqtSignal()
+
+    def __init__(self, app: QApplication):
+        super().__init__(app)
+        self.requested.connect(app.quit, Qt.ConnectionType.QueuedConnection)
+
+
 class JarvisUI:
     def __init__(self, face_path: str, size=None):
         _apply_ui_scale()
         self._app = QApplication.instance() or QApplication(sys.argv)
         self._app.setStyle("Fusion")
+        self._quit_bridge = _AppQuitBridge(self._app)
         self._win = MainWindow(face_path)
         self.root = _RootShim(self._app)
         self._win.show()
+
+    def request_app_quit(self) -> None:
+        """Queue QApplication.quit on its owning GUI thread from any worker."""
+        self._quit_bridge.requested.emit()
 
     @property
     def muted(self) -> bool:
