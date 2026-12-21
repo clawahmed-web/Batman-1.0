@@ -1,0 +1,46 @@
+name: BATMAN P120 VRM load and disposal lifecycle
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'app/dashboard/static/avatar_accessory_attachment.js'
+      - 'tests/test_avatar_preview_page.py'
+      - 'tests-js/avatar_accessory_attachment.test.mjs'
+      - '.github/workflows/batman-p120-vrm-lifecycle.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lifecycle-regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Run focused VRM preview lifecycle tests three times
+        shell: bash
+        run: |
+          set -e
+          for run in 1 2 3; do
+            python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
+          done
+      - name: Run accessory ownership and disposal tests three times
+        shell: bash
+        run: |
+          set -e
+          for run in 1 2 3; do
+            node --test tests-js/avatar_accessory_attachment.test.mjs
+          done
