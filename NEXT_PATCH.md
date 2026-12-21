@@ -98,7 +98,7 @@
 - Use generation tokens and AbortController so superseded or closed preview loads cannot install stale models. Keep the current Avatar visible if a replacement load fails.
 - Add an explicit reload hook, centralize old-model/accessory/motion cleanup, and release geometry/material/texture resources and the animation frame on pagehide.
 - Reject accessory attachment if its asynchronous load finishes after the active Avatar has changed.
-- Add preview regression tests for single-payload loading, stale completion rejection, accessory races and resource cleanup. Browser/WebGL visual validation remains separate.
+- Add preview regression tests for single-payload loading, stale completion rejection, accessory races and resource cleanup. A dedicated P120 workflow repeats focused Python/Node tests three times on Ubuntu and Windows. Browser/WebGL visual validation remains separate.
 
 ## Next after P120
 - P121: add restrained eye/head attention tracking tied to listening, speaking and thinking without overriding imported animation.
