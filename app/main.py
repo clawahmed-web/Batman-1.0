@@ -67,6 +67,7 @@ from memory.memory_manager import (
 # system_status).
 from core import inputlock, outcome
 from core.playback_output import InterruptibleOutput
+from core.audio_health import AudioHealthMonitor
 from core.action_loader import strip_meta
 from actions.screen_processor  import _capture_camera, _capture_screen
 from actions.system_monitor    import SystemMonitor, get_system_status
@@ -612,6 +613,7 @@ class JarvisLive:
         self._playback_generation  = 0       # invalidates queued/in-flight chunks after speech stops
         self._playback_generation_lock = threading.Lock()
         self._playback_output = InterruptibleOutput()
+        self._audio_health = AudioHealthMonitor()
         # Which engine is holding the conversation, and what it can do.
         # None means Gemini Live — the default and, unless somebody has gone to
         # the providers settings and chosen otherwise, always the case. Every
@@ -654,6 +656,7 @@ class JarvisLive:
         self.ui.on_interrupt      = self.interrupt
         self.ui.on_voice_change   = self._on_voice_change     # voice picker → rebuild session
         self.ui.on_audio_device_change = self._on_audio_device_change
+        self.ui.get_audio_health = self._audio_health.snapshot
         self._reconnect_event: asyncio.Event | None = None
         self._reconnect_keep = True   # False → next rebuild drops the resumption handle
 
@@ -1155,6 +1158,7 @@ class JarvisLive:
         self._reconnect_keep   = keep_context
         self._reconnect_reason = reason
         if loop and ev is not None:
+            self._audio_health.record_reconnect(reason)
             loop.call_soon_threadsafe(ev.set)
 
     def _on_voice_change(self):
@@ -1870,6 +1874,7 @@ class JarvisLive:
         loop = asyncio.get_event_loop()
 
         def callback(indata, frames, time_info, status):
+            self._audio_health.record_input(frames, status)
             # Locked (core/inputlock): this computer's microphone is not
             # listened to at all - not even for the wake word.
             if inputlock.held():
@@ -1964,6 +1969,10 @@ class JarvisLive:
             # instead of raising on startup and taking the session with it.
             _mic_name = get_input_device()
             _mic_dev  = audio_devices.resolve(_mic_name, "input")
+            if _mic_name and _mic_dev is None:
+                self._audio_health.record_fallback(
+                    "input", "saved microphone unavailable; using system default"
+                )
             if _mic_dev is not None:
                 print(f"[JARVIS] 🎤 Input device: {_mic_name}")
             try:
@@ -1975,6 +1984,7 @@ class JarvisLive:
                 # mean the assistant cannot hear at all.
                 if _mic_dev is None:
                     raise
+                self._audio_health.record_fallback("input", _e)
                 print(f"[JARVIS] ⚠️  Mic '{_mic_name}' failed: {_e} — using default")
                 self.ui.write_log(
                     f"SYS: Microphone '{_mic_name}' unavailable — using system default."
@@ -2179,6 +2189,10 @@ class JarvisLive:
 
         _spk_name = get_output_device()
         _spk_dev  = audio_devices.resolve(_spk_name, "output")
+        if _spk_name and _spk_dev is None:
+            self._audio_health.record_fallback(
+                "output", "saved speaker unavailable; using system default"
+            )
         if _spk_dev is not None:
             print(f"[JARVIS] 🔊 Output device: {_spk_name}")
 
@@ -2209,6 +2223,7 @@ class JarvisLive:
             # cost the user their voice. Fall back to the default and say so.
             if _spk_dev is None:
                 raise
+            self._audio_health.record_fallback("output", _e)
             print(f"[JARVIS] ⚠️  Output device '{_spk_name}' failed: {_e} — using default")
             self.ui.write_log(f"SYS: Speaker '{_spk_name}' unavailable — using system default.")
             stream = self._playback_output.open(
@@ -2350,9 +2365,11 @@ class JarvisLive:
                     )
                     if not written:
                         continue
+                    self._audio_health.record_output(len(batch))
                 except (RuntimeError, asyncio.CancelledError):
                     break   # executor shutting down — exit cleanly
         except Exception as e:
+            self._audio_health.record_output_error(e)
             print(f"[JARVIS] ❌ Play: {e}")
             raise
         finally:

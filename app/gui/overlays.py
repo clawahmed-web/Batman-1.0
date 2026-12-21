@@ -1561,8 +1561,9 @@ class AudioDeviceOverlay(_HudOverlay):
 
     _OW = 460
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, get_health=None):
         super().__init__(parent)
+        self._get_health = get_health
         from core.audio_devices import list_devices, DEFAULT_LABEL
         from memory.config_manager import get_input_device, get_output_device
 
@@ -1705,7 +1706,8 @@ class AudioDeviceOverlay(_HudOverlay):
 
         self._route_input = QLabel("MIC  •  Checking endpoint…")
         self._route_output = QLabel("SPK  •  Checking endpoint…")
-        for route_label in (self._route_input, self._route_output):
+        self._route_health = QLabel("RUNTIME  •  Waiting for stream metrics…")
+        for route_label in (self._route_input, self._route_output, self._route_health):
             route_label.setWordWrap(True)
             route_label.setFont(hud_font(7))
             route_label.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
@@ -1838,10 +1840,12 @@ class AudioDeviceOverlay(_HudOverlay):
                 result = {
                     "input": routing_status(input_name, "input"),
                     "output": routing_status(output_name, "output"),
+                    "health": self._get_health() if callable(self._get_health) else None,
                     "error": "",
                 }
             except Exception as exc:
-                result = {"input": None, "output": None, "error": str(exc)}
+                result = {"input": None, "output": None, "health": None,
+                          "error": str(exc)}
             self._routing_result.emit(result)
 
         threading.Thread(target=_work, daemon=True,
@@ -1886,6 +1890,39 @@ class AudioDeviceOverlay(_HudOverlay):
                 f"Saved choice: {configured}"
             )
             label.setStyleSheet(f"color: {color}; background: transparent;")
+
+        health = result.get("health")
+        if not isinstance(health, dict):
+            self._route_health.setText("RUNTIME  •  Stream metrics unavailable")
+            self._route_health.setStyleSheet(
+                f"color: {C.TEXT_DIM}; background: transparent;")
+        else:
+            mic_age = health.get("input_age_s")
+            out_age = health.get("output_age_s")
+            mic_seen = "not yet" if mic_age is None else f"{mic_age:.1f}s ago"
+            out_seen = "not yet" if out_age is None else f"{out_age:.1f}s ago"
+            self._route_health.setText(
+                f"RUNTIME  •  MIC callbacks {health.get('input_callbacks', 0)} "
+                f"/ overflows {health.get('input_overflows', 0)} "
+                f"/ last {mic_seen}\n"
+                f"SPK writes {health.get('output_writes', 0)} "
+                f"/ errors {health.get('output_errors', 0)} "
+                f"/ last {out_seen}\n"
+                f"Reconnects {health.get('reconnects', 0)} "
+                f"/ fallbacks {health.get('fallbacks', 0)}"
+            )
+            degraded = (
+                health.get("input_overflows", 0)
+                or health.get("input_underflows", 0)
+                or health.get("output_errors", 0)
+                or health.get("fallbacks", 0)
+            )
+            self._route_health.setStyleSheet(
+                f"color: {'#ffb45e' if degraded else C.TEXT_DIM}; "
+                "background: transparent;")
+            last_error = str(health.get("last_error") or "").strip()
+            if last_error:
+                self._route_health.setToolTip(last_error)
 
     def showEvent(self, event):
         super().showEvent(event)

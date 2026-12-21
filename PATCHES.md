@@ -1019,3 +1019,12 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Adds regression coverage for selected, default, fallback and unavailable routes, invalid directions, no stream probing, and UI-thread safety wiring.
 - P138/P137/P136/P135/P134/P133/P127 regressions run three times on Ubuntu and Windows.
 - Physical endpoint acceptance remains manual. Merge order: P133 → P134 → P135 → P136 → P137 → P138.
+
+
+## P139 — audio runtime health telemetry (candidate)
+- Adds a thread-safe monitor for mic callback/frame counts, input overflow/underflow flags, speaker writes/bytes, output exceptions, fallbacks and reconnects.
+- Tracks last input/output activity age with monotonic time. No audio payload or transcript is stored.
+- Exposes snapshots to the AUDIO DEVICES overlay through the UI wrapper and MainWindow; the existing worker refresh path fetches them away from Qt's GUI thread.
+- Tests include concurrent counter updates, empty snapshots, error/fallback/reconnect tracking and end-to-end instrumentation wiring.
+- P139/P138/P137/P136/P135/P134/P133/P127 regressions repeat three times on Ubuntu and Windows.
+- Metrics are diagnostic only; physical signal checks remain manual. Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139.

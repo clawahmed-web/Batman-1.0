@@ -293,3 +293,13 @@
 - CI repeats P138/P137/P136/P135/P134/P133/P127 on Ubuntu and Windows three times.
 - Physical Windows/Linux/Bluetooth/USB acceptance remains manual.
 - Merge order: P133 → P134 → P135 → P136 → P137 → P138.
+
+
+## P139 — audio runtime health telemetry (candidate, 21 December 2026)
+- Branch: `qa/p139-audio-runtime-health`, stacked on P138 PR #141.
+- Adds thread-safe counters for microphone callbacks/frames, PortAudio input overflow/underflow flags, successful speaker writes/bytes, output errors, fallback events and reconnects.
+- Records last input/output activity ages using monotonic time; no audio content or transcript is stored.
+- Exposes runtime metrics in AUDIO DEVICES alongside P138 route status; snapshots are lock-protected and fetched off the GUI thread.
+- CI repeats P139/P138/P137/P136/P135/P134/P133/P127 on Ubuntu and Windows three times.
+- Counters are diagnostic only; actual speech/audibility still requires the microphone and speaker TEST controls and physical acceptance.
+- Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139.
