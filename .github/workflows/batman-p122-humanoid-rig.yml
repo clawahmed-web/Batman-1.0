@@ -1,0 +1,27 @@
+name: BATMAN P122 humanoid rig diagnostics
+on:
+  pull_request:
+    paths:
+      - "app/dashboard/static/avatar_rig_diagnostics.js"
+      - "tests-js/avatar_rig_diagnostics.test.mjs"
+      - ".github/workflows/batman-p122-humanoid-rig.yml"
+  push:
+    branches: ["qa/p122-humanoid-rig-diagnostics"]
+jobs:
+  rig-diagnostics:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Repeat focused rig diagnostics three times
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            node --test tests-js/avatar_rig_diagnostics.test.mjs
+          done
