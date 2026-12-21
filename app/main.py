@@ -71,6 +71,7 @@ from core.audio_health import AudioHealthMonitor
 from core.reconnect_requests import ReconnectRequestState
 from core.reconnect_backoff import ReconnectBackoff
 from core.supervisor_errors import contains_cancellation
+from core.failure_classifier import classify_failure
 from core.audio_liveness import AudioLivenessWatchdog
 from core.action_loader import strip_meta
 from actions.screen_processor  import _capture_camera, _capture_screen
@@ -3227,19 +3228,21 @@ class JarvisLive:
                     self._reconnect_backoff.reset()
                     continue
 
-                # Network / timeout errors — log clearly and back off
-                is_net_err = any(k in err_str for k in (
-                    "TimeoutError", "timed out", "getaddrinfo",
-                    "ConnectionRefusedError", "OSError", "Cannot connect",
-                ))
-                if is_net_err:
+                # Retry only failures positively identified as transient.
+                # Unknown/local faults are surfaced and stop this supervisor;
+                # blindly retrying them hides actionable bugs and bad settings.
+                if classify_failure(e) == "transient":
                     retry_delay = self._reconnect_backoff.failure()
                     self.ui.write_log(
-                        f"NET: Connection failed — retrying in {retry_delay}s. "
-                        "(a VPN may be required)"
+                        f"NET: Temporary provider/network failure — retrying in {retry_delay}s."
                     )
                 else:
-                    self._reconnect_backoff.reset()
+                    self.ui.write_log(
+                        f"ERR: Automatic reconnect stopped after non-transient "
+                        f"{type(e).__name__}: {e}. Check the error log and configuration."
+                    )
+                    self.ui.set_state("SLEEPING")
+                    raise
             finally:
                 self.session = None
                 self._session_connected_at = None

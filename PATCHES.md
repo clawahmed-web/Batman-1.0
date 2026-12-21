@@ -1088,3 +1088,14 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Add six focused classification/source-contract tests and a dedicated Ubuntu/Windows workflow repeating P145 and P144–P133/P127 lifecycle suites three times.
 - CI and source-contract tests do not replace a real GUI-close-during-session and physical-device shutdown check.
 - Preserve dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142 → P143 → P144 → P145.
+
+
+## P146 — transient failure classification (candidate, 21 December 2026)
+- Branch: `qa/p146-transient-failure-classification`, stacked on P145 PR #148.
+- Replace generic network-message matching (including broad `OSError`) with conservative typed/status/errno classification.
+- Only known timeouts, connection failures, temporary DNS, recognized transient HTTP/provider statuses and explicit transient provider messages enter the existing bounded P144 backoff.
+- Nested exception groups are retryable only when every leaf is transient; mixed groups fail closed.
+- Preserve P145 cancellation guard and existing Gemini quota/model fallback, API-key prompt and Live-config compatibility branches.
+- Unknown/local/actionable failures now log an explicit stop message, set the UI to SLEEPING and re-raise after session cleanup instead of silently retrying forever.
+- Add nine focused tests and a dedicated Ubuntu/Windows workflow repeating P146 and P145–P133/P127 lifecycle regressions three times.
+- CI does not replace real provider outage, invalid credential, GUI and physical audio acceptance.

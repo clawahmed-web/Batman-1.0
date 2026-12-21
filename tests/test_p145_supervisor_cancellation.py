@@ -38,10 +38,14 @@ class CancellationClassificationTests(unittest.TestCase):
         self.assertLess(guard, reconnect)
         self.assertIn("from core.supervisor_errors import contains_cancellation", source)
 
-    def test_cancelled_error_is_not_classified_by_error_text_as_network(self):
+    def test_cancelled_error_is_not_classified_as_retryable(self):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
-        network_block = source[source.index("is_net_err = any"):source.index("if is_net_err:", source.index("is_net_err = any"))]
-        self.assertNotIn('"CancelledError"', network_block)
+        self.assertIn("if contains_cancellation(e):", source)
+        self.assertLess(
+            source.index("if contains_cancellation(e):"),
+            source.index('if classify_failure(e) == "transient":'),
+        )
+        self.assertNotIn('"CancelledError"', source)
 
 
 if __name__ == "__main__":

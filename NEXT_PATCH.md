@@ -349,3 +349,10 @@
 - Run the exact-head Ubuntu/Windows workflow three times for P145 and all dependent reconnect/audio lifecycle suites.
 - Owner-device acceptance still required: close BATMAN during an active provider session and confirm shutdown completes without a new reconnect attempt; repeat with an active microphone stream.
 - Next audit after P145: classify ordinary provider exceptions versus local programming/configuration failures so only transient failures enter retry/backoff, without hiding actionable faults.
+
+
+## P146 — next verification
+- Review PR #149 as a child of P145 PR #148; preserve the stacked dependency chain and do not merge out of order.
+- Confirm exact-head Ubuntu/Windows classifier workflow passes all three repetitions, including P145 cancellation and P144–P133/P127 regressions.
+- Acceptance: induce a genuine temporary network failure and confirm bounded retry; separately test invalid credentials/configuration and an unknown local exception to confirm they are visible and do not enter a retry loop.
+- Next audit: ensure the top-level runtime/GUI reports a stopped supervisor clearly and offers a safe user-initiated restart path, without silently restarting non-transient failures.
