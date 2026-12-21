@@ -1,3 +1,18 @@
+# BATMAN 1.0 — current continuation pointer (21 December 2026)
+
+> This current-state block supersedes the older P120–P155 planning notes below where they conflict. Historical verification instructions are retained for traceability.
+
+- Current repository: `clawahmed-web/Batman-1.0`, branch `main`.
+- P154 + P155 are merged through PR #162 at `4b3991a08797c1da80f06846e2ab23c08f6b1e28`.
+- A03 Windows portable clean-launch passed three fresh extraction/launch cycles.
+- A04 run `50854080607`: integration and Ollama/Qwen3 jobs both completed successfully. Arabic required retry after an initial read timeout; physical RTX 3050 performance is not yet measured.
+- Do not select P156 from stale notes. Inspect current integrated UI/VRM implementation and executable tests first; the current avatar path already includes dynamic VRM update, audio-driven visemes, generation guards, avatar replacement cleanup and pagehide teardown.
+- Next acceptance work is real Android/Windows device testing: microphone/speaker, interruption, dashboard cleanup, representative VRM rendering and latency. Do not claim CI as physical-device acceptance.
+- Keep Persona, Avatar and assistant identity distinct. Keep the VRM animation runtime authoritative; do not add static pose controls or manual bone overrides.
+- Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and accepted.
+
+---
+
 # BATMAN 1.0 — current handoff (20 December 2026)
 
 ## Verified mainline
