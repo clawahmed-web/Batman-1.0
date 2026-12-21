@@ -3486,17 +3486,17 @@ class MainWindow(QMainWindow):
 
     def push_visemes(self, frames, hop: float, at: float, generation=None) -> None:
         """Keep the classic HUD and full-body VRM aligned to one speech generation."""
-        self.hud.push_visemes(frames, hop, at)
+        self.hud.push_visemes(frames, hop, at, generation)
         widget = self._avatar_hud_widget
         if widget is not None:
             widget.push_visemes(frames, hop, at, generation)
 
     def clear_visemes(self, generation=None) -> None:
-        """Invalidate pending mouth frames on the active full-body avatar."""
+        """Invalidate pending mouth frames on both HUD renderers."""
+        self.hud.clear_visemes(generation)
         widget = self._avatar_hud_widget
         if widget is not None:
             widget.clear_visemes(generation)
-
     def _apply_state(self, state: str):
         self.hud.state    = state
         self.hud.speaking = (state == "SPEAKING")
