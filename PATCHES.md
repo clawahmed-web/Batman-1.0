@@ -890,3 +890,8 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Creates the controller with the candidate VRM, disposes it on failed load/replacement/pagehide, and preserves the existing assistant expression presets.
 - Adds focused Node tests, preview integration assertions and three-repeat Ubuntu/Windows regression workflow.
 - Real browser/WebGL expression quality and model-specific preset support remain separate acceptance checks.
+
+
+## P121 review follow-up — 21 December 2026
+- Eye and head attention targets are independent in the controller; the prior implementation reused eye targets and attenuated head movement twice.
+- P124 inherits the corrected source and regression. P123 exact-head Ubuntu/Windows CI passed three repetitions per platform; real-VRM visual acceptance remains separate.
