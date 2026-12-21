@@ -171,6 +171,7 @@ class AvatarHudWidget(QWidget):
         header.addWidget(self.return_button)
         layout.addLayout(header)
         self.browser = QWebEngineView(self)
+        self._viseme_generation = 0
         self._speaking = False
         self._state = "IDLE"
         self._resume_state = "IDLE"
@@ -213,11 +214,15 @@ class AvatarHudWidget(QWidget):
         self._state = value
         self._apply_avatar_state()
 
-    def push_visemes(self, frames, hop: float, at: float) -> None:
-        """Forward the actual speaker-timed mouth frames to this VRM preview."""
+    def push_visemes(self, frames, hop: float, at: float, generation=None) -> None:
+        """Forward speaker-timed frames only while their speech generation is current."""
         if not frames:
             return
         try:
+            generation = self._viseme_generation if generation is None else int(generation)
+            if generation < self._viseme_generation or generation < 0:
+                return
+            self._viseme_generation = generation
             payload = json.dumps(
                 [[float(value) for value in frame] for frame in frames],
                 allow_nan=False, separators=(",", ":"),
@@ -227,16 +232,39 @@ class AvatarHudWidget(QWidget):
             if not __import__("math").isfinite(start):
                 return
             self.browser.page().runJavaScript(
-                "if (window.setBatmanVisemeSchedule) window.setBatmanVisemeSchedule("
-                + payload + "," + json.dumps(interval) + "," + json.dumps(start) + ");"
+                "if (window.setBatmanVisemeGeneration) window.setBatmanVisemeGeneration("
+                + str(generation) + "); "
+                + "if (window.setBatmanVisemeSchedule) window.setBatmanVisemeSchedule("
+                + payload + "," + json.dumps(interval) + "," + json.dumps(start)
+                + "," + str(generation) + ");"
             )
         except (TypeError, ValueError, OverflowError):
             return
 
+    def clear_visemes(self, generation=None) -> None:
+        """Invalidate pending JavaScript deliveries from an earlier speech turn."""
+        if generation is None:
+            script = "if (window.clearBatmanVisemeSchedule) window.clearBatmanVisemeSchedule();"
+        else:
+            try:
+                generation = int(generation)
+            except (TypeError, ValueError, OverflowError):
+                return
+            if generation < self._viseme_generation:
+                return
+            self._viseme_generation = generation
+            script = (
+                "if (window.clearBatmanVisemeSchedule) window.clearBatmanVisemeSchedule("
+                + str(generation) + ");"
+            )
+        self.browser.page().runJavaScript(script)
+
     def _apply_avatar_state(self, *_args) -> None:
         speaking = "true" if self._speaking else "false"
         self.browser.page().runJavaScript(
-            "if (window.setBatmanExpression) window.setBatmanExpression("
+            "if (window.setBatmanVisemeGeneration) window.setBatmanVisemeGeneration("
+            + str(self._viseme_generation) + "); "
+            + "if (window.setBatmanExpression) window.setBatmanExpression("
             + json.dumps(self._expression) + "); "
             + "if (window.setBatmanState) window.setBatmanState("
             + json.dumps(self._state) + "); "
