@@ -1,0 +1,46 @@
+name: BATMAN P136 audio device handover
+on:
+  pull_request:
+    paths:
+      - "app/main.py"
+      - "app/core/playback_output.py"
+      - "tests/test_p136_audio_device_handover.py"
+      - "tests/test_p135_output_stream_identity.py"
+      - "tests/test_p134_interruptible_output.py"
+      - "tests/test_p133_viseme_interrupt_epoch.py"
+      - "tests/test_p127_viseme_interruption_reset.py"
+      - ".github/workflows/batman-p136-audio-device-handover.yml"
+      - "handoff/P136.md"
+      - "PATCHES.md"
+      - "NEXT_PATCH.md"
+  push:
+    branches: ["qa/p136-audio-device-handover"]
+permissions:
+  contents: read
+jobs:
+  audio-device-handover:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat audio lifecycle regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p136_audio_device_handover
+            python -m unittest tests.test_p135_output_stream_identity
+            python -m unittest tests.test_p134_interruptible_output
+            python -m unittest tests.test_p133_viseme_interrupt_epoch
+            python -m unittest tests.test_p127_viseme_interruption_reset
+          done

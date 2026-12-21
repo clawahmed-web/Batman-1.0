@@ -1407,3 +1407,20 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - Controller accepts an optional `allowedBones` list; default behavior remains backward-compatible for existing callers.
 - Adds tests for selected bone sets and controller allowlist enforcement, plus three-repeat Node/Python suites on Ubuntu and Windows.
 - Browser/WebGL and owner-device visual acceptance remain separate.
+
+
+## P124 — smooth expression state layer (candidate)
+- Adds a lifecycle-managed VRM expression controller that blends emotion presets instead of snapping expression weights each frame.
+- Keeps speech mouth (aa) and blink channels independent while clamping weights and smoothing transitions.
+- Creates the controller with the candidate VRM, disposes it on failed load/replacement/pagehide, and preserves the existing assistant expression presets.
+- Adds focused Node tests, preview integration assertions and three-repeat Ubuntu/Windows regression workflow.
+- Real browser/WebGL expression quality and model-specific preset support remain separate acceptance checks.
+
+
+## P125 — audio-driven VRM viseme input (candidate)
+- Branch: `qa/p125-audio-viseme-expression-bridge`, stacked on P124.
+- The VRM preview no longer fabricates mouth motion from elapsed time. It accepts actual playback viseme frames through `window.setBatmanVisemeFrame`.
+- Five standard VRM mouth channels (`aa/ih/ou/ee/oh`) are derived from audio level, openness and lip width; transitions are smoothed, values clamped, silence closes the mouth, and blink/emotion channels remain independent.
+- Tests cover audio-shape differentiation, invalid/silent frames, smoothing and preview integration. Dedicated Ubuntu/Windows CI repeats the focused suites three times.
+- Not end-to-end yet: desktop Python playback currently feeds the native Avatar HUD, not this browser preview. P126 must connect the producer and receiver using a bounded local transport and stale-session protection.
+- CI and visual/hardware acceptance remain separate.
