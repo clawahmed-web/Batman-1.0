@@ -194,4 +194,12 @@
 
 
 ## P121 review follow-up — 21 December 2026
-- Preserve independent eye/head attention calculation and smoothing across all stacked avatar patches.
+- Preserve independent eye/head attention calculation and smoothing in all stacked avatar patches.
+
+
+## Current next step — after P132
+- P131 hardens expression mapping validation, failure-tolerant disposal and post-disposal no-op behavior.
+- P132 protects the viseme scheduler from out-of-order overlapping audio batches while preserving timeline alignment.
+- Before starting P133, synchronize P131/P132 with the current P130/P131 ancestry and rerun exact-head Ubuntu/Windows workflows.
+- Then review the integrated speaking lifecycle end to end: continuous speech chunks, overlap, late arrival, interruption, normal completion, avatar replacement and pagehide. Do not claim physical lip-sync acceptance without testing actual playback output and representative VRM models.
+- Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.

@@ -533,6 +533,9 @@ function disposeBatmanScene(root) {
 }
 
 function clearCurrentAvatar() {
+  // A model replacement or preview teardown must not carry queued mouth frames
+  // or an active viseme target into the next avatar instance.
+  window.clearBatmanVisemeSchedule?.();
   expressionController?.dispose();
   expressionController = null;
   attentionController?.dispose();
