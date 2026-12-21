@@ -44,7 +44,7 @@ class SafeRuntimeRestartTests(unittest.TestCase):
         callback_end = runner.index("try:", callback_start)
         shutdown_callback = runner[callback_start:callback_end]
         self.assertIn("runtime_stopped.set()", shutdown_callback)
-        self.assertIn("ui.root.quit()", shutdown_callback)
+        self.assertIn("ui.request_app_quit()", shutdown_callback)
         self.assertIn("except asyncio.CancelledError as e:", runner)
         self.assertIn("except Exception as e:", runner)
         self.assertIn("_report_runtime_failure(e)", runner)
@@ -65,7 +65,7 @@ class SafeRuntimeRestartTests(unittest.TestCase):
         self.assertIn("close_fds=True", source[launch:exit_process])
         handoff = source[source.index("while restart_requested.is_set():"):]
         self.assertLess(handoff.index("_run_exit_handlers()"), handoff.index("_subprocess.Popen("))
-        self.assertIn("ui.root.quit()", source)
+        self.assertIn("ui.request_app_quit()", source)
         self.assertGreaterEqual(source.count("ui.root.mainloop()"), 2)
 
     def test_restart_command_supports_source_and_frozen_builds(self):

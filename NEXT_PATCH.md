@@ -428,3 +428,12 @@
 - Adds source-contract tests and a dedicated Ubuntu/Windows workflow; P153 shutdown regressions repeat three times.
 - Exact-head A03 clean-launch must still pass three fresh extractions and normal process exit before the portable package is accepted.
 - Autonomous Self-Development Engine remains deferred until the user-facing interface is complete.
+
+
+## P155 — shutdown regression contract alignment (candidate, 21 December 2026)
+- Branch: `qa/p155-shutdown-contract-alignment`, based on P154 `f76d681c80405b4a5d043187f9bc3d494cdce6f6`.
+- Updated older P148/P150/P152 source-contract tests to assert the new queued `ui.request_app_quit()` API introduced in P154, instead of requiring direct `ui.root.quit()` calls.
+- Preserved the runtime-unwind and cleanup ordering checks; no production shutdown safety checks were weakened.
+- Added a three-repeat Ubuntu/Windows regression workflow covering P148, P150, P152, P153 and P154.
+- Portable A03 clean-launch remains a separate required acceptance gate.
+- Autonomous Self-Development Engine remains deferred until the user-facing interface is complete.
