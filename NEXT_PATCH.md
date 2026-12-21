@@ -319,3 +319,11 @@
 - Exact-head workflow 50797452455 passed on Ubuntu and Windows. Each platform ran ten focused suites three times (249 test executions per platform), plus compileall. Physical audio acceptance remains manual.
 - Preserve merge dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141.
 - Next review target: reconnect-event coalescing and duplicate reconnect requests from simultaneous audio-topology, callback-stall and stream-inactive signals.
+
+
+## P142 — current continuation (21 December 2026)
+- P142 is an open draft candidate on `qa/p142-reconnect-request-coalescing`, stacked on P141 PR #144.
+- It fixes last-writer-wins reconnect metadata: a deliberate fresh-session request now takes precedence over concurrent resumable reconnect causes. Pending requests survive the previous TaskGroup unwinding.
+- Exact-head workflow [50798095140](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50798095140) passed on Ubuntu and Windows after correcting the concurrent-test barrier. Each platform completed eleven suites three times (276 test executions per platform), plus compileall.
+- Preserve dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142.
+- Next review: inspect the full reconnect loop for event/request handoff races and ensure one logical batch causes one rebuild even when multiple trigger sources fire together.
