@@ -43,3 +43,12 @@ test("non-VRM assets fail closed with a useful fallback", () => {
   assert.equal(report.status, "unsupported");
   assert.equal(report.features.headAttention, false);
 });
+
+import { selectBatmanMotionBones } from "../app/dashboard/static/avatar_rig_diagnostics.js";
+
+test("motion bone selection disables unsafe layers and preserves supported core motion", () => {
+  const partial = diagnoseBatmanHumanoidRig(rig(["hips","spine","head","chest","leftUpperArm","rightUpperArm"]));
+  assert.deepEqual(selectBatmanMotionBones(partial), ["hips","spine","head","chest","leftUpperArm","rightUpperArm"]);
+  const limited = diagnoseBatmanHumanoidRig(rig(["hips","chest"]));
+  assert.deepEqual(selectBatmanMotionBones(limited), []);
+});

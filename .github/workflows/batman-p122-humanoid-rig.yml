@@ -31,6 +31,7 @@ jobs:
         run: |
           set -e
           for attempt in 1 2 3; do
+            node --test tests-js/avatar_attention.test.mjs
             node --test tests-js/avatar_rig_diagnostics.test.mjs
             python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
           done

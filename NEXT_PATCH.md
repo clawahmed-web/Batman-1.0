@@ -139,7 +139,14 @@
 - Browser/WebGL visual acceptance across representative user VRMs remains separate from source tests.
 
 
-## P121 code-review follow-up — 21 December 2026
-- The attention controller now consumes separately calculated head and eye targets, each with independent smoothing; the prior implementation attenuated the head target twice.
-- P122 includes the corrected attention implementation and a regression asserting the target relationship. Do not drop this inherited fix while syncing the stacked branch.
-- P121 exact-head CI and real-VRM visual acceptance remain required gates.
+## P123 — rig-aware procedural motion fallbacks (in progress)
+- Adds a capability-driven bone allowlist. The preview diagnoses each candidate VRM before constructing its motion controller and only enables motion layers justified by the actual rig.
+- Incomplete core hips/spine/head chain disables procedural body offsets entirely, leaving imported animation authoritative. Partial rigs retain only supported torso/head, arm and leg layers; missing limbs are never synthesized.
+- Controller accepts an optional `allowedBones` list; default behavior remains backward-compatible for existing callers.
+- Adds tests for selected bone sets and controller allowlist enforcement, plus three-repeat Node/Python suites on Ubuntu and Windows.
+- Browser/WebGL and owner-device visual acceptance remain separate.
+
+
+## P121 review follow-up — 21 December 2026
+- Eye and head attention targets are now independent in both calculation and controller smoothing; this avoids double attenuation of head movement.
+- P123 inherits the correction and verifies the controller output. Keep this fix when synchronizing later stacked patches.

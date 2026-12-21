@@ -137,9 +137,12 @@ export function createBatmanMotionController(THREE, vrm, profileId, options = {}
   if (!THREE?.Quaternion || !THREE?.Euler || !vrm?.humanoid) {
     throw new TypeError("A Three.js runtime and humanoid VRM are required");
   }
-  const names = ["hips", "spine", "chest", "upperChest", "head",
+  const defaultNames = ["hips", "spine", "chest", "upperChest", "head",
     "leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm",
     "leftUpperLeg", "rightUpperLeg"];
+  const names = Array.isArray(options.allowedBones)
+    ? defaultNames.filter((name) => options.allowedBones.includes(name))
+    : defaultNames;
   const bones = new Map();
   for (const name of names) {
     const node = vrm.humanoid.getNormalizedBoneNode(name);
