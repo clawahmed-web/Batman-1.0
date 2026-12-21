@@ -5,7 +5,9 @@ on:
     paths:
       - 'app/dashboard/static/avatar_preview.html'
       - 'app/dashboard/static/avatar_motion.js'
+      - 'app/dashboard/static/avatar_expression.js'
       - 'tests-js/avatar_motion.test.mjs'
+      - 'tests-js/avatar_expression.test.mjs'
       - 'app/gui/avatar_creator.py'
       - 'app/gui/window.py'
       - 'tests/test_avatar_creator_dialog.py'
@@ -38,7 +40,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests-js/avatar_motion.test.mjs
+      - run: node --test tests-js/avatar_motion.test.mjs tests-js/avatar_expression.test.mjs
       - run: python -m compileall -q app tests
       - run: |
           for run in 1 2 3; do
@@ -62,7 +64,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests-js/avatar_motion.test.mjs
+      - run: node --test tests-js/avatar_motion.test.mjs tests-js/avatar_expression.test.mjs
       - run: python -m pip install PyQt6 PyQt6-WebEngine
       - run: python -m compileall -q app tests
       - shell: pwsh
