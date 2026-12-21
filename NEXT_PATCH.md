@@ -452,3 +452,13 @@
 - Added a three-repeat Ubuntu/Windows regression workflow covering P148, P150, P152, P153 and P154.
 - Portable A03 clean-launch remains a separate required acceptance gate.
 - Autonomous Self-Development Engine remains deferred until the user-facing interface is complete.
+
+
+---
+
+## Current continuation pointer — 21 December 2026
+- P154/P155 are merged in main; A03 clean portable launch passed three cycles; A04 Qwen3/Windows CI passed both jobs (Arabic needed retry after one timeout).
+- P156 is in progress on `qa/p156-arabic-viseme-support`: Arabic transcript hints now map to conservative mouth articulation classes while PCM remains authoritative for timing and intensity.
+- Run exact-head tests before merge. Do not call this real-device acceptance.
+- Next inspect dashboard-to-preview viseme transport and end-to-end speech interruption/session replacement; then validate Persona/Avatar/profile separation and actual UI flow.
+- Keep the autonomous self-development engine deferred until the user-facing interface is complete and accepted.
