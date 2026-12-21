@@ -137,3 +137,9 @@
 - Produces conservative fallbacks: preserve imported animation, skip unsupported limb/eye layers, and avoid inventing missing bones.
 - Tests cover full, partial, limited and non-VRM assets. Dedicated Ubuntu/Windows CI repeats the focused Node suite three times.
 - Browser/WebGL visual acceptance across representative user VRMs remains separate from source tests.
+
+
+## P121 code-review follow-up — 21 December 2026
+- The attention controller now consumes separately calculated head and eye targets, each with independent smoothing; the prior implementation attenuated the head target twice.
+- P122 includes the corrected attention implementation and a regression asserting the target relationship. Do not drop this inherited fix while syncing the stacked branch.
+- P121 exact-head CI and real-VRM visual acceptance remain required gates.
