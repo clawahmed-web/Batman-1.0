@@ -201,3 +201,11 @@
 - setTarget, setVisemeFrame and update no longer allow post-disposal state changes or writes.
 - Added malformed mapping, cleanup-failure and post-disposal regressions. Exact-head Ubuntu/Windows three-repeat CI is pending.
 - Real browser/WebGL facial behavior and model-specific expression support still require visual acceptance with representative VRM files.
+
+
+## Current next step — after P132
+- P131 hardens expression mapping validation, failure-tolerant disposal and post-disposal no-op behavior.
+- P132 protects the viseme scheduler from out-of-order overlapping audio batches while preserving timeline alignment.
+- Before starting P133, synchronize P131/P132 with the current P130/P131 ancestry and rerun exact-head Ubuntu/Windows workflows.
+- Then review the integrated speaking lifecycle end to end: continuous speech chunks, overlap, late arrival, interruption, normal completion, avatar replacement and pagehide. Do not claim physical lip-sync acceptance without testing actual playback output and representative VRM models.
+- Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.
