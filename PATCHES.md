@@ -968,8 +968,10 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 ## P133 — reject stale viseme batches after interruption (candidate)
 - Branch: `qa/p133-viseme-interrupt-epoch-guard`, stacked on P132.
 - Tags every received audio chunk with the current monotonic speech generation. The playback loop rejects queued chunks whose generation is no longer current and keeps a newer-generation chunk pending rather than mixing it into an older batch.
-- Interrupt and normal speech stop advance the generation and clear the active full-body avatar schedule. The UI widget rejects older generations and forwards the generation to the browser.
-- The browser preview uses a monotonic generation gate. A delayed JavaScript viseme delivery from a previous speech turn is rejected even if it executes after the clear call.
-- Adds Node tests for monotonic generation acceptance and Python source-contract tests for queue tagging, interruption invalidation, playback filtering and UI/browser propagation.
+- Interrupt and normal speech stop advance the generation before stale queued chunks can be played, then clear the active mouth schedule.
+- The classic HUD and full-body VRM widget both serialize generation checks and clears under their own locks; the browser preview rejects any schedule whose generation is not current.
+- Playback batches never mix generations. If a newer generation arrives while an older batch is being assembled, it is held for the next pass rather than appended to the older audio.
+- Adds Node tests for monotonic generation acceptance and Python source-contract tests for queue tagging, interruption invalidation, playback filtering and propagation through both HUD renderers and the browser.
+- The integrated workflow repeats Python and Node lifecycle suites three times on Ubuntu and Windows.
 - Exact-head Ubuntu/Windows CI is pending. The currently buffered physical speaker output may still finish within the audio device's existing buffer; this patch prevents stale mouth schedules from being reintroduced after stop.
 - Real speaker interruption, browser/WebGL facial quality and owner-device acceptance remain separate.
