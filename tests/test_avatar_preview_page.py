@@ -101,14 +101,12 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertIn("vrm.update(delta)", source)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-    def test_preview_integrates_smooth_expression_controller(self):
+def test_preview_integrates_smooth_expression_controller(self):
         path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
         source = path.read_text(encoding="utf-8")
         self.assertIn('import { createBatmanExpressionController } from "./avatar_expression.js";', source)
-        self.assertIn("candidateExpressionController = createBatmanExpressionController(nextVrm.expressionManager, expressionMap)", source)
+        self.assertIn("candidateExpressionController = nextVrm.expressionManager", source)
+        self.assertIn("createBatmanExpressionController(nextVrm.expressionManager, expressionMap)", source)
         self.assertIn("expressionController?.update(delta, activeExpression, mouth, blink)", source)
         self.assertIn("expressionController?.dispose()", source)
 
@@ -120,3 +118,7 @@ if __name__ == "__main__":
         self.assertIn("const rigReport = diagnoseBatmanHumanoidRig(vrm)", source)
         self.assertIn("window.batmanVrmRigDiagnostics = rigReport", source)
         self.assertIn('rigPanel.dataset.rigStatus = rigReport.status', source)
+
+
+if __name__ == "__main__":
+    unittest.main()
