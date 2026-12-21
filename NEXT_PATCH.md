@@ -114,8 +114,8 @@
 - P121 adds subtle state-aware eye/head attention, frame-rate-aware smoothing, reduced-motion support, graceful missing-eye-bone handling, and reversible additive offsets layered after source VRM animation.
 - Preview update order is attention-offset removal → body-motion-offset removal → `vrm.update(delta)` → body-motion layer → attention layer. Teardown disposes attention with the active VRM.
 - P121 adds Node tests, preview integration assertions, and a dedicated Ubuntu/Windows workflow with three repetitions.
-- P121 is not merged; exact-head CI and real VRM visual acceptance remain pending.
-- Next after P121: P122 humanoid-rig compatibility diagnostics and model-specific graceful fallbacks.
+- P121 exact-head attention tests passed on Ubuntu and Windows. The remaining A04 Ollama integration job was still running at the latest check; do not merge until all exact-head workflows complete.
+- P122 is now active on `qa/p122-humanoid-rig-diagnostics` (based on the P121 candidate branch). It adds read-only rig diagnostics and feature-safe fallbacks; it does not mutate the imported VRM or replace source animation.
 - See `handoff/P120.md` and `handoff/P121.md`. CI is not owner-device acceptance.
 
 ## Deferred milestone — Autonomous Self-Development Engine (after the BATMAN interface)
@@ -129,3 +129,11 @@
 - Support safe self-update/restart orchestration for BATMAN components, with health checks and recovery if restart/update fails.
 - Keep a human approval gate before merging or publishing changes; never claim a successful runtime update from code-generation or CI evidence alone.
 - Track as a post-interface milestone; no implementation is authorized before the interface is complete.
+
+
+## P122 — humanoid rig diagnostics (in progress)
+- New `avatar_rig_diagnostics.js` inspects normalized VRM bones without mutating the model.
+- Reports full/partial/limited/unsupported rig status, present and missing core/optional bones, and explicit support flags for full-body motion, upper-body motion, head/eye attention, hand gestures and leg motion.
+- Produces conservative fallbacks: preserve imported animation, skip unsupported limb/eye layers, and avoid inventing missing bones.
+- Tests cover full, partial, limited and non-VRM assets. Dedicated Ubuntu/Windows CI repeats the focused Node suite three times.
+- Browser/WebGL visual acceptance across representative user VRMs remains separate from source tests.
