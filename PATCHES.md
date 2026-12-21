@@ -965,15 +965,10 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Fully malformed batches remain rejected. Regression coverage asserts the exact audible timestamps around an invalid middle frame.
 
 
-## P133 — reject stale viseme batches after interruption (candidate)
-- Branch: `qa/p133-viseme-interrupt-epoch-guard`, stacked on P132.
-- Tags every received audio chunk with the current monotonic speech generation. The playback loop rejects queued chunks whose generation is no longer current and keeps a newer-generation chunk pending rather than mixing it into an older batch.
-- Interrupt and normal speech stop advance the generation before stale queued chunks can be played, then clear the active mouth schedule.
-- The classic HUD and full-body VRM widget both serialize generation checks and clears under their own locks; the browser preview rejects any schedule whose generation is not current.
-- Playback batches never mix generations. If a newer generation arrives while an older batch is being assembled, it is held for the next pass rather than appended to the older audio.
-- Adds Node tests for monotonic generation acceptance and Python source-contract tests for queue tagging, interruption invalidation, playback filtering and propagation through both HUD renderers and the browser.
-- The integrated workflow repeats Python and Node lifecycle suites three times on Ubuntu and Windows.
-- Normal end-of-turn handling rechecks the completion event and audio queue while holding the generation lock before advancing the epoch, closing a race where a stale timeout could invalidate a new turn's first audio chunk.
-- Exact-head source head `3dc984bbd8fa37d4ae15cf8306c718541a4cb461` passed the dedicated P133 push run [50780372163](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50780372163) and PR run [50780378314](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50780378314) on Ubuntu and Windows, with three repetitions per platform. Integrated lifecycle run [50780378317](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50780378317) also passed both platforms.
-- The currently buffered physical speaker output may still finish within the audio device's existing buffer; this patch prevents stale mouth schedules from being reintroduced after stop.
-- Real speaker interruption, browser/WebGL facial quality and owner-device acceptance remain separate.
+## P133 — reject stale viseme batches after interruption (CI-verified; device acceptance pending)
+- Branch: `qa/p133-viseme-interrupt-epoch-guard`; exact current head at code validation: `1bb2a831a837b851b9da8a3fffe9b2da84770291`.
+- Tags received PCM chunks with the current monotonic speech generation; rejects stale chunks before viseme generation/dispatch; batches never mix generations; newer-generation chunks are held for the next playback pass.
+- Advances generation on interruption, normal stop and reconnect; serializes generation checks/clears in the classic HUD and full-body VRM widget; browser preview rejects stale schedule calls.
+- Preserved the original CRLF line endings in `app/main.py`, reducing its reported diff from 6,290 line changes to 124 meaningful additions/deletions.
+- Exact-head dedicated push run [50782137700](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782137700), dedicated PR run [50782144114](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782144114), and integrated lifecycle run [50782144191](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782144191) passed on Ubuntu and Windows. Focused suites repeated three times per platform.
+- Audio already submitted to the physical output device may finish within its existing buffer. Physical interruption/restart timing, Arabic lip-sync quality, representative browser/WebGL facial appearance and owner-device acceptance remain separate checks.
