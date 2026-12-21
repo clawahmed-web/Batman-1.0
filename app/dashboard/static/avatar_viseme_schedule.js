@@ -10,14 +10,17 @@ export function createBatmanVisemeScheduler(options = {}) {
 
   function push(batch, interval, audibleAt) {
     if (!Array.isArray(batch) || !Number.isFinite(interval) || !Number.isFinite(audibleAt)) return false;
-    const clean = batch.slice(0, Math.min(512, maxFrames)).filter(frame =>
-      Array.isArray(frame) && frame.length >= 3 && frame.slice(0, 3).every(Number.isFinite)
-    ).map(frame => [
+    // Preserve the timestamp slot for every input frame. Filtering malformed
+    // entries would compress the batch and make later mouth shapes play early.
+    const sourceFrames = Array.from(batch.slice(0, Math.min(512, maxFrames)));
+    const isValidFrame = frame =>
+      Array.isArray(frame) && frame.length >= 3 && frame.slice(0, 3).every(Number.isFinite);
+    if (!sourceFrames.some(isValidFrame)) return false;
+    const clean = sourceFrames.map(frame => isValidFrame(frame) ? [
       clamp(frame[0], 0, 1),
       clamp(frame[1], 0, 1),
       clamp(frame[2], -1, 1)
-    ]);
-    if (!clean.length) return false;
+    ] : [0, 0, 0]);
     const step = clamp(interval, 0.001, 0.1);
     // Audio callbacks can arrive late. Discard frames whose audible window has
     // already passed, and trim the elapsed prefix from partially late batches.
