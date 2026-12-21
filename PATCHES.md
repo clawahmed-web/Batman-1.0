@@ -1138,3 +1138,12 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Avoid scheduling a duplicate session summary after the voice shutdown path has already awaited it.
 - Add nine source-contract tests and a dedicated Ubuntu/Windows workflow repeating P150, P149, P148, P147–P133 and P127 regressions three times.
 - CI is not physical-device acceptance. Voice shutdown during active speech/background work, microphone/speaker release and no-orphan-process behavior still require owner-device testing.
+
+
+## P151 — testable graceful shutdown coordinator (candidate, 21 December 2026)
+- Branch: `qa/p151-testable-shutdown-coordinator`, stacked on P150 PR #153.
+- Extract one-shot request state, event binding/signalling, TaskGroup watcher behavior and nested exception-group recognition into `app/core/runtime_shutdown.py`.
+- Route the live runtime through the coordinator without changing the goodbye, summary, cleanup or process-exit sequence.
+- Add seven executable tests against the real coordinator, replacing source-only confidence for the core coordination behavior.
+- Add Ubuntu/Windows CI with three repetitions of P151, P150, P149, P148, P147–P133 and P127 suites.
+- Physical audio-device and owner-machine process cleanup still require device acceptance.

@@ -71,6 +71,7 @@ from core.audio_health import AudioHealthMonitor
 from core.reconnect_requests import ReconnectRequestState
 from core.reconnect_backoff import ReconnectBackoff
 from core.supervisor_errors import contains_cancellation
+from core.runtime_shutdown import ShutdownCoordinator, ShutdownSignal, is_shutdown_signal
 from core.failure_classifier import classify_failure
 from core.audio_liveness import AudioLivenessWatchdog
 from core.action_loader import strip_meta
@@ -557,19 +558,6 @@ TOOL_DECLARATIONS = [
     },
 ]
 
-class _ShutdownSignal(Exception):
-    """Raised by the session TaskGroup after a user-requested graceful shutdown."""
-
-
-def _is_shutdown_signal(exc: BaseException) -> bool:
-    """Recognize a shutdown request even when TaskGroup wraps it in an exception group."""
-    if isinstance(exc, _ShutdownSignal):
-        return True
-    if isinstance(exc, BaseExceptionGroup):
-        return any(_is_shutdown_signal(sub) for sub in exc.exceptions)
-    return False
-
-
 class _ReconnectSignal(Exception):
     """Raised inside the session TaskGroup to force a clean, voluntary reconnect
     (e.g. the user picked a new voice — the voice is fixed at connect time, so
@@ -634,7 +622,7 @@ class JarvisLive:
         self._finish_lock = threading.Lock()
         self._finished = False
         self._shutdown_requested = False
-        self._shutdown_started = False
+        self._shutdown_coordinator = ShutdownCoordinator()
         self._audio_health = AudioHealthMonitor()
         self._audio_liveness = AudioLivenessWatchdog(
             stale_after=8.0, confirmations=2
@@ -1288,9 +1276,7 @@ class JarvisLive:
 
     async def _watch_shutdown(self):
         """Unwind the session TaskGroup after the goodbye and summary are complete."""
-        assert self._shutdown_event is not None
-        await self._shutdown_event.wait()
-        raise _ShutdownSignal()
+        await self._shutdown_coordinator.wait()
 
     async def _watch_reconnect(self):
         """Session-scoped task: when a voluntary reconnect is requested, raise a
@@ -1837,11 +1823,10 @@ class JarvisLive:
                     # The session-scoped watcher raises inside the TaskGroup.
                     # asyncio.run then unwinds every session task and context
                     # manager before main() performs JarvisLive.finish().
-                    self._shutdown_event.set()
-                if self._shutdown_started:
+                    self._shutdown_coordinator.signal()
+                if not self._shutdown_coordinator.begin():
                     self.ui.write_log("SYS: Shutdown is already in progress.")
                 else:
-                    self._shutdown_started = True
                     self._keep_task(asyncio.create_task(_do_shutdown()))
 
             elif self._action_registry.has(name):
@@ -2954,7 +2939,7 @@ class JarvisLive:
     async def run(self):
         self._loop = asyncio.get_event_loop()
         self._reconnect_event = asyncio.Event()
-        self._shutdown_event = asyncio.Event()
+        self._shutdown_coordinator.bind()
 
         # ── Wire the shared core services to the interface ───────────────────
         # The confirmation gate is useless without a way to ask, and a memory
@@ -3185,8 +3170,8 @@ class JarvisLive:
                 # A user-requested shutdown is control flow, not a provider failure.
                 # Normalize TaskGroup's ExceptionGroup so the process runner can
                 # wait for asyncio.run to finish before asking the UI to close.
-                if _is_shutdown_signal(e):
-                    raise _ShutdownSignal() from None
+                if is_shutdown_signal(e):
+                    raise ShutdownSignal() from None
 
                 # Voluntary reconnect (voice change) — not an error. Rebuild the
                 # session immediately with no backoff and no scary logs.
@@ -3386,7 +3371,7 @@ def main():
         holder["jarvis"] = jarvis
         try:
             asyncio.run(jarvis.run())
-        except _ShutdownSignal:
+        except ShutdownSignal:
             # The session TaskGroup and its audio/dashboard contexts have fully
             # unwound before this thread asks Qt to leave its event loop.
             runtime_stopped.set()
