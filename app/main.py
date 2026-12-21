@@ -69,6 +69,7 @@ from core import inputlock, outcome
 from core.playback_output import InterruptibleOutput
 from core.audio_health import AudioHealthMonitor
 from core.reconnect_requests import ReconnectRequestState
+from core.reconnect_backoff import ReconnectBackoff
 from core.audio_liveness import AudioLivenessWatchdog
 from core.action_loader import strip_meta
 from actions.screen_processor  import _capture_camera, _capture_screen
@@ -664,6 +665,7 @@ class JarvisLive:
         self.ui.get_audio_health = self._audio_health.snapshot
         self._reconnect_event: asyncio.Event | None = None
         self._reconnect_requests = ReconnectRequestState()
+        self._reconnect_backoff = ReconnectBackoff(base_delay=3, max_delay=60, multiplier=2)
 
         # ── Session resumption ─────────────────────────────────────────
         # The server issues a resumption handle every few seconds and reissues
@@ -3013,6 +3015,9 @@ class JarvisLive:
                         self._playback_generation += 1
 
                     print("[JARVIS] Connected.")
+                    # Record when the provider session became usable. A brief
+                    # connect/drop flap must not erase the accumulated backoff.
+                    self._session_connected_at = time.monotonic()
                     if _resumed_with:
                         # Say it plainly: the difference between "it reconnected"
                         # and "it reconnected and still knows what we were doing"
@@ -3128,8 +3133,17 @@ class JarvisLive:
                         # A deliberate clean slate (voice change) — drop the
                         # handle so the next connect really does start empty.
                         self._resume_handle = None
-                    self._conn_backoff = 0
+                    self._reconnect_backoff.set_delay(0)
                     continue
+
+                # Only a session that stayed usable for 30 seconds clears the
+                # previous failure streak. Short connect/drop flaps keep backing
+                # off instead of repeatedly resetting to the same first delay.
+                connected_at = getattr(self, "_session_connected_at", None)
+                if connected_at is not None:
+                    self._reconnect_backoff.reset_if_stable(
+                        time.monotonic() - connected_at, stable_after=30
+                    )
 
                 # A resumption handle the server will not accept — expired, or
                 # belonging to a session it has since dropped. Without this, the
@@ -3146,7 +3160,7 @@ class JarvisLive:
                     print("[JARVIS] 🔗 Resumption handle rejected — starting a fresh session")
                     self.ui.write_log("SYS: Could not restore the conversation — starting fresh.")
                     self._resume_handle = None
-                    self._conn_backoff = 0
+                    self._reconnect_backoff.set_delay(0)
                     continue
 
                 err_str = str(e)
@@ -3165,9 +3179,9 @@ class JarvisLive:
                         f"model is out of quota."
                         if nxt != live_model else
                         "SYS: Every live model is rate-limited — retrying.")
-                    self._conn_backoff = 0 if nxt != live_model else 15
+                    self._reconnect_backoff.set_delay(0 if nxt != live_model else 15)
                     if nxt == live_model:
-                        await asyncio.sleep(self._conn_backoff)
+                        await asyncio.sleep(self._reconnect_backoff.current)
                     continue
 
                 # Turn-taking / media / thinking knobs rejected by the server
@@ -3208,7 +3222,7 @@ class JarvisLive:
                     while not self.ui._win._ready:
                         await asyncio.sleep(1)
                     print("[JARVIS] New API key saved — reconnecting...")
-                    self._conn_backoff = 3
+                    self._reconnect_backoff.reset()
                     continue
 
                 # Network / timeout errors — log clearly and back off
@@ -3217,16 +3231,16 @@ class JarvisLive:
                     "ConnectionRefusedError", "OSError", "Cannot connect",
                 ))
                 if is_net_err:
-                    _conn_backoff = min(getattr(self, "_conn_backoff", 3) * 2, 60)
-                    self._conn_backoff = _conn_backoff
+                    retry_delay = self._reconnect_backoff.failure()
                     self.ui.write_log(
-                        f"NET: Connection failed — retrying in {_conn_backoff}s. "
+                        f"NET: Connection failed — retrying in {retry_delay}s. "
                         "(a VPN may be required)"
                     )
                 else:
-                    self._conn_backoff = 3
+                    self._reconnect_backoff.reset()
             finally:
                 self.session = None
+                self._session_connected_at = None
                 # Only save if there was a real conversation (≥3 turns)
                 if len(self._session_log) >= 3:
                     self._keep_task(asyncio.create_task(self._save_session_summary()))
@@ -3237,7 +3251,7 @@ class JarvisLive:
             if self._dashboard:
                 await self._dashboard.broadcast({"type": "status", "state": "sleeping"})
 
-            delay = getattr(self, "_conn_backoff", 3)
+            delay = self._reconnect_backoff.current
             print(f"[JARVIS] Reconnecting in {delay}s...")
             await asyncio.sleep(delay)
 
