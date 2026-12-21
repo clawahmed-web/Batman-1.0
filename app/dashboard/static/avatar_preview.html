@@ -28,6 +28,7 @@
 <button id="reload-model" type="button" style="position:fixed;left:16px;top:58px;z-index:3;padding:8px 12px;border:1px solid #31516c;border-radius:7px;background:#10243a;color:#d8edff;cursor:pointer">RELOAD MODEL</button>
 <div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div>
 <div id="capabilities" aria-live="polite">Inspecting imported VRM capabilities…</div>
+<div id="rig-diagnostics" aria-live="polite" style="position:fixed;left:16px;top:108px;z-index:2;max-width:min(48vw,520px);max-height:22vh;overflow:auto;white-space:pre-wrap;padding:9px 12px;border:1px solid #31516c;border-radius:8px;background:rgba(5,14,25,.88);color:#d0e5f8;font:11px/1.45 ui-monospace,monospace">Humanoid rig diagnostics pending…</div>
 <div id="accessory-panel" style="position:fixed;right:16px;top:58px;z-index:3;width:min(320px,42vw);padding:12px;border:1px solid #27445d;border-radius:8px;background:rgba(5,14,25,.92);display:grid;gap:8px">
 <strong>LOCAL ACCESSORIES</strong>
 <select id="accessory-select" aria-label="Compatible accessory"><option value="">Loading…</option></select>
@@ -46,6 +47,7 @@ import { VRMLoaderPlugin } from "@pixiv/three-vrm";
 import { inspectBatmanVrmCapabilities, renderBatmanVrmCapabilities } from "./avatar_capabilities.js";
 import { createBatmanMotionController, normalizeBatmanMotionState } from "./avatar_motion.js";
 import { createBatmanAttentionController } from "./avatar_attention.js";
+import { diagnoseBatmanHumanoidRig } from "./avatar_rig_diagnostics.js";
 import { attachBatmanAccessory, validateBatmanAccessoryDescriptor } from "./avatar_accessory_attachment.js";
 import { diagnoseBatmanAccessoryFit } from "./avatar_accessory_fit.js";
 import { loadBatmanAccessoryMapping, saveBatmanAccessoryMapping } from "./avatar_accessory_mappings.js";
@@ -613,6 +615,18 @@ async function loadBatmanModel() {
       const report = inspectBatmanVrmCapabilities(vrm);
       renderBatmanVrmCapabilities(document.getElementById("capabilities"), report);
       window.batmanVrmCapabilities = report;
+      const rigReport = diagnoseBatmanHumanoidRig(vrm);
+      const rigPanel = document.getElementById("rig-diagnostics");
+      const rigLines = [
+        "HUMANOID RIG: " + rigReport.status.toUpperCase(),
+        "Enabled layers: " + Object.entries(rigReport.features).filter(([, enabled]) => enabled).map(([name]) => name).join(", "),
+        "Missing core: " + (rigReport.missingCore.join(", ") || "none"),
+        ...rigReport.fallbacks.map((fallback) => "Fallback: " + fallback),
+        ...rigReport.warnings.map((warning) => "Warning: " + warning)
+      ];
+      rigPanel.textContent = rigLines.join("\\n");
+      rigPanel.dataset.rigStatus = rigReport.status;
+      window.batmanVrmRigDiagnostics = rigReport;
     } catch (error) {
       document.getElementById("capabilities").textContent = "Model capability inspection unavailable.";
       console.warn("VRM capability inspection failed:", error);
