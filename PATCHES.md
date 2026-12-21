@@ -924,3 +924,13 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Add Node regressions for fully late batches, partial late trimming and backward-clock movement.
 - Exact-head Ubuntu/Windows CI is required; this does not establish real speaker synchronization or visual quality.
 - Branch: `qa/p128-viseme-late-frame-guard`; stacked on P127.
+
+
+## P131 — expression controller hardening (candidate)
+- Ignores malformed expression mapping containers/descriptors and only registers non-empty names with finite weights.
+- Uses one validated mapping for both target computation and managed channel registration.
+- Makes target changes reject work after disposal.
+- Makes teardown idempotent and best-effort: all managed channels are attempted even if one external VRM manager setter throws; failed channel names are returned to the caller.
+- Adds malformed-config and throwing-manager regressions plus a three-repeat Node workflow on Ubuntu and Windows.
+- Browser/WebGL quality with real VRM files remains a separate acceptance gate.
+- Branch: qa/p131-expression-controller-hardening, stacked on P130 candidate.
