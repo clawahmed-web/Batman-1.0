@@ -68,6 +68,7 @@ from memory.memory_manager import (
 from core import inputlock, outcome
 from core.playback_output import InterruptibleOutput
 from core.audio_health import AudioHealthMonitor
+from core.audio_liveness import AudioLivenessWatchdog
 from core.action_loader import strip_meta
 from actions.screen_processor  import _capture_camera, _capture_screen
 from actions.system_monitor    import SystemMonitor, get_system_status
@@ -614,6 +615,9 @@ class JarvisLive:
         self._playback_generation_lock = threading.Lock()
         self._playback_output = InterruptibleOutput()
         self._audio_health = AudioHealthMonitor()
+        self._audio_liveness = AudioLivenessWatchdog(
+            stale_after=8.0, confirmations=2
+        )
         # Which engine is holding the conversation, and what it can do.
         # None means Gemini Live — the default and, unless somebody has gone to
         # the providers settings and chosen otherwise, always the case. Every
@@ -1178,6 +1182,32 @@ class JarvisLive:
         but the conversation is kept, which is the whole reason resumption
         landed before this feature did."""
         self.request_reconnect(keep_context=True, reason="audio device")
+
+    async def _watch_audio_liveness(self, stream):
+        """Reconnect only after a live input stream stops delivering callbacks.
+
+        Callback timestamps are independent of speech level, mute, wake-word,
+        push-to-talk and input-lock gates: a quiet room is not a failed device.
+        The watchdog polls on the event loop and never probes/reopens hardware.
+        """
+        try:
+            while True:
+                await asyncio.sleep(2.0)
+                if not bool(getattr(stream, "active", True)):
+                    return
+                if self._audio_liveness.observe():
+                    print("[Audio] Microphone stream stopped delivering callbacks — reconnecting")
+                    self.ui.write_log(
+                        "SYS: Microphone stream stalled — reconnecting while keeping the conversation."
+                    )
+                    self.request_reconnect(
+                        keep_context=True, reason="microphone callback stall"
+                    )
+                    return
+        except asyncio.CancelledError:
+            raise
+        finally:
+            self._audio_liveness.set_stream_active(False)
 
     async def _watch_audio_topology(self):
         """Reconnect when an input/output endpoint is stably added or removed.
@@ -1874,6 +1904,7 @@ class JarvisLive:
         loop = asyncio.get_event_loop()
 
         def callback(indata, frames, time_info, status):
+            self._audio_liveness.record_callback()
             self._audio_health.record_input(frames, status)
             # Locked (core/inputlock): this computer's microphone is not
             # listened to at all - not even for the wake word.
@@ -1993,6 +2024,10 @@ class JarvisLive:
 
             with _mic_stream:
                 print("[JARVIS] 🎤 Mic stream open")
+                self._audio_liveness.set_stream_active(True)
+                self._keep_task(asyncio.create_task(
+                    self._watch_audio_liveness(_mic_stream)
+                ))
                 while True:
                     await asyncio.sleep(0.1)
         except Exception as e:

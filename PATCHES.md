@@ -1028,3 +1028,13 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Tests include concurrent counter updates, empty snapshots, error/fallback/reconnect tracking and end-to-end instrumentation wiring.
 - P139/P138/P137/P136/P135/P134/P133/P127 regressions repeat three times on Ubuntu and Windows.
 - Metrics are diagnostic only; physical signal checks remain manual. Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139.
+
+
+## P140 — microphone stream liveness watchdog (candidate, 21 December 2026)
+- Branch: `qa/p140-audio-stream-liveness-watchdog`, stacked on P139 PR #142.
+- Adds a thread-safe callback heartbeat watchdog. It starts an eight-second grace window when the input stream opens and requires two stale observations two seconds apart before reconnecting.
+- Heartbeats are recorded before mute, wake-word, input-lock, speaking and push-to-talk gates; silence and user inactivity cannot trigger a false stall.
+- A confirmed callback stall requests a context-preserving reconnect. Callback recovery resets the stale debounce and re-arms detection.
+- P140/P139/P138/P137/P136/P135/P134/P133/P127 regressions repeat three times on Ubuntu and Windows.
+- This detects callback delivery failure, not microphone audibility. Physical USB/Bluetooth/built-in device acceptance remains manual.
+- Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140.

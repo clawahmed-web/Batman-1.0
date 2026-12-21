@@ -303,3 +303,11 @@
 - CI repeats P139/P138/P137/P136/P135/P134/P133/P127 on Ubuntu and Windows three times.
 - Counters are diagnostic only; actual speech/audibility still requires the microphone and speaker TEST controls and physical acceptance.
 - Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139.
+
+
+## P140 — current continuation (21 December 2026)
+- P140 is open as a draft candidate on `qa/p140-audio-stream-liveness-watchdog`, stacked on P139 PR #142.
+- It monitors callback delivery rather than signal level. The eight-second stale threshold plus two consecutive two-second observations avoids reconnecting for ordinary short gaps; a recovered callback resets the detector.
+- Exact-head push workflow [50794380222](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50794380222) passed on Ubuntu and Windows. Each platform completed three repetitions of the nine focused suites (234 test executions per platform). Physical microphone recovery remains an owner-device check.
+- Keep the dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140. Do not merge P140 directly to main.
+- Next after P140: inspect actual session cancellation and stream teardown under repeated stall/recovery races; only then choose the next distinct audio/runtime defect.
