@@ -483,6 +483,12 @@ let activeExpression = "neutral";
 const visemeScheduler = createBatmanVisemeScheduler();
 let activeVisemeFrame = null;
 window.setBatmanVisemeSchedule = (frames, hop, at) => visemeScheduler.push(frames, hop, at);
+window.clearBatmanVisemeSchedule = () => {
+  visemeScheduler.clear();
+  activeVisemeFrame = null;
+  expressionController?.setVisemeFrame(null);
+  return true;
+};
 function updateBatmanVisemeClock() {
   activeVisemeFrame = visemeScheduler.sample(Date.now() / 1000);
 }
