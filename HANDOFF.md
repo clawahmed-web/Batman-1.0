@@ -1424,3 +1424,10 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - Tests cover audio-shape differentiation, invalid/silent frames, smoothing and preview integration. Dedicated Ubuntu/Windows CI repeats the focused suites three times.
 - Not end-to-end yet: desktop Python playback currently feeds the native Avatar HUD, not this browser preview. P126 must connect the producer and receiver using a bounded local transport and stale-session protection.
 - CI and visual/hardware acceptance remain separate.
+
+
+## 21 December 2026 — current P156 continuation
+- P154/P155 are merged into main at `4b3991a08797c1da80f06846e2ab23c08f6b1e28`.
+- A04 run `50854080607` completed successfully on both integration and Ollama/Qwen3 Windows jobs. Arabic passed after a retry; physical RTX 3050 and real Android audio remain unmeasured.
+- P156 adds conservative Arabic-script transcript viseme hints, preserving PCM timing and intensity authority. Work branch: `qa/p156-arabic-viseme-support`.
+- Focused tests and exact-head CI are pending. See `handoff/P156.md`.
