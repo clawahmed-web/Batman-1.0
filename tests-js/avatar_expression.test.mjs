@@ -73,3 +73,47 @@ test("setVisemeFrame accepts the playback tuple and decays smoothly to silence",
   assert.ok(values.get("aa") < 0.001);
   controller.dispose();
 });
+
+
+test("malformed expression mappings are ignored without crashing the controller", () => {
+  assert.deepEqual(computeBatmanExpressionWeights("happy", null), {});
+  assert.deepEqual(computeBatmanExpressionWeights("happy", []), {});
+  assert.deepEqual(computeBatmanExpressionWeights("happy", {
+    missing: null,
+    wrongShape: "happy",
+    noWeight: ["happy"],
+    invalidWeight: ["sad", NaN],
+    valid: ["joy", 2]
+  }), { joy: 1 });
+  const values = new Map();
+  const controller = createBatmanExpressionController(
+    { setValue: (name, value) => values.set(name, value) },
+    { broken: null, valid: ["happy", 0.2] }
+  );
+  controller.update(0.05, "valid");
+  assert.ok(values.get("happy") > 0);
+  controller.dispose();
+});
+
+test("disposal attempts every channel and permanently closes a failing manager", () => {
+  const attempted = [];
+  const manager = {
+    setValue(name, value) {
+      attempted.push([name, value]);
+      if (name === "ih") throw new Error("manager already tearing down");
+    }
+  };
+  const controller = createBatmanExpressionController(manager, mapping);
+  controller.setVisemeFrame([0.8, 0.9, 0.2]);
+  controller.update(0.05, "happy");
+  const failed = controller.dispose();
+  assert.ok(failed.includes("ih"));
+  assert.equal(attempted.filter(([, value]) => value === 0).length, 7);
+  const count = attempted.length;
+  assert.deepEqual(controller.getWeights(), {});
+  assert.equal(controller.setVisemeFrame([1, 1, 1]), false);
+  assert.equal(controller.setTarget("concerned"), false);
+  controller.update(0.1, "concerned");
+  assert.equal(attempted.length, count);
+  assert.deepEqual(controller.dispose(), []);
+});
