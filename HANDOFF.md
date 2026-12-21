@@ -1392,3 +1392,10 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - Diagnostic is read-only. It reports core/optional bones, capability flags and model-specific fallback guidance; unsupported rigs fail closed and retain imported animation.
 - Added `.github/workflows/batman-p122-humanoid-rig.yml`, repeating the focused Node suite three times on Ubuntu and Windows.
 - Exact-head CI has not yet been observed; no browser/WebGL or owner-device acceptance is claimed.
+
+
+## P122 integration update — 21 December 2026
+- The live preview imports `diagnoseBatmanHumanoidRig` and displays rig status, enabled layers, missing core bones, fallback recommendations and warnings in a dedicated panel.
+- The structured report is exposed as `window.batmanVrmRigDiagnostics` for debugging and manual acceptance; diagnostics are read-only.
+- Added a Python page-contract assertion and expanded P122 CI to run Node and Python suites three times on Ubuntu and Windows.
+- Latest exact-head P122 CI run: queued/in progress at last check. Do not mark complete until both OS jobs pass.
