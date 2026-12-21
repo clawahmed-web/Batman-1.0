@@ -380,3 +380,12 @@
 - Confirm the dashboard listener is released by asyncio task cancellation and no duplicate listener appears after restart; verify with an OS-level socket/process check on Windows.
 - Verify a deliberately slow worker keeps the restart UI in a waiting state and does not spawn a second process until the worker exits.
 - Do not add plugin-specific shutdown hooks until the plugin API defines an explicit lifecycle contract; current plugins are synchronous registry calls and may own their own external workers.
+
+
+## P150 — verification
+- Review PR #153 as a child of P149 PR #152; do not merge out of order.
+- Confirm exact-head Ubuntu and Windows P150 workflows pass all three repetitions.
+- Verify the shutdown signal is raised only after the goodbye and session summary complete, and is recognized through nested TaskGroup exception groups.
+- Verify `asyncio.run` unwinds the microphone context and session TaskGroup before the runner quits Qt; main-thread `JarvisLive.finish()` must run before process exit.
+- Owner-device test: issue the voice shutdown command during speech and while a background task is active; confirm no abrupt process exit, no duplicate summary, no orphan microphone/output stream, and no second BATMAN process.
+- Do not start P151 until P150 CI is green and the next real user-facing gap is reviewed. Do not claim hardware acceptance from CI.

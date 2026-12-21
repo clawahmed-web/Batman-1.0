@@ -1128,3 +1128,13 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Gate P148 replacement-process creation on successful background-task quiescence. If workers remain alive, retain the UI and allow a later retry rather than starting another assistant process.
 - Add eight tests for audio retirement, scheduler/worker join behavior, empty-engine shutdown, owned-worker self-shutdown and production restart gating.
 - Add Ubuntu/Windows workflow with three repetitions of P149, P148, P147–P133 and P127 regression suites. Physical audio, microphone, dashboard-port and plugin-worker acceptance remains required on the owner device.
+
+
+## P150 — graceful voice-triggered shutdown (candidate, 21 December 2026)
+- Branch: `qa/p150-graceful-voice-shutdown`, stacked on P149 PR #152.
+- Replace the voice shutdown command's in-coroutine `_exit_process(0)` with a session-scoped event watched by a TaskGroup-owned shutdown task.
+- Normalize the shutdown signal when TaskGroup wraps it in an ExceptionGroup; propagate it as control flow rather than classifying it as a provider failure.
+- Wait for `asyncio.run` and the session context managers to unwind before quitting the Qt event loop; then reuse `JarvisLive.finish()` for audio, routine and task cleanup.
+- Avoid scheduling a duplicate session summary after the voice shutdown path has already awaited it.
+- Add nine source-contract tests and a dedicated Ubuntu/Windows workflow repeating P150, P149, P148, P147–P133 and P127 regressions three times.
+- CI is not physical-device acceptance. Voice shutdown during active speech/background work, microphone/speaker release and no-orphan-process behavior still require owner-device testing.

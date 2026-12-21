@@ -557,6 +557,19 @@ TOOL_DECLARATIONS = [
     },
 ]
 
+class _ShutdownSignal(Exception):
+    """Raised by the session TaskGroup after a user-requested graceful shutdown."""
+
+
+def _is_shutdown_signal(exc: BaseException) -> bool:
+    """Recognize a shutdown request even when TaskGroup wraps it in an exception group."""
+    if isinstance(exc, _ShutdownSignal):
+        return True
+    if isinstance(exc, BaseExceptionGroup):
+        return any(_is_shutdown_signal(sub) for sub in exc.exceptions)
+    return False
+
+
 class _ReconnectSignal(Exception):
     """Raised inside the session TaskGroup to force a clean, voluntary reconnect
     (e.g. the user picked a new voice — the voice is fixed at connect time, so
@@ -620,6 +633,8 @@ class JarvisLive:
         self._playback_output = InterruptibleOutput()
         self._finish_lock = threading.Lock()
         self._finished = False
+        self._shutdown_requested = False
+        self._shutdown_started = False
         self._audio_health = AudioHealthMonitor()
         self._audio_liveness = AudioLivenessWatchdog(
             stale_after=8.0, confirmations=2
@@ -1271,6 +1286,12 @@ class JarvisLive:
             loop.set_default_executor(
                 ThreadPoolExecutor(max_workers=32, thread_name_prefix="jarvis"))
 
+    async def _watch_shutdown(self):
+        """Unwind the session TaskGroup after the goodbye and summary are complete."""
+        assert self._shutdown_event is not None
+        await self._shutdown_event.wait()
+        raise _ShutdownSignal()
+
     async def _watch_reconnect(self):
         """Session-scoped task: when a voluntary reconnect is requested, raise a
         signal that unwinds the TaskGroup so the run loop rebuilds the session."""
@@ -1812,9 +1833,16 @@ class JarvisLive:
                         except Exception:
                             await asyncio.sleep(1.5)
                     await asyncio.gather(_goodbye(), self._wrap_up())
-                    self._stop_engines()
-                    _exit_process(0)
-                self._keep_task(asyncio.create_task(_do_shutdown()))
+                    self._shutdown_requested = True
+                    # The session-scoped watcher raises inside the TaskGroup.
+                    # asyncio.run then unwinds every session task and context
+                    # manager before main() performs JarvisLive.finish().
+                    self._shutdown_event.set()
+                if self._shutdown_started:
+                    self.ui.write_log("SYS: Shutdown is already in progress.")
+                else:
+                    self._shutdown_started = True
+                    self._keep_task(asyncio.create_task(_do_shutdown()))
 
             elif self._action_registry.has(name):
                 # file_processor: fall back to the currently-uploaded file when none is given
@@ -2926,6 +2954,7 @@ class JarvisLive:
     async def run(self):
         self._loop = asyncio.get_event_loop()
         self._reconnect_event = asyncio.Event()
+        self._shutdown_event = asyncio.Event()
 
         # ── Wire the shared core services to the interface ───────────────────
         # The confirmation gate is useless without a way to ask, and a memory
@@ -3108,6 +3137,7 @@ class JarvisLive:
                     if not self._reconnect_requests.pending:
                         self._reconnect_event.clear()
                     tg.create_task(self._watch_reconnect())
+                    tg.create_task(self._watch_shutdown())
                     tg.create_task(self._watch_stall())
                     tg.create_task(self._send_realtime())
                     tg.create_task(self._listen_audio())
@@ -3151,6 +3181,12 @@ class JarvisLive:
                 # let it propagate before reconnect, quota or network classification.
                 if contains_cancellation(e):
                     raise
+
+                # A user-requested shutdown is control flow, not a provider failure.
+                # Normalize TaskGroup's ExceptionGroup so the process runner can
+                # wait for asyncio.run to finish before asking the UI to close.
+                if _is_shutdown_signal(e):
+                    raise _ShutdownSignal() from None
 
                 # Voluntary reconnect (voice change) — not an error. Rebuild the
                 # session immediately with no backoff and no scary logs.
@@ -3271,7 +3307,7 @@ class JarvisLive:
                 self.session = None
                 self._session_connected_at = None
                 # Only save if there was a real conversation (≥3 turns)
-                if len(self._session_log) >= 3:
+                if len(self._session_log) >= 3 and not self._shutdown_requested:
                     self._keep_task(asyncio.create_task(self._save_session_summary()))
 
             self.set_speaking(False)
@@ -3350,6 +3386,11 @@ def main():
         holder["jarvis"] = jarvis
         try:
             asyncio.run(jarvis.run())
+        except _ShutdownSignal:
+            # The session TaskGroup and its audio/dashboard contexts have fully
+            # unwound before this thread asks Qt to leave its event loop.
+            runtime_stopped.set()
+            ui.root.quit()
         except KeyboardInterrupt:
             print("\n🔴 Shutting down...")
         except Exception as e:
