@@ -177,3 +177,9 @@
 - Run exact-head P126 Ubuntu/Windows workflows and focused P121–P125 regressions against the current stacked head.
 - Review the browser schedule under late, overlapping, interrupted and restarted audio; ensure the mouth returns smoothly to rest.
 - Only after the P121–P126 chain is integrated, select the next feature from the existing roadmap and test evidence. Do not start P201+ before the Self-Development Engine gate.
+
+
+## P127 — interruption-safe VRM viseme reset (candidate)
+- Branch: `qa/p127-viseme-interruption-reset`, stacked on P126.
+- Clear the browser's pending viseme schedule and active expression target whenever the desktop avatar leaves SPEAKING. This closes a lifecycle hole where clearing only the active frame could allow a still-queued future frame to reopen the mouth on the next render tick.
+- Add source-contract tests and repeated cross-platform CI; physical speaker interruption and WebGL recovery still require owner-device acceptance.
