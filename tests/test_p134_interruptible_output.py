@@ -42,10 +42,11 @@ class InterruptibleOutputTests(unittest.TestCase):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
         self.assertIn("from core.playback_output import InterruptibleOutput", source)
         self.assertIn("self._playback_output = InterruptibleOutput()", source)
-        self.assertIn("self._playback_output.attach(stream, _output_generation)", source)
+        self.assertIn("self._playback_output.open(", source)
+        self.assertIn("self._playback_output.write, bytes(batch), generation, stream", source)
         self.assertIn("self._playback_output.interrupt(self._playback_generation)", source)
         self.assertIn("self._playback_output.write, bytes(batch), generation", source)
-        self.assertIn("self._playback_output.detach(stream)", source)
+        self.assertIn("self._playback_output.retire(stream)", source)
         start = source.index("def interrupt(self) -> None:")
         end = source.index("def speak(self, text: str):", start)
         interrupt = source[start:end]

@@ -2161,8 +2161,16 @@ class JarvisLive:
             st.start()
             return st
 
+        with self._playback_generation_lock:
+            _output_generation = self._playback_generation
+
         try:
-            stream = _open_spk(_spk_dev)
+            # Retire the previous session's endpoint before opening this one.
+            # Some host APIs expose exclusive devices and reject overlapping
+            # streams even when both sessions target the same speaker.
+            stream = self._playback_output.open(
+                lambda: _open_spk(_spk_dev), _output_generation
+            )
         except Exception as _e:
             # A chosen output that the host API accepts by name but refuses to
             # open (exclusive mode, wrong sample rate, device asleep) must not
@@ -2171,11 +2179,14 @@ class JarvisLive:
                 raise
             print(f"[JARVIS] ⚠️  Output device '{_spk_name}' failed: {_e} — using default")
             self.ui.write_log(f"SYS: Speaker '{_spk_name}' unavailable — using system default.")
-            stream = _open_spk(None)
+            stream = self._playback_output.open(
+                lambda: _open_spk(None), _output_generation
+            )
 
-        with self._playback_generation_lock:
-            _output_generation = self._playback_generation
-        self._playback_output.attach(stream, _output_generation)
+        # An interrupt may arrive while the host API is opening the device.
+        # In that case open() closes the late stream and returns None.
+        if stream is None:
+            return
 
         # Ask the device how far behind the speakers actually are, rather than
         # assuming. This is what the echo tail is sized from, so a machine with a
@@ -2303,7 +2314,7 @@ class JarvisLive:
                         if self._interrupted or generation != self._playback_generation:
                             continue
                     written = await asyncio.to_thread(
-                        self._playback_output.write, bytes(batch), generation
+                        self._playback_output.write, bytes(batch), generation, stream
                     )
                     if not written:
                         continue
@@ -2313,17 +2324,11 @@ class JarvisLive:
             print(f"[JARVIS] ❌ Play: {e}")
             raise
         finally:
-            self._playback_output.detach(stream)
-            self.set_speaking(False)
-            try:
-                if stream.active:
-                    stream.stop()
-            except Exception:
-                pass
-            try:
-                stream.close()
-            except Exception:
-                pass
+            # Teardown is serialized with the next session's open. A stale
+            # coroutine must not close the replacement stream or clear its HUD.
+            owned = self._playback_output.retire(stream)
+            if owned:
+                self.set_speaking(False)
 
     # ── Morning briefing ────────────────────────────────────────────────────────
 
