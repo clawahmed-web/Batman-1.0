@@ -47,6 +47,7 @@ import { VRMLoaderPlugin } from "@pixiv/three-vrm";
 import { inspectBatmanVrmCapabilities, renderBatmanVrmCapabilities } from "./avatar_capabilities.js";
 import { createBatmanMotionController, normalizeBatmanMotionState } from "./avatar_motion.js";
 import { createBatmanAttentionController } from "./avatar_attention.js";
+import { createBatmanExpressionController } from "./avatar_expression.js";
 import { diagnoseBatmanHumanoidRig, selectBatmanMotionBones } from "./avatar_rig_diagnostics.js";
 import { attachBatmanAccessory, validateBatmanAccessoryDescriptor } from "./avatar_accessory_attachment.js";
 import { diagnoseBatmanAccessoryFit } from "./avatar_accessory_fit.js";
@@ -146,6 +147,7 @@ scene.add(floor);
 let vrm = null;
 let motionController = null;
 let attentionController = null;
+let expressionController = null;
 const accessoryLoader = new GLTFLoader();
 
 let vrmSha256 = null;
@@ -518,6 +520,8 @@ function disposeBatmanScene(root) {
 }
 
 function clearCurrentAvatar() {
+  expressionController?.dispose();
+  expressionController = null;
   attentionController?.dispose();
   attentionController = null;
   motionController?.dispose();
@@ -574,6 +578,7 @@ async function loadBatmanModel() {
   let parsedGltf = null;
   let candidateMotionController = null;
   let candidateAttentionController = null;
+  let candidateExpressionController = null;
   try {
     const response = await fetch("/models/" + encodeURIComponent(profile) + ".vrm", {
       cache: "no-store",
@@ -599,6 +604,9 @@ async function loadBatmanModel() {
       allowedBones: allowedMotionBones
     });
     candidateAttentionController = createBatmanAttentionController(THREE, nextVrm);
+    candidateExpressionController = nextVrm.expressionManager
+      ? createBatmanExpressionController(nextVrm.expressionManager, expressionMap)
+      : null;
     candidateMotionController.setState(motionState);
     candidateMotionController.setSpeaking(speaking);
 
@@ -608,8 +616,10 @@ async function loadBatmanModel() {
     scene.add(vrm.scene);
     motionController = candidateMotionController;
     candidateAttentionController && (attentionController = candidateAttentionController);
+    candidateExpressionController && (expressionController = candidateExpressionController);
     candidateMotionController = null;
     candidateAttentionController = null;
+    candidateExpressionController = null;
     avatarBounds = new THREE.Box3().setFromObject(vrm.scene);
     const size = avatarBounds.getSize(new THREE.Vector3());
     fitAvatarCamera();
@@ -650,6 +660,7 @@ async function loadBatmanModel() {
     });
     return true;
   } catch (error) {
+    candidateExpressionController?.dispose();
     candidateAttentionController?.dispose();
     candidateMotionController?.dispose();
     if (parsedGltf?.scene && parsedGltf.userData?.vrm?.scene !== vrm?.scene) {
@@ -710,20 +721,14 @@ function animate() {
     vrm.update(delta);
     motionController?.update(delta);
     attentionController?.update(delta, motionState, speaking);
-    if (vrm.expressionManager) {
-      const mouth = speaking
-        ? 0.10 + 0.22 * Math.abs(Math.sin(clock.elapsedTime * 9.5))
-        : 0;
-      const blinkPhase = clock.elapsedTime % 4.6;
-      const blink = blinkPhase < 0.15
-        ? Math.sin((blinkPhase / 0.15) * Math.PI)
-        : 0;
-      vrm.expressionManager.setValue("aa", mouth);
-      vrm.expressionManager.setValue("blink", blink);
-      for (const [preset, [name, weight]] of Object.entries(expressionMap)) {
-        vrm.expressionManager.setValue(name, activeExpression === preset ? weight : 0);
-      }
-    }
+    const mouth = speaking
+      ? 0.10 + 0.22 * Math.abs(Math.sin(clock.elapsedTime * 9.5))
+      : 0;
+    const blinkPhase = clock.elapsedTime % 4.6;
+    const blink = blinkPhase < 0.15
+      ? Math.sin((blinkPhase / 0.15) * Math.PI)
+      : 0;
+    expressionController?.update(delta, activeExpression, mouth, blink);
   }
   controls.update();
   if (boundsToggle.checked) {
