@@ -3375,17 +3375,13 @@ def main():
             runtime_stopped.set()
             ui.root.quit()
 
-        try:
-            run_runtime(jarvis.run, _on_runtime_shutdown)
-        except KeyboardInterrupt:
-            print("\n🔴 Shutting down...")
-        except Exception as e:
-            # asyncio.run has unwound and closed its event loop before this
-            # action becomes visible, so a replacement cannot overlap a session.
+        def _report_runtime_failure(error: BaseException) -> None:
+            # Both ordinary failures and task cancellation arrive only after
+            # run_runtime/asyncio.run has unwound the session resources.
             runtime_stopped.set()
-            traceback.print_exc()
+            traceback.print_exception(type(error), error, error.__traceback__)
             try:
-                ui.report_runtime_failure(e)
+                ui.report_runtime_failure(error)
             except Exception as report_error:
                 print(f"[JARVIS] runtime failure notice unavailable: {report_error!r}")
                 ui.set_state("SLEEPING")
@@ -3393,6 +3389,18 @@ def main():
                     "ERR: Assistant runtime stopped. Review the terminal log; "
                     "restart is available after cleanup."
                 )
+
+        try:
+            run_runtime(jarvis.run, _on_runtime_shutdown)
+        except KeyboardInterrupt:
+            print("\n🔴 Shutting down...")
+        except asyncio.CancelledError as e:
+            # CancelledError inherits BaseException, so the ordinary Exception
+            # handler misses it. Without this boundary the worker dies silently
+            # while the Qt HUD remains open with no recovery action.
+            _report_runtime_failure(e)
+        except Exception as e:
+            _report_runtime_failure(e)
 
     threading.Thread(target=runner, daemon=True, name="batman-runtime").start()
     ui.root.mainloop()

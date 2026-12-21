@@ -408,3 +408,14 @@
 - Recheck that `JarvisLive.finish()` remains on the UI/main thread after the mainloop exits.
 - Owner-device acceptance remains required for microphone/speaker release, dashboard/phone cleanup and no-orphan-process behavior.
 - Do not start P153 until P152 CI is green and the next real lifecycle gap is reviewed.
+
+
+## P153 — runtime cancellation reporting
+- Branch: `qa/p153-runtime-cancellation-reporting`, stacked on P152 PR #155.
+- Root finding: `asyncio.CancelledError` inherits directly from `BaseException`, so the worker runner's `except Exception` boundary misses a cancelled top-level runtime. The worker can terminate while the Qt HUD remains open without the stopped-runtime notice or guarded restart action.
+- Catch top-level task cancellation explicitly after `run_runtime` has allowed `asyncio.run` to finish cancellation and async finalizers; route it through the same safe UI reporting path as ordinary runtime failures.
+- Keep `KeyboardInterrupt` as a separate intentional close path. Do not turn cancellation into a provider retry or a clean voice-shutdown signal.
+- Add an executable cancellation-finalizer test and production runner/reporting contract tests.
+- Require exact-head Ubuntu and Windows CI, three repetitions of P153 and P152–P133/P127 lifecycle suites.
+- Owner-device acceptance: force cancellation during a live session and confirm the HUD reports a stopped runtime, offers one restart action, and does not leave audio/dashboard workers or duplicate processes.
+- Do not start P154 until P153 exact-head CI is green and this recovery boundary is reviewed.

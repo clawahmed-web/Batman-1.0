@@ -1157,3 +1157,13 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Add five executable integration tests, including a real TaskGroup worker cancellation + async resource finalizer ordering test.
 - Add Ubuntu/Windows CI with three repetitions of P152, P151, P150, P149, P148, P147–P133 and P127 regressions.
 - Physical hardware and owner-device process-tree acceptance remains outstanding.
+
+
+## P153 — runtime cancellation reporting (candidate, 21 December 2026)
+- Branch: `qa/p153-runtime-cancellation-reporting`, stacked on P152 PR #155.
+- Root finding: the top-level runner catches `Exception`, but `asyncio.CancelledError` is a `BaseException`; a cancelled runtime can therefore terminate its worker thread without updating the still-open HUD.
+- Catch cancellation explicitly after the asyncio runtime has unwound and send it through the same safe stopped-runtime reporting and guarded restart path as other runtime failures.
+- Preserve the separate `KeyboardInterrupt` shutdown behavior and do not classify cancellation as a provider/network retry.
+- Add an executable cancellation cleanup-order test plus runner/UI wiring regressions.
+- Dedicated Ubuntu/Windows workflow repeats P153 and P152–P133/P127 lifecycle suites three times.
+- Physical cancellation during live speech, device release, dashboard cleanup and one-process restart acceptance remain required on the owner machine.
