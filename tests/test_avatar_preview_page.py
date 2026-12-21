@@ -46,6 +46,8 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertIn("disposeBatmanScene(gltf.scene)", source)
         self.assertIn("cancelAnimationFrame(animationFrameId)", source)
         self.assertIn("activeModelAbortController?.abort()", source)
+        self.assertIn("activeAppearanceAbortController?.abort()", source)
+        self.assertIn("for (const pending of accessoryAbortControllers) pending.abort()", source)
         self.assertIn("previewDisposed = true", source)
 
     def test_accessory_load_cannot_attach_to_replaced_avatar(self):
@@ -55,6 +57,7 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertIn("vrm !== targetVrm", source)
         self.assertIn("modelGeneration !== targetGeneration", source)
         self.assertIn("The active Avatar changed while the accessory was loading", source)
+        self.assertIn("signal:requestController.signal", source)
 
     def test_preview_fetches_and_applies_saved_profile_appearance(self):
         path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
