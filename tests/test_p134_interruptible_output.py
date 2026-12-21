@@ -38,6 +38,21 @@ class FakeOutputStream:
 
 
 class InterruptibleOutputTests(unittest.TestCase):
+    def test_main_routes_interrupt_and_writes_through_output_controller(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        self.assertIn("from core.playback_output import InterruptibleOutput", source)
+        self.assertIn("self._playback_output = InterruptibleOutput()", source)
+        self.assertIn("self._playback_output.attach(stream, _output_generation)", source)
+        self.assertIn("self._playback_output.interrupt(output_generation)", source)
+        self.assertIn("self._playback_output.write, bytes(batch), generation", source)
+        self.assertIn("self._playback_output.detach(stream)", source)
+
+    def test_normal_speech_completion_does_not_abort_output_stream(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        start = source.index("def set_speaking(self, value: bool,")
+        end = source.index("def set_push_to_talk", start)
+        self.assertNotIn("_playback_output.interrupt", source[start:end])
+
     def test_interrupt_aborts_active_stream_and_rejects_old_generation(self):
         stream = FakeOutputStream()
         output = InterruptibleOutput()
