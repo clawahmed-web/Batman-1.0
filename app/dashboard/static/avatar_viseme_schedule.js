@@ -35,7 +35,9 @@ export function createBatmanVisemeScheduler(options = {}) {
 
   function sample(now = Date.now() / 1000) {
     if (!frames.length || !Number.isFinite(now)) return null;
-    const index = Math.floor((now - start) / hop);
+    // Floating-point wall-clock subtraction can put an exact frame boundary
+    // a few ulps below its integer index; bias by a tiny fraction of one frame.
+    const index = Math.floor((now - start) / hop + 1e-7);
     if (index < 0) return null;
     if (index >= frames.length) {
       clear();
