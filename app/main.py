@@ -1183,32 +1183,6 @@ class JarvisLive:
         landed before this feature did."""
         self.request_reconnect(keep_context=True, reason="audio device")
 
-    async def _watch_audio_liveness(self, stream):
-        """Reconnect only after a live input stream stops delivering callbacks.
-
-        Callback timestamps are independent of speech level, mute, wake-word,
-        push-to-talk and input-lock gates: a quiet room is not a failed device.
-        The watchdog polls on the event loop and never probes/reopens hardware.
-        """
-        try:
-            while True:
-                await asyncio.sleep(2.0)
-                if not bool(getattr(stream, "active", True)):
-                    return
-                if self._audio_liveness.observe():
-                    print("[Audio] Microphone stream stopped delivering callbacks — reconnecting")
-                    self.ui.write_log(
-                        "SYS: Microphone stream stalled — reconnecting while keeping the conversation."
-                    )
-                    self.request_reconnect(
-                        keep_context=True, reason="microphone callback stall"
-                    )
-                    return
-        except asyncio.CancelledError:
-            raise
-        finally:
-            self._audio_liveness.set_stream_active(False)
-
     async def _watch_audio_topology(self):
         """Reconnect when an input/output endpoint is stably added or removed.
 
@@ -2025,11 +1999,37 @@ class JarvisLive:
             with _mic_stream:
                 print("[JARVIS] 🎤 Mic stream open")
                 self._audio_liveness.set_stream_active(True)
-                self._keep_task(asyncio.create_task(
-                    self._watch_audio_liveness(_mic_stream)
-                ))
-                while True:
-                    await asyncio.sleep(0.1)
+                next_liveness_check = time.monotonic() + 2.0
+                try:
+                    while True:
+                        await asyncio.sleep(0.1)
+                        now = time.monotonic()
+                        if now < next_liveness_check:
+                            continue
+                        next_liveness_check = now + 2.0
+                        if not bool(getattr(_mic_stream, "active", True)):
+                            print("[Audio] Microphone stream became inactive — reconnecting")
+                            self.ui.write_log(
+                                "SYS: Microphone stream closed unexpectedly — reconnecting while keeping the conversation."
+                            )
+                            self.request_reconnect(
+                                keep_context=True, reason="microphone stream inactive"
+                            )
+                            return
+                        if self._audio_liveness.observe(now=now):
+                            print("[Audio] Microphone stream stopped delivering callbacks — reconnecting")
+                            self.ui.write_log(
+                                "SYS: Microphone stream stalled — reconnecting while keeping the conversation."
+                            )
+                            self.request_reconnect(
+                                keep_context=True, reason="microphone callback stall"
+                            )
+                            return
+                finally:
+                    # This task belongs to the session TaskGroup. Deactivate the
+                    # heartbeat before the stream context closes, so late driver
+                    # callbacks cannot mutate the next session's watchdog state.
+                    self._audio_liveness.set_stream_active(False)
         except Exception as e:
             print(f"[JARVIS] ❌ Mic: {e}")
             raise
