@@ -882,3 +882,11 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Controller accepts an optional `allowedBones` list; default behavior remains backward-compatible for existing callers.
 - Adds tests for selected bone sets and controller allowlist enforcement, plus three-repeat Node/Python suites on Ubuntu and Windows.
 - Browser/WebGL and owner-device visual acceptance remain separate.
+
+
+## P124 — smooth expression state layer (candidate)
+- Adds a lifecycle-managed VRM expression controller that blends emotion presets instead of snapping expression weights each frame.
+- Keeps speech mouth (aa) and blink channels independent while clamping weights and smoothing transitions.
+- Creates the controller with the candidate VRM, disposes it on failed load/replacement/pagehide, and preserves the existing assistant expression presets.
+- Adds focused Node tests, preview integration assertions and three-repeat Ubuntu/Windows regression workflow.
+- Real browser/WebGL expression quality and model-specific preset support remain separate acceptance checks.
