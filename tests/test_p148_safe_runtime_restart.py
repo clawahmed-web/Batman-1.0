@@ -1,0 +1,76 @@
+"""Guarded in-app restart must clean up before process handoff."""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class SafeRuntimeRestartTests(unittest.TestCase):
+    def test_restart_action_is_hidden_until_runtime_failure(self):
+        source = (ROOT / "app" / "gui" / "window.py").read_text(encoding="utf-8")
+        self.assertIn('QPushButton("↻  RESTART BATMAN")', source)
+        self.assertIn("self._runtime_restart_btn.hide()", source)
+        self.assertIn("self._runtime_failure_sig.connect(self._show_runtime_failure)", source)
+        self.assertIn("self._runtime_restart_btn.show()", source)
+        self.assertIn("self._runtime_restart_btn.clicked.connect(self._request_runtime_restart)", source)
+
+    def test_restart_slot_requires_a_controller_and_disables_duplicate_clicks(self):
+        source = (ROOT / "app" / "gui" / "window.py").read_text(encoding="utf-8")
+        start = source.index("    def _request_runtime_restart(")
+        end = source.index("    def _show_content(", start)
+        method = source[start:end]
+        self.assertIn("callable(callback)", method)
+        self.assertIn("self._runtime_restart_btn.setEnabled(False)", method)
+        self.assertIn("callback()", method)
+
+    def test_ui_sends_only_exception_type_and_exposes_handler(self):
+        source = (ROOT / "app" / "ui.py").read_text(encoding="utf-8")
+        self.assertIn("def set_runtime_restart_handler(self, callback)", source)
+        self.assertIn("self._win.on_runtime_restart = callback", source)
+        self.assertIn("self._win._runtime_failure_sig.emit(error_type)", source)
+        start = source.index("    def report_runtime_failure(")
+        end = source.index("    def wait_for_api_key(", start)
+        method = source[start:end]
+        self.assertNotIn("str(error)", method)
+        self.assertNotIn("{error}", method)
+
+    def test_restart_is_gated_until_async_runtime_has_unwound(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        callback = source[source.index("    def request_runtime_restart():"):source.index("    ui.set_runtime_restart_handler")]
+        self.assertIn("if not runtime_stopped.is_set():", callback)
+        runner = source[source.index("    def runner():"):source.index("    threading.Thread(target=runner")]
+        self.assertLess(runner.index("asyncio.run(jarvis.run())"), runner.index("runtime_stopped.set()"))
+        self.assertIn("ui.report_runtime_failure(e)", runner)
+
+    def test_cleanup_precedes_new_process_and_process_exit(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        finish = source.index("jarvis.finish()")
+        launch = source.index("_subprocess.Popen(")
+        exit_process = source.index("_exit_process(0)", launch)
+        self.assertLess(finish, launch)
+        self.assertLess(launch, exit_process)
+        self.assertIn("close_fds=True", source[launch:exit_process])
+        handoff = source[source.index("while restart_requested.is_set():"):]
+        self.assertLess(handoff.index("_run_exit_handlers()"), handoff.index("_subprocess.Popen("))
+        self.assertIn("ui.root.quit()", source)
+        self.assertGreaterEqual(source.count("ui.root.mainloop()"), 2)
+
+    def test_restart_command_supports_source_and_frozen_builds(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        start = source.index("def _restart_command()")
+        end = source.index("\n\ndef main():", start)
+        method = source[start:end]
+        self.assertIn("getattr(sys, \"frozen\", False)", method)
+        self.assertIn("sys.executable", method)
+        self.assertIn("sys.argv[1:]", method)
+        self.assertIn("Path(sys.argv[0]).resolve()", method)
+
+    def test_failed_handoff_restores_restart_action(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        self.assertIn("Restart could not start", source)
+        self.assertIn("ui.set_runtime_restart_enabled(True)", source)
+        self.assertIn("ui.root.mainloop()", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

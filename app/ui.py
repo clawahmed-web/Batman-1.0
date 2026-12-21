@@ -48,6 +48,8 @@ class _RootShim:
         self._app = app
     def mainloop(self):
         self._app.exec()
+    def quit(self):
+        self._app.quit()
     def protocol(self, *_):
         pass
 
@@ -276,26 +278,26 @@ class JarvisUI:
     def write_log(self, text: str):
         self._win._log_sig.emit(text)
 
-    def report_runtime_failure(self, error: BaseException) -> None:
-        """Show a safe, actionable stopped-runtime notice from the worker thread.
+    def set_runtime_restart_handler(self, callback) -> None:
+        """Install the main-thread restart request handler."""
+        self._win.on_runtime_restart = callback
 
-        Do not copy exception text into the HUD: provider exceptions can contain
-        request details or credentials. The terminal retains the full traceback.
+    def set_runtime_restart_enabled(self, enabled: bool) -> None:
+        """Re-enable the restart action after a failed process handoff."""
+        self._win._runtime_restart_btn.setEnabled(bool(enabled))
+
+    def report_runtime_failure(self, error: BaseException) -> None:
+        """Show a safe stopped-runtime notice and expose a guarded restart action.
+
+        Raw exception text is never copied into the HUD; provider errors may
+        contain request details or credentials. The terminal keeps the traceback.
         """
         error_type = type(error).__name__[:80]
-        title = "Assistant runtime stopped"
-        detail = (
-            "The assistant stopped after a non-transient failure.\n"
-            f"Error type: {error_type}\n"
-            "Automatic retry is paused. Review the terminal/error log and "
-            "configuration, then close and reopen BATMAN."
-        )
         self.set_state("SLEEPING")
         self.write_log(
-            f"ERR: {title} ({error_type}). Automatic retry is paused; "
-            "review the error log, then close and reopen BATMAN."
+            f"ERR: Assistant runtime stopped ({error_type}). Automatic retry is paused."
         )
-        self.show_content(title, detail)
+        self._win._runtime_failure_sig.emit(error_type)
 
     def wait_for_api_key(self):
         while not self._win._ready:

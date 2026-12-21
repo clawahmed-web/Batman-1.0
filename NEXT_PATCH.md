@@ -363,3 +363,11 @@
 - Verify exact-head Ubuntu/Windows workflow passes three repetitions and all earlier reconnect/audio lifecycle regressions.
 - Owner-device test: trigger a controlled non-transient exception and confirm the HUD shows SLEEPING plus clear close/reopen guidance, while no raw exception text or credentials appear in the panel.
 - Next UI/runtime task: design a safe user-initiated in-app restart control only after inspecting the actual MainWindow controls and shutdown lifecycle; do not fake a restart by spawning a second runtime beside the first.
+
+
+## P148 — next verification
+- Review PR #151 as a child of P147 PR #150; preserve the P144 → P145 → P146 → P147 → P148 dependency chain and do not merge out of order.
+- Confirm exact-head Ubuntu/Windows workflows pass, including the P147 reporting tests updated for the restart button.
+- Owner-device test: force a controlled non-transient runtime failure, use RESTART BATMAN, confirm one fresh process starts after the old runtime cleanup, and verify the same profile/configuration loads.
+- Verify no duplicate microphone/output streams, dashboard listener, task engine or plugin workers remain. Also test a process-launch failure and retry from the retained UI.
+- Next patch candidate: add restart progress/state feedback and bounded handoff timeout only if the owner-device test reveals a real need; do not add speculative process orchestration.

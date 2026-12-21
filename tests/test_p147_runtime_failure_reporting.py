@@ -17,10 +17,11 @@ class RuntimeFailureReportingTests(unittest.TestCase):
     def test_ui_reports_stopped_runtime_and_manual_recovery_steps(self):
         source = (ROOT / "app" / "ui.py").read_text(encoding="utf-8")
         self.assertIn("def report_runtime_failure(self, error: BaseException)", source)
-        self.assertIn("Assistant runtime stopped", source)
-        self.assertIn("close and reopen BATMAN", source)
         self.assertIn('self.set_state("SLEEPING")', source)
-        self.assertIn("self.show_content(title, detail)", source)
+        self.assertIn('self._win._runtime_failure_sig.emit(error_type)', source)
+        window = (ROOT / "app" / "gui" / "window.py").read_text(encoding="utf-8")
+        self.assertIn("Assistant runtime stopped", window)
+        self.assertIn("RESTART BATMAN", window)
 
     def test_exception_payload_is_not_copied_into_hud_notice(self):
         source = (ROOT / "app" / "ui.py").read_text(encoding="utf-8")
@@ -35,7 +36,7 @@ class RuntimeFailureReportingTests(unittest.TestCase):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
         self.assertIn("runtime failure notice unavailable", source)
         self.assertIn('ui.set_state("SLEEPING")', source)
-        self.assertIn("close and reopen BATMAN", source)
+        self.assertIn("restart is available", source)
 
 
 if __name__ == "__main__":

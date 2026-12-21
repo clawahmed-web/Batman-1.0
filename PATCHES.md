@@ -1109,3 +1109,13 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Keep a fallback state/log path if the richer UI reporting call fails; KeyboardInterrupt remains a separate shutdown path.
 - Add four focused source-contract tests and a dedicated Ubuntu/Windows workflow repeating P147 and P146–P133/P127 regressions three times.
 - Owner-device visual acceptance is required. An in-app restart button is not included or claimed.
+
+
+## P148 — safe in-app runtime restart (candidate, 21 December 2026)
+- Branch: `qa/p148-safe-runtime-restart`, stacked on P147 PR #150.
+- Add a hidden-by-default RESTART BATMAN action to the stopped-runtime content panel; reveal it only after the runtime failure signal reaches the Qt thread.
+- Guard restart requests until `asyncio.run(jarvis.run())` has fully unwound; disable duplicate clicks.
+- On request, quit the Qt loop, call the existing `jarvis.finish()` cleanup, then launch a replacement source/frozen process with the same arguments. The old process uses the existing controlled exit path after successful process creation.
+- If process creation fails, keep the current UI, show a safe notice, re-enable the button and permit another attempt.
+- Add seven focused tests and a dedicated Ubuntu/Windows workflow repeating P148, P147–P133 and P127 regressions three times.
+- CI verifies code wiring/order only. Real GUI, process handoff, audio-device and dashboard-port acceptance remains required on the owner device.
