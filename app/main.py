@@ -71,7 +71,7 @@ from core.audio_health import AudioHealthMonitor
 from core.reconnect_requests import ReconnectRequestState
 from core.reconnect_backoff import ReconnectBackoff
 from core.supervisor_errors import contains_cancellation
-from core.runtime_shutdown import ShutdownCoordinator, ShutdownSignal, is_shutdown_signal, run_runtime, wait_or_shutdown, run_shutdown_gate, run_cleanup_steps
+from core.runtime_shutdown import ShutdownCoordinator, ShutdownSignal, is_shutdown_signal, run_runtime, wait_or_shutdown, run_shutdown_gate, run_cleanup_steps, complete_shutdown_sequence
 from core.failure_classifier import classify_failure
 from core.audio_liveness import AudioLivenessWatchdog
 from core.action_loader import strip_meta
@@ -1321,9 +1321,15 @@ class JarvisLive:
             except Exception:
                 await asyncio.sleep(1.5)
 
-        await asyncio.gather(_goodbye(), self._wrap_up())
         self._shutdown_requested = True
-        self._shutdown_coordinator.signal()
+        await complete_shutdown_sequence(
+            self._shutdown_coordinator,
+            _goodbye,
+            self._wrap_up,
+            on_error=lambda exc: print(
+                f"[JARVIS] Shutdown side effect failed ({type(exc).__name__}): {exc}"
+            ),
+        )
 
     async def _watch_reconnect(self):
         """Session-scoped task: when a voluntary reconnect is requested, raise a
