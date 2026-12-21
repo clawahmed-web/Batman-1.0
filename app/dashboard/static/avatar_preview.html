@@ -700,20 +700,20 @@ window.setBatmanState = (nextState) => {
   if (normalized === "SPEAKING" && motionState !== "SPEAKING") {
     resumeMotionState = motionState;
   }
+  const leavingSpeech = motionState === "SPEAKING" && normalized !== "SPEAKING";
   motionState = normalized;
   speaking = normalized === "SPEAKING";
   if (!speaking) resumeMotionState = normalized;
+  if (leavingSpeech) window.clearBatmanVisemeSchedule?.();
   motionController?.setState(motionState);
   return true;
 };
 window.setBatmanSpeaking = (active) => {
   if (Boolean(active)) return window.setBatmanState("SPEAKING");
-  window.clearBatmanVisemeSchedule?.();
-  activeVisemeFrame = null;
-  expressionController?.setVisemeFrame(null);
   if (motionState === "SPEAKING") {
     return window.setBatmanState(resumeMotionState || "IDLE");
   }
+  window.clearBatmanVisemeSchedule?.();
   speaking = false;
   motionController?.setSpeaking(false);
   return true;
