@@ -40,7 +40,7 @@ export function createBatmanVisemeScheduler(options = {}) {
         // only any suffix extending beyond the queued window. A completely
         // old, disjoint batch must never replace newer queued speech.
         const overlapStart = -offset;
-        if (overlapStart >= clean.length) return false;
+        if (overlapStart > clean.length) return false;
         const suffixStart = frames.length + overlapStart;
         merged = clean.slice(0, overlapStart).concat(
           frames,
