@@ -68,6 +68,7 @@ from memory.memory_manager import (
 from core import inputlock, outcome
 from core.playback_output import InterruptibleOutput
 from core.audio_health import AudioHealthMonitor
+from core.reconnect_requests import ReconnectRequestState
 from core.audio_liveness import AudioLivenessWatchdog
 from core.action_loader import strip_meta
 from actions.screen_processor  import _capture_camera, _capture_screen
@@ -662,7 +663,7 @@ class JarvisLive:
         self.ui.on_audio_device_change = self._on_audio_device_change
         self.ui.get_audio_health = self._audio_health.snapshot
         self._reconnect_event: asyncio.Event | None = None
-        self._reconnect_keep = True   # False → next rebuild drops the resumption handle
+        self._reconnect_requests = ReconnectRequestState()
 
         # ── Session resumption ─────────────────────────────────────────
         # The server issues a resumption handle every few seconds and reissues
@@ -1159,9 +1160,8 @@ class JarvisLive:
         session."""
         loop = getattr(self, "_loop", None)
         ev   = self._reconnect_event
-        self._reconnect_keep   = keep_context
-        self._reconnect_reason = reason
         if loop and ev is not None:
+            self._reconnect_requests.request(keep_context, reason)
             self._audio_health.record_reconnect(reason)
             loop.call_soon_threadsafe(ev.set)
 
@@ -1247,15 +1247,19 @@ class JarvisLive:
         """Session-scoped task: when a voluntary reconnect is requested, raise a
         signal that unwinds the TaskGroup so the run loop rebuilds the session."""
         assert self._reconnect_event is not None
-        await self._reconnect_event.wait()
-        self._reconnect_event.clear()
-        keep   = self._reconnect_keep
-        reason = getattr(self, "_reconnect_reason", "") or "settings"
-        self.ui.write_log(
-            f"SYS: Applying {reason} — reconnecting"
-            + ("..." if keep else " (starting a fresh conversation)...")
-        )
-        raise _ReconnectSignal(keep_context=keep)
+        while True:
+            await self._reconnect_event.wait()
+            request = self._reconnect_requests.consume()
+            self._reconnect_event.clear()
+            if request is None:
+                continue
+            keep = request["keep_context"]
+            reason = request["reason"]
+            self.ui.write_log(
+                f"SYS: Applying {reason} — reconnecting"
+                + ("..." if keep else " (starting a fresh conversation)...")
+            )
+            raise _ReconnectSignal(keep_context=keep)
 
     def _make_remote_key(self):
         """Called from Qt main thread when user presses Remote Control."""
@@ -3068,7 +3072,10 @@ class JarvisLive:
                     if self._dashboard:
                         await self._dashboard.broadcast({"type": "status", "state": "active"})
 
-                    self._reconnect_event.clear()  # ignore requests from before this session
+                    # A request can arrive while the previous TaskGroup is unwinding.
+                    # Keep its signal; only discard an event with no pending batch.
+                    if not self._reconnect_requests.pending:
+                        self._reconnect_event.clear()
                     tg.create_task(self._watch_reconnect())
                     tg.create_task(self._watch_stall())
                     tg.create_task(self._send_realtime())

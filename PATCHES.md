@@ -1048,3 +1048,11 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Adds five lifecycle regressions and a three-repeat Ubuntu/Windows workflow covering P141/P140/P139/P138/P137/P136/P135/P134/P133/P127.
 - Physical built-in/USB/Bluetooth microphone acceptance remains manual.
 - Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141.
+
+
+## P142 — reconnect request coalescing and precedence (candidate, 21 December 2026)
+- Branch: `qa/p142-reconnect-request-coalescing`, stacked on P141 PR #144.
+- Adds lock-protected reconnect request batching. Fresh-session requests (`keep_context=False`) dominate ordinary resumable requests independent of arrival order.
+- Merges unique causes with a bounded reason summary, consumes each batch atomically, and preserves pending requests across TaskGroup teardown/session startup.
+- Adds nine arbitration/integration tests and three-repeat Ubuntu/Windows regressions covering P142/P141/P140/P139/P138/P137/P136/P135/P134/P133/P127.
+- Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142.
