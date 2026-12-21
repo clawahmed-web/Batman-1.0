@@ -48,6 +48,7 @@ import { inspectBatmanVrmCapabilities, renderBatmanVrmCapabilities } from "./ava
 import { createBatmanMotionController, normalizeBatmanMotionState } from "./avatar_motion.js";
 import { createBatmanAttentionController } from "./avatar_attention.js";
 import { createBatmanExpressionController } from "./avatar_expression.js";
+import { createBatmanVisemeScheduler } from "./avatar_viseme_schedule.js";
 import { diagnoseBatmanHumanoidRig, selectBatmanMotionBones } from "./avatar_rig_diagnostics.js";
 import { attachBatmanAccessory, validateBatmanAccessoryDescriptor } from "./avatar_accessory_attachment.js";
 import { diagnoseBatmanAccessoryFit } from "./avatar_accessory_fit.js";
@@ -479,7 +480,12 @@ let speaking = false;
 let motionState = "IDLE";
 let resumeMotionState = "IDLE";
 let activeExpression = "neutral";
+const visemeScheduler = createBatmanVisemeScheduler();
 let activeVisemeFrame = null;
+window.setBatmanVisemeSchedule = (frames, hop, at) => visemeScheduler.push(frames, hop, at);
+function updateBatmanVisemeClock() {
+  activeVisemeFrame = visemeScheduler.sample(Date.now() / 1000);
+}
 let modelGeneration = 0;
 let activeModelAbortController = null;
 let activeAppearanceAbortController = null;
@@ -724,6 +730,7 @@ function animate() {
   if (previewDisposed) return;
   animationFrameId = requestAnimationFrame(animate);
   const delta = clock.getDelta();
+  updateBatmanVisemeClock();
   if (vrm) {
     attentionController?.beforeVrmUpdate();
     motionController?.beforeVrmUpdate();
