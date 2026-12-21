@@ -608,6 +608,8 @@ class JarvisLive:
         self._vision_last_time     = 0.0     # monotonic time of last screen_process call (cooldown guard)
         self._vision_busy          = False   # True while a vision capture/inject cycle is in flight
         self._interrupted          = False   # True while draining audio after user interrupt
+        self._playback_generation  = 0       # invalidates queued/in-flight chunks after speech stops
+        self._playback_generation_lock = threading.Lock()
         # Which engine is holding the conversation, and what it can do.
         # None means Gemini Live — the default and, unless somebody has gone to
         # the providers settings and chosen otherwise, always the case. Every
@@ -1259,7 +1261,7 @@ class JarvisLive:
         """True while the speakers may still be finishing our last sentence."""
         return time.monotonic() < self._tail_until
 
-    def set_speaking(self, value: bool):
+    def set_speaking(self, value: bool, *, generation_advanced: bool = False, generation: int | None = None):
         with self._speaking_lock:
             self._is_speaking = value
         if value:
@@ -1279,6 +1281,18 @@ class JarvisLive:
             self.ui.set_state("SPEAKING")
         elif not self.ui.muted:
             self.ui.set_state("LISTENING")
+        if not value:
+            if generation_advanced:
+                if generation is None:
+                    with self._playback_generation_lock:
+                        generation = self._playback_generation
+            else:
+                with self._playback_generation_lock:
+                    self._playback_generation += 1
+                    generation = self._playback_generation
+            clear_visemes = getattr(self.ui, "clear_visemes", None)
+            if callable(clear_visemes):
+                clear_visemes(generation)
 
     def set_push_to_talk(self, enabled: bool) -> str:
         """Turn hold-to-talk on or off. Returns the scope actually achieved."""
@@ -1348,7 +1362,9 @@ class JarvisLive:
 
     def interrupt(self) -> None:
         """Stop JARVIS mid-speech: drain queued audio and open mic immediately."""
-        self._interrupted = True
+        with self._playback_generation_lock:
+            self._interrupted = True
+            self._playback_generation += 1
         q = self.audio_in_queue
         if q:
             drained = 0
@@ -2006,17 +2022,22 @@ class JarvisLive:
                             self._resume_handle = _sru.new_handle
 
                     if response.data:
-                        if self._interrupted:
-                            pass  # discard: interrupted
-                        else:
-                            if self._turn_done_event and self._turn_done_event.is_set():
-                                self._turn_done_event.clear()
-                            # Split into ~50 ms chunks so interrupt() stops audio within 50 ms
-                            # (24000 Hz × 2 bytes/sample × 0.05 s = 2400 bytes per slice)
-                            _audio_data = response.data
-                            _SLICE = 2400
-                            for _i in range(0, len(_audio_data), _SLICE):
-                                self.audio_in_queue.put_nowait(_audio_data[_i : _i + _SLICE])
+                        # Tag every queued chunk with the speech generation that
+                        # produced it. interrupt()/normal stop advance the epoch;
+                        # late data from an older response can then be discarded.
+                        with self._playback_generation_lock:
+                            if not self._interrupted:
+                                if self._turn_done_event and self._turn_done_event.is_set():
+                                    self._turn_done_event.clear()
+                                # Split into ~50 ms chunks so interrupt() stops audio within 50 ms
+                                # (24000 Hz × 2 bytes/sample × 0.05 s = 2400 bytes per slice)
+                                _audio_data = response.data
+                                _SLICE = 2400
+                                generation = self._playback_generation
+                                for _i in range(0, len(_audio_data), _SLICE):
+                                    self.audio_in_queue.put_nowait(
+                                        (generation, _audio_data[_i : _i + _SLICE])
+                                    )
 
                     if response.server_content:
                         sc = response.server_content
@@ -2050,8 +2071,11 @@ class JarvisLive:
 
                             # If this turn_complete ends an interrupted response, clear the
                             # flag and skip all further processing for that turn.
-                            if self._interrupted:
-                                self._interrupted = False
+                            with self._playback_generation_lock:
+                                interrupted_turn = self._interrupted
+                                if interrupted_turn:
+                                    self._interrupted = False
+                            if interrupted_turn:
                                 in_buf  = []
                                 out_buf = []
                                 self._visemes.reset()
@@ -2157,34 +2181,60 @@ class JarvisLive:
         except Exception:
             pass
 
+        pending_item = None
         try:
             while True:
                 try:
-                    chunk = await asyncio.wait_for(
-                        self.audio_in_queue.get(),
-                        timeout=0.1
-                    )
+                    if pending_item is not None:
+                        item = pending_item
+                        pending_item = None
+                    else:
+                        item = await asyncio.wait_for(
+                            self.audio_in_queue.get(),
+                            timeout=0.1
+                        )
                 except asyncio.TimeoutError:
-                    if (
-                        self._turn_done_event
-                        and self._turn_done_event.is_set()
-                        and self.audio_in_queue.empty()
-                    ):
-                        self.set_speaking(False)
-                        self._turn_done_event.clear()
+                    # Recheck the end-of-turn signal and queue while holding the
+                    # same lock used by the receiver to enqueue new-generation
+                    # audio. This prevents a new turn's first chunk from being
+                    # invalidated by a stale timeout observation.
+                    completed_generation = None
+                    with self._playback_generation_lock:
+                        if (
+                            self._turn_done_event
+                            and self._turn_done_event.is_set()
+                            and self.audio_in_queue.empty()
+                        ):
+                            self._playback_generation += 1
+                            completed_generation = self._playback_generation
+                            self._turn_done_event.clear()
+                    if completed_generation is not None:
+                        self.set_speaking(
+                            False,
+                            generation_advanced=True,
+                            generation=completed_generation,
+                        )
                     continue
 
-                self.set_speaking(True)
+                generation, chunk = item
+                with self._playback_generation_lock:
+                    if self._interrupted or generation != self._playback_generation:
+                        continue
+                    self.set_speaking(True)
 
-                # Batch all immediately-available chunks into one write to reduce
-                # thread-pool round-trips (was one asyncio.to_thread per 50ms slice).
-                # Cap at ~200 ms so interrupt() still stops audio within ~200 ms.
+                # Batch only chunks from the same speech generation. Keep the
+                # first chunk from a newer generation for the next loop pass.
                 batch = bytearray(chunk)
                 while len(batch) < 9600:   # 9600 bytes ≈ 200 ms at 24 kHz / 16-bit mono
                     try:
-                        batch.extend(self.audio_in_queue.get_nowait())
+                        queued_item = self.audio_in_queue.get_nowait()
                     except asyncio.QueueEmpty:
                         break
+                    queued_generation, queued_chunk = queued_item
+                    if queued_generation != generation:
+                        pending_item = queued_item
+                        break
+                    batch.extend(queued_chunk)
 
                 # Drive the HUD waveform and the avatar's mouth from JARVIS's
                 # own voice. The batch is up to 200 ms long, so we hand over a
@@ -2222,7 +2272,10 @@ class JarvisLive:
                     self._play_cursor += pcm.size / RECEIVE_SAMPLE_RATE
                     if frames:
                         frames = self._visemes.frames(frames, hop)
-                        self.ui.push_visemes(frames, hop, at)
+                        with self._playback_generation_lock:
+                            if self._interrupted or generation != self._playback_generation:
+                                continue
+                            self.ui.push_visemes(frames, hop, at, generation)
                         # Barge-in needs to know what we are playing, not just
                         # how loud: the guard subtracts this from the microphone.
                         self._out_level = max(f[0] for f in frames)
@@ -2237,6 +2290,9 @@ class JarvisLive:
                     pass
 
                 try:
+                    with self._playback_generation_lock:
+                        if self._interrupted or generation != self._playback_generation:
+                            continue
                     await asyncio.to_thread(stream.write, bytes(batch))
                 except (RuntimeError, asyncio.CancelledError):
                     break   # executor shutting down — exit cleanly
@@ -2838,7 +2894,9 @@ class JarvisLive:
                     self._vision_close_pending = False
                     self._vision_busy          = False
                     self._vision_last_time     = 0.0
-                    self._interrupted          = False
+                    with self._playback_generation_lock:
+                        self._interrupted = False
+                        self._playback_generation += 1
 
                     print("[JARVIS] Connected.")
                     if _resumed_with:

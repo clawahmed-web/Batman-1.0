@@ -116,6 +116,8 @@ class HudCanvas(QWidget):
         # push_visemes(). None means "no schedule; use the plain level".
         self._visemes = None
         self._vis_i = None        # first schedule frame not yet handed to the mouth
+        self._viseme_generation = 0
+        self._viseme_lock = threading.Lock()
         self._base_scale = 1.0    # slow "breathing" target; amp is added per-frame
         self._base_halo  = 55.0
 
@@ -142,58 +144,54 @@ class HudCanvas(QWidget):
         except Exception:
             pass
 
-    def push_visemes(self, frames, hop: float, at: float) -> None:
-        """Thread-safe: hand over a schedule of (level, openness, width) frames.
-
-        The playback thread writes up to 200 ms of audio in one go, so a single
-        averaged level would only move the mouth five times a second — enough to
-        flap, nowhere near enough to articulate. It instead posts the whole
-        slice's worth of 20 ms frames here and `_step()` plays them out against
-        the wall clock, in step with the audio going to the speakers.
-
-        `at` is the wall-clock time this batch will *begin to sound*, which the
-        caller tracks as a playback cursor. It is not the time of the call, and
-        the difference is the whole point: `stream.write` returns once the buffer
-        accepts the samples, so consecutive batches are handed over far faster
-        than they play. Anchoring each one to "now" made every batch start while
-        its predecessor was still sounding, so each schedule replaced the last
-        after a couple of frames and the mouth only ever played the opening
-        instant of every 200 ms — the reason it did not match the words.
-
-        Successive batches are therefore *appended* into one continuous
-        timeline, not swapped in. A paragraph is one schedule; the mouth stops
-        falling into a gap at every chunk boundary and having to climb back out.
-        """
+    def push_visemes(self, frames, hop: float, at: float, generation=None) -> None:
+        """Thread-safe: append speaker-timed frames only for the current speech generation."""
         try:
-            if not frames:
-                return
-            hop = max(1e-3, float(hop))
-            at = float(at)
-            new = list(frames)
-            cur = self._visemes
-            if cur is not None:
-                old, t0, ohop = cur
-                if abs(ohop - hop) < 1e-6:
-                    # Where in the existing timeline does this batch land?
-                    i = int(round((at - t0) / hop))
-                    if 0 <= i <= len(old) + 1:
-                        # Continues (or slightly overlaps) what is already
-                        # queued: extend rather than restart. Drop whatever has
-                        # already been played so the list cannot grow without
-                        # bound over a long reply.
-                        merged = old[:i] + new
-                        played = int((time.time() - t0) / hop) - 2
-                        if played > 60:
-                            merged = merged[played:]
-                            t0 += played * hop
-                            if self._vis_i is not None:
-                                self._vis_i = max(0, self._vis_i - played)
-                        self._visemes = (merged, t0, hop)
+            with self._viseme_lock:
+                generation = self._viseme_generation if generation is None else int(generation)
+                if generation < self._viseme_generation or generation < 0:
+                    return
+                self._viseme_generation = generation
+                if not frames:
+                    return
+                hop = max(1e-3, float(hop))
+                at = float(at)
+                new = list(frames)
+                cur = self._visemes
+                if cur is not None:
+                    old, t0, ohop = cur
+                    if abs(ohop - hop) < 1e-6:
+                        i = int(round((at - t0) / hop))
+                        if 0 <= i <= len(old) + 1:
+                            merged = old[:i] + new
+                            played = int((time.time() - t0) / hop) - 2
+                            if played > 60:
+                                merged = merged[played:]
+                                t0 += played * hop
+                                if self._vis_i is not None:
+                                    self._vis_i = max(0, self._vis_i - played)
+                            self._visemes = (merged, t0, hop)
+                            return
+                self._visemes = (new, at, hop)
+                self._vis_i = None
+        except (TypeError, ValueError, OverflowError):
+            return
+
+    def clear_visemes(self, generation=None) -> None:
+        """Clear the active mouth schedule and invalidate older queued deliveries."""
+        try:
+            with self._viseme_lock:
+                if generation is not None:
+                    generation = int(generation)
+                    if generation < self._viseme_generation:
                         return
-            self._visemes = (new, at, hop)
-            self._vis_i = None
-        except Exception:
-            pass
+                    self._viseme_generation = generation
+                self._visemes = None
+                self._vis_i = None
+                self._live_amp = 0.0
+                self._amp_disp = 0.0
+        except (TypeError, ValueError, OverflowError):
+            return
 
     def set_audio_level(self, level: float) -> None:
         """Thread-safe entry point for the audio threads. Stores the louder of

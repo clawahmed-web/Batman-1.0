@@ -963,3 +963,12 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 ## P132 timing-safety correction
 - Mixed-validity batches preserve frame timing: malformed frame slots become closed-mouth silence rather than being filtered and shifting later visemes earlier.
 - Fully malformed batches remain rejected. Regression coverage asserts the exact audible timestamps around an invalid middle frame.
+
+
+## P133 — reject stale viseme batches after interruption (CI-verified; device acceptance pending)
+- Branch: `qa/p133-viseme-interrupt-epoch-guard`; exact current head at code validation: `1bb2a831a837b851b9da8a3fffe9b2da84770291`.
+- Tags received PCM chunks with the current monotonic speech generation; rejects stale chunks before viseme generation/dispatch; batches never mix generations; newer-generation chunks are held for the next playback pass.
+- Advances generation on interruption, normal stop and reconnect; serializes generation checks/clears in the classic HUD and full-body VRM widget; browser preview rejects stale schedule calls.
+- Preserved the original CRLF line endings in `app/main.py`, reducing its reported diff from 6,290 line changes to 124 meaningful additions/deletions.
+- Exact-head dedicated push run [50782137700](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782137700), dedicated PR run [50782144114](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782144114), and integrated lifecycle run [50782144191](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782144191) passed on Ubuntu and Windows. Focused suites repeated three times per platform.
+- Audio already submitted to the physical output device may finish within its existing buffer. Physical interruption/restart timing, Arabic lip-sync quality, representative browser/WebGL facial appearance and owner-device acceptance remain separate checks.
