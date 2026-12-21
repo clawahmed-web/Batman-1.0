@@ -1424,3 +1424,11 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - Tests cover audio-shape differentiation, invalid/silent frames, smoothing and preview integration. Dedicated Ubuntu/Windows CI repeats the focused suites three times.
 - Not end-to-end yet: desktop Python playback currently feeds the native Avatar HUD, not this browser preview. P126 must connect the producer and receiver using a bounded local transport and stale-session protection.
 - CI and visual/hardware acceptance remain separate.
+
+
+## Planned camera and air-gesture work — P127–P129
+- P127 adds opt-in webcam hand landmarks, local processing, permission and camera-active indicators, confidence/smoothing, occlusion recovery and reliable stop/teardown.
+- P128 classifies a bounded air-gesture vocabulary with debounce/cooldown and visible feedback. Gesture recognition is not command authorization; sensitive actions still require the existing permission/consent flow.
+- P129 adds per-assistant response profiles over one shared tracker. ALFRED/JARVIS/EDITH/FRIDAY/ULTRON/VISION/KAREN can react differently without duplicating the tracking engine.
+- Routing order: camera landmarks → gesture classifier → selected assistant response profile → selected Avatar's supported rig/motion layer. Persona affects style only and never grants permissions.
+- Keep imported VRM animation authoritative; use additive motion and rig capability allowlists. Camera frames stay local and are not stored or uploaded by default.
