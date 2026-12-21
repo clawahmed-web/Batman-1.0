@@ -927,5 +927,21 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 
 
 ## P121 review follow-up — 21 December 2026
-- P129 carries independent eye/head attention targets and regression; the previous shared target attenuated head movement twice.
+- P130 carries independent eye/head attention targets and regression; the previous shared target attenuated head motion twice.
 - P123 exact-head Ubuntu/Windows CI passed three repetitions per platform. Real-VRM visual acceptance remains separate.
+
+
+## P129 — clear visemes on every speech-state exit (candidate)
+- Branch: `qa/p129-viseme-state-transition-guard`.
+- Centralizes the transition rule: clear queued and active visemes when leaving SPEAKING, but preserve continuous batches while remaining in SPEAKING.
+- Adds Python preview-contract regressions and a three-repeat Ubuntu/Windows workflow.
+- Exact-head P129 CI at `d67d024044ed2e4143964ca38b12fe3d7478f7ad` passed on both platforms; the stacked P122–P128 workflows also passed on that head.
+
+## P130 — reset viseme state across avatar reload and teardown (candidate)
+- Branch: `qa/p130-viseme-model-lifecycle-guard`, stacked on P129.
+- Adds one `clearCurrentAvatar()` cleanup path that clears queued/active visemes before disposing expression, attention and motion controllers, detaches accessory handles, disposes the previous VRM scene and resets model capability state.
+- A successful replacement calls the cleanup only after the candidate VRM has loaded and its controllers have been constructed, so a failed replacement leaves the current avatar intact.
+- Uses model-generation checks and AbortController to reject stale fetch/parse/appearance work; pagehide teardown also routes through the central cleanup path.
+- Regression tests cover cleanup order, replacement, stale speech state and pagehide routing.
+- Exact-head `110ea9d9550fae917f3ceb650a7d6ed16fddd60a`: P130 lifecycle workflow run [50776598024](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50776598024) passed on Ubuntu and Windows; each platform ran the focused lifecycle, preview and Node regression suites three times.
+- CI is source-level evidence. Real browser/WebGL model replacement, actual audio interruption and owner-PC GPU behavior remain separate acceptance checks.
