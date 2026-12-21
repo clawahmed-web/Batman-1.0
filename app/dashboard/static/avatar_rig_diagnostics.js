@@ -75,3 +75,22 @@ export function diagnoseBatmanHumanoidRig(vrm) {
     warnings
   };
 }
+
+/** Return only the bones justified by the diagnostic report. */
+export function selectBatmanMotionBones(report) {
+  if (!report?.validVrm || !report.features?.headAttention ||
+      !report.presentBones?.includes("hips") || !report.presentBones?.includes("spine")) return [];
+  const present = new Set(report.presentBones);
+  const selected = ["hips", "spine", "head"].filter(name => present.has(name));
+  if (report.features.upperBodyMotion) {
+    selected.push(...["chest", "upperChest"].filter(name => present.has(name)));
+    selected.push(...["leftUpperArm", "rightUpperArm"].filter(name => present.has(name)));
+    if (report.features.handGestures) {
+      selected.push(...["leftLowerArm", "rightLowerArm"].filter(name => present.has(name)));
+    }
+  }
+  if (report.features.legMotion) {
+    selected.push(...["leftUpperLeg", "rightUpperLeg"].filter(name => present.has(name)));
+  }
+  return [...new Set(selected)];
+}
