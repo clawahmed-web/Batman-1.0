@@ -958,3 +958,8 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Regression tests cover cleanup order, replacement, stale speech state and pagehide routing.
 - Exact-head `110ea9d9550fae917f3ceb650a7d6ed16fddd60a`: P130 lifecycle workflow run [50776598024](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50776598024) passed on Ubuntu and Windows; each platform ran the focused lifecycle, preview and Node regression suites three times.
 - CI is source-level evidence. Real browser/WebGL model replacement, actual audio interruption and owner-PC GPU behavior remain separate acceptance checks.
+
+
+## P132 timing-safety correction
+- Mixed-validity batches preserve frame timing: malformed frame slots become closed-mouth silence rather than being filtered and shifting later visemes earlier.
+- Fully malformed batches remain rejected. Regression coverage asserts the exact audible timestamps around an invalid middle frame.
