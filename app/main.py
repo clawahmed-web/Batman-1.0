@@ -1261,7 +1261,7 @@ class JarvisLive:
         """True while the speakers may still be finishing our last sentence."""
         return time.monotonic() < self._tail_until
 
-    def set_speaking(self, value: bool):
+    def set_speaking(self, value: bool, *, generation_advanced: bool = False, generation: int | None = None):
         with self._speaking_lock:
             self._is_speaking = value
         if value:
@@ -1282,9 +1282,14 @@ class JarvisLive:
         elif not self.ui.muted:
             self.ui.set_state("LISTENING")
         if not value:
-            with self._playback_generation_lock:
-                self._playback_generation += 1
-                generation = self._playback_generation
+            if generation_advanced:
+                if generation is None:
+                    with self._playback_generation_lock:
+                        generation = self._playback_generation
+            else:
+                with self._playback_generation_lock:
+                    self._playback_generation += 1
+                    generation = self._playback_generation
             clear_visemes = getattr(self.ui, "clear_visemes", None)
             if callable(clear_visemes):
                 clear_visemes(generation)
@@ -2189,13 +2194,26 @@ class JarvisLive:
                             timeout=0.1
                         )
                 except asyncio.TimeoutError:
-                    if (
-                        self._turn_done_event
-                        and self._turn_done_event.is_set()
-                        and self.audio_in_queue.empty()
-                    ):
-                        self.set_speaking(False)
-                        self._turn_done_event.clear()
+                    # Recheck the end-of-turn signal and queue while holding the
+                    # same lock used by the receiver to enqueue new-generation
+                    # audio. This prevents a new turn's first chunk from being
+                    # invalidated by a stale timeout observation.
+                    completed_generation = None
+                    with self._playback_generation_lock:
+                        if (
+                            self._turn_done_event
+                            and self._turn_done_event.is_set()
+                            and self.audio_in_queue.empty()
+                        ):
+                            self._playback_generation += 1
+                            completed_generation = self._playback_generation
+                            self._turn_done_event.clear()
+                    if completed_generation is not None:
+                        self.set_speaking(
+                            False,
+                            generation_advanced=True,
+                            generation=completed_generation,
+                        )
                     continue
 
                 generation, chunk = item
