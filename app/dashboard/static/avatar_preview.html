@@ -148,6 +148,7 @@ let vrmSha256 = null;
 const accessoryHandles = new Map();
 const accessoryBoundsHelpers = new Map();
 const accessoryAbortControllers = new Set();
+let activeAccessoryCatalogAbortController = null;
 const boundsToggle = document.getElementById("accessory-bounds-toggle");
 function removeAccessoryBounds(id) {
   const helper = accessoryBoundsHelpers.get(id);
@@ -180,12 +181,12 @@ boundsToggle.addEventListener("change", () => {
 
 const accessorySelect = document.getElementById("accessory-select");
 const accessoryStatus = document.getElementById("accessory-status");
-async function refreshAccessoryList(generation = modelGeneration) {
+async function refreshAccessoryList(generation = modelGeneration, signal = null) {
   try {
-    const response = await fetch("/accessories/" + encodeURIComponent(profile) + ".json", {cache:"no-store", credentials:"same-origin"});
+    const response = await fetch("/accessories/" + encodeURIComponent(profile) + ".json", {cache:"no-store", credentials:"same-origin", signal});
     if (!response.ok) throw new Error("Accessory catalog unavailable");
     const records = await response.json();
-    if (previewDisposed || generation !== modelGeneration) return;
+    if (previewDisposed || generation !== modelGeneration || signal?.aborted) return;
     accessorySelect.replaceChildren();
     for (const record of records) {
       const option = document.createElement("option");
@@ -197,7 +198,7 @@ async function refreshAccessoryList(generation = modelGeneration) {
       const option = document.createElement("option"); option.value = ""; option.textContent = "No compatible accessories"; accessorySelect.appendChild(option);
     }
     accessoryStatus.textContent = records.length + " exact-model compatible asset(s).";
-  } catch (error) { if (!previewDisposed && generation === modelGeneration) accessoryStatus.textContent = error.message; }
+  } catch (error) { if (!previewDisposed && !signal?.aborted && generation === modelGeneration) accessoryStatus.textContent = error.message; }
 }
 document.getElementById("accessory-attach").addEventListener("click", async () => {
   const requestController = new AbortController();
@@ -559,6 +560,8 @@ async function loadBatmanModel() {
   activeAppearanceAbortController = null;
   for (const pending of accessoryAbortControllers) pending.abort();
   accessoryAbortControllers.clear();
+  activeAccessoryCatalogAbortController?.abort();
+  activeAccessoryCatalogAbortController = null;
   const controller = new AbortController();
   activeModelAbortController = controller;
   status.textContent = "Loading " + profile.toUpperCase() + " VRM…";
@@ -611,7 +614,11 @@ async function loadBatmanModel() {
     void loadBatmanAppearance(generation, appearanceController.signal).finally(() => {
       if (activeAppearanceAbortController === appearanceController) activeAppearanceAbortController = null;
     });
-    void refreshAccessoryList(generation);
+    const catalogController = new AbortController();
+    activeAccessoryCatalogAbortController = catalogController;
+    void refreshAccessoryList(generation, catalogController.signal).finally(() => {
+      if (activeAccessoryCatalogAbortController === catalogController) activeAccessoryCatalogAbortController = null;
+    });
     return true;
   } catch (error) {
     candidateMotionController?.dispose();
@@ -710,6 +717,8 @@ window.addEventListener("pagehide", () => {
   activeAppearanceAbortController = null;
   for (const pending of accessoryAbortControllers) pending.abort();
   accessoryAbortControllers.clear();
+  activeAccessoryCatalogAbortController?.abort();
+  activeAccessoryCatalogAbortController = null;
   if (animationFrameId) cancelAnimationFrame(animationFrameId);
   clearCurrentAvatar();
   controls.dispose();
