@@ -25,6 +25,7 @@
 <body>
 <div id="view"></div>
 <div id="status">Loading full-body avatar…</div>
+<button id="reload-model" type="button" style="position:fixed;left:16px;top:58px;z-index:3;padding:8px 12px;border:1px solid #31516c;border-radius:7px;background:#10243a;color:#d8edff;cursor:pointer">RELOAD MODEL</button>
 <div id="hint">Drag to rotate · Scroll to zoom · Right-drag to pan</div>
 <div id="capabilities" aria-live="polite">Inspecting imported VRM capabilities…</div>
 <div id="accessory-panel" style="position:fixed;right:16px;top:58px;z-index:3;width:min(320px,42vw);padding:12px;border:1px solid #27445d;border-radius:8px;background:rgba(5,14,25,.92);display:grid;gap:8px">
@@ -551,6 +552,8 @@ loader.register((parser) => new VRMLoaderPlugin(parser));
 async function loadBatmanModel() {
   if (previewDisposed) return false;
   const generation = ++modelGeneration;
+  const reloadButton = document.getElementById("reload-model");
+  reloadButton.disabled = true;
   activeModelAbortController?.abort();
   activeAppearanceAbortController?.abort();
   activeAppearanceAbortController = null;
@@ -620,9 +623,11 @@ async function loadBatmanModel() {
     if (generation === modelGeneration && activeModelAbortController === controller) {
       activeModelAbortController = null;
     }
+    if (!previewDisposed && generation === modelGeneration) reloadButton.disabled = false;
   }
 }
 window.reloadBatmanAvatarModel = loadBatmanModel;
+document.getElementById("reload-model").addEventListener("click", () => { void loadBatmanModel(); });
 void loadBatmanModel();
 
 window.setBatmanState = (nextState) => {
