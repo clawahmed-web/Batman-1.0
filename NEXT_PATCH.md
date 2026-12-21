@@ -184,6 +184,14 @@
 - Clear the browser's pending viseme schedule and active expression target whenever the desktop avatar leaves SPEAKING. This closes a lifecycle hole where clearing only the active frame could allow a still-queued future frame to reopen the mouth on the next render tick.
 - Add source-contract tests and repeated cross-platform CI; physical speaker interruption and WebGL recovery still require owner-device acceptance.
 
+ 
+## P128 — late-frame playback guard (candidate)
+- Branch: `qa/p128-viseme-late-frame-guard`, stacked on P127.
+- The browser scheduler now rejects batches that arrive after their audible window and trims elapsed prefixes from partially late batches.
+- Playback sampling is monotonic across wall-clock adjustments; only explicit schedule clear resets the guard.
+- Node tests cover fully late batches, partial late trimming and backward clock movement.
+- Exact-head Ubuntu/Windows validation and owner-device speaker/WebGL acceptance remain separate.
+
 
 ## P121 review follow-up — 21 December 2026
 - Preserve independent eye/head attention calculation and smoothing in all stacked avatar patches.
