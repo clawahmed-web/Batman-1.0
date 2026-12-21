@@ -105,3 +105,15 @@
 - P121: add restrained eye/head attention tracking tied to listening, speaking and thinking without overriding imported animation.
 - P122: broaden humanoid-rig compatibility diagnostics and model-specific graceful fallbacks.
 - Preserve continuous motion, assistant identity isolation, Persona/Avatar separation and user-imported VRM animation as the source pose.
+
+
+## Verified continuation — 21 December 2026
+- P120 PR #119 merged to main as `c06acae1bc357cc428f059174733b7fcb42f755e`.
+- Exact P120 PR head `8c6bb3ff3c094e508dcd9deda67bc206a0679346`: all 32 matching GitHub Actions runs passed, including Windows/Ubuntu lifecycle tests repeated three times.
+- P121 is now active on `qa/p121-smart-eye-head-attention`.
+- P121 adds subtle state-aware eye/head attention, frame-rate-aware smoothing, reduced-motion support, graceful missing-eye-bone handling, and reversible additive offsets layered after source VRM animation.
+- Preview update order is attention-offset removal → body-motion-offset removal → `vrm.update(delta)` → body-motion layer → attention layer. Teardown disposes attention with the active VRM.
+- P121 adds Node tests, preview integration assertions, and a dedicated Ubuntu/Windows workflow with three repetitions.
+- P121 is not merged; exact-head CI and real VRM visual acceptance remain pending.
+- Next after P121: P122 humanoid-rig compatibility diagnostics and model-specific graceful fallbacks.
+- See `handoff/P120.md` and `handoff/P121.md`. CI is not owner-device acceptance.
