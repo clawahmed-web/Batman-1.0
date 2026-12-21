@@ -5,6 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+COORDINATOR = (ROOT / "app" / "core" / "runtime_shutdown.py").read_text(encoding="utf-8")
 
 
 class GracefulVoiceShutdownTests(unittest.TestCase):
@@ -12,27 +13,28 @@ class GracefulVoiceShutdownTests(unittest.TestCase):
         ast.parse(MAIN)
 
     def test_shutdown_signal_recurses_through_taskgroup_exception_groups(self):
-        start = MAIN.index("def _is_shutdown_signal(")
-        end = MAIN.index("\n\nclass _ReconnectSignal", start)
-        helper = MAIN[start:end]
-        self.assertIn("isinstance(exc, _ShutdownSignal)", helper)
-        self.assertIn("isinstance(exc, BaseExceptionGroup)", helper)
-        self.assertIn("_is_shutdown_signal(sub)", helper)
+        self.assertIn("def is_shutdown_signal(exc: BaseException)", COORDINATOR)
+        self.assertIn("isinstance(exc, ShutdownSignal)", COORDINATOR)
+        self.assertIn("isinstance(exc, BaseExceptionGroup)", COORDINATOR)
+        self.assertIn("is_shutdown_signal(child)", COORDINATOR)
 
     def test_shutdown_watcher_is_owned_by_the_session_taskgroup(self):
-        watcher = MAIN[MAIN.index("    async def _watch_shutdown"):MAIN.index("    async def _watch_reconnect")]
-        self.assertIn("await self._shutdown_event.wait()", watcher)
-        self.assertIn("raise _ShutdownSignal()", watcher)
-        task_group = MAIN[MAIN.index("asyncio.TaskGroup() as tg"):MAIN.index("except KeyboardInterrupt:", MAIN.index("asyncio.TaskGroup() as tg"))]
+        start = MAIN.index("    async def _watch_shutdown")
+        end = MAIN.index("    async def _watch_reconnect", start)
+        watcher = MAIN[start:end]
+        self.assertIn("await self._shutdown_coordinator.wait()", watcher)
+        task_group_start = MAIN.index("asyncio.TaskGroup() as tg")
+        task_group_end = MAIN.index("except KeyboardInterrupt:", task_group_start)
+        task_group = MAIN[task_group_start:task_group_end]
         self.assertIn("tg.create_task(self._watch_shutdown())", task_group)
 
     def test_shutdown_tool_finishes_goodbye_and_summary_then_signals(self):
-        start = MAIN.index("                async def _do_shutdown():")
-        end = MAIN.index("                self._keep_task(asyncio.create_task(_do_shutdown()))", start)
+        start = MAIN.index('            elif name == "shutdown_jarvis":')
+        end = MAIN.index("            elif self._action_registry.has(name):", start)
         block = MAIN[start:end]
         self.assertIn("await asyncio.gather(_goodbye(), self._wrap_up())", block)
         self.assertIn("self._shutdown_requested = True", block)
-        self.assertIn("self._shutdown_event.set()", block)
+        self.assertIn("self._shutdown_coordinator.signal()", block)
         self.assertNotIn("_stop_engines()", block)
         self.assertNotIn("_exit_process(", block)
 
@@ -40,9 +42,8 @@ class GracefulVoiceShutdownTests(unittest.TestCase):
         start = MAIN.index('            elif name == "shutdown_jarvis":')
         end = MAIN.index("            elif self._action_registry.has(name):", start)
         block = MAIN[start:end]
-        self.assertIn("if self._shutdown_started:", block)
+        self.assertIn("if not self._shutdown_coordinator.begin():", block)
         self.assertIn('self.ui.write_log("SYS: Shutdown is already in progress.")', block)
-        self.assertIn("self._shutdown_started = True", block)
         self.assertEqual(block.count("asyncio.create_task(_do_shutdown())"), 1)
 
     def test_supervisor_propagates_shutdown_as_control_flow(self):
@@ -50,14 +51,14 @@ class GracefulVoiceShutdownTests(unittest.TestCase):
         end = MAIN.index("                # Voluntary reconnect", start)
         block = MAIN[start:end]
         self.assertIn("if contains_cancellation(e):", block)
-        self.assertIn("if _is_shutdown_signal(e):", block)
-        self.assertIn("raise _ShutdownSignal() from None", block)
+        self.assertIn("if is_shutdown_signal(e):", block)
+        self.assertIn("raise ShutdownSignal() from None", block)
 
     def test_runner_quits_ui_only_after_asyncio_run_has_unwound(self):
         start = MAIN.index("    def runner():", MAIN.index("def main():"))
         end = MAIN.index("    threading.Thread(target=runner", start)
         block = MAIN[start:end]
-        self.assertLess(block.index("asyncio.run(jarvis.run())"), block.index("except _ShutdownSignal:"))
+        self.assertLess(block.index("asyncio.run(jarvis.run())"), block.index("except ShutdownSignal:"))
         self.assertLess(block.index("runtime_stopped.set()"), block.index("ui.root.quit()"))
         self.assertNotIn("ui.report_runtime_failure(e)", block[:block.index("except KeyboardInterrupt:")])
 

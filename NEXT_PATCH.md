@@ -389,3 +389,12 @@
 - Verify `asyncio.run` unwinds the microphone context and session TaskGroup before the runner quits Qt; main-thread `JarvisLive.finish()` must run before process exit.
 - Owner-device test: issue the voice shutdown command during speech and while a background task is active; confirm no abrupt process exit, no duplicate summary, no orphan microphone/output stream, and no second BATMAN process.
 - Do not start P151 until P150 CI is green and the next real user-facing gap is reviewed. Do not claim hardware acceptance from CI.
+
+
+## P151 — verification
+- Review PR #154 as a child of P150 PR #153; preserve the P147 → P148 → P149 → P150 → P151 merge order.
+- Require exact-head Ubuntu and Windows P151 workflows to pass all three repetitions.
+- Confirm the seven executable coordinator tests pass; do not treat source-text assertions alone as runtime proof.
+- Recheck that the P150 voice shutdown still awaits goodbye and summary, then unwinds the TaskGroup before Qt exits and `JarvisLive.finish()` runs.
+- Owner-device acceptance remains required for active speech, active background work, physical input/output device release, dashboard/phone cleanup and no orphan process.
+- Do not start P152 until P151 CI is green and the next real lifecycle gap is reviewed.
