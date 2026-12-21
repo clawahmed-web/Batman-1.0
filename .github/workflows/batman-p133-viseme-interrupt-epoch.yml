@@ -5,6 +5,7 @@ on:
       - "app/main.py"
       - "app/gui/avatar_creator.py"
       - "app/gui/window.py"
+      - "app/gui/hud.py"
       - "app/dashboard/static/avatar_preview.html"
       - "app/dashboard/static/avatar_viseme_session.js"
       - "tests/test_p126_browser_viseme_bridge.py"
