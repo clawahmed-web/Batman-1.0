@@ -483,6 +483,12 @@ let activeExpression = "neutral";
 const visemeScheduler = createBatmanVisemeScheduler();
 let activeVisemeFrame = null;
 window.setBatmanVisemeSchedule = (frames, hop, at) => visemeScheduler.push(frames, hop, at);
+window.clearBatmanVisemeSchedule = () => {
+  visemeScheduler.clear();
+  activeVisemeFrame = null;
+  expressionController?.setVisemeFrame(null);
+  return true;
+};
 function updateBatmanVisemeClock() {
   activeVisemeFrame = visemeScheduler.sample(Date.now() / 1000);
 }
@@ -702,6 +708,7 @@ window.setBatmanState = (nextState) => {
 };
 window.setBatmanSpeaking = (active) => {
   if (Boolean(active)) return window.setBatmanState("SPEAKING");
+  window.clearBatmanVisemeSchedule?.();
   activeVisemeFrame = null;
   expressionController?.setVisemeFrame(null);
   if (motionState === "SPEAKING") {

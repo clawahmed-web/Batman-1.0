@@ -1,0 +1,43 @@
+name: BATMAN P127 interruption-safe viseme reset
+on:
+  pull_request:
+    paths:
+      - 'app/gui/avatar_creator.py'
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'tests/test_p127_viseme_interruption_reset.py'
+      - 'tests-js/avatar_viseme_schedule.test.mjs'
+      - 'tests-js/avatar_expression.test.mjs'
+      - '.github/workflows/batman-p127-viseme-interruption-reset.yml'
+  push:
+    branches: ['qa/p127-viseme-interruption-reset']
+permissions:
+  contents: read
+jobs:
+  interruption-reset:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat interruption and expression regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest discover -s tests -p "test_p127_viseme_interruption_reset.py" -v
+            python -m unittest discover -s tests -p "test_p126_browser_viseme_bridge.py" -v
+            python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
+            node --test tests-js/avatar_viseme_schedule.test.mjs tests-js/avatar_expression.test.mjs tests-js/avatar_attention.test.mjs tests-js/avatar_motion.test.mjs tests-js/avatar_rig_diagnostics.test.mjs
+          done
