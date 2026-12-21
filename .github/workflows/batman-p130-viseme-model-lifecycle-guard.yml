@@ -1,0 +1,32 @@
+name: BATMAN P130 viseme model lifecycle guard
+on:
+  pull_request:
+    paths:
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'tests/test_p127_viseme_interruption_reset.py'
+      - '.github/workflows/batman-p130-viseme-model-lifecycle-guard.yml'
+  push:
+    branches: ['qa/p130-viseme-model-lifecycle-guard']
+permissions:
+  contents: read
+jobs:
+  viseme-model-lifecycle:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Repeat model lifecycle regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p127_viseme_interruption_reset
+          done
