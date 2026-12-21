@@ -28,3 +28,14 @@ This handoff is the concise post-P155 reference; it does not silently rewrite th
 
 ## Acceptance boundaries
 Implementation, automated CI, merge, packaged-build smoke, and owner-device acceptance are distinct states. Report each separately. Never claim physical hardware or owner-PC acceptance without direct evidence.
+
+
+## A04 final result — 21 December 2026
+- Rechecked workflow run [50854080607](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50854080607): both integration job 156958345917 and Ollama/Qwen3 job 156958345404 completed with conclusion `success`.
+- The Ollama job exercised the app provider against local Qwen3:4b weights on a Windows hosted runner with cloud disabled. English prompts passed; Arabic passed after a retry following an initial read timeout; context-retention prompts passed. The retry and longer Arabic response time are recorded as performance observations, not hidden as a clean first-attempt result.
+- This confirms the automated CI gate only. It does not establish Qwen3 latency on the owner's RTX 3050 PC, real microphone/speaker quality, Android pairing, or real-device GUI/VRM behavior.
+- A04 CI is complete; physical A04b acceptance remains open.
+
+## Current continuation rule
+- Treat this file as the current factual handoff for the merged P154/P155 baseline and final A04 CI result.
+- Do not infer the next avatar patch from stale search-index results. Inspect the relevant files and tests through repository contents/PR changed-file lists before changing runtime code.
