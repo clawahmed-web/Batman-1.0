@@ -11,7 +11,7 @@ on:
       - "handoff/P134.md"
       - ".github/workflows/batman-p134-interruptible-output.yml"
   push:
-    branches: ["qa/p134-interruptible-output-flush"]
+    branches: ["qa/p134-interruptible-output-flush-v2"]
 permissions:
   contents: read
 jobs:
