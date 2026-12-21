@@ -165,3 +165,19 @@ test("motion controller applies reversible additive offsets over the source pose
   controller.dispose();
   assert.equal(controller.getBoneCount(), 0);
 });
+
+test("allowedBones restricts procedural motion to rig-approved nodes", () => {
+  const nodes = new Map(["hips", "spine", "head", "leftUpperArm"].map(
+    name => [name, { quaternion: new FakeQuaternion() }]
+  ));
+  const vrm = { humanoid: { getNormalizedBoneNode: name => nodes.get(name) || null } };
+  const controller = createBatmanMotionController(
+    { Quaternion: FakeQuaternion, Euler: FakeEuler }, vrm, "jarvis",
+    { reducedMotion: true, allowedBones: ["hips", "spine", "head"] }
+  );
+  assert.equal(controller.getBoneCount(), 3);
+  controller.update(1 / 60);
+  assert.notDeepEqual(nodes.get("head").quaternion, new FakeQuaternion());
+  assert.deepEqual(nodes.get("leftUpperArm").quaternion, new FakeQuaternion());
+  controller.dispose();
+});
