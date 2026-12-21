@@ -980,3 +980,12 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Old-generation writes are rejected; the playback worker restarts the stream on demand for the next generation. Normal turn completion does not abort, preserving natural audio drain.
 - Adds fake-stream regressions for in-flight abort, stale-generation rejection, restart, detach and monotonic generation handling. Dedicated workflow repeats P134/P133/P127 suites three times on Ubuntu and Windows.
 - Automated fake-stream tests do not prove hardware/driver behavior. Physical speaker, Bluetooth/USB endpoint and owner-PC rapid interruption/restart acceptance remain pending.
+
+
+## P135 — output stream identity guard (candidate)
+- Stacked on P134 PR #136 branch `qa/p134-interruptible-output-flush-v2`.
+- Adds a monotonically increasing stream epoch so an in-flight write from a detached/replaced output stream cannot report success merely because its playback generation still matches.
+- Preserves genuine active-stream exceptions and treats stale stream/generation completions as cancellation.
+- Adds concurrency regressions for same-generation stream replacement and verifies the replacement receives current output.
+- Dedicated workflow repeats P135/P134/P133/P127 audio lifecycle suites three times on Ubuntu and Windows.
+- Hardware endpoint behavior remains outside fake-stream CI; owner-device acceptance is still required.
