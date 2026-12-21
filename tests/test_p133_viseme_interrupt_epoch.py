@@ -18,6 +18,17 @@ class VisemeInterruptEpochTests(unittest.TestCase):
         self.assertIn("interrupted_turn = self._interrupted", source)
         self.assertIn("self.ui.push_visemes(frames, hop, at, generation)", source)
 
+    def test_normal_completion_rechecks_queue_and_turn_event_under_generation_lock(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        start = source.index("except asyncio.TimeoutError:", source.index("async def _play_audio"))
+        end = source.index("generation, chunk = item", start)
+        timeout = source[start:end]
+        self.assertIn("with self._playback_generation_lock:", timeout)
+        self.assertIn("self.audio_in_queue.empty()", timeout)
+        self.assertIn("self._turn_done_event.clear()", timeout)
+        self.assertIn("generation_advanced=True", timeout)
+        self.assertLess(timeout.index("self._turn_done_event.clear()"), timeout.index("self.set_speaking("))
+
     def test_playback_batch_never_mixes_generations(self):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
         self.assertIn("queued_generation, queued_chunk = queued_item", source)
