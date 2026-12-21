@@ -977,3 +977,11 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Exact-head source head `3dc984bbd8fa37d4ae15cf8306c718541a4cb461` passed the dedicated P133 push run [50780372163](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50780372163) and PR run [50780378314](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50780378314) on Ubuntu and Windows, with three repetitions per platform. Integrated lifecycle run [50780378317](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50780378317) also passed both platforms.
 - The currently buffered physical speaker output may still finish within the audio device's existing buffer; this patch prevents stale mouth schedules from being reintroduced after stop.
 - Real speaker interruption, browser/WebGL facial quality and owner-device acceptance remain separate.
+
+
+## P134 — interruptible speaker output (candidate)
+- Branch: `qa/p134-interruptible-output-flush`, based on P133 exact code head `1bb2a831a837b851b9da8a3fffe9b2da84770291`.
+- Adds a thread-safe output controller around the existing persistent `RawOutputStream`. On explicit interruption it advances the output generation and calls PortAudio `abort()` so pending device-buffered audio is discarded where the host API supports it.
+- The playback worker rejects old-generation writes and restarts the stream on demand for the next generation. Normal turn completion does not abort, preserving natural audio drain.
+- Adds fake-stream regressions for in-flight abort, stale-generation rejection, restart, detach and monotonic generation handling. Dedicated workflow repeats P134/P133/P127 suites three times on Ubuntu and Windows.
+- Automated fake-stream tests do not prove hardware/driver behavior. Physical speaker, Bluetooth/USB endpoint, and owner-PC rapid interruption/restart acceptance remain pending.
