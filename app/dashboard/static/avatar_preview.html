@@ -479,6 +479,7 @@ let speaking = false;
 let motionState = "IDLE";
 let resumeMotionState = "IDLE";
 let activeExpression = "neutral";
+let activeVisemeFrame = null;
 let modelGeneration = 0;
 let activeModelAbortController = null;
 let activeAppearanceAbortController = null;
@@ -695,6 +696,8 @@ window.setBatmanState = (nextState) => {
 };
 window.setBatmanSpeaking = (active) => {
   if (Boolean(active)) return window.setBatmanState("SPEAKING");
+  activeVisemeFrame = null;
+  expressionController?.setVisemeFrame(null);
   if (motionState === "SPEAKING") {
     return window.setBatmanState(resumeMotionState || "IDLE");
   }
@@ -711,6 +714,12 @@ window.setBatmanExpression = (expression) => {
     window.setBatmanState(stateByExpression[activeExpression] || "IDLE");
   }
 };
+window.setBatmanVisemeFrame = (frame) => {
+  if (!expressionController) return false;
+  activeVisemeFrame = frame;
+  return expressionController.setVisemeFrame(frame);
+};
+
 function animate() {
   if (previewDisposed) return;
   animationFrameId = requestAnimationFrame(animate);
@@ -721,14 +730,11 @@ function animate() {
     vrm.update(delta);
     motionController?.update(delta);
     attentionController?.update(delta, motionState, speaking);
-    const mouth = speaking
-      ? 0.10 + 0.22 * Math.abs(Math.sin(clock.elapsedTime * 9.5))
-      : 0;
     const blinkPhase = clock.elapsedTime % 4.6;
     const blink = blinkPhase < 0.15
       ? Math.sin((blinkPhase / 0.15) * Math.PI)
       : 0;
-    expressionController?.update(delta, activeExpression, mouth, blink);
+    expressionController?.update(delta, activeExpression, 0, blink, activeVisemeFrame);
   }
   controls.update();
   if (boundsToggle.checked) {
