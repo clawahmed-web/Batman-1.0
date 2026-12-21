@@ -906,3 +906,11 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - No audio/transcript network transport or new server endpoint is introduced; frames travel only through the existing local embedded WebEngine page.
 - Adds focused source-contract tests and a dedicated three-repeat Ubuntu/Windows workflow.
 - Browser/WebGL visual quality and real speaker synchronization on the owner's PC remain separate acceptance checks. Arabic transcript phoneme mapping remains limited by P125; audio-derived fallback is retained.
+
+
+## P127 — interruption-safe VRM viseme reset (candidate)
+- Adds an explicit browser-side viseme schedule clear operation that clears queued frames and the currently applied mouth target together.
+- The desktop VRM widget invokes the clear operation whenever its speaking state transitions to non-speaking, including interruption, normal completion and shutdown paths that already publish the idle/listening state.
+- Prevents queued frames from becoming active again on the next animation tick after a stop event; no new audio transport or permission surface is introduced.
+- Adds focused Python source-contract coverage and a three-repeat Ubuntu/Windows workflow with Node scheduler/expression regressions.
+- Real device interruption timing and WebGL facial recovery remain separate acceptance checks.
