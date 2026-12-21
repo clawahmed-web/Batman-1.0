@@ -17,12 +17,70 @@ class InterruptibleOutput:
         self._stream = None
         self._generation = 0
         self._stream_epoch = 0
+        self._lifecycle_lock = threading.Lock()
 
     def attach(self, stream, generation: int = 0) -> None:
-        with self._lock:
-            self._stream = stream
-            self._stream_epoch += 1
-            self._generation = max(self._generation, int(generation))
+        """Attach an already-open stream, retiring any previous endpoint."""
+        with self._lifecycle_lock:
+            with self._lock:
+                previous = self._stream
+                self._stream = stream
+                self._stream_epoch += 1
+                self._generation = max(self._generation, int(generation))
+            if previous is not None and previous is not stream:
+                self._retire(previous)
+
+    def open(self, factory, generation: int = 0):
+        """Replace the current endpoint before opening the next one.
+
+        Serializes competing reconnects, aborts and closes the old endpoint
+        before calling the factory (important for exclusive audio devices),
+        and rejects a newly opened stream if an interrupt advanced generation
+        while the host API was opening it.
+        """
+        generation = int(generation)
+        with self._lifecycle_lock:
+            with self._lock:
+                previous = self._stream
+                self._stream = None
+                self._stream_epoch += 1
+                self._generation = max(self._generation, generation)
+            if previous is not None:
+                self._retire(previous)
+
+            with self._lock:
+                if generation < self._generation:
+                    return None
+
+            stream = factory()
+            with self._lock:
+                if generation < self._generation:
+                    stale = True
+                else:
+                    self._stream = stream
+                    self._stream_epoch += 1
+                    self._generation = max(self._generation, generation)
+                    stale = False
+            if stale:
+                self._retire(stream)
+                return None
+            return stream
+
+    @staticmethod
+    def _retire(stream) -> None:
+        """Best-effort abort/close; retirement must never mask a new session."""
+        try:
+            stream.abort()
+        except Exception:
+            pass
+        try:
+            stream.stop()
+        except Exception:
+            pass
+        try:
+            stream.close()
+        except Exception:
+            pass
 
     def interrupt(self, generation: int) -> bool:
         """Invalidate older writes and ask PortAudio to discard queued output."""
@@ -42,7 +100,7 @@ class InterruptibleOutput:
                 # interrupt path. The generation gate still rejects old audio.
                 return False
 
-    def write(self, data: bytes, generation: int) -> bool:
+    def write(self, data: bytes, generation: int, expected_stream=None) -> bool:
         """Write only the current generation; restart a stream aborted earlier.
 
         Returns False when the write belongs to an interrupted generation.
@@ -52,7 +110,8 @@ class InterruptibleOutput:
         with self._lock:
             stream = self._stream
             stream_epoch = self._stream_epoch
-            if stream is None or generation < self._generation:
+            if (stream is None or generation < self._generation
+                    or (expected_stream is not None and stream is not expected_stream)):
                 return False
             if generation > self._generation:
                 self._generation = generation
@@ -80,8 +139,27 @@ class InterruptibleOutput:
                 and stream_epoch == self._stream_epoch
             )
 
-    def detach(self, stream=None) -> None:
-        with self._lock:
-            if stream is None or self._stream is stream:
+    def retire(self, stream=None) -> bool:
+        """Detach and close the owned endpoint before another open can begin."""
+        with self._lifecycle_lock:
+            with self._lock:
+                if stream is not None and self._stream is not stream:
+                    return False
+                current = self._stream
                 self._stream = None
                 self._stream_epoch += 1
+            if current is None:
+                return False
+            self._retire(current)
+            return True
+
+    def detach(self, stream=None) -> bool:
+        """Detach only the currently-owned stream; return whether it was owned."""
+        with self._lifecycle_lock:
+            with self._lock:
+                if stream is not None and self._stream is not stream:
+                    return False
+                current = self._stream
+                self._stream = None
+                self._stream_epoch += 1
+                return current is not None

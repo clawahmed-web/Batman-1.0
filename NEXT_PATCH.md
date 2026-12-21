@@ -260,3 +260,16 @@
 - P135, P134, P133 and P127 suites repeat three times on Ubuntu and Windows.
 - This guards controller state, not sound already accepted by detached hardware. Device replacement must still abort/close the old endpoint; physical speaker and Bluetooth/USB acceptance remain manual.
 - P134 #136 remains an unmerged dependency. Merge P133, then P134, then P135 in order; do not merge this candidate directly to main.
+
+
+## P136 — audio device handover (candidate, 21 December 2026)
+- Branch: `qa/p136-audio-device-handover`, stacked on P135 PR #138 branch `qa/p135-output-stream-identity-guard`.
+- Reconnect handover now retires the old endpoint (abort/stop/close) before opening a replacement, protecting exclusive host APIs.
+- Each playback coroutine is bound to its own expected stream object; an old coroutine cannot write into a new session's endpoint even when playback generations match.
+- Opening is generation-aware both before and after the host API call. Interrupts during open retire the late endpoint; already-stale requests skip opening.
+- Teardown is ownership-aware so an old coroutine cannot detach or close a newer session's stream.
+- CI covers P136/P135/P134/P133/P127 on Ubuntu and Windows, three repetitions each.
+- This is reconnect-driven handover, not an automatic OS hot-plug watcher. Physical speaker/Bluetooth/USB acceptance remains manual.
+- Merge dependencies in order: P133 → P134 → P135 → P136. Do not merge this candidate directly to main.
+
+- Final owner teardown now also holds the lifecycle lock through abort/stop/close; a reconnect cannot start its open until the old endpoint has actually released the host API. Stale old-session finalizers no longer clear the new session's speaking HUD state.

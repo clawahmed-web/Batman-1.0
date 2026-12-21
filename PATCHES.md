@@ -989,3 +989,15 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Adds concurrency regressions for same-generation stream replacement and verifies the replacement receives current output.
 - Dedicated workflow repeats P135/P134/P133/P127 audio lifecycle suites three times on Ubuntu and Windows.
 - Hardware endpoint behavior remains outside fake-stream CI; owner-device acceptance is still required.
+
+
+## P136 — audio device handover (candidate)
+- Stacked on P135 PR #138 branch `qa/p135-output-stream-identity-guard`.
+- Serializes output endpoint replacement and releases the previous stream before opening a new one, supporting exclusive audio endpoints during session reconnect.
+- Prevents old playback coroutines from writing into a replacement stream by requiring their expected stream identity.
+- Rejects stale opens, including an interrupt that occurs while the OS audio host is opening the device.
+- Uses ownership-aware detach/teardown to prevent an old session from closing the new session's endpoint.
+- Focused P136/P135/P134/P133/P127 regressions run three times on Ubuntu and Windows.
+- No automatic OS hot-plug watcher is added; physical endpoint acceptance remains manual.
+
+- Final teardown is serialized under the lifecycle lock through abort/stop/close, preventing a racing reconnect from opening before the old endpoint releases the host API; stale finalizers cannot clear the replacement session's HUD.
