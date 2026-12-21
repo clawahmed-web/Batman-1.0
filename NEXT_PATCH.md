@@ -163,3 +163,17 @@
 - Adds Node tests for vowel-shape differentiation, clamping, malformed/silent frames, smooth decay, plus preview integration assertions. Dedicated three-repeat Ubuntu/Windows workflow added.
 - Important boundary: the browser preview now exposes the tested viseme receiver, but the desktop playback producer is not yet connected to this browser preview. The Python playback path already calculates viseme frames for its own HUD. P126 must bridge those frames to the preview through a bounded, lifecycle-safe local channel before claiming end-to-end lip sync.
 - No browser/WebGL or owner-device visual acceptance claimed.
+
+
+## P126 — browser VRM audio-viseme playback bridge (candidate, 21 December 2026)
+- Branch: `qa/p126-browser-viseme-playback-bridge`, based on the P125 candidate head.
+- Routes each audio-derived viseme batch from `app/main.py` through the main window to both the classic HUD and the active full-body VRM widget.
+- The embedded preview accepts finite frame triples and schedules them using the playback cursor's audible-start timestamp. Contiguous chunks append/overlap on one bounded schedule; the render loop selects the frame matching current playback time and clears it when the schedule ends.
+- No new network listener, audio upload or transcript forwarding is added. The bridge uses the already-open local QWebEngine page.
+- Adds focused Python integration-contract tests and a dedicated three-repeat Ubuntu/Windows workflow, plus `handoff/P126.md`.
+- This is not physical-device or browser/WebGL acceptance. Check real lip-sync timing on representative VRM models and actual output hardware separately. P125 Arabic text-to-viseme coverage is unchanged.
+
+## Next after P126
+- Run exact-head P126 Ubuntu/Windows workflows and focused P121–P125 regressions against the current stacked head.
+- Review the browser schedule under late, overlapping, interrupted and restarted audio; ensure the mouth returns smoothly to rest.
+- Only after the P121–P126 chain is integrated, select the next feature from the existing roadmap and test evidence. Do not start P201+ before the Self-Development Engine gate.
