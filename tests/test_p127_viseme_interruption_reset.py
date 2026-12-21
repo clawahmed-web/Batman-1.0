@@ -44,5 +44,29 @@ class VisemeInterruptionResetTests(unittest.TestCase):
         self.assertNotIn('if (normalized === "SPEAKING") window.clearBatmanVisemeSchedule', transition)
 
 
+    def test_avatar_disposal_clears_visemes_before_disposing_expression_controller(self):
+        source = (ROOT / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        start = source.index("function clearCurrentAvatar()")
+        end = source.index("async function loadBatmanAppearance", start)
+        cleanup = source[start:end]
+        self.assertIn("window.clearBatmanVisemeSchedule?.();", cleanup)
+        self.assertLess(cleanup.index("window.clearBatmanVisemeSchedule?.();"), cleanup.index("expressionController?.dispose();"))
+
+    def test_successful_model_replacement_uses_central_avatar_cleanup(self):
+        source = (ROOT / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        start = source.index("async function loadBatmanModel()")
+        end = source.index("window.setBatmanState =", start)
+        loader = source[start:end]
+        self.assertIn("clearCurrentAvatar();", loader)
+        self.assertLess(loader.index("clearCurrentAvatar();"), loader.index("vrm = nextVrm;"))
+
+    def test_pagehide_teardown_routes_through_avatar_cleanup(self):
+        source = (ROOT / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        start = source.index('window.addEventListener("pagehide"')
+        end = source.index('window.addEventListener("resize"', start)
+        teardown = source[start:end]
+        self.assertIn("clearCurrentAvatar();", teardown)
+
+
 if __name__ == "__main__":
     unittest.main()
