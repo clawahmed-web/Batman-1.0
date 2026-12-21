@@ -20,8 +20,10 @@ export function createBatmanVisemeScheduler(options = {}) {
     if (frames.length && Math.abs(hop - step) < 1e-6) {
       const offset = Math.round((audibleAt - start) / step);
       if (offset >= 0 && offset <= frames.length + 1) {
-        frames = frames.slice(0, offset).concat(clean).slice(-maxFrames);
-        if (offset > maxFrames) start += (offset - maxFrames) * step;
+        const merged = frames.slice(0, offset).concat(clean);
+        const overflow = Math.max(0, merged.length - maxFrames);
+        frames = merged.slice(overflow);
+        start += overflow * step;
         return true;
       }
     }
