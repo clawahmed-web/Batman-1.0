@@ -1182,3 +1182,10 @@ Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit A
 - P154 and P155 are merged into `main` by PR #162, merge commit `4b3991a08797c1da80f06846e2ab23c08f6b1e28`.
 - P154/P155 exact-head Ubuntu and Windows regression workflows passed; the A03 portable clean-launch acceptance passed three fresh extraction/launch cycles.
 - The earlier candidate labels above are superseded by this merged status. Physical-device audio, Android and VRM visual acceptance remain open.
+
+
+## P156 — Arabic-script transcript viseme support (candidate)
+- Branch: `qa/p156-arabic-viseme-support`, based on current main.
+- Add conservative Arabic-script letter-to-articulation hints in `app/core/viseme.py`; PCM remains the timing/intensity authority.
+- Add focused tests for Arabic words, diacritics, punctuation, Latin digraph compatibility and unsupported-script fallback.
+- CI and visual/audio acceptance are pending. See `handoff/P156.md`.
