@@ -31,13 +31,37 @@ export function createBatmanVisemeScheduler(options = {}) {
     }
     if (frames.length && Math.abs(hop - step) < 1e-6) {
       const offset = Math.round((audibleAt - start) / step);
-      if (offset >= 0 && offset <= frames.length + 1) {
-        const merged = frames.slice(0, offset).concat(clean);
-        const overflow = Math.max(0, merged.length - maxFrames);
-        frames = merged.slice(overflow);
-        start += overflow * step;
-        return true;
+      let merged;
+      let mergedStart = start;
+
+      if (offset < 0) {
+        // An out-of-order callback may begin before the queued window. Keep
+        // its unique prefix, preserve the already-queued overlap, and append
+        // only any suffix extending beyond the queued window. A completely
+        // old, disjoint batch must never replace newer queued speech.
+        const overlapStart = -offset;
+        if (overlapStart >= clean.length) return false;
+        const suffixStart = frames.length + overlapStart;
+        merged = clean.slice(0, overlapStart).concat(
+          frames,
+          suffixStart < clean.length ? clean.slice(suffixStart) : []
+        );
+        mergedStart = audibleAt;
+      } else if (offset <= frames.length + 1) {
+        // Replace only the covered interval. Preserve queued frames after a
+        // short overlapping batch and represent a one-frame gap as silence.
+        const gap = Math.max(0, offset - frames.length);
+        merged = frames.slice(0, offset)
+          .concat(Array.from({ length: gap }, () => [0, 0, 0]), clean,
+            frames.slice(offset + clean.length));
+      } else {
+        return false;
       }
+
+      const overflow = Math.max(0, merged.length - maxFrames);
+      frames = merged.slice(overflow);
+      start = mergedStart + overflow * step;
+      return true;
     }
     frames = clean.slice(-maxFrames);
     start = audibleAt;
