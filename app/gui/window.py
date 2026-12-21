@@ -171,6 +171,7 @@ class MainWindow(QMainWindow):
         self.on_interrupt      = None   # callable: () -> None — stop JARVIS mid-speech
         self.on_voice_change   = None   # callable: () -> None — rebuild session with new voice
         self.on_audio_device_change = None  # callable: () -> None — reopen audio streams
+        self.get_audio_health = None  # callable: () -> thread-safe runtime audio counters
         self._confirm_overlay  = None   # live ConfirmBanner, if one is on screen
         self._permission_overlay = None
         self._permission_manager_overlay = None
@@ -3243,7 +3244,9 @@ class MainWindow(QMainWindow):
     # ── Audio devices ────────────────────────────────────────────────────────
 
     def _open_audio_devices(self):
-        ov = AudioDeviceOverlay(parent=self.centralWidget())
+        ov = AudioDeviceOverlay(
+            parent=self.centralWidget(), get_health=self.get_audio_health
+        )
         ov.picked.connect(self._on_audio_devices_applied)
         self._centre_overlay(ov)
         self._audio_overlay = ov            # keep a reference so it isn't GC'd

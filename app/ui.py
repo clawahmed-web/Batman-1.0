@@ -159,6 +159,14 @@ class JarvisUI:
     def on_audio_device_change(self, cb):
         self._win.on_audio_device_change = cb
 
+    @property
+    def get_audio_health(self):
+        return self._win.get_audio_health
+
+    @get_audio_health.setter
+    def get_audio_health(self, cb):
+        self._win.get_audio_health = cb
+
     def show_confirm(self, title: str, detail: str) -> None:
         """Thread-safe: raise the irreversible-action gate. Called from action
         handlers running in executor threads, so it goes through a signal."""
