@@ -168,6 +168,10 @@ class MainWindow(QMainWindow):
         )
 
         self.on_runtime_restart = None  # callable only after the previous runtime has stopped
+        self.on_runtime_close = None
+        self.on_runtime_shutdown_retry = None
+        self._allow_close = False
+        self._shutdown_retry_pending = False
         self.on_text_command   = None
         self.on_remote_clicked = None   # callable: () -> (url, key) | None
         self.on_interrupt      = None   # callable: () -> None — stop JARVIS mid-speech
@@ -2054,6 +2058,17 @@ class MainWindow(QMainWindow):
         )
         self._runtime_restart_btn.clicked.connect(self._request_runtime_restart)
         self._runtime_restart_btn.hide()
+ 
+        self._runtime_shutdown_retry_btn = QPushButton("↻  RETRY SHUTDOWN")
+        self._runtime_shutdown_retry_btn.setFixedHeight(34)
+        self._runtime_shutdown_retry_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._runtime_shutdown_retry_btn.setStyleSheet(self._runtime_restart_btn.styleSheet())
+        self._runtime_shutdown_retry_btn.setToolTip(
+            "Retry cleanup after a background task or routine has stopped"
+        )
+        self._runtime_shutdown_retry_btn.clicked.connect(self._request_runtime_shutdown_retry)
+        self._runtime_shutdown_retry_btn.hide()
+        w.body.addWidget(self._runtime_shutdown_retry_btn)
         w.body.addWidget(self._runtime_restart_btn)
         return w
 
@@ -2075,6 +2090,23 @@ class MainWindow(QMainWindow):
         new[0] = max(total - want, 120)
         new[idx] = want
         split.setSizes(new)
+
+    def _show_runtime_shutdown_retry(self):
+        """Keep the window available until owned background resources stop."""
+        self._shutdown_retry_pending = True
+        self._runtime_shutdown_retry_btn.setEnabled(True)
+        self._runtime_shutdown_retry_btn.show()
+
+    def _request_runtime_shutdown_retry(self):
+        callback = getattr(self, "on_runtime_shutdown_retry", None)
+        if not callable(callback):
+            self._log.append_log(
+                "ERR: Shutdown retry is unavailable because the runtime controller is not ready."
+            )
+            return
+        self._runtime_shutdown_retry_btn.setEnabled(False)
+        callback()
+
 
     def _show_runtime_failure(self, error_type: str):
         """Show the stopped-runtime notice and its explicit restart action."""
@@ -3436,6 +3468,16 @@ class MainWindow(QMainWindow):
         self._agent_task_panel = None
 
     def closeEvent(self, event):
+        if self._shutdown_retry_pending and not self._allow_close:
+            self._log.append_log(
+                "SYS: Cleanup is still running. Use RETRY SHUTDOWN after it has had time to stop."
+            )
+            event.ignore()
+            return
+        if not self._allow_close and callable(self.on_runtime_close):
+            event.ignore()
+            self.on_runtime_close()
+            return
         runtime = getattr(self, "_agent_task_runtime", None)
         if runtime is not None:
             try:

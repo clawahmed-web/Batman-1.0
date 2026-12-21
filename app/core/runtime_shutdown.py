@@ -77,3 +77,24 @@ def run_runtime(
         if not is_shutdown_signal(exc):
             raise
         on_shutdown()
+
+
+def run_shutdown_gate(
+    finish: Callable[[], bool],
+    wait_for_retry: Callable[[], bool],
+    on_error: Callable[[Exception], None] | None = None,
+) -> bool:
+    """Do not permit process exit until all owned runtime resources are stopped.
+
+    A failed/raising finish attempt leaves the UI alive and asks for an explicit
+    retry. This avoids turning a bounded join timeout into an implicit force-kill.
+    """
+    while True:
+        try:
+            if finish():
+                return True
+        except Exception as exc:
+            if on_error is not None:
+                on_error(exc)
+        if not wait_for_retry():
+            return False

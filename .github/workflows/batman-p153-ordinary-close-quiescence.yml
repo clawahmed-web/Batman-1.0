@@ -1,0 +1,52 @@
+name: BATMAN P153 ordinary-close quiescence
+on:
+  pull_request:
+    paths:
+      - "app/main.py"
+      - "app/ui.py"
+      - "app/gui/window.py"
+      - "app/core/runtime_shutdown.py"
+      - "tests/test_p153_ordinary_close_quiescence.py"
+      - "tests/test_p152_runtime_unwind_boundary.py"
+      - "tests/test_p151_shutdown_coordinator.py"
+      - "tests/test_p150_graceful_voice_shutdown.py"
+      - "tests/test_p149_runtime_resource_quiescence.py"
+      - "tests/test_p148_safe_runtime_restart.py"
+      - "tests/test_p147_runtime_failure_reporting.py"
+      - ".github/workflows/batman-p153-ordinary-close-quiescence.yml"
+      - "handoff/P153.md"
+      - "PATCHES.md"
+      - "NEXT_PATCH.md"
+  push:
+    branches: ["qa/p153-ordinary-close-quiescence"]
+permissions:
+  contents: read
+jobs:
+  ordinary-close-quiescence:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat shutdown gate and lifecycle suites three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p153_ordinary_close_quiescence
+            python -m unittest tests.test_p152_runtime_unwind_boundary
+            python -m unittest tests.test_p151_shutdown_coordinator
+            python -m unittest tests.test_p150_graceful_voice_shutdown
+            python -m unittest tests.test_p149_runtime_resource_quiescence
+            python -m unittest tests.test_p148_safe_runtime_restart
+            python -m unittest tests.test_p147_runtime_failure_reporting
+          done

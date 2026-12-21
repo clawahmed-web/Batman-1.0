@@ -1157,3 +1157,11 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Add five executable integration tests, including a real TaskGroup worker cancellation + async resource finalizer ordering test.
 - Add Ubuntu/Windows CI with three repetitions of P152, P151, P150, P149, P148, P147–P133 and P127 regressions.
 - Physical hardware and owner-device process-tree acceptance remains outstanding.
+
+## P153 — ordinary-close resource quiescence (candidate, 21 December 2026)
+- Found a real asymmetry: restart checked the result of `JarvisLive.finish()`, but ordinary window close ignored `False` and still called the force-exit boundary. A slow task/routine worker could therefore be terminated while active.
+- Adds a testable shutdown gate: a failed or raising cleanup attempt keeps BATMAN alive and requires an explicit retry.
+- The window close event is now deferred through the runtime controller. If bounded cleanup is not yet complete, the interface remains available with a dedicated **RETRY SHUTDOWN** action; closing the window again cannot bypass the gate.
+- Preserves P152's post-`asyncio.run` cleanup ordering and the existing restart handoff.
+- Branch: `qa/p153-ordinary-close-quiescence`, stacked on P152 PR #155. Do not merge out of order.
+- CI must pass P153 and P147–P152 lifecycle regressions three times on Ubuntu and Windows. Actual Windows audio-driver and owner-device cleanup still require manual acceptance.

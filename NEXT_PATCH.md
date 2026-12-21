@@ -408,3 +408,12 @@
 - Recheck that `JarvisLive.finish()` remains on the UI/main thread after the mainloop exits.
 - Owner-device acceptance remains required for microphone/speaker release, dashboard/phone cleanup and no-orphan-process behavior.
 - Do not start P153 until P152 CI is green and the next real lifecycle gap is reviewed.
+
+## P153 — verification
+- Review the ordinary-close gate as a child of P152 PR #155; preserve the P147 → P148 → P149 → P150 → P151 → P152 → P153 dependency order.
+- Require exact-head Ubuntu and Windows workflows to pass P153 and P147–P152 lifecycle regressions three times.
+- Confirm a false/raising `JarvisLive.finish()` never reaches `_exit_process`; the user must explicitly retry after a bounded cleanup attempt.
+- Confirm the window close event cannot bypass the pending shutdown gate, and successful cleanup closes the UI exactly once.
+- Owner-device acceptance: deliberately hold a background task worker beyond the first join deadline, close BATMAN, verify the window remains available, release the worker, press RETRY SHUTDOWN, and confirm the process exits only after the worker stops.
+- Also verify normal close, voice-command shutdown and restart still complete without duplicate processes or orphaned audio/dashboard resources.
+- Do not start P154 until exact-head P153 CI is green and the next concrete lifecycle gap is identified.

@@ -71,7 +71,7 @@ from core.audio_health import AudioHealthMonitor
 from core.reconnect_requests import ReconnectRequestState
 from core.reconnect_backoff import ReconnectBackoff
 from core.supervisor_errors import contains_cancellation
-from core.runtime_shutdown import ShutdownCoordinator, ShutdownSignal, is_shutdown_signal, run_runtime
+from core.runtime_shutdown import ShutdownCoordinator, ShutdownSignal, is_shutdown_signal, run_runtime, run_shutdown_gate
 from core.failure_classifier import classify_failure
 from core.audio_liveness import AudioLivenessWatchdog
 from core.action_loader import strip_meta
@@ -3353,6 +3353,17 @@ def main():
     holder: dict = {}
     runtime_stopped = threading.Event()
     restart_requested = threading.Event()
+    shutdown_retry_requested = threading.Event()
+
+    def request_runtime_close():
+        # Keep the Qt window alive until owned runtime resources are quiescent.
+        ui.root.quit()
+
+    def request_shutdown_retry():
+        shutdown_retry_requested.set()
+        ui.root.quit()
+
+    ui.set_runtime_close_handler(request_runtime_close)
 
     def request_runtime_restart():
         # The UI exposes this action only after asyncio.run has unwound.
@@ -3435,13 +3446,30 @@ def main():
             ui.set_runtime_restart_enabled(True)
             ui.root.mainloop()
 
-    if not restart_requested.is_set() and jarvis is not None:
-        # Ordinary close also performs best-effort cleanup; process exit remains
-        # the final boundary for daemon workers that ignore cooperative stop.
-        try:
-            jarvis.finish()
-        except Exception as e:
-            print(f"[JARVIS] finish: {e!r}")
+    if not restart_requested.is_set():
+        if jarvis is not None:
+            def _wait_for_shutdown_retry() -> bool:
+                shutdown_retry_requested.clear()
+                ui.show_content(
+                    "Shutdown waiting for background cleanup",
+                    "A background task or routine is still stopping. BATMAN has "
+                    "not exited and no worker was force-killed. Wait briefly, "
+                    "then press RETRY SHUTDOWN. You can keep this window open."
+                )
+                ui.set_runtime_shutdown_retry_handler(request_shutdown_retry)
+                ui.set_runtime_shutdown_retry_enabled(True)
+                ui.show_runtime_shutdown_retry()
+                ui.root.mainloop()
+                return shutdown_retry_requested.is_set()
+
+            if not run_shutdown_gate(
+                jarvis.finish,
+                _wait_for_shutdown_retry,
+                on_error=lambda error: print(f"[JARVIS] finish: {error!r}"),
+            ):
+                print("[JARVIS] shutdown retry UI ended before resources were quiescent.")
+                return
+        ui.close_window()
 
     _exit_process(0)
 

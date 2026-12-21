@@ -282,6 +282,25 @@ class JarvisUI:
         """Install the main-thread restart request handler."""
         self._win.on_runtime_restart = callback
 
+    def set_runtime_close_handler(self, callback) -> None:
+        """Install the main-thread handler used to defer window close until cleanup."""
+        self._win.on_runtime_close = callback
+
+    def set_runtime_shutdown_retry_handler(self, callback) -> None:
+        """Install the explicit retry action for a pending ordinary shutdown."""
+        self._win.on_runtime_shutdown_retry = callback
+
+    def set_runtime_shutdown_retry_enabled(self, enabled: bool) -> None:
+        self._win._runtime_shutdown_retry_btn.setEnabled(bool(enabled))
+
+    def show_runtime_shutdown_retry(self) -> None:
+        self._win._show_runtime_shutdown_retry()
+
+    def close_window(self) -> None:
+        """Allow the Qt window to close after the runtime has been quiesced."""
+        self._win._allow_close = True
+        self._win.close()
+
     def set_runtime_restart_enabled(self, enabled: bool) -> None:
         """Re-enable the restart action after a failed process handoff."""
         self._win._runtime_restart_btn.setEnabled(bool(enabled))
