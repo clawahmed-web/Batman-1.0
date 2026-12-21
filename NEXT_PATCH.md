@@ -250,3 +250,13 @@
 - Adds fake-stream tests for abort, stale requests, in-flight cancellation, restart, detach and runtime wiring. P127/P133 regressions run three times on Ubuntu and Windows.
 - Physical host-API behavior remains a separate acceptance gate; do not claim zero-latency interruption until tested on the owner's speaker and driver.
 - Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.
+
+
+## P135 — output stream identity guard (candidate, 21 December 2026)
+- Branch: `qa/p135-output-stream-identity-guard`, stacked on P134 PR #136 branch `qa/p134-interruptible-output-flush-v2`.
+- Adds a monotonic stream epoch in addition to the speech generation. A write reports success only if the same stream object and epoch are still active when it completes.
+- A write or write exception from a detached/replaced stream is treated as stale cancellation; genuine errors from the still-active stream continue to propagate.
+- Adds regressions for in-flight old-stream completion after same-generation replacement and for current writes to the replacement stream.
+- P135, P134, P133 and P127 suites repeat three times on Ubuntu and Windows.
+- This guards controller state, not sound already accepted by detached hardware. Device replacement must still abort/close the old endpoint; physical speaker and Bluetooth/USB acceptance remain manual.
+- P134 #136 remains an unmerged dependency. Merge P133, then P134, then P135 in order; do not merge this candidate directly to main.
