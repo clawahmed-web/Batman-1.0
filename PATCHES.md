@@ -293,7 +293,7 @@ Implemented on `qa/p033-agent-provider-dispatch`:
 - Delegated requests are text-only, have no desktop tools, and fail closed if a provider unexpectedly emits tool calls.
 - Validate task payload type/length and bound generated response size.
 
-Tests added: six focused tests for registration, profile-context isolation, recipient-only memory, payload validation, fail-closed tool handling, and targeted context clearing. Validation passed in [P033 PR workflow run 50476390399](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476390399): Linux full regression 75 tests × 3 (four intentional skips per pass); Windows P029/P030/P031/P032/P033 suites 5 + 9 + 6 + 5 + 6 tests × 3. Local execution was not performed in this session. A separate repository-wide PR UI workflow remains in progress; keep the PR open until it completes.
+Tests added: seven focused tests for registration, profile-context isolation, recipient-only memory, payload validation, fail-closed tool handling, and targeted context clearing. Validation passed in [P033 PR workflow run 50476390399](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476390399): Linux full regression 75 tests × 3 (four intentional skips per pass); Windows P029/P030/P031/P032/P033 suites 5 + 9 + 6 + 5 + 6 tests × 3. Local execution was not performed in this session. A separate repository-wide PR UI workflow remains in progress; keep the PR open until it completes.
 
 Limits: this adds the provider-backed dispatch service and runtime registration API; it does not yet add a desktop delegation control, live model switching, persistent task queues, cross-device agent sessions, or speech/voice identity per assistant. No claim of full production multi-agent integration until the UI/task entry point is connected and owner-device tested.
 
@@ -1119,3 +1119,12 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - If process creation fails, keep the current UI, show a safe notice, re-enable the button and permit another attempt.
 - Add seven focused tests and a dedicated Ubuntu/Windows workflow repeating P148, P147–P133 and P127 regressions three times.
 - CI verifies code wiring/order only. Real GUI, process handoff, audio-device and dashboard-port acceptance remains required on the owner device.
+
+
+## P149 — runtime resource quiescence before restart (candidate, 21 December 2026)
+- Branch: `qa/p149-runtime-resource-quiescence`, stacked on P148 PR #151.
+- Make TaskEngine.shutdown join both its scheduler and workers against one shared deadline, returning True only when every owned thread has stopped.
+- Make JarvisLive.finish serialized and retryable when background workers remain active; explicitly retire any still-owned playback stream and clear audio-liveness state after the asyncio runtime unwinds.
+- Gate P148 replacement-process creation on successful background-task quiescence. If workers remain alive, retain the UI and allow a later retry rather than starting another assistant process.
+- Add eight tests for audio retirement, scheduler/worker join behavior, empty-engine shutdown, owned-worker self-shutdown and production restart gating.
+- Add Ubuntu/Windows workflow with three repetitions of P149, P148, P147–P133 and P127 regression suites. Physical audio, microphone, dashboard-port and plugin-worker acceptance remains required on the owner device.

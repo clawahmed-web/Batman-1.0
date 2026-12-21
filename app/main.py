@@ -618,6 +618,8 @@ class JarvisLive:
         self._playback_generation  = 0       # invalidates queued/in-flight chunks after speech stops
         self._playback_generation_lock = threading.Lock()
         self._playback_output = InterruptibleOutput()
+        self._finish_lock = threading.Lock()
+        self._finished = False
         self._audio_health = AudioHealthMonitor()
         self._audio_liveness = AudioLivenessWatchdog(
             stale_after=8.0, confirmations=2
@@ -964,32 +966,54 @@ class JarvisLive:
         except Exception as e:
             print(f"[JARVIS] session summary not saved on exit: {e!r}")
 
-    def _stop_engines(self) -> None:
-        """Routines stop firing; a running background task stops after the round
-        in flight and stays `running` on disk, which the next launch resumes."""
+    def _stop_engines(self) -> bool:
+        """Stop owned background engines and report whether task threads quiesced."""
+        tasks_stopped = True
         try:
-            if getattr(self, "_routines", None) is not None:
-                self._routines.shutdown()
+            routines = getattr(self, "_routines", None)
+            if routines is not None and not routines.shutdown(wait=5.0):
+                tasks_stopped = False
+                print("[Routines] shutdown deadline reached; the routine scheduler is still active.")
         except Exception as e:
+            tasks_stopped = False
             print(f"[Routines] shutdown: {e}")
         try:
             from core.tasks import desktop as _tasks_desktop
             eng = _tasks_desktop.engine()
-            if eng is not None:
-                eng.shutdown(wait=2.0)
+            if eng is not None and not eng.shutdown(wait=5.0):
+                tasks_stopped = False
+                print("[Tasks] shutdown deadline reached; one or more task threads are still active.")
         except Exception as e:
+            tasks_stopped = False
             print(f"[Tasks] shutdown: {e}")
+        return tasks_stopped
 
-    def finish(self, timeout: float = 15.0) -> None:
-        """Called on the Qt thread after the window has closed. The window is
-        already gone, so this wait is not something anybody sits through."""
-        loop = getattr(self, "_loop", None)
-        if loop is not None and loop.is_running():
+    def finish(self, timeout: float = 15.0) -> bool:
+        """Quiesce session resources; False means retry before a process handoff."""
+        with self._finish_lock:
+            if self._finished:
+                return True
+            loop = getattr(self, "_loop", None)
+            if loop is not None and loop.is_running():
+                try:
+                    asyncio.run_coroutine_threadsafe(self._wrap_up(), loop).result(timeout)
+                except Exception as e:
+                    print(f"[JARVIS] wrap-up cut short: {e!r}")
+
+            # asyncio.run has already cancelled/awaited the session tasks before
+            # this method is called. Retire any output endpoint still attached
+            # in case a host audio driver prevented the coroutine finally block.
             try:
-                asyncio.run_coroutine_threadsafe(self._wrap_up(), loop).result(timeout)
+                self._playback_output.retire()
             except Exception as e:
-                print(f"[JARVIS] wrap-up cut short: {e!r}")
-        self._stop_engines()
+                print(f"[Audio] output retirement failed: {e!r}")
+            try:
+                self._audio_liveness.set_stream_active(False)
+            except Exception as e:
+                print(f"[Audio] liveness shutdown: {e!r}")
+
+            self._finished = self._stop_engines()
+            return self._finished
 
     # ── Routines (core/routines) ─────────────────────────────────────────────────
     # The engine runs on its own thread and asks through these: can something be
@@ -3346,17 +3370,23 @@ def main():
     threading.Thread(target=runner, daemon=True, name="batman-runtime").start()
     ui.root.mainloop()
 
-    # The old runtime is already stopped before a restart can be requested.
-    # Finish its background engines before starting a clean replacement process.
+    # The old runtime has unwound. Retry bounded cleanup if a task worker
+    # has not stopped yet; never spawn a replacement over an active worker.
     jarvis = holder.get("jarvis")
-    if jarvis is not None:
-        try:
-            jarvis.finish()
-        except Exception as e:
-            print(f"[JARVIS] finish: {e!r}")
-
     while restart_requested.is_set():
         try:
+            if jarvis is not None and not jarvis.finish():
+                restart_requested.clear()
+                ui.show_content(
+                    "Restart waiting for background cleanup",
+                    "A background task is still stopping. No replacement process "
+                    "was started. Wait briefly, then press RESTART BATMAN again. "
+                    "The previous task will remain recoverable after shutdown."
+                )
+                ui.set_runtime_restart_enabled(True)
+                ui.root.mainloop()
+                continue
+
             # Release plugin/service resources before the replacement process
             # can initialize its own listeners and background workers.
             _run_exit_handlers()
@@ -3377,6 +3407,14 @@ def main():
             )
             ui.set_runtime_restart_enabled(True)
             ui.root.mainloop()
+
+    if not restart_requested.is_set() and jarvis is not None:
+        # Ordinary close also performs best-effort cleanup; process exit remains
+        # the final boundary for daemon workers that ignore cooperative stop.
+        try:
+            jarvis.finish()
+        except Exception as e:
+            print(f"[JARVIS] finish: {e!r}")
 
     _exit_process(0)
 
