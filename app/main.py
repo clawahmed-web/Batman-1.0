@@ -71,7 +71,7 @@ from core.audio_health import AudioHealthMonitor
 from core.reconnect_requests import ReconnectRequestState
 from core.reconnect_backoff import ReconnectBackoff
 from core.supervisor_errors import contains_cancellation
-from core.runtime_shutdown import ShutdownCoordinator, ShutdownSignal, is_shutdown_signal, run_runtime
+from core.runtime_shutdown import ShutdownCoordinator, ShutdownSignal, is_shutdown_signal, run_runtime, complete_shutdown_sequence
 from core.failure_classifier import classify_failure
 from core.audio_liveness import AudioLivenessWatchdog
 from core.action_loader import strip_meta
@@ -1818,12 +1818,17 @@ class JarvisLive:
                             await asyncio.sleep(0.4)
                         except Exception:
                             await asyncio.sleep(1.5)
-                    await asyncio.gather(_goodbye(), self._wrap_up())
                     self._shutdown_requested = True
-                    # The session-scoped watcher raises inside the TaskGroup.
-                    # asyncio.run then unwinds every session task and context
-                    # manager before main() performs JarvisLive.finish().
-                    self._shutdown_coordinator.signal()
+                    # Even a failed/cancelled goodbye or summary must release
+                    # the TaskGroup watcher; the helper signals in its finally.
+                    await complete_shutdown_sequence(
+                        self._shutdown_coordinator,
+                        _goodbye,
+                        self._wrap_up,
+                        lambda error: print(
+                            f"[JARVIS] shutdown side effect failed: {error!r}"
+                        ),
+                    )
                 if not self._shutdown_coordinator.begin():
                     self.ui.write_log("SYS: Shutdown is already in progress.")
                 else:

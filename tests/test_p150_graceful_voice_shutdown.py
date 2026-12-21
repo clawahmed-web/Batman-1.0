@@ -32,9 +32,10 @@ class GracefulVoiceShutdownTests(unittest.TestCase):
         start = MAIN.index('            elif name == "shutdown_jarvis":')
         end = MAIN.index("            elif self._action_registry.has(name):", start)
         block = MAIN[start:end]
-        self.assertIn("await asyncio.gather(_goodbye(), self._wrap_up())", block)
+        self.assertIn("await complete_shutdown_sequence(", block)
+        self.assertIn("self._wrap_up", block)
+        self.assertNotIn("self._shutdown_coordinator.signal()", block)
         self.assertIn("self._shutdown_requested = True", block)
-        self.assertIn("self._shutdown_coordinator.signal()", block)
         self.assertNotIn("_stop_engines()", block)
         self.assertNotIn("_exit_process(", block)
 

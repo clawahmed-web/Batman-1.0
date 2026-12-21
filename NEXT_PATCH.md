@@ -408,3 +408,12 @@
 - Recheck that `JarvisLive.finish()` remains on the UI/main thread after the mainloop exits.
 - Owner-device acceptance remains required for microphone/speaker release, dashboard/phone cleanup and no-orphan-process behavior.
 - Do not start P153 until P152 CI is green and the next real lifecycle gap is reviewed.
+
+
+
+## P153 — verification
+- Review PR #160 as a child of P152 PR #155; preserve the P147 → P148 → P149 → P150 → P151 → P152 → P153 order.
+- Require exact-head Ubuntu and Windows workflows to pass three repetitions of the shutdown signal guarantee tests and the full P152/P151/P150/P149 regression chain.
+- Confirm goodbye failure, summary failure, self-cancellation and cancellation of the coordinator task all release the TaskGroup watcher without swallowing cancellation.
+- Owner-device acceptance remains required for voice shutdown during live speech, summary persistence, physical microphone/speaker release, dashboard/phone cleanup and absence of orphan processes.
+- Do not start P154 until P153 exact-head CI is green and the next real lifecycle gap is reviewed.

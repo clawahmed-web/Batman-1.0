@@ -1157,3 +1157,9 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Add five executable integration tests, including a real TaskGroup worker cancellation + async resource finalizer ordering test.
 - Add Ubuntu/Windows CI with three repetitions of P152, P151, P150, P149, P148, P147–P133 and P127 regressions.
 - Physical hardware and owner-device process-tree acceptance remains outstanding.
+
+
+
+## 21 December 2026 · P153 — guaranteed shutdown signal
+
+P153 adds a finally-protected shutdown signal around the independent goodbye and session-summary operations. Their failures are collected and reported without stranding the session TaskGroup watcher. Cancellation of the coordinator task still propagates after signaling, allowing P152's post-asyncio unwind boundary to complete. See [handoff/P153.md](handoff/P153.md). Exact-head Ubuntu/Windows CI and owner-device audio acceptance are pending; do not mark this patch accepted until both CI jobs pass.

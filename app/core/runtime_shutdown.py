@@ -77,3 +77,33 @@ def run_runtime(
         if not is_shutdown_signal(exc):
             raise
         on_shutdown()
+
+
+async def complete_shutdown_sequence(
+    coordinator: ShutdownCoordinator,
+    goodbye: Callable[[], Coroutine[Any, Any, object]],
+    wrap_up: Callable[[], Coroutine[Any, Any, object]],
+    on_error: Callable[[BaseException], None] | None = None,
+) -> None:
+    """Run shutdown side effects and always wake the session unwinder.
+
+    The goodbye and summary are independent best-effort operations. One failing
+    or self-cancelling must not prevent the other from finishing, nor strand the
+    TaskGroup watcher forever. Cancellation of this coordinator task itself is
+    still propagated, but the signal is delivered first so the runtime can
+    unwind its owned resources.
+    """
+    try:
+        results = await asyncio.gather(
+            goodbye(), wrap_up(), return_exceptions=True
+        )
+        if on_error is not None:
+            for result in results:
+                if isinstance(result, BaseException):
+                    try:
+                        on_error(result)
+                    except Exception:
+                        # Diagnostics must never become a second shutdown fault.
+                        pass
+    finally:
+        coordinator.signal()
