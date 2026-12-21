@@ -283,3 +283,13 @@
 - CI covers P137/P136/P135/P134/P133/P127 three times on Ubuntu and Windows.
 - This is polling-based recovery (roughly 6-second confirmation), not native event subscription or zero-gap handover. Physical Bluetooth/USB/headset acceptance remains manual.
 - Merge dependencies in order: P133 → P134 → P135 → P136 → P137.
+
+
+## P138 — audio health and routing dashboard (candidate, 21 December 2026)
+- Branch: `qa/p138-audio-routing-dashboard`, stacked on P137 PR #140.
+- Adds non-invasive routing status for saved microphone/speaker selections, current target, host API and fallback to OS default. It does not open or probe audio streams.
+- Extends AUDIO DEVICES with a live route panel, four-second refresh while visible, manual refresh and explicit fallback/unavailable states. Worker-thread snapshots are returned to Qt by signal.
+- Existing microphone meter and speaker tone remain the real signal checks; topology status is not proof of audible/recorded sound.
+- CI repeats P138/P137/P136/P135/P134/P133/P127 on Ubuntu and Windows three times.
+- Physical Windows/Linux/Bluetooth/USB acceptance remains manual.
+- Merge order: P133 → P134 → P135 → P136 → P137 → P138.

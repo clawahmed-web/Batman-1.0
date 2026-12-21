@@ -1010,3 +1010,12 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Regressions cover endpoint/default IDs, missing defaults, no stream probes, transient changes, stable arrival/removal, and session wiring.
 - P137/P136/P135/P134/P133/P127 suites repeat three times on Ubuntu and Windows.
 - Polling can miss very brief changes and does not replace physical device acceptance.
+
+
+## P138 — audio health and routing dashboard (candidate)
+- Adds non-invasive configured-route inspection for microphone and speaker endpoints, host API, saved choice, OS-default target and fallback state. It does not open or probe streams.
+- AUDIO DEVICES now has a live route panel with four-second refresh while visible, manual refresh, and Qt-safe worker-thread snapshots.
+- Keeps the existing TEST buttons as the actual signal checks; topology presence alone does not prove working audio.
+- Adds regression coverage for selected, default, fallback and unavailable routes, invalid directions, no stream probing, and UI-thread safety wiring.
+- P138/P137/P136/P135/P134/P133/P127 regressions run three times on Ubuntu and Windows.
+- Physical endpoint acceptance remains manual. Merge order: P133 → P134 → P135 → P136 → P137 → P138.
