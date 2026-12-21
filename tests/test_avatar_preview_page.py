@@ -110,7 +110,7 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertIn("createBatmanExpressionController(nextVrm.expressionManager, expressionMap)", source)
         self.assertIn("expressionController?.update(delta, activeExpression, 0, blink, activeVisemeFrame)", source)
         self.assertIn("window.setBatmanVisemeFrame = (frame) =>", source)
-        self.assertIn("expressionController?.setVisemeFrame(frame)", source)
+        self.assertIn("return expressionController.setVisemeFrame(frame)", source)
         self.assertNotIn("Math.abs(Math.sin(clock.elapsedTime * 9.5))", source)
         self.assertIn("expressionController?.dispose()", source)
 
