@@ -963,3 +963,13 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 ## P132 timing-safety correction
 - Mixed-validity batches preserve frame timing: malformed frame slots become closed-mouth silence rather than being filtered and shifting later visemes earlier.
 - Fully malformed batches remain rejected. Regression coverage asserts the exact audible timestamps around an invalid middle frame.
+
+
+## P133 — reject stale viseme batches after interruption (candidate)
+- Branch: `qa/p133-viseme-interrupt-epoch-guard`, stacked on P132.
+- Tags every received audio chunk with the current monotonic speech generation. The playback loop rejects queued chunks whose generation is no longer current and keeps a newer-generation chunk pending rather than mixing it into an older batch.
+- Interrupt and normal speech stop advance the generation and clear the active full-body avatar schedule. The UI widget rejects older generations and forwards the generation to the browser.
+- The browser preview uses a monotonic generation gate. A delayed JavaScript viseme delivery from a previous speech turn is rejected even if it executes after the clear call.
+- Adds Node tests for monotonic generation acceptance and Python source-contract tests for queue tagging, interruption invalidation, playback filtering and UI/browser propagation.
+- Exact-head Ubuntu/Windows CI is pending. The currently buffered physical speaker output may still finish within the audio device's existing buffer; this patch prevents stale mouth schedules from being reintroduced after stop.
+- Real speaker interruption, browser/WebGL facial quality and owner-device acceptance remain separate.
