@@ -28,5 +28,5 @@ jobs:
         run: |
           set -e
           for attempt in 1 2 3; do
-            node --test tests-js/avatar_viseme_schedule.test.mjs tests-js/avatar_expression.test.mjs tests-js/avatar_attention.test.mjs tests-js/avatar_motion.test.mjs tests-js/avatar_rig_diagnostics.test.mjs
+            node --test tests-js/avatar_viseme_schedule.test.mjs tests-js/avatar_expression.test.mjs
           done

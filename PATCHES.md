@@ -926,9 +926,14 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Branch: `qa/p128-viseme-late-frame-guard`; stacked on P127.
 
 
-## P121 review follow-up — 21 December 2026
-- P130 carries independent eye/head attention targets and regression; the previous shared target attenuated head motion twice.
-- P123 exact-head Ubuntu/Windows CI passed three repetitions per platform. Real-VRM visual acceptance remains separate.
+## P131 — expression controller hardening (candidate)
+- Ignores malformed expression mapping containers/descriptors and only registers non-empty names with finite weights.
+- Uses one validated mapping for both target computation and managed channel registration.
+- Makes target changes reject work after disposal.
+- Makes teardown idempotent and best-effort: all managed channels are attempted even if one external VRM manager setter throws; failed channel names are returned to the caller.
+- Adds malformed-config and throwing-manager regressions plus a three-repeat Node workflow on Ubuntu and Windows.
+- Browser/WebGL quality with real VRM files remains a separate acceptance gate.
+- Branch: qa/p131-expression-controller-hardening, stacked on P130 candidate.
 
 
 ## P129 — clear visemes on every speech-state exit (candidate)
