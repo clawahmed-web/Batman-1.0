@@ -10,14 +10,17 @@ export function createBatmanVisemeScheduler(options = {}) {
 
   function push(batch, interval, audibleAt) {
     if (!Array.isArray(batch) || !Number.isFinite(interval) || !Number.isFinite(audibleAt)) return false;
-    const clean = batch.slice(0, Math.min(512, maxFrames)).filter(frame =>
-      Array.isArray(frame) && frame.length >= 3 && frame.slice(0, 3).every(Number.isFinite)
-    ).map(frame => [
+    // Preserve the timestamp slot for every input frame. Filtering malformed
+    // entries would compress the batch and make later mouth shapes play early.
+    const sourceFrames = Array.from(batch.slice(0, Math.min(512, maxFrames)));
+    const isValidFrame = frame =>
+      Array.isArray(frame) && frame.length >= 3 && frame.slice(0, 3).every(Number.isFinite);
+    if (!sourceFrames.some(isValidFrame)) return false;
+    const clean = sourceFrames.map(frame => isValidFrame(frame) ? [
       clamp(frame[0], 0, 1),
       clamp(frame[1], 0, 1),
       clamp(frame[2], -1, 1)
-    ]);
-    if (!clean.length) return false;
+    ] : [0, 0, 0]);
     const step = clamp(interval, 0.001, 0.1);
     // Audio callbacks can arrive late. Discard frames whose audible window has
     // already passed, and trim the elapsed prefix from partially late batches.
@@ -31,13 +34,37 @@ export function createBatmanVisemeScheduler(options = {}) {
     }
     if (frames.length && Math.abs(hop - step) < 1e-6) {
       const offset = Math.round((audibleAt - start) / step);
-      if (offset >= 0 && offset <= frames.length + 1) {
-        const merged = frames.slice(0, offset).concat(clean);
-        const overflow = Math.max(0, merged.length - maxFrames);
-        frames = merged.slice(overflow);
-        start += overflow * step;
-        return true;
+      let merged;
+      let mergedStart = start;
+
+      if (offset < 0) {
+        // An out-of-order callback may begin before the queued window. Keep
+        // its unique prefix, preserve the already-queued overlap, and append
+        // only any suffix extending beyond the queued window. A completely
+        // old, disjoint batch must never replace newer queued speech.
+        const overlapStart = -offset;
+        if (overlapStart > clean.length) return false;
+        const suffixStart = frames.length + overlapStart;
+        merged = clean.slice(0, overlapStart).concat(
+          frames,
+          suffixStart < clean.length ? clean.slice(suffixStart) : []
+        );
+        mergedStart = audibleAt;
+      } else if (offset <= frames.length + 1) {
+        // Replace only the covered interval. Preserve queued frames after a
+        // short overlapping batch and represent a one-frame gap as silence.
+        const gap = Math.max(0, offset - frames.length);
+        merged = frames.slice(0, offset)
+          .concat(Array.from({ length: gap }, () => [0, 0, 0]), clean,
+            frames.slice(offset + clean.length));
+      } else {
+        return false;
       }
+
+      const overflow = Math.max(0, merged.length - maxFrames);
+      frames = merged.slice(overflow);
+      start = mergedStart + overflow * step;
+      return true;
     }
     frames = clean.slice(-maxFrames);
     start = audibleAt;
