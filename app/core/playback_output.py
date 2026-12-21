@@ -25,7 +25,10 @@ class InterruptibleOutput:
     def interrupt(self, generation: int) -> bool:
         """Invalidate older writes and ask PortAudio to discard queued output."""
         with self._lock:
-            self._generation = max(self._generation, int(generation))
+            generation = int(generation)
+            if generation < self._generation:
+                return False
+            self._generation = generation
             stream = self._stream
             if stream is None:
                 return False
