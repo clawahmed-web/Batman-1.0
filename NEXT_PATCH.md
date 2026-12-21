@@ -223,3 +223,10 @@
 ## P132 timing-safety correction
 - Keep malformed frame positions as timed silence; never filter invalid middle frames out of a playback batch because that compresses the audio-to-mouth timeline.
 - Reject batches with no valid frame. Keep the new mixed-validity regression in all downstream scheduler workflows.
+
+
+## P133 — interrupted speech generation guard (candidate)
+- P133 closes the remaining race where a chunk already removed from the audio queue could publish viseme frames after interruption cleared the browser schedule.
+- Preserve generation tags from receive-queue insertion through playback and browser delivery. Do not allow a previous generation to reopen the mouth after stop or during a newer speech turn.
+- Validate exact-head Ubuntu/Windows CI, then perform device testing for rapid interruption/restart, continuous speech, and model reload during speech.
+- P134 should be selected only after the integrated P121–P133 lifecycle has passed CI and the remaining physical/browser acceptance checks have been reviewed.
