@@ -1,0 +1,34 @@
+name: BATMAN P129 viseme state transition guard
+on:
+  pull_request:
+    paths:
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'tests/test_p127_viseme_interruption_reset.py'
+      - '.github/workflows/batman-p129-viseme-state-transition-guard.yml'
+  push:
+    branches: ['qa/p129-viseme-state-transition-guard']
+permissions:
+  contents: read
+jobs:
+  viseme-state-transition:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Repeat focused transition regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p127_viseme_interruption_reset
+            python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
+            node --test tests-js/avatar_viseme_schedule.test.mjs tests-js/avatar_expression.test.mjs tests-js/avatar_attention.test.mjs tests-js/avatar_motion.test.mjs tests-js/avatar_rig_diagnostics.test.mjs
+          done

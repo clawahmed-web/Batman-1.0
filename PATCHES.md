@@ -927,5 +927,5 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 
 
 ## P121 review follow-up — 21 December 2026
-- P128 inherits independent eye/head attention targets and regression; the old shared target attenuated head motion twice.
+- P129 carries independent eye/head attention targets and regression; the previous shared target attenuated head movement twice.
 - P123 exact-head Ubuntu/Windows CI passed three repetitions per platform. Real-VRM visual acceptance remains separate.

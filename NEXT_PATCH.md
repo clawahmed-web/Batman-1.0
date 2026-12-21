@@ -194,4 +194,4 @@
 
 
 ## P121 review follow-up — 21 December 2026
-- Preserve independent eye/head attention calculation and smoothing in all stacked avatar patches.
+- Preserve independent eye/head attention calculation and smoothing across all stacked avatar patches.
