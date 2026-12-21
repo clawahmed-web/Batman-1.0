@@ -83,7 +83,7 @@ test("malformed expression mappings are ignored without crashing the controller"
     wrongShape: "happy",
     noWeight: ["happy"],
     invalidWeight: ["sad", NaN],
-    valid: ["joy", 2]
+    happy: ["joy", 2]
   }), { joy: 1 });
   const values = new Map();
   const controller = createBatmanExpressionController(
@@ -100,7 +100,7 @@ test("disposal attempts every channel and permanently closes a failing manager",
   const manager = {
     setValue(name, value) {
       attempted.push([name, value]);
-      if (name === "ih") throw new Error("manager already tearing down");
+      if (name === "ih" && value === 0) throw new Error("manager already tearing down");
     }
   };
   const controller = createBatmanExpressionController(manager, mapping);
