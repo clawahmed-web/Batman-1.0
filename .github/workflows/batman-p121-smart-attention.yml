@@ -1,0 +1,40 @@
+name: BATMAN P121 smart eye and head attention
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/dashboard/static/avatar_attention.js'
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'tests-js/avatar_attention.test.mjs'
+      - 'tests/test_avatar_preview_page.py'
+      - '.github/workflows/batman-p121-smart-attention.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  attention-regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Run attention and preview integration tests three times
+        shell: bash
+        run: |
+          set -e
+          for run in 1 2 3; do
+            node --test tests-js/avatar_attention.test.mjs tests-js/avatar_motion.test.mjs
+            python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
+          done

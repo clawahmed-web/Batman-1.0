@@ -105,3 +105,33 @@
 - P121: add restrained eye/head attention tracking tied to listening, speaking and thinking without overriding imported animation.
 - P122: broaden humanoid-rig compatibility diagnostics and model-specific graceful fallbacks.
 - Preserve continuous motion, assistant identity isolation, Persona/Avatar separation and user-imported VRM animation as the source pose.
+
+
+## Verified continuation — 21 December 2026
+- P120 PR #119 merged to main as `c06acae1bc357cc428f059174733b7fcb42f755e`.
+- Exact P120 PR head `8c6bb3ff3c094e508dcd9deda67bc206a0679346`: all 32 matching GitHub Actions runs passed, including Windows/Ubuntu lifecycle tests repeated three times.
+- P121 is now active on `qa/p121-smart-eye-head-attention`.
+- P121 adds subtle state-aware eye/head attention, frame-rate-aware smoothing, reduced-motion support, graceful missing-eye-bone handling, and reversible additive offsets layered after source VRM animation.
+- Preview update order is attention-offset removal → body-motion-offset removal → `vrm.update(delta)` → body-motion layer → attention layer. Teardown disposes attention with the active VRM.
+- P121 adds Node tests, preview integration assertions, and a dedicated Ubuntu/Windows workflow with three repetitions.
+- P121 is not merged; exact-head CI and real VRM visual acceptance remain pending.
+- Next after P121: P122 humanoid-rig compatibility diagnostics and model-specific graceful fallbacks.
+- See `handoff/P120.md` and `handoff/P121.md`. CI is not owner-device acceptance.
+
+## Deferred milestone — Autonomous Self-Development Engine (after the BATMAN interface)
+- Do not start implementation until the user-facing BATMAN interface redesign and its acceptance are complete.
+- Allow the user to request code changes in natural language: inspect, add, modify, refactor or remove project features.
+- Give the agent scoped repository access and an explicit permission model; separate read, edit, test, commit and publish permissions.
+- Perform changes in an isolated worktree/branch or sandbox, never directly against the protected working baseline.
+- Run focused tests plus relevant regression suites; report exact files, diffs, test results and limitations.
+- Create recoverable checkpoints/backups and support rollback when a change fails validation.
+- Require explicit confirmation for destructive actions, data deletion, permission/security changes, dependency upgrades with material risk, and external publishing.
+- Support safe self-update/restart orchestration for BATMAN components, with health checks and recovery if restart/update fails.
+- Keep a human approval gate before merging or publishing changes; never claim a successful runtime update from code-generation or CI evidence alone.
+- Track as a post-interface milestone; no implementation is authorized before the interface is complete.
+
+
+## P121 code-review follow-up — 21 December 2026
+- Corrected an attention-layer mismatch: the runtime now consumes the separately calculated head target and eye target, each with its own smoothed values. The previous implementation applied the head attenuation twice.
+- Added a regression for the explicit head/eye target relationship and controller output.
+- Re-run the exact current P121 head on Ubuntu and Windows before merge; visual review with representative VRM models remains required.

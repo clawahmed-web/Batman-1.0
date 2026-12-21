@@ -854,3 +854,18 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Guards asynchronous accessory attachment against model replacement.
 - Adds regression assertions for single-payload loading, stale-result rejection, accessory races and cleanup. Exact-head CI and real browser/WebGL visual acceptance are pending.
 - Branch: `qa/p120-vrm-load-lifecycle`.
+
+## 21 December 2026 — P120 merged / P121 candidate
+- P120 PR #119 merged as `c06acae1bc357cc428f059174733b7fcb42f755e` after all 32 exact-head GitHub Actions workflows passed.
+- Exact P120 head `8c6bb3ff3c094e508dcd9deda67bc206a0679346` included the final accessory-catalog cancellation fix and passed dedicated Windows/Ubuntu lifecycle regression jobs.
+- P121 branch: `qa/p121-smart-eye-head-attention`.
+- Adds continuous, subtle gaze/head attention for idle, listening, speaking, thinking, focused and standby states; respects reduced motion; safely skips absent eye bones.
+- Attention offsets are removed before the VRM animation update and layered after the full-body motion controller, preserving imported clips as the base pose.
+- Dedicated Node and Python tests plus `.github/workflows/batman-p121-smart-attention.yml` repeat on Ubuntu and Windows three times.
+- Exact-head CI and real VRM visual review are pending. See `handoff/P121.md`.
+
+
+## P121 review follow-up — 21 December 2026
+- Code review found the controller was reusing eye targets for the head and applying a second head multiplier, making head attention quieter than the declared target.
+- Corrected the controller to interpolate and apply independent head and eye targets; added a focused regression for the target relationship and controller output.
+- Exact-head CI must be rerun after this correction. Visual review with real VRM rigs remains a separate gate.

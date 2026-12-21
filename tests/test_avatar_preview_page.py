@@ -61,6 +61,21 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertIn("The active Avatar changed while the accessory was loading", source)
         self.assertIn("signal:requestController.signal", source)
 
+    def test_preview_layers_attention_after_source_animation_and_disposes_it(self):
+        path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
+        source = path.read_text(encoding="utf-8")
+        self.assertIn('import { createBatmanAttentionController } from "./avatar_attention.js";', source)
+        self.assertIn("attentionController?.dispose()", source)
+        self.assertIn("candidateAttentionController = createBatmanAttentionController(THREE, nextVrm)", source)
+        self.assertIn("attentionController?.beforeVrmUpdate()", source)
+        self.assertIn("motionController?.beforeVrmUpdate()", source)
+        self.assertIn("vrm.update(delta)", source)
+        self.assertIn("motionController?.update(delta)", source)
+        self.assertIn("attentionController?.update(delta, motionState, speaking)", source)
+        self.assertLess(source.index("attentionController?.beforeVrmUpdate()"), source.index("vrm.update(delta)"))
+        self.assertLess(source.index("vrm.update(delta)"), source.index("motionController?.update(delta)"))
+        self.assertLess(source.index("motionController?.update(delta)"), source.index("attentionController?.update(delta, motionState, speaking)"))
+
     def test_accessory_catalog_request_is_aborted_on_avatar_change_and_pagehide(self):
         path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
         source = path.read_text(encoding="utf-8")
