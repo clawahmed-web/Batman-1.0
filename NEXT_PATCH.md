@@ -371,3 +371,12 @@
 - Owner-device test: force a controlled non-transient runtime failure, use RESTART BATMAN, confirm one fresh process starts after the old runtime cleanup, and verify the same profile/configuration loads.
 - Verify no duplicate microphone/output streams, dashboard listener, task engine or plugin workers remain. Also test a process-launch failure and retry from the retained UI.
 - Next patch candidate: add restart progress/state feedback and bounded handoff timeout only if the owner-device test reveals a real need; do not add speculative process orchestration.
+
+
+## P149 — next verification
+- Review P149 PR as a child of P148 PR #151; preserve the P144 → P145 → P146 → P147 → P148 → P149 dependency chain and do not merge out of order.
+- Confirm exact-head Ubuntu/Windows runs pass and both task and routine scheduler shutdown tests are stable across all repetitions.
+- Owner-device test: trigger a non-transient failure during speech and while a background task is active. Confirm output stream retirement, microphone context closure, TaskEngine scheduler/worker exit, then one replacement process only.
+- Confirm the dashboard listener is released by asyncio task cancellation and no duplicate listener appears after restart; verify with an OS-level socket/process check on Windows.
+- Verify a deliberately slow worker keeps the restart UI in a waiting state and does not spawn a second process until the worker exits.
+- Do not add plugin-specific shutdown hooks until the plugin API defines an explicit lifecycle contract; current plugins are synchronous registry calls and may own their own external workers.
