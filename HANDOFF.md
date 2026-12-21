@@ -1375,3 +1375,12 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - Provider registry now distinguishes online no-key services from key-required cloud providers.
 - Focused metadata and registry tests run three times on Ubuntu and Windows. A live network smoke test verifies 100+ voices, Arabic and British English locales, and successful British-voice MP3-to-PCM synthesis. Physical speaker playback still needs owner-device acceptance.
 - See [handoff/P113.md](handoff/P113.md). This provider is currently a pipeline-wide TTS selection; per-assistant voice routing remains a separate follow-up.
+
+
+## 21 December 2026 — P120 merged / P121 in progress
+- P120 PR #119 merged as `c06acae1bc357cc428f059174733b7fcb42f755e`. All 32 exact-head workflow runs passed on `8c6bb3ff3c094e508dcd9deda67bc206a0679346`, including Windows and Ubuntu P120 lifecycle suites.
+- P121 is under development on `qa/p121-smart-eye-head-attention`.
+- Implemented state-aware eye/head attention, bounded targets, reduced-motion support, missing-eye-bone fallback, additive source-pose-preserving animation layering, and centralized teardown.
+- Added dedicated attention tests, preview integration assertions, and Ubuntu/Windows CI ×3.
+- Do not merge until exact-head checks pass. Browser/WebGL review with representative VRM rigs and owner-device acceptance remain separate.
+- See `handoff/P120.md` and `handoff/P121.md`.
