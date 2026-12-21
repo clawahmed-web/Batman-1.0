@@ -1,0 +1,41 @@
+name: BATMAN P134 interruptible output flush
+on:
+  pull_request:
+    paths:
+      - "app/main.py"
+      - "app/core/playback_output.py"
+      - "tests/test_p134_interruptible_output.py"
+      - "tests/test_p133_viseme_interrupt_epoch.py"
+      - "PATCHES.md"
+      - "NEXT_PATCH.md"
+      - "handoff/P134.md"
+      - ".github/workflows/batman-p134-interruptible-output.yml"
+  push:
+    branches: ["qa/p134-interruptible-output-flush"]
+permissions:
+  contents: read
+jobs:
+  output-flush:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat output and interruption regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p134_interruptible_output
+            python -m unittest tests.test_p133_viseme_interrupt_epoch
+            python -m unittest tests.test_p127_viseme_interruption_reset
+          done
