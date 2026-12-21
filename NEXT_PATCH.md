@@ -419,3 +419,21 @@
 - Owner-device acceptance: close the actual Windows window during active speech, active task, provider connection/reconnect and phone audio; verify device release, dashboard stop and no orphan process.
 - Do not start the autonomous self-development engine before the user-facing interface is complete.
 - After P153 CI is green, inspect the next real lifecycle gap before planning P154.
+
+
+## P154 — thread-safe Qt application quit (candidate, 21 December 2026)
+- Branch: `qa/p154-threadsafe-ui-quit`, based on P153 head `4a44b6440e66813f441a3d17584922d0b2165bd2`.
+- A03 portable smoke successfully opened the actual Windows GUI and verified the bundled Python/Qt DLLs, but failed when the process did not exit after WM_CLOSE. Do not weaken the smoke assertion.
+- Adds a QObject-owned application-quit bridge connected to QApplication.quit with Qt.QueuedConnection. Routes all runtime/application quit requests through JarvisUI.request_app_quit(), rather than calling the Qt application quit method from a worker thread.
+- Adds source-contract tests and a dedicated Ubuntu/Windows workflow; P153 shutdown regressions repeat three times.
+- Exact-head A03 clean-launch must still pass three fresh extractions and normal process exit before the portable package is accepted.
+- Autonomous Self-Development Engine remains deferred until the user-facing interface is complete.
+
+
+## P155 — shutdown regression contract alignment (candidate, 21 December 2026)
+- Branch: `qa/p155-shutdown-contract-alignment`, based on P154 `f76d681c80405b4a5d043187f9bc3d494cdce6f6`.
+- Updated older P148/P150/P152 source-contract tests to assert the new queued `ui.request_app_quit()` API introduced in P154, instead of requiring direct `ui.root.quit()` calls.
+- Preserved the runtime-unwind and cleanup ordering checks; no production shutdown safety checks were weakened.
+- Added a three-repeat Ubuntu/Windows regression workflow covering P148, P150, P152, P153 and P154.
+- Portable A03 clean-launch remains a separate required acceptance gate.
+- Autonomous Self-Development Engine remains deferred until the user-facing interface is complete.

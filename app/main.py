@@ -3388,7 +3388,7 @@ def main():
             ui.write_log("ERR: Restart is unavailable until the previous runtime has stopped.")
             return
         restart_requested.set()
-        ui.root.quit()
+        ui.request_app_quit()
 
     ui.set_runtime_restart_handler(request_runtime_restart)
 
@@ -3397,7 +3397,7 @@ def main():
         close_requested.set()
         if runtime_stopped.is_set():
             ui.allow_runtime_close()
-            ui.root.quit()
+            ui.request_app_quit()
             return
         jarvis = holder.get("jarvis")
         if jarvis is not None:
@@ -3410,7 +3410,7 @@ def main():
 
     def request_shutdown_retry():
         shutdown_retry_requested.set()
-        ui.root.quit()
+        ui.request_app_quit()
 
     ui.set_runtime_shutdown_retry_handler(request_shutdown_retry)
 
@@ -3418,7 +3418,7 @@ def main():
         if not ui.wait_for_api_key(close_requested):
             runtime_stopped.set()
             ui.allow_runtime_close()
-            ui.root.quit()
+            ui.request_app_quit()
             return
         jarvis = JarvisLive(ui)
         holder["jarvis"] = jarvis
@@ -3429,7 +3429,7 @@ def main():
             # session TaskGroup, audio contexts and loop-owned background tasks.
             runtime_stopped.set()
             ui.allow_runtime_close()
-            ui.root.quit()
+            ui.request_app_quit()
 
         def _report_runtime_failure(error: BaseException) -> None:
             # Root cancellation is a BaseException, not an ordinary Exception.
@@ -3438,7 +3438,7 @@ def main():
             traceback.print_exception(type(error), error, error.__traceback__)
             if close_requested.is_set():
                 ui.allow_runtime_close()
-                ui.root.quit()
+                ui.request_app_quit()
                 return
             try:
                 ui.report_runtime_failure(error)

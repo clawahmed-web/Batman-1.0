@@ -1,0 +1,55 @@
+name: BATMAN P155 shutdown contract alignment
+on:
+  push:
+    branches: ["qa/p155-shutdown-contract-alignment"]
+    paths:
+      - "app/main.py"
+      - "app/ui.py"
+      - "tests/test_p148_safe_runtime_restart.py"
+      - "tests/test_p150_graceful_voice_shutdown.py"
+      - "tests/test_p152_runtime_unwind_boundary.py"
+      - "tests/test_p153_*.py"
+      - "tests/test_p154_threadsafe_ui_quit.py"
+      - ".github/workflows/batman-p155-shutdown-contract-alignment.yml"
+  pull_request:
+    paths:
+      - "app/main.py"
+      - "app/ui.py"
+      - "tests/test_p148_safe_runtime_restart.py"
+      - "tests/test_p150_graceful_voice_shutdown.py"
+      - "tests/test_p152_runtime_unwind_boundary.py"
+      - "tests/test_p153_*.py"
+      - "tests/test_p154_threadsafe_ui_quit.py"
+      - ".github/workflows/batman-p155-shutdown-contract-alignment.yml"
+permissions:
+  contents: read
+jobs:
+  shutdown-regressions:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat the complete shutdown contract suite three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p148_safe_runtime_restart
+            python -m unittest tests.test_p150_graceful_voice_shutdown
+            python -m unittest tests.test_p152_runtime_unwind_boundary
+            python -m unittest tests.test_p153_graceful_window_close
+            python -m unittest tests.test_p153_ordinary_close_quiescence
+            python -m unittest tests.test_p153_runtime_cancellation_reporting
+            python -m unittest tests.test_p153_shutdown_signal_guarantee
+            python -m unittest tests.test_p154_threadsafe_ui_quit
+          done

@@ -88,7 +88,7 @@ class RuntimeUnwindBoundaryTests(unittest.TestCase):
         runner = source[start:end]
         self.assertIn("run_runtime(jarvis.run, _on_runtime_shutdown)", runner)
         self.assertIn("runtime_stopped.set()", runner)
-        self.assertIn("ui.root.quit()", runner)
+        self.assertIn("ui.request_app_quit()", runner)
         self.assertNotIn("asyncio.run(jarvis.run())", runner)
 
 

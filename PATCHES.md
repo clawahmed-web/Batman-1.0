@@ -1169,3 +1169,11 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Add a retryable ordinary-close gate: a false/raising `JarvisLive.finish()` cannot reach `_exit_process`; keep the window alive with RETRY SHUTDOWN until routine/task workers are quiescent.
 - Report root `asyncio.CancelledError` through the stopped-runtime HUD after `asyncio.run` cleanup rather than leaving a dead runtime behind an apparently live window.
 - Owner-device acceptance remains required for Windows close-button behavior, active speech/tasks, provider reconnect, physical audio release, dashboard/phone cleanup and no-orphan-process behavior.
+
+
+## P154 — thread-safe Qt application quit (candidate)
+Added a queued QObject signal bridge from runtime threads to QApplication.quit and routed production main.py quit paths through JarvisUI.request_app_quit(). The patch is specifically driven by the A03 Windows portable smoke failure after the real setup window opened but the process did not exit after WM_CLOSE. No smoke checks were relaxed. Added source-contract tests and a three-repeat Ubuntu/Windows P153 regression workflow. Exact-head CI and three clean portable launches are required before acceptance. See handoff/P154.md.
+ 
+
+## P155 — shutdown regression contract alignment (candidate)
+Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit API. Added a three-repeat Ubuntu/Windows combined shutdown regression workflow. No runtime safety assertion was relaxed. See handoff/P155.md.
