@@ -61,6 +61,16 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertIn("The active Avatar changed while the accessory was loading", source)
         self.assertIn("signal:requestController.signal", source)
 
+    def test_accessory_catalog_request_is_aborted_on_avatar_change_and_pagehide(self):
+        path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
+        source = path.read_text(encoding="utf-8")
+        self.assertIn("let activeAccessoryCatalogAbortController = null", source)
+        self.assertIn("async function refreshAccessoryList(generation = modelGeneration, signal = null)", source)
+        self.assertIn("credentials:"same-origin", signal", source)
+        self.assertIn("activeAccessoryCatalogAbortController?.abort()", source)
+        self.assertIn("refreshAccessoryList(generation, catalogController.signal)", source)
+        self.assertIn("!signal?.aborted && generation === modelGeneration", source)
+
     def test_preview_fetches_and_applies_saved_profile_appearance(self):
         path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
         source = path.read_text(encoding="utf-8")
