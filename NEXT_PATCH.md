@@ -327,3 +327,10 @@
 - Exact-head workflow [50798095140](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50798095140) passed on Ubuntu and Windows after correcting the concurrent-test barrier. Each platform completed eleven suites three times (276 test executions per platform), plus compileall.
 - Preserve dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142.
 - Next review: inspect the full reconnect loop for event/request handoff races and ensure one logical batch causes one rebuild even when multiple trigger sources fire together.
+
+
+## P143 — next verification
+- P143 adds deterministic coverage for reconnect event scheduling, empty duplicate wakes, worker-thread signals and requests carried across TaskGroup unwind/session startup.
+- Keep P143 stacked on P142. Do not merge until the entire P133–P143 dependency chain is reviewed in order.
+- Exact-head workflow [50798797230](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50798797230) passed on Ubuntu and Windows: twelve focused suites three times (300 test executions per platform), plus compileall. Physical audio-device reconnect and full GUI acceptance remain separate owner-device checks.
+- Next audit after P143: verify the reconnect supervisor's retry/backoff and failure containment so a repeated provider-connect failure cannot create a tight reconnect loop or silently abandon pending requests.
