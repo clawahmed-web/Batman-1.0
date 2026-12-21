@@ -13,7 +13,8 @@ class VisemeInterruptionResetTests(unittest.TestCase):
 
     def test_browser_clear_resets_queue_and_active_expression_target(self):
         source = (ROOT / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
-        self.assertIn("window.clearBatmanVisemeSchedule = () =>", source)
+        self.assertIn("window.clearBatmanVisemeSchedule = (generation) =>", source)
+        self.assertIn("visemeGeneration.set(generation)", source)
         self.assertIn("visemeScheduler.clear();", source)
         self.assertIn("activeVisemeFrame = null;", source)
         self.assertIn("expressionController?.setVisemeFrame(null);", source)

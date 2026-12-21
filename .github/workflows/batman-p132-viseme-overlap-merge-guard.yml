@@ -1,13 +1,21 @@
-name: BATMAN P132 viseme overlap merge guard
+name: BATMAN P133 integrated viseme generation guard
 on:
   pull_request:
     paths:
+      - "app/main.py"
+      - "app/gui/hud.py"
+      - "app/gui/avatar_creator.py"
+      - "app/gui/window.py"
+      - "app/dashboard/static/avatar_viseme_session.js"
       - "app/dashboard/static/avatar_viseme_schedule.js"
       - "app/dashboard/static/avatar_expression.js"
       - "app/dashboard/static/avatar_preview.html"
+      - "tests/test_p133_viseme_interrupt_epoch.py"
+      - "tests-js/avatar_viseme_session.test.mjs"
       - "tests-js/avatar_viseme_schedule.test.mjs"
       - "tests-js/avatar_expression.test.mjs"
       - "tests/test_p127_viseme_interruption_reset.py"
+      - "handoff/P133-DEVICE-ACCEPTANCE.md"
       - ".github/workflows/batman-p132-viseme-overlap-merge-guard.yml"
   push:
     branches: ["qa/p132-viseme-overlap-merge-guard"]
@@ -38,6 +46,7 @@ jobs:
           set -e
           for attempt in 1 2 3; do
             python -m unittest tests.test_p127_viseme_interruption_reset
+            python -m unittest tests.test_p133_viseme_interrupt_epoch
             python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
-            node --test tests-js/avatar_viseme_schedule.test.mjs tests-js/avatar_expression.test.mjs tests-js/avatar_attention.test.mjs tests-js/avatar_motion.test.mjs tests-js/avatar_rig_diagnostics.test.mjs
+            node --test tests-js/avatar_viseme_session.test.mjs tests-js/avatar_viseme_schedule.test.mjs tests-js/avatar_expression.test.mjs tests-js/avatar_attention.test.mjs tests-js/avatar_motion.test.mjs tests-js/avatar_rig_diagnostics.test.mjs
           done
