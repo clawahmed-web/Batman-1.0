@@ -48,6 +48,7 @@ import { inspectBatmanVrmCapabilities, renderBatmanVrmCapabilities } from "./ava
 import { createBatmanMotionController, normalizeBatmanMotionState } from "./avatar_motion.js";
 import { createBatmanAttentionController } from "./avatar_attention.js";
 import { createBatmanExpressionController } from "./avatar_expression.js";
+import { createBatmanVisemeScheduler } from "./avatar_viseme_schedule.js";
 import { diagnoseBatmanHumanoidRig, selectBatmanMotionBones } from "./avatar_rig_diagnostics.js";
 import { attachBatmanAccessory, validateBatmanAccessoryDescriptor } from "./avatar_accessory_attachment.js";
 import { diagnoseBatmanAccessoryFit } from "./avatar_accessory_fit.js";
@@ -479,47 +480,11 @@ let speaking = false;
 let motionState = "IDLE";
 let resumeMotionState = "IDLE";
 let activeExpression = "neutral";
+const visemeScheduler = createBatmanVisemeScheduler();
 let activeVisemeFrame = null;
-let visemeSchedule = [];
-let visemeScheduleStart = 0;
-let visemeScheduleHop = 0.02;
-
-// Audio batches arrive before playback. Keep one bounded timeline keyed to the
-// desktop's predicted audible start time instead of replacing the current batch.
-window.setBatmanVisemeSchedule = (frames, hop, at) => {
-  if (!Array.isArray(frames) || !Number.isFinite(hop) || !Number.isFinite(at)) return false;
-  const clean = frames.slice(0, 512).filter(frame =>
-    Array.isArray(frame) && frame.length >= 3 && frame.slice(0, 3).every(Number.isFinite)
-  ).map(frame => frame.slice(0, 3).map(value => Math.max(-1, Math.min(1, value))));
-  if (!clean.length) return false;
-  const step = Math.max(0.001, Math.min(0.1, hop));
-  if (visemeSchedule.length && Math.abs(visemeScheduleHop - step) < 1e-6) {
-    const offset = Math.round((at - visemeScheduleStart) / step);
-    if (offset >= 0 && offset <= visemeSchedule.length + 1) {
-      visemeSchedule = visemeSchedule.slice(0, offset).concat(clean);
-      return true;
-    }
-  }
-  visemeSchedule = clean;
-  visemeScheduleStart = at;
-  visemeScheduleHop = step;
-  return true;
-};
-
+window.setBatmanVisemeSchedule = (frames, hop, at) => visemeScheduler.push(frames, hop, at);
 function updateBatmanVisemeClock() {
-  if (!visemeSchedule.length) { activeVisemeFrame = null; return; }
-  const index = Math.floor((Date.now() / 1000 - visemeScheduleStart) / visemeScheduleHop);
-  if (index < 0) { activeVisemeFrame = null; return; }
-  if (index >= visemeSchedule.length) {
-    activeVisemeFrame = null;
-    visemeSchedule = [];
-    return;
-  }
-  activeVisemeFrame = visemeSchedule[index];
-  if (index > 64) {
-    visemeSchedule = visemeSchedule.slice(index);
-    visemeScheduleStart += index * visemeScheduleHop;
-  }
+  activeVisemeFrame = visemeScheduler.sample(Date.now() / 1000);
 }
 let modelGeneration = 0;
 let activeModelAbortController = null;
