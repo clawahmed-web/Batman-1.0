@@ -863,3 +863,9 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Attention offsets are removed before the VRM animation update and layered after the full-body motion controller, preserving imported clips as the base pose.
 - Dedicated Node and Python tests plus `.github/workflows/batman-p121-smart-attention.yml` repeat on Ubuntu and Windows three times.
 - Exact-head CI and real VRM visual review are pending. See `handoff/P121.md`.
+
+
+## P121 review follow-up — 21 December 2026
+- Code review found the controller was reusing eye targets for the head and applying a second head multiplier, making head attention quieter than the declared target.
+- Corrected the controller to interpolate and apply independent head and eye targets; added a focused regression for the target relationship and controller output.
+- Exact-head CI must be rerun after this correction. Visual review with real VRM rigs remains a separate gate.
