@@ -117,3 +117,15 @@
 - P121 is not merged; exact-head CI and real VRM visual acceptance remain pending.
 - Next after P121: P122 humanoid-rig compatibility diagnostics and model-specific graceful fallbacks.
 - See `handoff/P120.md` and `handoff/P121.md`. CI is not owner-device acceptance.
+
+## Deferred milestone — Autonomous Self-Development Engine (after the BATMAN interface)
+- Do not start implementation until the user-facing BATMAN interface redesign and its acceptance are complete.
+- Allow the user to request code changes in natural language: inspect, add, modify, refactor or remove project features.
+- Give the agent scoped repository access and an explicit permission model; separate read, edit, test, commit and publish permissions.
+- Perform changes in an isolated worktree/branch or sandbox, never directly against the protected working baseline.
+- Run focused tests plus relevant regression suites; report exact files, diffs, test results and limitations.
+- Create recoverable checkpoints/backups and support rollback when a change fails validation.
+- Require explicit confirmation for destructive actions, data deletion, permission/security changes, dependency upgrades with material risk, and external publishing.
+- Support safe self-update/restart orchestration for BATMAN components, with health checks and recovery if restart/update fails.
+- Keep a human approval gate before merging or publishing changes; never claim a successful runtime update from code-generation or CI evidence alone.
+- Track as a post-interface milestone; no implementation is authorized before the interface is complete.
