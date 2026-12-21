@@ -43,6 +43,7 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertIn("texture.dispose()", source)
         self.assertIn("function clearCurrentAvatar()", source)
         self.assertIn("entry.handle.detach()", source)
+        self.assertIn("disposeBatmanScene(gltf.scene)", source)
         self.assertIn("cancelAnimationFrame(animationFrameId)", source)
         self.assertIn("activeModelAbortController?.abort()", source)
         self.assertIn("previewDisposed = true", source)
