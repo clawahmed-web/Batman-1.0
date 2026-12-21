@@ -882,3 +882,9 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Controller accepts an optional `allowedBones` list; default behavior remains backward-compatible for existing callers.
 - Adds tests for selected bone sets and controller allowlist enforcement, plus three-repeat Node/Python suites on Ubuntu and Windows.
 - Browser/WebGL and owner-device visual acceptance remain separate.
+
+
+## P121 review follow-up — 21 December 2026
+- The attention controller now interpolates and applies independent eye and head targets; the previous implementation reused eye targets and applied a second head attenuation.
+- P123 carries the corrected source and regression. Exact-head P123 workflow 50774273712 passed on Ubuntu and Windows, three repetitions per platform.
+- Real-VRM visual acceptance remains separate.
