@@ -15,6 +15,7 @@ on:
       - "PATCHES.md"
       - "NEXT_PATCH.md"
       - "handoff/P133.md"
+      - "handoff/P133-DEVICE-ACCEPTANCE.md"
       - ".github/workflows/batman-p133-viseme-interrupt-epoch.yml"
   push:
     branches: ["qa/p133-viseme-interrupt-epoch-guard"]
