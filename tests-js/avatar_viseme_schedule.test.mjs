@@ -47,7 +47,8 @@ test("trims elapsed prefix from a partially late batch", () => {
   clock.push([[0.1, 0.1, 0], [0.3, 0.3, 0], [0.5, 0.5, 0]], 0.02, 40);
   assert.deepEqual(clock.sample(40.02), [0.3, 0.3, 0]);
   assert.equal(clock.push([[0.2, 0.2, 0], [0.8, 0.7, 0]], 0.02, 40), true);
-  assert.deepEqual(clock.sample(40.04), [0.8, 0.7, 0]);
+  assert.deepEqual(clock.sample(40.02), [0.8, 0.7, 0]);
+  assert.deepEqual(clock.sample(40.04), [0.5, 0.5, 0]);
 });
 
 test("does not rewind after a backwards wall-clock adjustment", () => {
