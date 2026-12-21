@@ -238,3 +238,11 @@
 - Next, audit generation boundaries across reconnect, local-engine interruption, rapid stop/restart, model replacement and pagehide. Keep the known audio-device output buffer limitation explicit.
 - P134 should target a distinct defect found by that audit, not duplicate scheduler or generation work.
 - Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.
+
+
+## Current next step — after P133
+- P133 now carries the speech-generation token from received PCM chunks through playback, the classic HUD, the full-body VRM widget and the browser scheduler.
+- Run the integrated Ubuntu/Windows matrix against the exact final P133 head; resolve every regression before opening the PR for review.
+- Next, audit generation boundaries across reconnect, local-engine interruption, rapid stop/restart, model replacement and pagehide. Keep the known audio-device output buffer limitation explicit.
+- P134 should target a distinct defect found by that audit, not duplicate scheduler or generation work.
+- Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.
