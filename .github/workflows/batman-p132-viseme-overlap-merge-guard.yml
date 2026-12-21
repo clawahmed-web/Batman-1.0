@@ -10,7 +10,7 @@ on:
       - "app/dashboard/static/avatar_viseme_schedule.js"
       - "app/dashboard/static/avatar_expression.js"
       - "app/dashboard/static/avatar_preview.html"
-      - "tests/test_p133_viseme_generation_guard.py"
+      - "tests/test_p133_viseme_interrupt_epoch.py"
       - "tests-js/avatar_viseme_session.test.mjs"
       - "tests-js/avatar_viseme_schedule.test.mjs"
       - "tests-js/avatar_expression.test.mjs"
@@ -45,7 +45,7 @@ jobs:
           set -e
           for attempt in 1 2 3; do
             python -m unittest tests.test_p127_viseme_interruption_reset
-            python -m unittest tests.test_p133_viseme_generation_guard
+            python -m unittest tests.test_p133_viseme_interrupt_epoch
             python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
             node --test tests-js/avatar_viseme_session.test.mjs tests-js/avatar_viseme_schedule.test.mjs tests-js/avatar_expression.test.mjs tests-js/avatar_attention.test.mjs tests-js/avatar_motion.test.mjs tests-js/avatar_rig_diagnostics.test.mjs
           done
