@@ -43,9 +43,16 @@ class InterruptibleOutputTests(unittest.TestCase):
         self.assertIn("from core.playback_output import InterruptibleOutput", source)
         self.assertIn("self._playback_output = InterruptibleOutput()", source)
         self.assertIn("self._playback_output.attach(stream, _output_generation)", source)
-        self.assertIn("self._playback_output.interrupt(output_generation)", source)
+        self.assertIn("self._playback_output.interrupt(self._playback_generation)", source)
         self.assertIn("self._playback_output.write, bytes(batch), generation", source)
         self.assertIn("self._playback_output.detach(stream)", source)
+        start = source.index("def interrupt(self) -> None:")
+        end = source.index("def speak(self, text: str):", start)
+        interrupt = source[start:end]
+        self.assertLess(interrupt.index("self._playback_generation += 1"),
+                        interrupt.index("self._playback_output.interrupt("))
+        self.assertLess(interrupt.index("self._playback_output.interrupt("),
+                        interrupt.index("q.get_nowait()"))
 
     def test_normal_speech_completion_does_not_abort_output_stream(self):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
