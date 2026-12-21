@@ -129,3 +129,9 @@
 - Support safe self-update/restart orchestration for BATMAN components, with health checks and recovery if restart/update fails.
 - Keep a human approval gate before merging or publishing changes; never claim a successful runtime update from code-generation or CI evidence alone.
 - Track as a post-interface milestone; no implementation is authorized before the interface is complete.
+
+
+## P121 code-review follow-up — 21 December 2026
+- Corrected an attention-layer mismatch: the runtime now consumes the separately calculated head target and eye target, each with its own smoothed values. The previous implementation applied the head attenuation twice.
+- Added a regression for the explicit head/eye target relationship and controller output.
+- Re-run the exact current P121 head on Ubuntu and Windows before merge; visual review with representative VRM models remains required.
