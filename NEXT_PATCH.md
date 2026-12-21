@@ -177,3 +177,7 @@
 - Run exact-head P126 Ubuntu/Windows workflows and focused P121–P125 regressions against the current stacked head.
 - Review the browser schedule under late, overlapping, interrupted and restarted audio; ensure the mouth returns smoothly to rest.
 - Only after the P121–P126 chain is integrated, select the next feature from the existing roadmap and test evidence. Do not start P201+ before the Self-Development Engine gate.
+
+
+## P121 review follow-up — 21 December 2026
+- Preserve independent eye/head attention calculation and smoothing in all stacked avatar patches.
