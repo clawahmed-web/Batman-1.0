@@ -29,4 +29,6 @@ jobs:
           set -e
           for attempt in 1 2 3; do
             python -m unittest tests.test_p127_viseme_interruption_reset
+            python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
+            node --test tests-js/avatar_viseme_schedule.test.mjs tests-js/avatar_expression.test.mjs tests-js/avatar_attention.test.mjs tests-js/avatar_motion.test.mjs tests-js/avatar_rig_diagnostics.test.mjs
           done
