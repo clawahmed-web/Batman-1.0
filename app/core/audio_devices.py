@@ -688,3 +688,70 @@ def set_output_volume(percent: int, name: str = "") -> bool:
     except Exception as e:
         print(f"[Audio] could not set the output volume: {e}")
         return False
+
+
+class TopologyChangeDetector:
+    """Debounce audio endpoint topology changes before reconnecting a session."""
+
+    def __init__(self, initial=None, confirmations: int = 2):
+        self._baseline = initial
+        self._candidate = None
+        self._count = 0
+        self._confirmations = max(1, int(confirmations))
+
+    def observe(self, snapshot) -> bool:
+        """Return True once a changed snapshot is stable for N observations."""
+        if self._baseline is None:
+            self._baseline = snapshot
+            self._candidate = None
+            self._count = 0
+            return False
+        if snapshot == self._baseline:
+            self._candidate = None
+            self._count = 0
+            return False
+        if snapshot == self._candidate:
+            self._count += 1
+        else:
+            self._candidate = snapshot
+            self._count = 1
+        if self._count < self._confirmations:
+            return False
+        self._baseline = snapshot
+        self._candidate = None
+        self._count = 0
+        return True
+
+
+def topology_snapshot() -> tuple:
+    """Return a cheap, immutable view of current input/output endpoint topology.
+
+    Unlike list_devices(), this does not probe devices by opening streams. It is
+    safe to call periodically from a worker thread and detects both endpoint
+    arrival/removal and operating-system default-device changes.
+    """
+    import sounddevice as sd
+
+    devices = list(sd.query_devices())
+    endpoints = []
+    for index, device in enumerate(devices):
+        inputs = int(device.get("max_input_channels", 0) or 0)
+        outputs = int(device.get("max_output_channels", 0) or 0)
+        if inputs <= 0 and outputs <= 0:
+            continue
+        endpoints.append((
+            int(index),
+            str(device.get("name") or "").strip(),
+            inputs,
+            outputs,
+            int(device.get("hostapi", -1)),
+        ))
+
+    default = getattr(getattr(sd, "default", None), "device", None)
+    try:
+        defaults = tuple(-1 if item is None else int(item) for item in default)
+    except (TypeError, ValueError):
+        defaults = (-1, -1)
+    if len(defaults) < 2:
+        defaults = defaults + (-1,) * (2 - len(defaults))
+    return tuple(endpoints), defaults[:2]
