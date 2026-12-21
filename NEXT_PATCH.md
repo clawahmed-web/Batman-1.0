@@ -147,6 +147,13 @@
 - Browser/WebGL and owner-device visual acceptance remain separate.
 
 
+## P124 — smooth expression state layer (candidate)
+- Adds a lifecycle-managed VRM expression controller that blends emotion presets instead of snapping expression weights each frame.
+- Keeps speech mouth (aa) and blink channels independent while clamping weights and smoothing transitions.
+- Creates the controller with the candidate VRM, disposes it on failed load/replacement/pagehide, and preserves the existing assistant expression presets.
+- Adds focused Node tests, preview integration assertions and three-repeat Ubuntu/Windows regression workflow.
+- Real browser/WebGL expression quality and model-specific preset support remain separate acceptance checks.
+
+
 ## P121 review follow-up — 21 December 2026
-- Eye and head attention targets are now independent in both calculation and controller smoothing; this avoids double attenuation of head movement.
-- P123 inherits the correction and verifies the controller output. Keep this fix when synchronizing later stacked patches.
+- Preserve the independent eye/head target calculation and smoothing in all stacked patches. P124 must not revert to shared eye targets with a second head multiplier.
