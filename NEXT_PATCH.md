@@ -153,3 +153,7 @@
 - Creates the controller with the candidate VRM, disposes it on failed load/replacement/pagehide, and preserves the existing assistant expression presets.
 - Adds focused Node tests, preview integration assertions and three-repeat Ubuntu/Windows regression workflow.
 - Real browser/WebGL expression quality and model-specific preset support remain separate acceptance checks.
+
+
+## P121 review follow-up — 21 December 2026
+- Preserve the independent eye/head target calculation and smoothing in all stacked patches. P124 must not revert to shared eye targets with a second head multiplier.
