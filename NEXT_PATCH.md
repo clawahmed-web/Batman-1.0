@@ -246,3 +246,13 @@
 - Next, audit generation boundaries across reconnect, local-engine interruption, rapid stop/restart, model replacement and pagehide. Keep the known audio-device output buffer limitation explicit.
 - P134 should target a distinct defect found by that audit, not duplicate scheduler or generation work.
 - Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.
+
+
+## P134 — interruptible speaker output (candidate, 21 December 2026)
+- Branch: `qa/p134-interruptible-output-flush`, stacked directly on the exact P133 code head `1bb2a831a837b851b9da8a3fffe9b2da84770291`.
+- Adds `core.playback_output.InterruptibleOutput` around the persistent PortAudio output stream. An explicit interrupt advances the speech generation and calls `abort()` to discard device-buffered audio rather than only draining the Python queue.
+- In-flight writes from an older generation return as cancelled; the next current-generation write restarts the aborted stream lazily.
+- Keeps normal end-of-turn behavior unchanged so naturally completed speech can drain. Stream teardown tolerates an already-aborted device.
+- Adds fake-stream tests for abort, stale writes, in-flight cancellation, restart, detach and monotonic generations. P127/P133 regressions are included in a three-repeat Ubuntu/Windows workflow.
+- Physical host-API behavior remains a separate acceptance gate; do not claim zero-latency interruption until tested on the owner's actual speaker and driver.
+- Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.
