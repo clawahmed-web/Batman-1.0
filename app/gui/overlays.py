@@ -1557,6 +1557,7 @@ class AudioDeviceOverlay(_HudOverlay):
     # thread and the worker must not touch them even to pass them along.
     _level_seen = pyqtSignal(int)          # 0-100, while recording
     _test_result = pyqtSignal(str, bool)   # sentence, was it good
+    _routing_result = pyqtSignal(object)   # plain route snapshot from worker
 
     _OW = 460
 
@@ -1689,6 +1690,52 @@ class AudioDeviceOverlay(_HudOverlay):
         self._out_box = _row("SPEAKERS — what JARVIS talks through",
                              "output", get_output_device())
 
+        # ── Live routing dashboard ───────────────────────────────────────────
+        # Topology inspection is cheap, but it still calls the host audio API.
+        # Keep it off Qt's thread and never open/probe a stream here: the live
+        # conversation may own an exclusive endpoint already.
+        route_sep = QFrame(); route_sep.setFrameShape(QFrame.Shape.HLine)
+        route_sep.setStyleSheet(f"color: {C.BORDER}; margin: 3px 0;")
+        lay.addWidget(route_sep)
+
+        route_hdr = QLabel("LIVE ROUTING STATUS")
+        route_hdr.setFont(hud_font(8, QFont.Weight.Bold))
+        route_hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
+        lay.addWidget(route_hdr)
+
+        self._route_input = QLabel("MIC  •  Checking endpoint…")
+        self._route_output = QLabel("SPK  •  Checking endpoint…")
+        for route_label in (self._route_input, self._route_output):
+            route_label.setWordWrap(True)
+            route_label.setFont(hud_font(7))
+            route_label.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+            lay.addWidget(route_label)
+
+        route_actions = QHBoxLayout(); route_actions.setSpacing(6)
+        self._route_refresh = QPushButton("REFRESH ROUTING")
+        self._route_refresh.setFixedHeight(26)
+        self._route_refresh.setFont(hud_font(7, QFont.Weight.Bold))
+        self._route_refresh.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._route_refresh.setStyleSheet(_test_css)
+        self._route_refresh.clicked.connect(self._refresh_routing)
+        route_actions.addWidget(self._route_refresh)
+        route_hint = QLabel("Topology only — TEST checks live signal.")
+        route_hint.setWordWrap(True)
+        route_hint.setFont(hud_font(6))
+        route_hint.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        route_actions.addWidget(route_hint, 1)
+        lay.addLayout(route_actions)
+
+        self._routing_busy = False
+        self._routing_result.connect(self._on_routing_result)
+        self._routing_timer = QTimer(self)
+        self._routing_timer.setInterval(4000)
+        self._routing_timer.timeout.connect(self._refresh_routing)
+        self._routing_timer.start()
+        self._in_box.currentIndexChanged.connect(self._refresh_routing)
+        self._out_box.currentIndexChanged.connect(self._refresh_routing)
+        self._refresh_routing()
+
         # ── Output volume, beside the output device ──────────────────────────
         #
         # Choosing "Realtek(R) Audio" here and finding it far too quiet used to
@@ -1775,6 +1822,81 @@ class AudioDeviceOverlay(_HudOverlay):
         cancel.clicked.connect(self.hide)
         row.addWidget(cancel)
         lay.addLayout(row)
+
+    def _refresh_routing(self):
+        """Refresh configured and fallback endpoints without opening streams."""
+        if self._routing_busy:
+            return
+        self._routing_busy = True
+        self._route_refresh.setEnabled(False)
+        input_name = self._in_box.currentData() or ""
+        output_name = self._out_box.currentData() or ""
+
+        def _work():
+            from core.audio_devices import routing_status
+            try:
+                result = {
+                    "input": routing_status(input_name, "input"),
+                    "output": routing_status(output_name, "output"),
+                    "error": "",
+                }
+            except Exception as exc:
+                result = {"input": None, "output": None, "error": str(exc)}
+            self._routing_result.emit(result)
+
+        threading.Thread(target=_work, daemon=True,
+                         name="audio-routing-status").start()
+
+    def _on_routing_result(self, result):
+        """Render a worker-produced route snapshot on the GUI thread."""
+        self._routing_busy = False
+        self._route_refresh.setEnabled(True)
+        if result.get("error"):
+            message = f"ROUTING STATUS UNAVAILABLE  •  {result['error']}"
+            self._route_input.setText("MIC  •  " + message)
+            self._route_output.setText("SPK  •  " + message)
+            for label in (self._route_input, self._route_output):
+                label.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+            return
+
+        for kind, label, prefix in (
+            ("input", self._route_input, "MIC"),
+            ("output", self._route_output, "SPK"),
+        ):
+            route = result.get(kind) or {}
+            state = route.get("state", "unavailable")
+            target = route.get("target", "Unknown endpoint")
+            api = route.get("host_api", "—")
+            configured = route.get("configured", "System default")
+            if state == "fallback":
+                status = "FALLBACK — saved device missing"
+                color = "#ffb45e"
+            elif state == "unavailable":
+                status = "NO ENDPOINT AVAILABLE"
+                color = "#ff6b6b"
+            elif state == "system-default":
+                status = "SYSTEM DEFAULT"
+                color = C.ACC2
+            else:
+                status = "SELECTED DEVICE PRESENT"
+                color = C.PRI
+            label.setText(
+                f"{prefix}  •  {status}\n"
+                f"Target: {target}  |  API: {api}\n"
+                f"Saved choice: {configured}"
+            )
+            label.setStyleSheet(f"color: {color}; background: transparent;")
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if hasattr(self, "_routing_timer"):
+            self._routing_timer.start()
+            self._refresh_routing()
+
+    def hideEvent(self, event):
+        if hasattr(self, "_routing_timer"):
+            self._routing_timer.stop()
+        super().hideEvent(event)
 
     def _apply_volume(self):
         """Set the system output volume from the slider, off the Qt thread.
