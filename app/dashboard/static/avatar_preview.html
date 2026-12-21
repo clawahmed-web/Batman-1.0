@@ -563,6 +563,7 @@ async function loadBatmanModel() {
   activeModelAbortController = controller;
   status.textContent = "Loading " + profile.toUpperCase() + " VRM…";
   let parsedGltf = null;
+  let candidateMotionController = null;
   try {
     const response = await fetch("/models/" + encodeURIComponent(profile) + ".vrm", {
       cache: "no-store",
@@ -582,15 +583,16 @@ async function loadBatmanModel() {
     const nextVrm = parsedGltf.userData?.vrm;
     if (!nextVrm?.scene) throw new Error("The imported file did not contain a readable VRM avatar");
     nextVrm.scene.rotation.y = Math.PI;
-    const nextController = createBatmanMotionController(THREE, nextVrm, profile);
-    nextController.setState(motionState);
-    nextController.setSpeaking(speaking);
+    candidateMotionController = createBatmanMotionController(THREE, nextVrm, profile);
+    candidateMotionController.setState(motionState);
+    candidateMotionController.setSpeaking(speaking);
 
     clearCurrentAvatar();
     vrm = nextVrm;
     vrmSha256 = modelHash;
-    motionController = nextController;
     scene.add(vrm.scene);
+    motionController = candidateMotionController;
+    candidateMotionController = null;
     avatarBounds = new THREE.Box3().setFromObject(vrm.scene);
     const size = avatarBounds.getSize(new THREE.Vector3());
     fitAvatarCamera();
@@ -612,6 +614,7 @@ async function loadBatmanModel() {
     void refreshAccessoryList(generation);
     return true;
   } catch (error) {
+    candidateMotionController?.dispose();
     if (parsedGltf?.scene && parsedGltf.userData?.vrm?.scene !== vrm?.scene) {
       disposeBatmanScene(parsedGltf.scene);
     }
