@@ -890,3 +890,10 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Creates the controller with the candidate VRM, disposes it on failed load/replacement/pagehide, and preserves the existing assistant expression presets.
 - Adds focused Node tests, preview integration assertions and three-repeat Ubuntu/Windows regression workflow.
 - Real browser/WebGL expression quality and model-specific preset support remain separate acceptance checks.
+
+
+## P125 — audio-driven VRM viseme input (candidate)
+- Replaces the preview's synthetic time-based mouth flap with an explicit receiver for real playback viseme frames: `window.setBatmanVisemeFrame([level, openness, width])`.
+- Maps actual playback frame values into standard VRM `aa/ih/ou/ee/oh` expression weights; applies silence gating, clamping and smooth interpolation while keeping emotion and blink independent.
+- Adds focused JS tests and preview contract assertions; Ubuntu/Windows three-repeat CI workflow is included.
+- The current browser preview receiver is not yet wired to the Python playback producer. P126 is the end-to-end transport bridge; until then this is a receiver/controller implementation, not complete audio lip-sync.
