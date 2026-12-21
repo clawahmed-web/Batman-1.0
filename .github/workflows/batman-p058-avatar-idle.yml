@@ -5,6 +5,7 @@ on:
     paths:
       - 'app/dashboard/static/avatar_preview.html'
       - 'app/dashboard/static/avatar_motion.js'
+      - 'app/gui/avatar_creator.py'
       - 'tests-js/avatar_motion.test.mjs'
       - 'tests/test_avatar_creator_dialog.py'
       - '.github/workflows/batman-p058-avatar-idle.yml'
@@ -13,6 +14,7 @@ on:
     paths:
       - 'app/dashboard/static/avatar_preview.html'
       - 'app/dashboard/static/avatar_motion.js'
+      - 'app/gui/avatar_creator.py'
       - 'tests-js/avatar_motion.test.mjs'
       - 'tests/test_avatar_creator_dialog.py'
       - '.github/workflows/batman-p058-avatar-idle.yml'

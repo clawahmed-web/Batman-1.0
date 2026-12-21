@@ -43,7 +43,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin } from "@pixiv/three-vrm";
 import { inspectBatmanVrmCapabilities, renderBatmanVrmCapabilities } from "./avatar_capabilities.js";
-import { createBatmanMotionController } from "./avatar_motion.js";
+import { createBatmanMotionController, normalizeBatmanMotionState } from "./avatar_motion.js";
 import { attachBatmanAccessory, validateBatmanAccessoryDescriptor } from "./avatar_accessory_attachment.js";
 import { diagnoseBatmanAccessoryFit } from "./avatar_accessory_fit.js";
 import { loadBatmanAccessoryMapping, saveBatmanAccessoryMapping } from "./avatar_accessory_mappings.js";
@@ -512,6 +512,7 @@ loader.load(
 const clock = new THREE.Clock();
 let speaking = false;
 let motionState = "IDLE";
+let resumeMotionState = "IDLE";
 let activeExpression = "neutral";
 const expressionMap = {
   happy: ["happy", 0.18],
@@ -519,22 +520,25 @@ const expressionMap = {
   concerned: ["sad", 0.12],
   focused: ["angry", 0.10]
 };
-window.setBatmanSpeaking = (active) => {
-  speaking = Boolean(active);
-  if (speaking) motionState = "SPEAKING";
-  else if (motionState === "SPEAKING") motionState = "IDLE";
-  motionController?.setSpeaking(speaking);
-  motionController?.setState(motionState);
-};
 window.setBatmanState = (nextState) => {
-  const allowed = new Set(["IDLE", "LISTENING", "SPEAKING", "THINKING", "HAPPY", "CONCERNED", "FOCUSED", "STANDBY"]);
-  const requested = String(nextState || "").toUpperCase();
-  const normalized = requested === "PROCESSING" ? "THINKING" : requested;
-  if (!allowed.has(normalized)) return false;
+  const normalized = normalizeBatmanMotionState(nextState);
+  if (!normalized) return false;
+  if (normalized === "SPEAKING" && motionState !== "SPEAKING") {
+    resumeMotionState = motionState;
+  }
   motionState = normalized;
   speaking = normalized === "SPEAKING";
+  if (!speaking) resumeMotionState = normalized;
   motionController?.setState(motionState);
-  motionController?.setSpeaking(speaking);
+  return true;
+};
+window.setBatmanSpeaking = (active) => {
+  if (Boolean(active)) return window.setBatmanState("SPEAKING");
+  if (motionState === "SPEAKING") {
+    return window.setBatmanState(resumeMotionState || "IDLE");
+  }
+  speaking = false;
+  motionController?.setSpeaking(false);
   return true;
 };
 window.setBatmanExpression = (expression) => {
@@ -543,8 +547,7 @@ window.setBatmanExpression = (expression) => {
     : "neutral";
   if (!speaking) {
     const stateByExpression = {thinking:"THINKING", happy:"HAPPY", concerned:"CONCERNED", focused:"FOCUSED"};
-    motionState = stateByExpression[activeExpression] || "IDLE";
-    motionController?.setState(motionState);
+    window.setBatmanState(stateByExpression[activeExpression] || "IDLE");
   }
 };
 function animate() {

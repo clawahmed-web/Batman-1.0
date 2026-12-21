@@ -77,15 +77,22 @@
 - Next: audit animation lifecycle, model reload/disposal and per-profile avatar isolation; then continue compatible hair/outfit mesh assets and accessory fitting. Physical Android acceptance remains separate from CI.
 
 
-## P118 — smart additive full-body avatar motion (candidate)
-- Branch: `qa/p118-smart-avatar-motion-rebased`, based on current `main` after P117 merged as `cb1ea6a2027205320025aae227486c4411a13258` (PR #115). Active review: PR #117.
-- Adds a procedural motion layer for hips, spine, chest, head, upper/lower arms and upper legs when those normalized humanoid bones exist.
-- Motion is continuous and state-driven: idle, listening, speaking, thinking, happy, concerned, focused and standby. State changes blend over 320 ms to avoid snapping; speech adds restrained, pulsed gestures rather than locking the avatar into a pose.
-- ALFRED, JARVIS, EDITH, FRIDAY, ULTRON, VISION and KAREN have distinct movement timing/energy profiles. Rocky remains a Persona preset and does not create a separate assistant motion identity. These are avatar motion styles, not Persona instructions.
-- Motion is additive: the previous offset is removed before the VRM update and reapplied afterward, so offsets do not accumulate and source animation remains the base pose.
-- Reduced-motion preference scales the procedural offsets down. Missing bones are skipped safely.
-- Python HUD/preview APIs can send explicit assistant states to the browser motion controller.
-- Node tests cover continuous body-part movement, state differences, assistant style differences, bounded offsets and reduced-motion behavior. P058 CI runs these alongside the Python regression suite.
-- Follow-up exact-head review found a Windows P074 HUD regression: `PROCESSING` fell back to IDLE and direct `set_state(SPEAKING)` did not synchronize the speaking flag. Fixed in `app/gui/avatar_creator.py`; `MUTED` now maps to STANDBY. Added regression coverage and documented the state mapping in `handoff/P118.md`.
-- Final PR head after the fix: `0b3067c4cb8b99b10c0a328901b08548e161131c`. Fresh workflows have been triggered; P057/P058 and relevant Windows/Ubuntu checks remain pending. Do not merge until exact-head required checks pass.
-- Remaining acceptance: browser-level visual inspection on representative VRM models and owner-device GPU/VRM confirmation. This patch does not claim imported animation clips or physical-device acceptance.
+## P118 — smart additive full-body avatar motion (merged)
+- PR #117 merged into `main` as `5dc503666b7c64b0f005aa4e1a14bc3cf8f74cf8`.
+- Exact pre-merge head `2305ff76847e9e2a36563c719d85ccf5a0d2ef1a`: all 39 matching GitHub Actions workflow runs succeeded, including P057/P058 on Windows and Ubuntu and P074/P075 regressions.
+- Delivers continuous additive full-body movement across supported humanoid VRM bones, state-driven gestures, distinct built-in assistant motion styles, reduced-motion support and source-pose preservation.
+- Physical-device visual review with representative user VRM models remains a separate acceptance step.
+
+## P119 — avatar state lifecycle (in progress)
+- Branch: `qa/p119-avatar-state-lifecycle`.
+- Centralizes JS state normalization: `PROCESSING → THINKING`, `MUTED → STANDBY`; invalid values are rejected by the controller and safely fall back to IDLE in pose calculation.
+- Speaking is now a temporary overlay: the controller and Python HUD remember the active non-speaking state and restore it when speech stops. Example: LISTENING → SPEAKING → LISTENING, not LISTENING → SPEAKING → IDLE.
+- The preview's public state API uses the same normalizer and preserves the resume state through direct speaking toggles and expression updates.
+- Added JS controller/alias tests, Python HUD lifecycle tests and preview integration assertions. P058 path filters now include the Python HUD module.
+- Keep the PR draft until exact-head Node, Python, Ubuntu and Windows workflows pass.
+
+## Next after P119
+- P120: harden VRM load/reload/dispose lifecycle and prevent stale async model loads from replacing a newer selected Avatar.
+- P121: add restrained eye/head attention tracking tied to listening, speaking and thinking without overriding imported animation.
+- P122: broaden humanoid-rig compatibility diagnostics and model-specific graceful fallbacks.
+- Preserve continuous motion, assistant identity isolation, Persona/Avatar separation and user-imported VRM animation as the source pose.
