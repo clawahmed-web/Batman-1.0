@@ -230,3 +230,11 @@
 - Preserve generation tags from receive-queue insertion through playback, classic HUD and browser delivery. Both HUD renderers must serialize generation checks and clears; never allow a previous generation to reopen the mouth after stop or during a newer speech turn.
 - Validate exact-head Ubuntu/Windows CI, then perform device testing for rapid interruption/restart, continuous speech, and model reload during speech.
 - P134 should be selected only after the integrated P121–P133 lifecycle has passed CI and the remaining physical/browser acceptance checks have been reviewed.
+
+
+## Current next step — after P133
+- P133 now carries the speech-generation token from received PCM chunks through playback, the classic HUD, the full-body VRM widget and the browser scheduler.
+- Run the integrated Ubuntu/Windows matrix against the exact final P133 head; resolve every regression before opening the PR for review.
+- Next, audit generation boundaries across reconnect, local-engine interruption, rapid stop/restart, model replacement and pagehide. Keep the known audio-device output buffer limitation explicit.
+- P134 should target a distinct defect found by that audit, not duplicate scheduler or generation work.
+- Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.
