@@ -84,7 +84,10 @@ class GracefulWindowCloseTests(unittest.TestCase):
         self.assertIn('elif name == "shutdown_jarvis":', main)
         self.assertIn("if not self._start_shutdown():", main)
         self.assertIn("def _complete_shutdown(self)", main)
-        self.assertIn("self._shutdown_coordinator.signal()", main)
+        shutdown = (ROOT / "app" / "core" / "runtime_shutdown.py").read_text(encoding="utf-8")
+        self.assertIn("await complete_shutdown_sequence(", main)
+        self.assertIn("finally:", shutdown)
+        self.assertIn("coordinator.signal()", shutdown)
 
 
 if __name__ == "__main__":
