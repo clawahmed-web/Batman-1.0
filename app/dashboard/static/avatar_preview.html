@@ -178,11 +178,12 @@ boundsToggle.addEventListener("change", () => {
 
 const accessorySelect = document.getElementById("accessory-select");
 const accessoryStatus = document.getElementById("accessory-status");
-async function refreshAccessoryList() {
+async function refreshAccessoryList(generation = modelGeneration) {
   try {
     const response = await fetch("/accessories/" + encodeURIComponent(profile) + ".json", {cache:"no-store", credentials:"same-origin"});
     if (!response.ok) throw new Error("Accessory catalog unavailable");
     const records = await response.json();
+    if (previewDisposed || generation !== modelGeneration) return;
     accessorySelect.replaceChildren();
     for (const record of records) {
       const option = document.createElement("option");
@@ -194,7 +195,7 @@ async function refreshAccessoryList() {
       const option = document.createElement("option"); option.value = ""; option.textContent = "No compatible accessories"; accessorySelect.appendChild(option);
     }
     accessoryStatus.textContent = records.length + " exact-model compatible asset(s).";
-  } catch (error) { accessoryStatus.textContent = error.message; }
+  } catch (error) { if (!previewDisposed && generation === modelGeneration) accessoryStatus.textContent = error.message; }
 }
 document.getElementById("accessory-attach").addEventListener("click", async () => {
   try {
@@ -448,44 +449,127 @@ function applyBatmanAppearance(appearance) {
   fitAvatarCamera();
 }
 
-async function loadBatmanAppearance() {
+const clock = new THREE.Clock();
+let speaking = false;
+let motionState = "IDLE";
+let resumeMotionState = "IDLE";
+let activeExpression = "neutral";
+let modelGeneration = 0;
+let activeModelAbortController = null;
+let previewDisposed = false;
+let animationFrameId = 0;
+const expressionMap = {
+  happy: ["happy", 0.18],
+  thinking: ["surprised", 0.10],
+  concerned: ["sad", 0.12],
+  focused: ["angry", 0.10]
+};
+
+function disposeBatmanScene(root) {
+  if (!root) return;
+  const geometries = new Set();
+  const materials = new Set();
+  const textures = new Set();
+  root.traverse((object) => {
+    if (object.geometry) geometries.add(object.geometry);
+    if (object.skeleton?.boneTexture) textures.add(object.skeleton.boneTexture);
+    const values = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of values) {
+      if (!material) continue;
+      materials.add(material);
+      for (const value of Object.values(material)) {
+        if (value?.isTexture) textures.add(value);
+      }
+      for (const uniform of Object.values(material.uniforms || {})) {
+        const value = uniform?.value;
+        if (value?.isTexture) textures.add(value);
+        else if (Array.isArray(value)) for (const item of value) if (item?.isTexture) textures.add(item);
+      }
+    }
+  });
+  root.removeFromParent();
+  for (const geometry of geometries) geometry.dispose();
+  for (const material of materials) material.dispose();
+  for (const texture of textures) texture.dispose();
+}
+
+function clearCurrentAvatar() {
+  motionController?.dispose();
+  motionController = null;
+  for (const [id, entry] of accessoryHandles) {
+    removeAccessoryBounds(id);
+    entry.handle.detach();
+  }
+  accessoryHandles.clear();
+  for (const id of [...accessoryBoundsHelpers.keys()]) removeAccessoryBounds(id);
+  if (vrm?.scene) disposeBatmanScene(vrm.scene);
+  vrm = null;
+  vrmSha256 = null;
+  avatarBounds = null;
+  originalBoneScales.clear();
+  originalMaterialColors.clear();
+  window.batmanVrmCapabilities = null;
+}
+
+async function loadBatmanAppearance(generation, signal) {
   try {
     const response = await fetch("/appearance/" + encodeURIComponent(profile) + ".json", {
       cache: "no-store",
-      credentials: "same-origin"
+      credentials: "same-origin",
+      signal
     });
     if (!response.ok) throw new Error("Appearance settings are unavailable");
     const appearance = await response.json();
+    if (previewDisposed || generation !== modelGeneration || signal.aborted) return;
     applyBatmanAppearance(appearance);
   } catch (error) {
-    console.warn("BATMAN appearance settings were not applied:", error);
+    if (error.name !== "AbortError") console.warn("BATMAN appearance settings were not applied:", error);
   }
 }
 
 const loader = new GLTFLoader();
 loader.register((parser) => new VRMLoaderPlugin(parser));
-loader.load(
-  "/models/" + encodeURIComponent(profile) + ".vrm",
-  async (gltf) => {
-    vrm = gltf.userData.vrm;
-    if (!vrm || !vrm.scene) {
-      status.textContent = "The imported file did not contain a readable VRM avatar.";
-      return;
+
+async function loadBatmanModel() {
+  if (previewDisposed) return false;
+  const generation = ++modelGeneration;
+  activeModelAbortController?.abort();
+  const controller = new AbortController();
+  activeModelAbortController = controller;
+  status.textContent = "Loading " + profile.toUpperCase() + " VRM…";
+  let parsedGltf = null;
+  try {
+    const response = await fetch("/models/" + encodeURIComponent(profile) + ".vrm", {
+      cache: "no-store",
+      credentials: "same-origin",
+      signal: controller.signal
+    });
+    if (!response.ok) throw new Error("Could not load the selected VRM model");
+    const modelBytes = await response.arrayBuffer();
+    if (previewDisposed || generation !== modelGeneration || controller.signal.aborted) return false;
+    const digest = await crypto.subtle.digest("SHA-256", modelBytes);
+    const modelHash = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
+    parsedGltf = await loader.parseAsync(modelBytes, location.href);
+    if (previewDisposed || generation !== modelGeneration || controller.signal.aborted) {
+      disposeBatmanScene(parsedGltf.scene);
+      return false;
     }
-    vrm.scene.rotation.y = Math.PI;
-    const modelResponse = await fetch("/models/" + encodeURIComponent(profile) + ".vrm", {cache:"no-store", credentials:"same-origin"});
-    if (!modelResponse.ok) throw new Error("Could not verify active VRM model");
-    const modelBytes = await modelResponse.arrayBuffer();
-    vrmSha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", modelBytes))].map((v) => v.toString(16).padStart(2,"0")).join("");
+    const nextVrm = parsedGltf.userData?.vrm;
+    if (!nextVrm?.scene) throw new Error("The imported file did not contain a readable VRM avatar");
+    nextVrm.scene.rotation.y = Math.PI;
+    const nextController = createBatmanMotionController(THREE, nextVrm, profile);
+    nextController.setState(motionState);
+    nextController.setSpeaking(speaking);
+
+    clearCurrentAvatar();
+    vrm = nextVrm;
+    vrmSha256 = modelHash;
+    motionController = nextController;
     scene.add(vrm.scene);
     avatarBounds = new THREE.Box3().setFromObject(vrm.scene);
     const size = avatarBounds.getSize(new THREE.Vector3());
     fitAvatarCamera();
     floor.scale.set(Math.max(1, size.x * 1.4), Math.max(1, size.z * 1.4), 1);
-    motionController?.dispose();
-    motionController = createBatmanMotionController(THREE, vrm, profile);
-    motionController.setState(motionState);
-    motionController.setSpeaking(speaking);
     status.textContent = profile.toUpperCase() + " · Full-body VRM loaded and framed";
     try {
       const report = inspectBatmanVrmCapabilities(vrm);
@@ -495,31 +579,26 @@ loader.load(
       document.getElementById("capabilities").textContent = "Model capability inspection unavailable.";
       console.warn("VRM capability inspection failed:", error);
     }
-    loadBatmanAppearance();
-    refreshAccessoryList();
-  },
-  (event) => {
-    if (event.total > 0) {
-      status.textContent = "Loading " + Math.round(event.loaded / event.total * 100) + "%";
+    void loadBatmanAppearance(generation, controller.signal);
+    void refreshAccessoryList(generation);
+    return true;
+  } catch (error) {
+    if (parsedGltf?.scene && parsedGltf.userData?.vrm?.scene !== vrm?.scene) {
+      disposeBatmanScene(parsedGltf.scene);
     }
-  },
-  (error) => {
-    status.textContent = "Could not load this VRM model.";
-    console.error(error);
+    if (error.name === "AbortError" || previewDisposed || generation !== modelGeneration) return false;
+    status.textContent = "Could not load this VRM model: " + error.message;
+    console.error("BATMAN VRM load failed:", error);
+    return false;
+  } finally {
+    if (generation === modelGeneration && activeModelAbortController === controller) {
+      activeModelAbortController = null;
+    }
   }
-);
+}
+window.reloadBatmanAvatarModel = loadBatmanModel;
+void loadBatmanModel();
 
-const clock = new THREE.Clock();
-let speaking = false;
-let motionState = "IDLE";
-let resumeMotionState = "IDLE";
-let activeExpression = "neutral";
-const expressionMap = {
-  happy: ["happy", 0.18],
-  thinking: ["surprised", 0.10],
-  concerned: ["sad", 0.12],
-  focused: ["angry", 0.10]
-};
 window.setBatmanState = (nextState) => {
   const normalized = normalizeBatmanMotionState(nextState);
   if (!normalized) return false;
@@ -551,7 +630,8 @@ window.setBatmanExpression = (expression) => {
   }
 };
 function animate() {
-  requestAnimationFrame(animate);
+  if (previewDisposed) return;
+  animationFrameId = requestAnimationFrame(animate);
   const delta = clock.getDelta();
   if (vrm) {
     motionController?.beforeVrmUpdate();
@@ -587,10 +667,18 @@ function animate() {
 animate();
 
 window.addEventListener("pagehide", () => {
-  motionController?.dispose();
-  motionController = null;
+  if (previewDisposed) return;
+  previewDisposed = true;
+  modelGeneration += 1;
+  activeModelAbortController?.abort();
+  activeModelAbortController = null;
+  if (animationFrameId) cancelAnimationFrame(animationFrameId);
+  clearCurrentAvatar();
   controls.dispose();
+  renderer.renderLists?.dispose?.();
   renderer.dispose();
+  floor.geometry.dispose();
+  floor.material.dispose();
 });
 
 window.addEventListener("resize", () => {
