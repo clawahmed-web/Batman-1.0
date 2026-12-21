@@ -3484,6 +3484,13 @@ class MainWindow(QMainWindow):
         if self.on_text_command:
             threading.Thread(target=self.on_text_command, args=(txt,), daemon=True).start()
 
+    def push_visemes(self, frames, hop: float, at: float) -> None:
+        """Keep the classic HUD and the active full-body VRM on one audio timeline."""
+        self.hud.push_visemes(frames, hop, at)
+        widget = self._avatar_hud_widget
+        if widget is not None:
+            widget.push_visemes(frames, hop, at)
+
     def _apply_state(self, state: str):
         self.hud.state    = state
         self.hud.speaking = (state == "SPEAKING")
