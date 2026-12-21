@@ -23,6 +23,38 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertIn("vrm.update(delta)", source)
         self.assertIn("getNormalizedBoneNode", source)
 
+    def test_vrm_load_uses_one_verified_payload_and_rejects_stale_completions(self):
+        path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
+        source = path.read_text(encoding="utf-8")
+        self.assertIn("new AbortController()", source)
+        self.assertIn("const generation = ++modelGeneration", source)
+        self.assertIn("await response.arrayBuffer()", source)
+        self.assertIn("await loader.parseAsync(modelBytes, location.href)", source)
+        self.assertNotIn('loader.load(', source)
+        self.assertIn("generation !== modelGeneration", source)
+        self.assertIn("window.reloadBatmanAvatarModel = loadBatmanModel", source)
+
+    def test_vrm_load_and_pagehide_release_owned_resources(self):
+        path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
+        source = path.read_text(encoding="utf-8")
+        self.assertIn("function disposeBatmanScene(root)", source)
+        self.assertIn("geometry.dispose()", source)
+        self.assertIn("material.dispose()", source)
+        self.assertIn("texture.dispose()", source)
+        self.assertIn("function clearCurrentAvatar()", source)
+        self.assertIn("entry.handle.detach()", source)
+        self.assertIn("cancelAnimationFrame(animationFrameId)", source)
+        self.assertIn("activeModelAbortController?.abort()", source)
+        self.assertIn("previewDisposed = true", source)
+
+    def test_accessory_load_cannot_attach_to_replaced_avatar(self):
+        path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
+        source = path.read_text(encoding="utf-8")
+        self.assertIn("const targetGeneration = modelGeneration", source)
+        self.assertIn("vrm !== targetVrm", source)
+        self.assertIn("modelGeneration !== targetGeneration", source)
+        self.assertIn("The active Avatar changed while the accessory was loading", source)
+
     def test_preview_fetches_and_applies_saved_profile_appearance(self):
         path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
         source = path.read_text(encoding="utf-8")
