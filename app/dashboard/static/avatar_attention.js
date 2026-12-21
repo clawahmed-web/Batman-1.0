@@ -29,7 +29,7 @@ export function createBatmanAttentionController(THREE, vrm, options = {}) {
   if (!THREE?.Quaternion || !THREE?.Euler || !vrm?.humanoid) {
     throw new TypeError("A Three.js runtime and humanoid VRM are required");
   }
-  const reducedMotion = Boolean(options.reducedMotion);
+  const reducedMotion = options.reducedMotion ?? Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
   const names = [
     ["head", "head"], ["leftEye", "eyes"], ["rightEye", "eyes"]
   ];
