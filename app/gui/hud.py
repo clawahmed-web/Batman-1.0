@@ -117,6 +117,7 @@ class HudCanvas(QWidget):
         self._visemes = None
         self._vis_i = None        # first schedule frame not yet handed to the mouth
         self._viseme_generation = 0
+        self._viseme_lock = threading.Lock()
         self._base_scale = 1.0    # slow "breathing" target; amp is added per-frame
         self._base_halo  = 55.0
 
@@ -146,47 +147,49 @@ class HudCanvas(QWidget):
     def push_visemes(self, frames, hop: float, at: float, generation=None) -> None:
         """Thread-safe: append speaker-timed frames only for the current speech generation."""
         try:
-            generation = self._viseme_generation if generation is None else int(generation)
-            if generation < self._viseme_generation or generation < 0:
-                return
-            self._viseme_generation = generation
-            if not frames:
-                return
-            hop = max(1e-3, float(hop))
-            at = float(at)
-            new = list(frames)
-            cur = self._visemes
-            if cur is not None:
-                old, t0, ohop = cur
-                if abs(ohop - hop) < 1e-6:
-                    i = int(round((at - t0) / hop))
-                    if 0 <= i <= len(old) + 1:
-                        merged = old[:i] + new
-                        played = int((time.time() - t0) / hop) - 2
-                        if played > 60:
-                            merged = merged[played:]
-                            t0 += played * hop
-                            if self._vis_i is not None:
-                                self._vis_i = max(0, self._vis_i - played)
-                        self._visemes = (merged, t0, hop)
-                        return
-            self._visemes = (new, at, hop)
-            self._vis_i = None
+            with self._viseme_lock:
+                generation = self._viseme_generation if generation is None else int(generation)
+                if generation < self._viseme_generation or generation < 0:
+                    return
+                self._viseme_generation = generation
+                if not frames:
+                    return
+                hop = max(1e-3, float(hop))
+                at = float(at)
+                new = list(frames)
+                cur = self._visemes
+                if cur is not None:
+                    old, t0, ohop = cur
+                    if abs(ohop - hop) < 1e-6:
+                        i = int(round((at - t0) / hop))
+                        if 0 <= i <= len(old) + 1:
+                            merged = old[:i] + new
+                            played = int((time.time() - t0) / hop) - 2
+                            if played > 60:
+                                merged = merged[played:]
+                                t0 += played * hop
+                                if self._vis_i is not None:
+                                    self._vis_i = max(0, self._vis_i - played)
+                            self._visemes = (merged, t0, hop)
+                            return
+                self._visemes = (new, at, hop)
+                self._vis_i = None
         except (TypeError, ValueError, OverflowError):
             return
 
     def clear_visemes(self, generation=None) -> None:
         """Clear the active mouth schedule and invalidate older queued deliveries."""
         try:
-            if generation is not None:
-                generation = int(generation)
-                if generation < self._viseme_generation:
-                    return
-                self._viseme_generation = generation
-            self._visemes = None
-            self._vis_i = None
-            self._live_amp = 0.0
-            self._amp_disp = 0.0
+            with self._viseme_lock:
+                if generation is not None:
+                    generation = int(generation)
+                    if generation < self._viseme_generation:
+                        return
+                    self._viseme_generation = generation
+                self._visemes = None
+                self._vis_i = None
+                self._live_amp = 0.0
+                self._amp_disp = 0.0
         except (TypeError, ValueError, OverflowError):
             return
 
