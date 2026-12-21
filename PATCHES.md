@@ -1056,3 +1056,35 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Merges unique causes with a bounded reason summary, consumes each batch atomically, and preserves pending requests across TaskGroup teardown/session startup.
 - Adds nine arbitration/integration tests and three-repeat Ubuntu/Windows regressions covering P142/P141/P140/P139/P138/P137/P136/P135/P134/P133/P127.
 - Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142.
+
+
+## P143 — reconnect event handoff audit (candidate, 21 December 2026)
+- Branch: qa/p143-reconnect-event-handoff, stacked on P142 PR #145.
+- Adds deterministic asyncio regressions for simultaneous reconnect causes, duplicate scheduled Event.set callbacks, a request arriving during old-session unwind, worker-thread delivery, distinct next-session batches and fresh-session precedence.
+- Audits production source ordering: request metadata is stored before call_soon_threadsafe; the watcher consumes then clears without yielding; an empty wake is ignored; session startup preserves a pending batch.
+- No production behavior was changed because the audited ordering is internally consistent. The event harness mirrors the production sequence and source-contract checks tie the assertions to app/main.py; it is not a full live-session integration test.
+- Exact-head workflow [50798797230](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50798797230) passed on Ubuntu and Windows for head `9a556009e9bfcef6170d7b6fdfc7cbdf2db0dd71`. Each platform ran twelve focused suites three times (300 test executions per platform), plus compileall.
+- Physical audio, Qt event-loop and provider reconnect acceptance remain manual.
+- Preserve merge order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142 → P143.
+
+
+## P144 — reconnect retry backoff and failure containment (candidate, 21 December 2026)
+- Branch: `qa/p144-reconnect-backoff-containment`, stacked on P143 PR #146.
+- Fixes stale retry-delay state: only a session that remains connected for at least 30 seconds resets the consecutive network-failure streak; short connect/drop flaps retain the accumulated delay.
+- Adds `app/core/reconnect_backoff.py` with explicit 3-second base, ×2 progression and 60-second cap; removes the ad-hoc `_conn_backoff` field.
+- Preserves deliberate immediate reconnects, 15-second all-models-quota wait, model-switch behavior and invalid-key reconfiguration delay.
+- Adds ten policy tests and two production source-contract tests; CI repeats P144 and P143–P133/P127 lifecycle suites three times on Ubuntu and Windows.
+- Exact-head workflow [50800394344](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50800394344) passed on Ubuntu and Windows; each platform compiled `app` and `tests` and ran all thirteen focused reconnect/audio lifecycle suites three times.
+- Real DNS/provider outage, API quota and physical audio acceptance remain manual.
+- Preserve dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142 → P143 → P144.
+
+
+## P145 — supervisor cancellation boundary (candidate, 21 December 2026)
+- Branch: `qa/p145-supervisor-cancellation-boundary`, stacked on P144 PR #147.
+- Root finding: the outer `except BaseException` can also catch `asyncio.CancelledError` and cancellation nested in `BaseExceptionGroup`; treating it as a provider failure risks scheduling a reconnect during shutdown.
+- Add `core.supervisor_errors.contains_cancellation` to recursively detect direct and grouped cancellation.
+- Re-raise cancellation before voluntary reconnect, quota, network, logging or retry handling; remove the obsolete `CancelledError` text token from network classification.
+- Preserve normal timeout/socket backoff and explicit `KeyboardInterrupt`/`SystemExit` propagation.
+- Add six focused classification/source-contract tests and a dedicated Ubuntu/Windows workflow repeating P145 and P144–P133/P127 lifecycle suites three times.
+- CI and source-contract tests do not replace a real GUI-close-during-session and physical-device shutdown check.
+- Preserve dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142 → P143 → P144 → P145.
