@@ -228,7 +228,13 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
     // Capture avatar bounds before parenting the accessory, so the accessory cannot inflate its own denominator.
     vrm.scene.updateMatrixWorld(true);
     const avatarBoxBeforeAttach = new THREE.Box3().setFromObject(vrm.scene);
-    const handle = attachBatmanAccessory({vrm, accessoryGltf:gltf, descriptor, catalogRecord:record, profileId:profile, modelSha256:vrmSha256});
+    let handle;
+    try {
+      handle = attachBatmanAccessory({vrm, accessoryGltf:gltf, descriptor, catalogRecord:record, profileId:profile, modelSha256:vrmSha256});
+    } finally {
+      // The attachment owns independent geometry, materials and texture clones.
+      disposeBatmanScene(gltf.scene);
+    }
     accessoryHandles.set(assetId, {handle, descriptor});
     setAccessorySaveState(false);
     refreshAccessoryBounds(assetId);
