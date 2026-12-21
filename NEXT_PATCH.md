@@ -225,11 +225,13 @@
 - Reject batches with no valid frame. Keep the new mixed-validity regression in all downstream scheduler workflows.
 
 
-## P133 — interrupted speech generation guard (candidate)
-- P133 closes the remaining race where a chunk already removed from the audio queue could publish viseme frames after interruption cleared the browser schedule.
-- Preserve generation tags from receive-queue insertion through playback, classic HUD and browser delivery. Both HUD renderers must serialize generation checks and clears; never allow a previous generation to reopen the mouth after stop or during a newer speech turn.
-- Validate exact-head Ubuntu/Windows CI, then perform device testing for rapid interruption/restart, continuous speech, and model reload during speech.
-- P134 should be selected only after the integrated P121–P133 lifecycle has passed CI and the remaining physical/browser acceptance checks have been reviewed.
+## P133 — interrupted speech generation guard (CI-verified; device acceptance pending)
+- Branch: `qa/p133-viseme-interrupt-epoch-guard`; exact current head: `1bb2a831a837b851b9da8a3fffe9b2da84770291`.
+- Tags received PCM chunks with a monotonic generation, rejects stale chunks before viseme dispatch, keeps batches generation-homogeneous, and carries the generation through both desktop HUDs and the browser preview.
+- Restored the original CRLF line endings in `app/main.py`; the meaningful diff is now 124 lines of additions/deletions rather than a whole-file line-ending rewrite.
+- Exact-head dedicated push run [50782137700](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782137700), dedicated PR run [50782144114](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782144114), and integrated lifecycle run [50782144191](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782144191) all passed on Ubuntu and Windows. Each focused lifecycle suite repeated three times per platform.
+- PR #133 remains open and Draft. Physical speaker interruption/restart, Arabic speech-to-viseme quality, representative VRM browser/WebGL appearance, and owner-device acceptance remain unverified.
+- P134 remains blocked until the P121–P133 stack has been reviewed and the physical/browser acceptance gates have been assessed.
 
 
 ## Current next step — after P133
@@ -239,10 +241,3 @@
 - P134 should target a distinct defect found by that audit, not duplicate scheduler or generation work.
 - Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.
 
-
-## Current next step — after P133
-- P133 now carries the speech-generation token from received PCM chunks through playback, the classic HUD, the full-body VRM widget and the browser scheduler.
-- Run the integrated Ubuntu/Windows matrix against the exact final P133 head; resolve every regression before opening the PR for review.
-- Next, audit generation boundaries across reconnect, local-engine interruption, rapid stop/restart, model replacement and pagehide. Keep the known audio-device output buffer limitation explicit.
-- P134 should target a distinct defect found by that audit, not duplicate scheduler or generation work.
-- Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.
