@@ -56,7 +56,10 @@ export function createBatmanVisemeScheduler(options = {}) {
     const index = Math.floor((now - start) / hop + 1e-7);
     if (index < 0) return null;
     if (index >= frames.length) {
-      clear();
+      // Retire the completed batch without resetting the monotonic cursor.
+      frames = [];
+      start = 0;
+      hop = 0.02;
       return null;
     }
     const frame = frames[index];
