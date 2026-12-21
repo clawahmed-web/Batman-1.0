@@ -218,3 +218,8 @@
 - Before starting P133, synchronize P131/P132 with the current P130/P131 ancestry and rerun exact-head Ubuntu/Windows workflows.
 - Then review the integrated speaking lifecycle end to end: continuous speech chunks, overlap, late arrival, interruption, normal completion, avatar replacement and pagehide. Do not claim physical lip-sync acceptance without testing actual playback output and representative VRM models.
 - Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.
+
+
+## P132 timing-safety correction
+- Keep malformed frame positions as timed silence; never filter invalid middle frames out of a playback batch because that compresses the audio-to-mouth timeline.
+- Reject batches with no valid frame. Keep the new mixed-validity regression in all downstream scheduler workflows.
