@@ -163,3 +163,35 @@
 - Adds Node tests for vowel-shape differentiation, clamping, malformed/silent frames, smooth decay, plus preview integration assertions. Dedicated three-repeat Ubuntu/Windows workflow added.
 - Important boundary: the browser preview now exposes the tested viseme receiver, but the desktop playback producer is not yet connected to this browser preview. The Python playback path already calculates viseme frames for its own HUD. P126 must bridge those frames to the preview through a bounded, lifecycle-safe local channel before claiming end-to-end lip sync.
 - No browser/WebGL or owner-device visual acceptance claimed.
+
+
+## P126–P129 — interaction roadmap (planned)
+### P126 — local audio-to-VRM bridge
+- Connect the existing Python playback viseme producer to the P125 browser VRM receiver over a loopback-only, bounded, session-scoped channel.
+- Preserve playback timing; cap queued frames and drop stale frames instead of allowing latency to grow.
+- Isolate assistant/profile sessions; reject frames from replaced avatars or ended speech sessions.
+- Close the mouth and release channel resources on speech stop, preview close, profile switch and application shutdown.
+- Validate reconnect, stale-session rejection, queue bounds, malformed frames and teardown on Windows/Ubuntu. This is the prerequisite for end-to-end VRM lip sync.
+
+### P127 — camera hand tracking
+- Add opt-in webcam hand tracking with an explicit camera permission prompt and visible camera-active indicator.
+- Prefer an on-device hand-landmark runtime (MediaPipe Tasks Vision or equivalent) so raw camera frames are processed locally and are not uploaded or recorded.
+- Detect left/right hand, wrist, palm, finger joints and confidence; smooth landmarks and expose normalized hand pose data to the avatar interaction layer.
+- Support camera unavailable, permission denied, low light, partial occlusion, one-hand/two-hand modes, reduced motion and explicit stop-camera controls.
+- Camera tracking is input-only at this stage: no gesture should trigger a privileged BATMAN action merely because a hand pose was detected.
+- Add deterministic landmark fixtures and tests for smoothing, confidence gating, hand loss/reacquisition, permission denial and camera teardown. Real webcam/browser/device acceptance remains separate.
+
+### P128 — air-gesture recognition
+- Recognize a deliberately small, configurable gesture vocabulary from P127 landmarks: open palm, closed fist, thumbs-up, point, pinch, swipe left/right/up/down and two-hand raise.
+- Use dwell/debounce, confidence thresholds, neutral-return and cooldown so ordinary movement does not trigger repeated actions.
+- Separate gesture recognition from command execution. Map gestures to harmless UI navigation/presentation actions by default; require confirmation/permission for destructive, external, financial, file, device or security-sensitive actions.
+- Provide per-gesture enable/disable, sensitivity, handedness and a visible recognition feedback overlay.
+- Add tests for false-positive suppression, cooldown, partial occlusion, conflicting hands and cancellation.
+
+### P129 — assistant-specific gesture response profiles
+- Keep one shared camera/landmark/gesture engine; do not build a separate tracker per character.
+- Introduce a response profile per assistant identity (ALFRED, JARVIS, EDITH, FRIDAY, ULTRON, VISION, KAREN and custom assistants) defining allowed gesture vocabulary, response style, animation intensity, handedness and accessibility settings.
+- Route recognized gestures first to the selected assistant's profile, then to the selected Avatar's supported rig/animation capabilities. Persona influences expressive style only; it must not grant permissions.
+- Keep assistant identity, Persona, Avatar model and gesture permissions as separate records. A custom Persona cannot silently inherit elevated action permissions.
+- Map responses onto existing additive VRM motion layers and capability allowlists; never overwrite imported animation or force unsupported hand bones.
+- Add per-profile isolation tests proving one assistant's gesture/session cannot animate or command another assistant.
