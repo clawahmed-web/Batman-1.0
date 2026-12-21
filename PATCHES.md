@@ -897,3 +897,8 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Maps actual playback frame values into standard VRM `aa/ih/ou/ee/oh` expression weights; applies silence gating, clamping and smooth interpolation while keeping emotion and blink independent.
 - Adds focused JS tests and preview contract assertions; Ubuntu/Windows three-repeat CI workflow is included.
 - The current browser preview receiver is not yet wired to the Python playback producer. P126 is the end-to-end transport bridge; until then this is a receiver/controller implementation, not complete audio lip-sync.
+
+
+## P121 review follow-up — 21 December 2026
+- Eye and head attention targets are independent in the controller; the previous implementation reused eye targets and attenuated head movement twice.
+- P125 inherits the corrected source and regression. P123 exact-head Ubuntu/Windows CI passed three repetitions per platform; real-VRM visual acceptance remains separate.
