@@ -915,7 +915,17 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Adds focused Python source-contract coverage and a three-repeat Ubuntu/Windows workflow with Node scheduler/expression regressions.
 - Real device interruption timing and WebGL facial recovery remain separate acceptance checks.
 
+ 
+## P128 — reject late viseme frames without rewinding playback (candidate)
+- Track the latest browser playback timestamp sampled by the scheduler.
+- Drop incoming audio-derived batches whose audible window has already elapsed; trim only the elapsed prefix from partially late batches.
+- Ignore backward wall-clock samples so a system clock adjustment cannot replay an earlier mouth frame.
+- Reset the monotonic guard only when the viseme schedule is explicitly cleared.
+- Add Node regressions for fully late batches, partial late trimming and backward-clock movement.
+- Exact-head Ubuntu/Windows CI is required; this does not establish real speaker synchronization or visual quality.
+- Branch: `qa/p128-viseme-late-frame-guard`; stacked on P127.
+
 
 ## P121 review follow-up — 21 December 2026
-- P127 inherits independent eye/head attention targets and regression; the old shared target attenuated head motion twice.
+- P128 inherits independent eye/head attention targets and regression; the old shared target attenuated head motion twice.
 - P123 exact-head Ubuntu/Windows CI passed three repetitions per platform. Real-VRM visual acceptance remains separate.
