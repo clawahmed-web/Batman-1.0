@@ -147,6 +147,275 @@
 - Browser/WebGL and owner-device visual acceptance remain separate.
 
 
-## P121 review follow-up — 21 December 2026
-- Eye and head attention targets are now independent in both calculation and controller smoothing; this avoids double attenuation of head movement.
-- P123 inherits the correction and verifies the controller output. Keep this fix when synchronizing later stacked patches.
+## P124 — smooth expression state layer (candidate)
+- Adds a lifecycle-managed VRM expression controller that blends emotion presets instead of snapping expression weights each frame.
+- Keeps speech mouth (aa) and blink channels independent while clamping weights and smoothing transitions.
+- Creates the controller with the candidate VRM, disposes it on failed load/replacement/pagehide, and preserves the existing assistant expression presets.
+- Adds focused Node tests, preview integration assertions and three-repeat Ubuntu/Windows regression workflow.
+- Real browser/WebGL expression quality and model-specific preset support remain separate acceptance checks.
+
+
+## P125 — audio-driven VRM viseme input (candidate, 21 December 2026)
+- Branch: `qa/p125-audio-viseme-expression-bridge`, stacked on P124.
+- Replaces the preview's elapsed-time sine-wave mouth flap with a real playback-frame input contract: `window.setBatmanVisemeFrame([level, openness, width])`.
+- Maps the existing playback pipeline's audio-derived level/openness/width tuple to the standard VRM `aa/ih/ou/ee/oh` mouth presets, with bounded values, silence gating and smooth blending. Blink and emotion channels remain independent.
+- Accepts either tuple or named object frames; malformed frames fail closed to a closed mouth. Speech stop resets the viseme target.
+- Adds Node tests for vowel-shape differentiation, clamping, malformed/silent frames, smooth decay, plus preview integration assertions. Dedicated three-repeat Ubuntu/Windows workflow added.
+- Important boundary: the browser preview now exposes the tested viseme receiver, but the desktop playback producer is not yet connected to this browser preview. The Python playback path already calculates viseme frames for its own HUD. P126 must bridge those frames to the preview through a bounded, lifecycle-safe local channel before claiming end-to-end lip sync.
+- No browser/WebGL or owner-device visual acceptance claimed.
+
+
+## P126 — browser VRM audio-viseme playback bridge (candidate, 21 December 2026)
+- Branch: `qa/p126-browser-viseme-playback-bridge`, based on the P125 candidate head.
+- Routes each audio-derived viseme batch from `app/main.py` through the main window to both the classic HUD and the active full-body VRM widget.
+- The embedded preview accepts finite frame triples and schedules them using the playback cursor's audible-start timestamp. Contiguous chunks append/overlap on one bounded schedule; the render loop selects the frame matching current playback time and clears it when the schedule ends.
+- No new network listener, audio upload or transcript forwarding is added. The bridge uses the already-open local QWebEngine page.
+- Adds focused Python integration-contract tests and a dedicated three-repeat Ubuntu/Windows workflow, plus `handoff/P126.md`.
+- This is not physical-device or browser/WebGL acceptance. Check real lip-sync timing on representative VRM models and actual output hardware separately. P125 Arabic text-to-viseme coverage is unchanged.
+
+## Next after P126
+- Run exact-head P126 Ubuntu/Windows workflows and focused P121–P125 regressions against the current stacked head.
+- Review the browser schedule under late, overlapping, interrupted and restarted audio; ensure the mouth returns smoothly to rest.
+- Only after the P121–P126 chain is integrated, select the next feature from the existing roadmap and test evidence. Do not start P201+ before the Self-Development Engine gate.
+
+
+## P127 — interruption-safe VRM viseme reset (candidate)
+- Branch: `qa/p127-viseme-interruption-reset`, stacked on P126.
+- Clear the browser's pending viseme schedule and active expression target whenever the desktop avatar leaves SPEAKING. This closes a lifecycle hole where clearing only the active frame could allow a still-queued future frame to reopen the mouth on the next render tick.
+- Add source-contract tests and repeated cross-platform CI; physical speaker interruption and WebGL recovery still require owner-device acceptance.
+
+ 
+## P128 — late-frame playback guard (candidate)
+- Branch: `qa/p128-viseme-late-frame-guard`, stacked on P127.
+- The browser scheduler now rejects batches that arrive after their audible window and trims elapsed prefixes from partially late batches.
+- Playback sampling is monotonic across wall-clock adjustments; only explicit schedule clear resets the guard.
+- Node tests cover fully late batches, partial late trimming and backward clock movement.
+- Exact-head Ubuntu/Windows validation and owner-device speaker/WebGL acceptance remain separate.
+
+
+## P131 — expression controller hardening (candidate, 21 December 2026)
+- Branch: qa/p131-expression-controller-hardening, based on the P130 candidate head.
+- The shared VRM expression controller now ignores malformed mapping containers/descriptors instead of crashing while reading imported/configured expression presets.
+- Controller channel registration and target computation use the same validated mapping; empty names and non-finite weights are rejected, and accepted weights remain clamped.
+- Disposal closes the controller before calling the external expression manager, attempts to reset every channel even if one setter throws, and returns the failed channel names. Repeated disposal is safe.
+- setTarget, setVisemeFrame and update no longer allow post-disposal state changes or writes.
+- Added malformed mapping, cleanup-failure and post-disposal regressions. Exact-head Ubuntu/Windows three-repeat CI is pending.
+- Real browser/WebGL facial behavior and model-specific expression support still require visual acceptance with representative VRM files.
+
+
+## P132 — viseme scheduler overlap merge guard (candidate, 21 December 2026)
+- Branch: qa/p132-viseme-overlap-merge-guard, stacked on P131.
+- Fixed a queue replacement edge case when delayed playback callbacks arrive out of order. Earlier overlapping batches now contribute only the unique prefix and any suffix beyond the existing queued window; the queued overlap remains authoritative.
+- Completely disjoint older batches are rejected rather than replacing newer scheduled speech.
+- Short in-order overlaps preserve the old queue suffix, and a one-frame packet gap is represented as a closed-mouth frame so timing is not compressed.
+- Added four targeted Node regressions; dedicated Ubuntu/Windows three-repeat CI is pending.
+- Physical audio timing and real-browser/WebGL facial acceptance remain separate gates.
+
+
+## Current next step — after P132
+- P131 hardens expression mapping validation, failure-tolerant disposal and post-disposal no-op behavior.
+- P132 protects the viseme scheduler from out-of-order overlapping audio batches while preserving timeline alignment.
+- Before starting P133, synchronize P131/P132 with the current P130/P131 ancestry and rerun exact-head Ubuntu/Windows workflows.
+- Then review the integrated speaking lifecycle end to end: continuous speech chunks, overlap, late arrival, interruption, normal completion, avatar replacement and pagehide. Do not claim physical lip-sync acceptance without testing actual playback output and representative VRM models.
+- Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.
+
+
+## P132 timing-safety correction
+- Keep malformed frame positions as timed silence; never filter invalid middle frames out of a playback batch because that compresses the audio-to-mouth timeline.
+- Reject batches with no valid frame. Keep the new mixed-validity regression in all downstream scheduler workflows.
+
+
+## P133 — interrupted speech generation guard (CI-verified; device acceptance pending)
+- Branch: `qa/p133-viseme-interrupt-epoch-guard`; exact current head: `1bb2a831a837b851b9da8a3fffe9b2da84770291`.
+- Tags received PCM chunks with a monotonic generation, rejects stale chunks before viseme dispatch, keeps batches generation-homogeneous, and carries the generation through both desktop HUDs and the browser preview.
+- Restored the original CRLF line endings in `app/main.py`; the meaningful diff is now 124 lines of additions/deletions rather than a whole-file line-ending rewrite.
+- Exact-head dedicated push run [50782137700](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782137700), dedicated PR run [50782144114](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782144114), and integrated lifecycle run [50782144191](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782144191) all passed on Ubuntu and Windows. Each focused lifecycle suite repeated three times per platform.
+- PR #133 remains open and Draft. Physical speaker interruption/restart, Arabic speech-to-viseme quality, representative VRM browser/WebGL appearance, and owner-device acceptance remain unverified.
+- P134 remains blocked until the P121–P133 stack has been reviewed and the physical/browser acceptance gates have been assessed.
+
+
+## Current next step — after P133
+- P133 now carries the speech-generation token from received PCM chunks through playback, the classic HUD, the full-body VRM widget and the browser scheduler.
+- Exact-head P133 dedicated and integrated CI passed on Ubuntu and Windows with three repetitions per platform. The remaining gate is manual/device acceptance, not another source-level CI run.
+- Audit generation boundaries across reconnect, local-engine interruption, rapid stop/restart, model replacement and pagehide. Keep the known audio-device output buffer limitation explicit.
+- P134 should target a distinct defect found by that audit, not duplicate scheduler or generation work.
+- Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.
+
+
+
+## P134 — interruptible speaker output (candidate, 21 December 2026)
+- Branch: `qa/p134-interruptible-output-flush-v2`, stacked on the latest P133 branch head.
+- Adds `core.playback_output.InterruptibleOutput` around the persistent PortAudio output stream. An explicit interrupt advances the speech generation and calls `abort()` to discard device-buffered audio where the host API supports it.
+- Rejects stale in-flight writes; the next current-generation write restarts the aborted stream lazily. Normal end-of-turn playback is unchanged so completed speech drains naturally.
+- Adds fake-stream tests for abort, stale requests, in-flight cancellation, restart, detach and runtime wiring. P127/P133 regressions run three times on Ubuntu and Windows.
+- Physical host-API behavior remains a separate acceptance gate; do not claim zero-latency interruption until tested on the owner's speaker and driver.
+- Do not start the Autonomous Self-Development Engine until the user-facing BATMAN interface is complete.
+
+
+## P135 — output stream identity guard (candidate, 21 December 2026)
+- Branch: `qa/p135-output-stream-identity-guard`, stacked on P134 PR #136 branch `qa/p134-interruptible-output-flush-v2`.
+- Adds a monotonic stream epoch in addition to the speech generation. A write reports success only if the same stream object and epoch are still active when it completes.
+- A write or write exception from a detached/replaced stream is treated as stale cancellation; genuine errors from the still-active stream continue to propagate.
+- Adds regressions for in-flight old-stream completion after same-generation replacement and for current writes to the replacement stream.
+- P135, P134, P133 and P127 suites repeat three times on Ubuntu and Windows.
+- This guards controller state, not sound already accepted by detached hardware. Device replacement must still abort/close the old endpoint; physical speaker and Bluetooth/USB acceptance remain manual.
+- P134 #136 remains an unmerged dependency. Merge P133, then P134, then P135 in order; do not merge this candidate directly to main.
+
+
+## P136 — audio device handover (candidate, 21 December 2026)
+- Branch: `qa/p136-audio-device-handover`, stacked on P135 PR #138 branch `qa/p135-output-stream-identity-guard`.
+- Reconnect handover now retires the old endpoint (abort/stop/close) before opening a replacement, protecting exclusive host APIs.
+- Each playback coroutine is bound to its own expected stream object; an old coroutine cannot write into a new session's endpoint even when playback generations match.
+- Opening is generation-aware both before and after the host API call. Interrupts during open retire the late endpoint; already-stale requests skip opening.
+- Teardown is ownership-aware so an old coroutine cannot detach or close a newer session's stream.
+- CI covers P136/P135/P134/P133/P127 on Ubuntu and Windows, three repetitions each.
+- This is reconnect-driven handover, not an automatic OS hot-plug watcher. Physical speaker/Bluetooth/USB acceptance remains manual.
+- Merge dependencies in order: P133 → P134 → P135 → P136. Do not merge this candidate directly to main.
+
+- Final owner teardown now also holds the lifecycle lock through abort/stop/close; a reconnect cannot start its open until the old endpoint has actually released the host API. Stale old-session finalizers no longer clear the new session's speaking HUD state.
+
+
+## P137 — audio hot-plug recovery (candidate, 21 December 2026)
+- Branch: `qa/p137-audio-hotplug-recovery`, stacked on P136 PR #139 branch `qa/p136-audio-device-handover`.
+- Adds a cheap audio topology snapshot for input/output endpoint presence and OS default-device indices; it does not open devices or run expensive probes.
+- A session-scoped watcher polls every 3 seconds on a worker thread and requires two consecutive matching changes before requesting a context-preserving reconnect.
+- P136 then retires old endpoints and opens the current configured/default devices. A device reappearing can therefore restore the saved selection without restarting BATMAN.
+- CI covers P137/P136/P135/P134/P133/P127 three times on Ubuntu and Windows.
+- This is polling-based recovery (roughly 6-second confirmation), not native event subscription or zero-gap handover. Physical Bluetooth/USB/headset acceptance remains manual.
+- Merge dependencies in order: P133 → P134 → P135 → P136 → P137.
+
+
+## P138 — audio health and routing dashboard (candidate, 21 December 2026)
+- Branch: `qa/p138-audio-routing-dashboard`, stacked on P137 PR #140.
+- Adds non-invasive routing status for saved microphone/speaker selections, current target, host API and fallback to OS default. It does not open or probe audio streams.
+- Extends AUDIO DEVICES with a live route panel, four-second refresh while visible, manual refresh and explicit fallback/unavailable states. Worker-thread snapshots are returned to Qt by signal.
+- Existing microphone meter and speaker tone remain the real signal checks; topology status is not proof of audible/recorded sound.
+- CI repeats P138/P137/P136/P135/P134/P133/P127 on Ubuntu and Windows three times.
+- Physical Windows/Linux/Bluetooth/USB acceptance remains manual.
+- Merge order: P133 → P134 → P135 → P136 → P137 → P138.
+
+
+## P139 — audio runtime health telemetry (candidate, 21 December 2026)
+- Branch: `qa/p139-audio-runtime-health`, stacked on P138 PR #141.
+- Adds thread-safe counters for microphone callbacks/frames, PortAudio input overflow/underflow flags, successful speaker writes/bytes, output errors, fallback events and reconnects.
+- Records last input/output activity ages using monotonic time; no audio content or transcript is stored.
+- Exposes runtime metrics in AUDIO DEVICES alongside P138 route status; snapshots are lock-protected and fetched off the GUI thread.
+- CI repeats P139/P138/P137/P136/P135/P134/P133/P127 on Ubuntu and Windows three times.
+- Counters are diagnostic only; actual speech/audibility still requires the microphone and speaker TEST controls and physical acceptance.
+- Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139.
+
+
+## P140 — current continuation (21 December 2026)
+- P140 is open as a draft candidate on `qa/p140-audio-stream-liveness-watchdog`, stacked on P139 PR #142.
+- It monitors callback delivery rather than signal level. The eight-second stale threshold plus two consecutive two-second observations avoids reconnecting for ordinary short gaps; a recovered callback resets the detector.
+- Exact-head push workflow [50794380222](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50794380222) passed on Ubuntu and Windows. Each platform completed three repetitions of the nine focused suites (234 test executions per platform). Physical microphone recovery remains an owner-device check.
+- Keep the dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140. Do not merge P140 directly to main.
+- Next after P140: inspect actual session cancellation and stream teardown under repeated stall/recovery races; only then choose the next distinct audio/runtime defect.
+
+
+## P141 — current continuation (21 December 2026)
+- P141 is an open draft candidate on `qa/p141-audio-watchdog-session-lifecycle`, stacked on P140 PR #143.
+- Lifecycle correction: the microphone watchdog is polled by `_listen_audio` itself, not a detached background task. Its `finally` deactivates heartbeat state before the stream closes; inactive streams trigger a context-preserving reconnect.
+- Exact-head workflow 50797452455 passed on Ubuntu and Windows. Each platform ran ten focused suites three times (249 test executions per platform), plus compileall. Physical audio acceptance remains manual.
+- Preserve merge dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141.
+- Next review target: reconnect-event coalescing and duplicate reconnect requests from simultaneous audio-topology, callback-stall and stream-inactive signals.
+
+
+## P142 — current continuation (21 December 2026)
+- P142 is an open draft candidate on `qa/p142-reconnect-request-coalescing`, stacked on P141 PR #144.
+- It fixes last-writer-wins reconnect metadata: a deliberate fresh-session request now takes precedence over concurrent resumable reconnect causes. Pending requests survive the previous TaskGroup unwinding.
+- Exact-head workflow [50798095140](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50798095140) passed on Ubuntu and Windows after correcting the concurrent-test barrier. Each platform completed eleven suites three times (276 test executions per platform), plus compileall.
+- Preserve dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142.
+- Next review: inspect the full reconnect loop for event/request handoff races and ensure one logical batch causes one rebuild even when multiple trigger sources fire together.
+
+
+## P143 — next verification
+- P143 adds deterministic coverage for reconnect event scheduling, empty duplicate wakes, worker-thread signals and requests carried across TaskGroup unwind/session startup.
+- Keep P143 stacked on P142. Do not merge until the entire P133–P143 dependency chain is reviewed in order.
+- Exact-head workflow [50798797230](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50798797230) passed on Ubuntu and Windows: twelve focused suites three times (300 test executions per platform), plus compileall. Physical audio-device reconnect and full GUI acceptance remain separate owner-device checks.
+- Next audit after P143: verify the reconnect supervisor's retry/backoff and failure containment so a repeated provider-connect failure cannot create a tight reconnect loop or silently abandon pending requests.
+
+
+## P144 — next verification
+- P144 isolates retry delay state and resets it only after a session has remained connected for at least 30 seconds; network failures retain bounded exponential backoff.
+- Keep P144 stacked on P143; do not merge until the complete P133–P144 dependency chain is reviewed in order.
+- Exact-head workflow [50800394344](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50800394344) passed on Ubuntu and Windows: compileall plus thirteen focused suites three times per platform. Real provider outage and network restoration checks remain manual.
+- Next audit: inspect exception classification and cancellation behavior around the outer supervisor so intentional shutdown, task cancellation and recoverable provider errors cannot be mistaken for one another.
+
+
+## P145 — next verification
+- P145 adds an explicit cancellation boundary to the reconnect supervisor: direct and nested `asyncio.CancelledError` must propagate rather than become retryable network failures.
+- Keep P145 stacked on P144 PR #147; do not merge until the complete P133–P145 dependency chain is reviewed in order.
+- Run the exact-head Ubuntu/Windows workflow three times for P145 and all dependent reconnect/audio lifecycle suites.
+- Owner-device acceptance still required: close BATMAN during an active provider session and confirm shutdown completes without a new reconnect attempt; repeat with an active microphone stream.
+- Next audit after P145: classify ordinary provider exceptions versus local programming/configuration failures so only transient failures enter retry/backoff, without hiding actionable faults.
+
+
+## P146 — next verification
+- Review PR #149 as a child of P145 PR #148; preserve the stacked dependency chain and do not merge out of order.
+- Confirm exact-head Ubuntu/Windows classifier workflow passes all three repetitions, including P145 cancellation and P144–P133/P127 regressions.
+- Acceptance: induce a genuine temporary network failure and confirm bounded retry; separately test invalid credentials/configuration and an unknown local exception to confirm they are visible and do not enter a retry loop.
+- Next audit: ensure the top-level runtime/GUI reports a stopped supervisor clearly and offers a safe user-initiated restart path, without silently restarting non-transient failures.
+
+
+## P147 — next verification
+- Review PR #150 as a child of P146 PR #149; keep the P145 → P146 → P147 dependency chain intact and do not merge out of order.
+- Verify exact-head Ubuntu/Windows workflow passes three repetitions and all earlier reconnect/audio lifecycle regressions.
+- Owner-device test: trigger a controlled non-transient exception and confirm the HUD shows SLEEPING plus clear close/reopen guidance, while no raw exception text or credentials appear in the panel.
+- Next UI/runtime task: design a safe user-initiated in-app restart control only after inspecting the actual MainWindow controls and shutdown lifecycle; do not fake a restart by spawning a second runtime beside the first.
+
+
+## P148 — next verification
+- Review PR #151 as a child of P147 PR #150; preserve the P144 → P145 → P146 → P147 → P148 dependency chain and do not merge out of order.
+- Confirm exact-head Ubuntu/Windows workflows pass, including the P147 reporting tests updated for the restart button.
+- Owner-device test: force a controlled non-transient runtime failure, use RESTART BATMAN, confirm one fresh process starts after the old runtime cleanup, and verify the same profile/configuration loads.
+- Verify no duplicate microphone/output streams, dashboard listener, task engine or plugin workers remain. Also test a process-launch failure and retry from the retained UI.
+- Next patch candidate: add restart progress/state feedback and bounded handoff timeout only if the owner-device test reveals a real need; do not add speculative process orchestration.
+
+
+## P149 — next verification
+- Review P149 PR as a child of P148 PR #151; preserve the P144 → P145 → P146 → P147 → P148 → P149 dependency chain and do not merge out of order.
+- Confirm exact-head Ubuntu/Windows runs pass and both task and routine scheduler shutdown tests are stable across all repetitions.
+- Owner-device test: trigger a non-transient failure during speech and while a background task is active. Confirm output stream retirement, microphone context closure, TaskEngine scheduler/worker exit, then one replacement process only.
+- Confirm the dashboard listener is released by asyncio task cancellation and no duplicate listener appears after restart; verify with an OS-level socket/process check on Windows.
+- Verify a deliberately slow worker keeps the restart UI in a waiting state and does not spawn a second process until the worker exits.
+- Do not add plugin-specific shutdown hooks until the plugin API defines an explicit lifecycle contract; current plugins are synchronous registry calls and may own their own external workers.
+
+
+## P150 — verification
+- Review PR #153 as a child of P149 PR #152; do not merge out of order.
+- Confirm exact-head Ubuntu and Windows P150 workflows pass all three repetitions.
+- Verify the shutdown signal is raised only after the goodbye and session summary complete, and is recognized through nested TaskGroup exception groups.
+- Verify `asyncio.run` unwinds the microphone context and session TaskGroup before the runner quits Qt; main-thread `JarvisLive.finish()` must run before process exit.
+- Owner-device test: issue the voice shutdown command during speech and while a background task is active; confirm no abrupt process exit, no duplicate summary, no orphan microphone/output stream, and no second BATMAN process.
+- Do not start P151 until P150 CI is green and the next real user-facing gap is reviewed. Do not claim hardware acceptance from CI.
+
+
+## P151 — verification
+- Review PR #154 as a child of P150 PR #153; preserve the P147 → P148 → P149 → P150 → P151 merge order.
+- Require exact-head Ubuntu and Windows P151 workflows to pass all three repetitions.
+- Confirm the seven executable coordinator tests pass; do not treat source-text assertions alone as runtime proof.
+- Recheck that the P150 voice shutdown still awaits goodbye and summary, then unwinds the TaskGroup before Qt exits and `JarvisLive.finish()` runs.
+- Owner-device acceptance remains required for active speech, active background work, physical input/output device release, dashboard/phone cleanup and no orphan process.
+- Do not start P152 until P151 CI is green and the next real lifecycle gap is reviewed.
+
+
+## P152 — verification
+- Review PR #155 as a child of P151 PR #154; preserve P147 → P148 → P149 → P150 → P151 → P152 order.
+- Require exact-head Ubuntu and Windows P152 workflows to pass all three repetitions.
+- Confirm the integration test order: child worker finalizer → async session resource exit → UI quit callback.
+- Confirm ordinary failures and mixed shutdown/failure exception groups still propagate to runtime failure reporting.
+- Recheck that `JarvisLive.finish()` remains on the UI/main thread after the mainloop exits.
+- Owner-device acceptance remains required for microphone/speaker release, dashboard/phone cleanup and no-orphan-process behavior.
+- Do not start P153 until P152 CI is green and the next real lifecycle gap is reviewed.
+
+## P153 — verification
+- Review PR for `qa/p153-graceful-window-close` as a child of P152 PR #155; preserve P147 → P148 → P149 → P150 → P151 → P152 → P153 order.
+- Require exact-head Ubuntu and Windows workflows to pass all three repetitions, including P153 idle-close and active-TaskGroup finalizer ordering tests.
+- Confirm a close request during initial setup exits without creating JarvisLive; during reconnect backoff/no-engine wait it wakes promptly; during active session it completes goodbye/summary and unwinds all session tasks before Qt quits.
+- Confirm voice shutdown and window close share the same one-shot coordinator and cannot trigger duplicate goodbye/summary sequences.
+- Confirm `run_shutdown_gate` retries a false/raising `finish()` and never reaches `_exit_process` until all owned resources report quiescence; test the RETRY SHUTDOWN button and reject window-close bypass while cleanup is pending.
+- Confirm root `asyncio.CancelledError` produces a stopped-runtime recovery state only after the runtime loop has unwound.
+- Owner-device acceptance: close the actual Windows window during active speech, active task, provider connection/reconnect and phone audio; verify device release, dashboard stop and no orphan process.
+- Do not start the autonomous self-development engine before the user-facing interface is complete.
+- After P153 CI is green, inspect the next real lifecycle gap before planning P154.

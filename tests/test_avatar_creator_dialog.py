@@ -205,7 +205,11 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
         self.assertIn("window.setBatmanSpeaking", page)
-        self.assertIn('vrm.expressionManager.setValue("aa", mouth)', page)
+        self.assertIn('import { createBatmanExpressionController } from "./avatar_expression.js";', page)
+        self.assertIn("createBatmanExpressionController(nextVrm.expressionManager, expressionMap)", page)
+        self.assertIn("window.setBatmanVisemeFrame", page)
+        self.assertIn("expressionController.setVisemeFrame(frame)", page)
+        self.assertIn("expressionController?.update(delta, activeExpression, 0, blink, activeVisemeFrame)", page)
 
 
     def test_vrm_preview_has_a_camera_reset_hook(self):
@@ -371,7 +375,8 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
         motion = (root / "app" / "dashboard" / "static" / "avatar_motion.js").read_text(encoding="utf-8")
-        self.assertIn('createBatmanMotionController(THREE, nextVrm, profile)', page)
+        self.assertIn('createBatmanMotionController(THREE, nextVrm, profile, {', page)
+        self.assertIn('allowedBones: allowedMotionBones', page)
         self.assertIn('candidateMotionController.setState(motionState)', page)
         self.assertIn('candidateMotionController.setSpeaking(speaking)', page)
         self.assertIn('motionController?.beforeVrmUpdate()', page)

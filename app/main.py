@@ -66,6 +66,14 @@ from memory.memory_manager import (
 # (screen_process, close_camera, save_memory, manage_monitor, shutdown_jarvis,
 # system_status).
 from core import inputlock, outcome
+from core.playback_output import InterruptibleOutput
+from core.audio_health import AudioHealthMonitor
+from core.reconnect_requests import ReconnectRequestState
+from core.reconnect_backoff import ReconnectBackoff
+from core.supervisor_errors import contains_cancellation
+from core.runtime_shutdown import ShutdownCoordinator, ShutdownSignal, is_shutdown_signal, run_runtime, wait_or_shutdown, run_shutdown_gate, run_cleanup_steps, complete_shutdown_sequence
+from core.failure_classifier import classify_failure
+from core.audio_liveness import AudioLivenessWatchdog
 from core.action_loader import strip_meta
 from actions.screen_processor  import _capture_camera, _capture_screen
 from actions.system_monitor    import SystemMonitor, get_system_status
@@ -608,6 +616,18 @@ class JarvisLive:
         self._vision_last_time     = 0.0     # monotonic time of last screen_process call (cooldown guard)
         self._vision_busy          = False   # True while a vision capture/inject cycle is in flight
         self._interrupted          = False   # True while draining audio after user interrupt
+        self._playback_generation  = 0       # invalidates queued/in-flight chunks after speech stops
+        self._playback_generation_lock = threading.Lock()
+        self._playback_output = InterruptibleOutput()
+        self._finish_lock = threading.Lock()
+        self._finished = False
+        self._shutdown_requested = False
+        self._shutdown_pending = False
+        self._shutdown_coordinator = ShutdownCoordinator()
+        self._audio_health = AudioHealthMonitor()
+        self._audio_liveness = AudioLivenessWatchdog(
+            stale_after=8.0, confirmations=2
+        )
         # Which engine is holding the conversation, and what it can do.
         # None means Gemini Live — the default and, unless somebody has gone to
         # the providers settings and chosen otherwise, always the case. Every
@@ -650,8 +670,10 @@ class JarvisLive:
         self.ui.on_interrupt      = self.interrupt
         self.ui.on_voice_change   = self._on_voice_change     # voice picker → rebuild session
         self.ui.on_audio_device_change = self._on_audio_device_change
+        self.ui.get_audio_health = self._audio_health.snapshot
         self._reconnect_event: asyncio.Event | None = None
-        self._reconnect_keep = True   # False → next rebuild drops the resumption handle
+        self._reconnect_requests = ReconnectRequestState()
+        self._reconnect_backoff = ReconnectBackoff(base_delay=3, max_delay=60, multiplier=2)
 
         # ── Session resumption ─────────────────────────────────────────
         # The server issues a resumption handle every few seconds and reissues
@@ -948,32 +970,52 @@ class JarvisLive:
         except Exception as e:
             print(f"[JARVIS] session summary not saved on exit: {e!r}")
 
-    def _stop_engines(self) -> None:
-        """Routines stop firing; a running background task stops after the round
-        in flight and stays `running` on disk, which the next launch resumes."""
+    def _stop_engines(self) -> bool:
+        """Stop owned background engines and report whether task threads quiesced."""
+        tasks_stopped = True
         try:
-            if getattr(self, "_routines", None) is not None:
-                self._routines.shutdown()
+            routines = getattr(self, "_routines", None)
+            if routines is not None and not routines.shutdown(wait=5.0):
+                tasks_stopped = False
+                print("[Routines] shutdown deadline reached; the routine scheduler is still active.")
         except Exception as e:
+            tasks_stopped = False
             print(f"[Routines] shutdown: {e}")
         try:
             from core.tasks import desktop as _tasks_desktop
             eng = _tasks_desktop.engine()
-            if eng is not None:
-                eng.shutdown(wait=2.0)
+            if eng is not None and not eng.shutdown(wait=5.0):
+                tasks_stopped = False
+                print("[Tasks] shutdown deadline reached; one or more task threads are still active.")
         except Exception as e:
+            tasks_stopped = False
             print(f"[Tasks] shutdown: {e}")
+        return tasks_stopped
 
-    def finish(self, timeout: float = 15.0) -> None:
-        """Called on the Qt thread after the window has closed. The window is
-        already gone, so this wait is not something anybody sits through."""
-        loop = getattr(self, "_loop", None)
-        if loop is not None and loop.is_running():
-            try:
-                asyncio.run_coroutine_threadsafe(self._wrap_up(), loop).result(timeout)
-            except Exception as e:
-                print(f"[JARVIS] wrap-up cut short: {e!r}")
-        self._stop_engines()
+    def finish(self, timeout: float = 15.0) -> bool:
+        """Quiesce session resources; False means retry before a process handoff."""
+        with self._finish_lock:
+            if self._finished:
+                return True
+            loop = getattr(self, "_loop", None)
+            if loop is not None and loop.is_running():
+                try:
+                    asyncio.run_coroutine_threadsafe(self._wrap_up(), loop).result(timeout)
+                except Exception as e:
+                    print(f"[JARVIS] wrap-up cut short: {e!r}")
+
+            # A cleanup exception is not success: keep the process alive so
+            # the user can retry instead of exiting with an audio endpoint or
+            # liveness resource potentially still owned.
+            self._finished = run_cleanup_steps(
+                self._playback_output.retire,
+                lambda: self._audio_liveness.set_stream_active(False),
+                self._stop_engines,
+                on_error=lambda error: print(
+                    f"[JARVIS] shutdown resource cleanup failed: {error!r}"
+                ),
+            )
+            return self._finished
 
     # ── Routines (core/routines) ─────────────────────────────────────────────────
     # The engine runs on its own thread and asks through these: can something be
@@ -1148,9 +1190,9 @@ class JarvisLive:
         session."""
         loop = getattr(self, "_loop", None)
         ev   = self._reconnect_event
-        self._reconnect_keep   = keep_context
-        self._reconnect_reason = reason
         if loop and ev is not None:
+            self._reconnect_requests.request(keep_context, reason)
+            self._audio_health.record_reconnect(reason)
             loop.call_soon_threadsafe(ev.set)
 
     def _on_voice_change(self):
@@ -1170,6 +1212,38 @@ class JarvisLive:
         but the conversation is kept, which is the whole reason resumption
         landed before this feature did."""
         self.request_reconnect(keep_context=True, reason="audio device")
+
+    async def _watch_audio_topology(self):
+        """Reconnect when an input/output endpoint is stably added or removed.
+
+        Device enumeration runs off the event loop. Two consecutive matching
+        changed snapshots are required so transient host-API enumeration
+        glitches do not tear down a working conversation.
+        """
+        detector = audio_devices.TopologyChangeDetector(confirmations=2)
+        try:
+            initial = await asyncio.to_thread(audio_devices.topology_snapshot)
+            detector.observe(initial)
+        except Exception as exc:
+            print(f"[Audio] Initial topology snapshot unavailable: {exc}")
+
+        while True:
+            await asyncio.sleep(3.0)
+            try:
+                snapshot = await asyncio.to_thread(audio_devices.topology_snapshot)
+            except Exception as exc:
+                print(f"[Audio] Topology check skipped: {exc}")
+                continue
+            if not detector.observe(snapshot):
+                continue
+
+            self.ui.write_log(
+                "SYS: Audio devices changed — reconnecting microphone and speaker."
+            )
+            self.request_reconnect(
+                keep_context=True, reason="audio device availability"
+            )
+            return
 
     def _ensure_executor(self):
         """Give the loop a working thread pool before every connect.
@@ -1199,19 +1273,81 @@ class JarvisLive:
             loop.set_default_executor(
                 ThreadPoolExecutor(max_workers=32, thread_name_prefix="jarvis"))
 
+    async def _watch_shutdown(self):
+        """Unwind the session TaskGroup after the goodbye and summary are complete."""
+        await self._shutdown_coordinator.wait()
+
+    def request_shutdown(self) -> bool:
+        """Request a graceful close from the Qt thread without touching asyncio.Event there."""
+        loop = self._loop
+        if loop is None or loop.is_closed() or not loop.is_running():
+            self._shutdown_pending = True
+            return True
+        try:
+            loop.call_soon_threadsafe(self._start_shutdown)
+            return True
+        except RuntimeError:
+            self._shutdown_pending = True
+            return True
+
+    def _start_shutdown(self) -> bool:
+        """Start the one shared goodbye/summary/unwind sequence on the event loop."""
+        if not self._shutdown_coordinator.begin():
+            return False
+        self._keep_task(asyncio.create_task(self._complete_shutdown()))
+        return True
+
+    async def _complete_shutdown(self) -> None:
+        """Finish user-facing shutdown work, then wake the active runtime watcher."""
+        async def _goodbye():
+            if not self.session:
+                return
+            try:
+                if self._turn_done_event:
+                    self._turn_done_event.clear()
+                await self.session.send_client_content(
+                    turns={"role": "user", "parts": [{"text": "Say a brief natural goodbye to the user."}]},
+                    turn_complete=True,
+                )
+                if self._turn_done_event:
+                    await asyncio.wait_for(self._turn_done_event.wait(), timeout=8.0)
+                deadline = time.monotonic() + 6.0
+                while time.monotonic() < deadline:
+                    with self._speaking_lock:
+                        if not self._is_speaking:
+                            break
+                    await asyncio.sleep(0.2)
+                await asyncio.sleep(0.4)
+            except Exception:
+                await asyncio.sleep(1.5)
+
+        self._shutdown_requested = True
+        await complete_shutdown_sequence(
+            self._shutdown_coordinator,
+            _goodbye,
+            self._wrap_up,
+            on_error=lambda exc: print(
+                f"[JARVIS] Shutdown side effect failed ({type(exc).__name__}): {exc}"
+            ),
+        )
+
     async def _watch_reconnect(self):
         """Session-scoped task: when a voluntary reconnect is requested, raise a
         signal that unwinds the TaskGroup so the run loop rebuilds the session."""
         assert self._reconnect_event is not None
-        await self._reconnect_event.wait()
-        self._reconnect_event.clear()
-        keep   = self._reconnect_keep
-        reason = getattr(self, "_reconnect_reason", "") or "settings"
-        self.ui.write_log(
-            f"SYS: Applying {reason} — reconnecting"
-            + ("..." if keep else " (starting a fresh conversation)...")
-        )
-        raise _ReconnectSignal(keep_context=keep)
+        while True:
+            await self._reconnect_event.wait()
+            request = self._reconnect_requests.consume()
+            self._reconnect_event.clear()
+            if request is None:
+                continue
+            keep = request["keep_context"]
+            reason = request["reason"]
+            self.ui.write_log(
+                f"SYS: Applying {reason} — reconnecting"
+                + ("..." if keep else " (starting a fresh conversation)...")
+            )
+            raise _ReconnectSignal(keep_context=keep)
 
     def _make_remote_key(self):
         """Called from Qt main thread when user presses Remote Control."""
@@ -1259,7 +1395,7 @@ class JarvisLive:
         """True while the speakers may still be finishing our last sentence."""
         return time.monotonic() < self._tail_until
 
-    def set_speaking(self, value: bool):
+    def set_speaking(self, value: bool, *, generation_advanced: bool = False, generation: int | None = None):
         with self._speaking_lock:
             self._is_speaking = value
         if value:
@@ -1279,6 +1415,18 @@ class JarvisLive:
             self.ui.set_state("SPEAKING")
         elif not self.ui.muted:
             self.ui.set_state("LISTENING")
+        if not value:
+            if generation_advanced:
+                if generation is None:
+                    with self._playback_generation_lock:
+                        generation = self._playback_generation
+            else:
+                with self._playback_generation_lock:
+                    self._playback_generation += 1
+                    generation = self._playback_generation
+            clear_visemes = getattr(self.ui, "clear_visemes", None)
+            if callable(clear_visemes):
+                clear_visemes(generation)
 
     def set_push_to_talk(self, enabled: bool) -> str:
         """Turn hold-to-talk on or off. Returns the scope actually achieved."""
@@ -1348,7 +1496,12 @@ class JarvisLive:
 
     def interrupt(self) -> None:
         """Stop JARVIS mid-speech: drain queued audio and open mic immediately."""
-        self._interrupted = True
+        with self._playback_generation_lock:
+            self._interrupted = True
+            self._playback_generation += 1
+            # Serialize the device abort with generation assignment so a new
+            # turn cannot begin writing between invalidation and buffer flush.
+            self._playback_output.interrupt(self._playback_generation)
         q = self.audio_in_queue
         if q:
             drained = 0
@@ -1693,35 +1846,8 @@ class JarvisLive:
 
             elif name == "shutdown_jarvis":
                 self.ui.write_log("SYS: Shutdown requested.")
-                async def _do_shutdown():
-                    # The goodbye is said while the summary is written, and the
-                    # process ends once the goodbye has been HEARD — a fixed 1.5 s
-                    # from sending used to cut it off mid-word.
-                    async def _goodbye():
-                        if not self.session:
-                            return
-                        try:
-                            if self._turn_done_event:
-                                self._turn_done_event.clear()
-                            await self.session.send_client_content(
-                                turns={"role": "user", "parts": [{"text": "Say a brief natural goodbye to the user."}]},
-                                turn_complete=True,
-                            )
-                            if self._turn_done_event:
-                                await asyncio.wait_for(self._turn_done_event.wait(), timeout=8.0)
-                            deadline = time.monotonic() + 6.0
-                            while time.monotonic() < deadline:
-                                with self._speaking_lock:
-                                    if not self._is_speaking:
-                                        break
-                                await asyncio.sleep(0.2)
-                            await asyncio.sleep(0.4)
-                        except Exception:
-                            await asyncio.sleep(1.5)
-                    await asyncio.gather(_goodbye(), self._wrap_up())
-                    self._stop_engines()
-                    _exit_process(0)
-                self._keep_task(asyncio.create_task(_do_shutdown()))
+                if not self._start_shutdown():
+                    self.ui.write_log("SYS: Shutdown is already in progress.")
 
             elif self._action_registry.has(name):
                 # file_processor: fall back to the currently-uploaded file when none is given
@@ -1817,6 +1943,8 @@ class JarvisLive:
         loop = asyncio.get_event_loop()
 
         def callback(indata, frames, time_info, status):
+            self._audio_liveness.record_callback()
+            self._audio_health.record_input(frames, status)
             # Locked (core/inputlock): this computer's microphone is not
             # listened to at all - not even for the wake word.
             if inputlock.held():
@@ -1911,6 +2039,10 @@ class JarvisLive:
             # instead of raising on startup and taking the session with it.
             _mic_name = get_input_device()
             _mic_dev  = audio_devices.resolve(_mic_name, "input")
+            if _mic_name and _mic_dev is None:
+                self._audio_health.record_fallback(
+                    "input", "saved microphone unavailable; using system default"
+                )
             if _mic_dev is not None:
                 print(f"[JARVIS] 🎤 Input device: {_mic_name}")
             try:
@@ -1922,6 +2054,7 @@ class JarvisLive:
                 # mean the assistant cannot hear at all.
                 if _mic_dev is None:
                     raise
+                self._audio_health.record_fallback("input", _e)
                 print(f"[JARVIS] ⚠️  Mic '{_mic_name}' failed: {_e} — using default")
                 self.ui.write_log(
                     f"SYS: Microphone '{_mic_name}' unavailable — using system default."
@@ -1930,8 +2063,38 @@ class JarvisLive:
 
             with _mic_stream:
                 print("[JARVIS] 🎤 Mic stream open")
-                while True:
-                    await asyncio.sleep(0.1)
+                self._audio_liveness.set_stream_active(True)
+                next_liveness_check = time.monotonic() + 2.0
+                try:
+                    while True:
+                        await asyncio.sleep(0.1)
+                        now = time.monotonic()
+                        if now < next_liveness_check:
+                            continue
+                        next_liveness_check = now + 2.0
+                        if not bool(getattr(_mic_stream, "active", True)):
+                            print("[Audio] Microphone stream became inactive — reconnecting")
+                            self.ui.write_log(
+                                "SYS: Microphone stream closed unexpectedly — reconnecting while keeping the conversation."
+                            )
+                            self.request_reconnect(
+                                keep_context=True, reason="microphone stream inactive"
+                            )
+                            return
+                        if self._audio_liveness.observe(now=now):
+                            print("[Audio] Microphone stream stopped delivering callbacks — reconnecting")
+                            self.ui.write_log(
+                                "SYS: Microphone stream stalled — reconnecting while keeping the conversation."
+                            )
+                            self.request_reconnect(
+                                keep_context=True, reason="microphone callback stall"
+                            )
+                            return
+                finally:
+                    # This task belongs to the session TaskGroup. Deactivate the
+                    # heartbeat before the stream context closes, so late driver
+                    # callbacks cannot mutate the next session's watchdog state.
+                    self._audio_liveness.set_stream_active(False)
         except Exception as e:
             print(f"[JARVIS] ❌ Mic: {e}")
             raise
@@ -2006,17 +2169,22 @@ class JarvisLive:
                             self._resume_handle = _sru.new_handle
 
                     if response.data:
-                        if self._interrupted:
-                            pass  # discard: interrupted
-                        else:
-                            if self._turn_done_event and self._turn_done_event.is_set():
-                                self._turn_done_event.clear()
-                            # Split into ~50 ms chunks so interrupt() stops audio within 50 ms
-                            # (24000 Hz × 2 bytes/sample × 0.05 s = 2400 bytes per slice)
-                            _audio_data = response.data
-                            _SLICE = 2400
-                            for _i in range(0, len(_audio_data), _SLICE):
-                                self.audio_in_queue.put_nowait(_audio_data[_i : _i + _SLICE])
+                        # Tag every queued chunk with the speech generation that
+                        # produced it. interrupt()/normal stop advance the epoch;
+                        # late data from an older response can then be discarded.
+                        with self._playback_generation_lock:
+                            if not self._interrupted:
+                                if self._turn_done_event and self._turn_done_event.is_set():
+                                    self._turn_done_event.clear()
+                                # Split into ~50 ms chunks so interrupt() stops audio within 50 ms
+                                # (24000 Hz × 2 bytes/sample × 0.05 s = 2400 bytes per slice)
+                                _audio_data = response.data
+                                _SLICE = 2400
+                                generation = self._playback_generation
+                                for _i in range(0, len(_audio_data), _SLICE):
+                                    self.audio_in_queue.put_nowait(
+                                        (generation, _audio_data[_i : _i + _SLICE])
+                                    )
 
                     if response.server_content:
                         sc = response.server_content
@@ -2050,8 +2218,11 @@ class JarvisLive:
 
                             # If this turn_complete ends an interrupted response, clear the
                             # flag and skip all further processing for that turn.
-                            if self._interrupted:
-                                self._interrupted = False
+                            with self._playback_generation_lock:
+                                interrupted_turn = self._interrupted
+                                if interrupted_turn:
+                                    self._interrupted = False
+                            if interrupted_turn:
                                 in_buf  = []
                                 out_buf = []
                                 self._visemes.reset()
@@ -2118,6 +2289,10 @@ class JarvisLive:
 
         _spk_name = get_output_device()
         _spk_dev  = audio_devices.resolve(_spk_name, "output")
+        if _spk_name and _spk_dev is None:
+            self._audio_health.record_fallback(
+                "output", "saved speaker unavailable; using system default"
+            )
         if _spk_dev is not None:
             print(f"[JARVIS] 🔊 Output device: {_spk_name}")
 
@@ -2132,17 +2307,33 @@ class JarvisLive:
             st.start()
             return st
 
+        with self._playback_generation_lock:
+            _output_generation = self._playback_generation
+
         try:
-            stream = _open_spk(_spk_dev)
+            # Retire the previous session's endpoint before opening this one.
+            # Some host APIs expose exclusive devices and reject overlapping
+            # streams even when both sessions target the same speaker.
+            stream = self._playback_output.open(
+                lambda: _open_spk(_spk_dev), _output_generation
+            )
         except Exception as _e:
             # A chosen output that the host API accepts by name but refuses to
             # open (exclusive mode, wrong sample rate, device asleep) must not
             # cost the user their voice. Fall back to the default and say so.
             if _spk_dev is None:
                 raise
+            self._audio_health.record_fallback("output", _e)
             print(f"[JARVIS] ⚠️  Output device '{_spk_name}' failed: {_e} — using default")
             self.ui.write_log(f"SYS: Speaker '{_spk_name}' unavailable — using system default.")
-            stream = _open_spk(None)
+            stream = self._playback_output.open(
+                lambda: _open_spk(None), _output_generation
+            )
+
+        # An interrupt may arrive while the host API is opening the device.
+        # In that case open() closes the late stream and returns None.
+        if stream is None:
+            return
 
         # Ask the device how far behind the speakers actually are, rather than
         # assuming. This is what the echo tail is sized from, so a machine with a
@@ -2157,34 +2348,60 @@ class JarvisLive:
         except Exception:
             pass
 
+        pending_item = None
         try:
             while True:
                 try:
-                    chunk = await asyncio.wait_for(
-                        self.audio_in_queue.get(),
-                        timeout=0.1
-                    )
+                    if pending_item is not None:
+                        item = pending_item
+                        pending_item = None
+                    else:
+                        item = await asyncio.wait_for(
+                            self.audio_in_queue.get(),
+                            timeout=0.1
+                        )
                 except asyncio.TimeoutError:
-                    if (
-                        self._turn_done_event
-                        and self._turn_done_event.is_set()
-                        and self.audio_in_queue.empty()
-                    ):
-                        self.set_speaking(False)
-                        self._turn_done_event.clear()
+                    # Recheck the end-of-turn signal and queue while holding the
+                    # same lock used by the receiver to enqueue new-generation
+                    # audio. This prevents a new turn's first chunk from being
+                    # invalidated by a stale timeout observation.
+                    completed_generation = None
+                    with self._playback_generation_lock:
+                        if (
+                            self._turn_done_event
+                            and self._turn_done_event.is_set()
+                            and self.audio_in_queue.empty()
+                        ):
+                            self._playback_generation += 1
+                            completed_generation = self._playback_generation
+                            self._turn_done_event.clear()
+                    if completed_generation is not None:
+                        self.set_speaking(
+                            False,
+                            generation_advanced=True,
+                            generation=completed_generation,
+                        )
                     continue
 
-                self.set_speaking(True)
+                generation, chunk = item
+                with self._playback_generation_lock:
+                    if self._interrupted or generation != self._playback_generation:
+                        continue
+                    self.set_speaking(True)
 
-                # Batch all immediately-available chunks into one write to reduce
-                # thread-pool round-trips (was one asyncio.to_thread per 50ms slice).
-                # Cap at ~200 ms so interrupt() still stops audio within ~200 ms.
+                # Batch only chunks from the same speech generation. Keep the
+                # first chunk from a newer generation for the next loop pass.
                 batch = bytearray(chunk)
                 while len(batch) < 9600:   # 9600 bytes ≈ 200 ms at 24 kHz / 16-bit mono
                     try:
-                        batch.extend(self.audio_in_queue.get_nowait())
+                        queued_item = self.audio_in_queue.get_nowait()
                     except asyncio.QueueEmpty:
                         break
+                    queued_generation, queued_chunk = queued_item
+                    if queued_generation != generation:
+                        pending_item = queued_item
+                        break
+                    batch.extend(queued_chunk)
 
                 # Drive the HUD waveform and the avatar's mouth from JARVIS's
                 # own voice. The batch is up to 200 ms long, so we hand over a
@@ -2222,7 +2439,10 @@ class JarvisLive:
                     self._play_cursor += pcm.size / RECEIVE_SAMPLE_RATE
                     if frames:
                         frames = self._visemes.frames(frames, hop)
-                        self.ui.push_visemes(frames, hop, at)
+                        with self._playback_generation_lock:
+                            if self._interrupted or generation != self._playback_generation:
+                                continue
+                            self.ui.push_visemes(frames, hop, at, generation)
                         # Barge-in needs to know what we are playing, not just
                         # how loud: the guard subtracts this from the microphone.
                         self._out_level = max(f[0] for f in frames)
@@ -2237,16 +2457,27 @@ class JarvisLive:
                     pass
 
                 try:
-                    await asyncio.to_thread(stream.write, bytes(batch))
+                    with self._playback_generation_lock:
+                        if self._interrupted or generation != self._playback_generation:
+                            continue
+                    written = await asyncio.to_thread(
+                        self._playback_output.write, bytes(batch), generation, stream
+                    )
+                    if not written:
+                        continue
+                    self._audio_health.record_output(len(batch))
                 except (RuntimeError, asyncio.CancelledError):
                     break   # executor shutting down — exit cleanly
         except Exception as e:
+            self._audio_health.record_output_error(e)
             print(f"[JARVIS] ❌ Play: {e}")
             raise
         finally:
-            self.set_speaking(False)
-            stream.stop()
-            stream.close()
+            # Teardown is serialized with the next session's open. A stale
+            # coroutine must not close the replacement stream or clear its HUD.
+            owned = self._playback_output.retire(stream)
+            if owned:
+                self.set_speaking(False)
 
     # ── Morning briefing ────────────────────────────────────────────────────────
 
@@ -2728,6 +2959,10 @@ class JarvisLive:
     async def run(self):
         self._loop = asyncio.get_event_loop()
         self._reconnect_event = asyncio.Event()
+        self._shutdown_coordinator.bind()
+        if self._shutdown_pending:
+            self._shutdown_pending = False
+            self._start_shutdown()
 
         # ── Wire the shared core services to the interface ───────────────────
         # The confirmation gate is useless without a way to ask, and a memory
@@ -2768,6 +3003,8 @@ class JarvisLive:
 
         while True:
             try:
+                if self._shutdown_requested or self._shutdown_pending:
+                    await self._shutdown_coordinator.wait()
                 self._ensure_executor()
                 print("[JARVIS] Connecting...")
                 self.ui.set_state("THINKING")
@@ -2797,7 +3034,7 @@ class JarvisLive:
                             "SYS: No Gemini key and no local engine set up yet — open ⚙ → "
                             "ENGINE & PROVIDERS and choose MY OWN SETUP, or add a Gemini key.")
                     self.ui.set_state("SLEEPING")
-                    await asyncio.sleep(5)
+                    await wait_or_shutdown(self._shutdown_coordinator, 5.0)
                     continue
                 self._no_engine_said = False
                 config = self._build_config()
@@ -2838,9 +3075,14 @@ class JarvisLive:
                     self._vision_close_pending = False
                     self._vision_busy          = False
                     self._vision_last_time     = 0.0
-                    self._interrupted          = False
+                    with self._playback_generation_lock:
+                        self._interrupted = False
+                        self._playback_generation += 1
 
                     print("[JARVIS] Connected.")
+                    # Record when the provider session became usable. A brief
+                    # connect/drop flap must not erase the accumulated backoff.
+                    self._session_connected_at = time.monotonic()
                     if _resumed_with:
                         # Say it plainly: the difference between "it reconnected"
                         # and "it reconnected and still knows what we were doing"
@@ -2900,13 +3142,18 @@ class JarvisLive:
                     if self._dashboard:
                         await self._dashboard.broadcast({"type": "status", "state": "active"})
 
-                    self._reconnect_event.clear()  # ignore requests from before this session
+                    # A request can arrive while the previous TaskGroup is unwinding.
+                    # Keep its signal; only discard an event with no pending batch.
+                    if not self._reconnect_requests.pending:
+                        self._reconnect_event.clear()
                     tg.create_task(self._watch_reconnect())
+                    tg.create_task(self._watch_shutdown())
                     tg.create_task(self._watch_stall())
                     tg.create_task(self._send_realtime())
                     tg.create_task(self._listen_audio())
                     tg.create_task(self._receive_audio())
                     tg.create_task(self._play_audio())
+                    tg.create_task(self._watch_audio_topology())
                     tg.create_task(self._run_system_monitor())
                     if self._routines is None:
                         # Routines did not load: the fixed schedules they replaced.
@@ -2939,11 +3186,18 @@ class JarvisLive:
             except SystemExit:
                 raise
             except BaseException as e:
-                # Catches both Exception and BaseExceptionGroup (Python 3.11+
-                # TaskGroup raises BaseExceptionGroup when tasks are cancelled
-                # externally, which `except Exception` would miss, letting the
-                # exception escape the while-loop and causing asyncio.run() to
-                # start shutdown — resulting in "executor after shutdown" errors).
+                # TaskGroup may wrap child failures in nested BaseExceptionGroup
+                # instances. Cancellation is control flow, not a provider failure:
+                # let it propagate before reconnect, quota or network classification.
+                if contains_cancellation(e):
+                    raise
+
+                # A user-requested shutdown is control flow, not a provider failure.
+                # Normalize TaskGroup's ExceptionGroup so the process runner can
+                # wait for asyncio.run to finish before asking the UI to close.
+                if is_shutdown_signal(e):
+                    raise ShutdownSignal() from None
+
                 # Voluntary reconnect (voice change) — not an error. Rebuild the
                 # session immediately with no backoff and no scary logs.
                 if _is_reconnect_signal(e):
@@ -2952,8 +3206,17 @@ class JarvisLive:
                         # A deliberate clean slate (voice change) — drop the
                         # handle so the next connect really does start empty.
                         self._resume_handle = None
-                    self._conn_backoff = 0
+                    self._reconnect_backoff.set_delay(0)
                     continue
+
+                # Only a session that stayed usable for 30 seconds clears the
+                # previous failure streak. Short connect/drop flaps keep backing
+                # off instead of repeatedly resetting to the same first delay.
+                connected_at = getattr(self, "_session_connected_at", None)
+                if connected_at is not None:
+                    self._reconnect_backoff.reset_if_stable(
+                        time.monotonic() - connected_at, stable_after=30
+                    )
 
                 # A resumption handle the server will not accept — expired, or
                 # belonging to a session it has since dropped. Without this, the
@@ -2970,7 +3233,7 @@ class JarvisLive:
                     print("[JARVIS] 🔗 Resumption handle rejected — starting a fresh session")
                     self.ui.write_log("SYS: Could not restore the conversation — starting fresh.")
                     self._resume_handle = None
-                    self._conn_backoff = 0
+                    self._reconnect_backoff.set_delay(0)
                     continue
 
                 err_str = str(e)
@@ -2989,9 +3252,9 @@ class JarvisLive:
                         f"model is out of quota."
                         if nxt != live_model else
                         "SYS: Every live model is rate-limited — retrying.")
-                    self._conn_backoff = 0 if nxt != live_model else 15
+                    self._reconnect_backoff.set_delay(0 if nxt != live_model else 15)
                     if nxt == live_model:
-                        await asyncio.sleep(self._conn_backoff)
+                        await wait_or_shutdown(self._shutdown_coordinator, self._reconnect_backoff.current)
                     continue
 
                 # Turn-taking / media / thinking knobs rejected by the server
@@ -3030,29 +3293,31 @@ class JarvisLive:
                     self.ui.set_state("SLEEPING")
                     self.ui.prompt_reconfig()
                     while not self.ui._win._ready:
-                        await asyncio.sleep(1)
+                        await wait_or_shutdown(self._shutdown_coordinator, 1.0)
                     print("[JARVIS] New API key saved — reconnecting...")
-                    self._conn_backoff = 3
+                    self._reconnect_backoff.reset()
                     continue
 
-                # Network / timeout errors — log clearly and back off
-                is_net_err = any(k in err_str for k in (
-                    "TimeoutError", "timed out", "getaddrinfo", "CancelledError",
-                    "ConnectionRefusedError", "OSError", "Cannot connect",
-                ))
-                if is_net_err:
-                    _conn_backoff = min(getattr(self, "_conn_backoff", 3) * 2, 60)
-                    self._conn_backoff = _conn_backoff
+                # Retry only failures positively identified as transient.
+                # Unknown/local faults are surfaced and stop this supervisor;
+                # blindly retrying them hides actionable bugs and bad settings.
+                if classify_failure(e) == "transient":
+                    retry_delay = self._reconnect_backoff.failure()
                     self.ui.write_log(
-                        f"NET: Connection failed — retrying in {_conn_backoff}s. "
-                        "(a VPN may be required)"
+                        f"NET: Temporary provider/network failure — retrying in {retry_delay}s."
                     )
                 else:
-                    self._conn_backoff = 3
+                    self.ui.write_log(
+                        f"ERR: Automatic reconnect stopped after non-transient "
+                        f"{type(e).__name__}: {e}. Check the error log and configuration."
+                    )
+                    self.ui.set_state("SLEEPING")
+                    raise
             finally:
                 self.session = None
+                self._session_connected_at = None
                 # Only save if there was a real conversation (≥3 turns)
-                if len(self._session_log) >= 3:
+                if len(self._session_log) >= 3 and not self._shutdown_requested:
                     self._keep_task(asyncio.create_task(self._save_session_summary()))
 
             self.set_speaking(False)
@@ -3061,23 +3326,36 @@ class JarvisLive:
             if self._dashboard:
                 await self._dashboard.broadcast({"type": "status", "state": "sleeping"})
 
-            delay = getattr(self, "_conn_backoff", 3)
+            delay = self._reconnect_backoff.current
             print(f"[JARVIS] Reconnecting in {delay}s...")
-            await asyncio.sleep(delay)
+            await wait_or_shutdown(self._shutdown_coordinator, delay)
 
-def _exit_process(code: int = 0) -> None:
-    """End the process on purpose, after the atexit handlers.
+_EXIT_HANDLERS_RAN = False
 
-    A normal interpreter exit waits on every worker thread still inside a tool —
-    a plugin loop, a long download — so the window could close while the process
-    stayed behind. The atexit handlers still run first: plugins hand things back
-    there (cloud_agent returns Telegram to the server)."""
+
+def _run_exit_handlers() -> None:
+    """Run process hand-back hooks once, before exit or a restart handoff."""
+    global _EXIT_HANDLERS_RAN
+    if _EXIT_HANDLERS_RAN:
+        return
+    _EXIT_HANDLERS_RAN = True
     import atexit
-    import os as _os
     try:
         atexit._run_exitfuncs()
     except Exception:
-        pass
+        traceback.print_exc()
+
+
+def _exit_process(code: int = 0) -> None:
+    """End the process after registered services have handed resources back.
+
+    A normal interpreter exit waits on worker threads still inside tools. Run
+    plugin/service atexit hooks explicitly so the window cannot close while the
+    old process remains alive. Restart calls the same hook before launching its
+    replacement, preventing old plugin services from overlapping the new run.
+    """
+    import os as _os
+    _run_exit_handlers()
     try:
         sys.stdout.flush()
         sys.stderr.flush()
@@ -3086,31 +3364,166 @@ def _exit_process(code: int = 0) -> None:
     _os._exit(code)
 
 
+def _restart_command() -> list[str]:
+    """Build a fresh-process command for source and frozen installations."""
+    if getattr(sys, "frozen", False):
+        return [sys.executable, *sys.argv[1:]]
+    return [sys.executable, str(Path(sys.argv[0]).resolve()), *sys.argv[1:]]
+
+
 def main():
     from core.runtime_identity import runtime_profile
     runtime_profile()
     ui = JarvisUI("face.png")
     holder: dict = {}
+    runtime_stopped = threading.Event()
+    restart_requested = threading.Event()
+    close_requested = threading.Event()
+    shutdown_retry_requested = threading.Event()
+
+    def request_runtime_restart():
+        # The UI exposes this action only after asyncio.run has unwound.
+        # Never start a replacement while the previous session is active.
+        if not runtime_stopped.is_set():
+            ui.write_log("ERR: Restart is unavailable until the previous runtime has stopped.")
+            return
+        restart_requested.set()
+        ui.root.quit()
+
+    ui.set_runtime_restart_handler(request_runtime_restart)
+
+    def request_runtime_close():
+        # Qt's close event is held open until asyncio and owned resources stop.
+        close_requested.set()
+        if runtime_stopped.is_set():
+            ui.allow_runtime_close()
+            ui.root.quit()
+            return
+        jarvis = holder.get("jarvis")
+        if jarvis is not None:
+            if not jarvis.request_shutdown():
+                ui.write_log("ERR: Runtime close request could not be scheduled.")
+        else:
+            ui.write_log("SYS: Closing after setup is cancelled.")
+
+    ui.set_runtime_close_handler(request_runtime_close)
+
+    def request_shutdown_retry():
+        shutdown_retry_requested.set()
+        ui.root.quit()
+
+    ui.set_runtime_shutdown_retry_handler(request_shutdown_retry)
 
     def runner():
-        ui.wait_for_api_key()
+        if not ui.wait_for_api_key(close_requested):
+            runtime_stopped.set()
+            ui.allow_runtime_close()
+            ui.root.quit()
+            return
         jarvis = JarvisLive(ui)
         holder["jarvis"] = jarvis
+        if close_requested.is_set():
+            jarvis.request_shutdown()
+        def _on_runtime_shutdown():
+            # run_runtime invokes this only after asyncio.run has unwound the
+            # session TaskGroup, audio contexts and loop-owned background tasks.
+            runtime_stopped.set()
+            ui.allow_runtime_close()
+            ui.root.quit()
+
+        def _report_runtime_failure(error: BaseException) -> None:
+            # Root cancellation is a BaseException, not an ordinary Exception.
+            # Report it only after asyncio.run has completed its cleanup.
+            runtime_stopped.set()
+            traceback.print_exception(type(error), error, error.__traceback__)
+            if close_requested.is_set():
+                ui.allow_runtime_close()
+                ui.root.quit()
+                return
+            try:
+                ui.report_runtime_failure(error)
+            except Exception as report_error:
+                print(f"[JARVIS] runtime failure notice unavailable: {report_error!r}")
+                ui.set_state("SLEEPING")
+                ui.write_log(
+                    "ERR: Assistant runtime stopped. Review the terminal log; "
+                    "restart is available after cleanup."
+                )
+
         try:
-            asyncio.run(jarvis.run())
+            run_runtime(jarvis.run, _on_runtime_shutdown)
         except KeyboardInterrupt:
             print("\n🔴 Shutting down...")
+        except asyncio.CancelledError as e:
+            _report_runtime_failure(e)
+        except Exception as e:
+            _report_runtime_failure(e)
 
-    threading.Thread(target=runner, daemon=True).start()
+    threading.Thread(target=runner, daemon=True, name="batman-runtime").start()
     ui.root.mainloop()
 
-    # The window is closed: write the session summary, stop the engines, go.
+    # The old runtime has unwound. Retry bounded cleanup if a task worker
+    # has not stopped yet; never spawn a replacement over an active worker.
     jarvis = holder.get("jarvis")
-    if jarvis is not None:
+    while restart_requested.is_set():
         try:
-            jarvis.finish()
+            if jarvis is not None and not jarvis.finish():
+                restart_requested.clear()
+                ui.show_content(
+                    "Restart waiting for background cleanup",
+                    "A background task is still stopping. No replacement process "
+                    "was started. Wait briefly, then press RESTART BATMAN again. "
+                    "The previous task will remain recoverable after shutdown."
+                )
+                ui.set_runtime_restart_enabled(True)
+                ui.root.mainloop()
+                continue
+
+            # Release plugin/service resources before the replacement process
+            # can initialize its own listeners and background workers.
+            _run_exit_handlers()
+            _subprocess.Popen(
+                _restart_command(),
+                cwd=str(Path.cwd()),
+                close_fds=True,
+            )
+            break
         except Exception as e:
-            print(f"[JARVIS] finish: {e!r}")
+            traceback.print_exc()
+            restart_requested.clear()
+            ui.show_content(
+                "Restart could not start",
+                f"BATMAN could not start a replacement process ({type(e).__name__}).\n"
+                "The previous runtime has been cleaned up. Check the terminal log "
+                "and try RESTART BATMAN again, or close the app."
+            )
+            ui.set_runtime_restart_enabled(True)
+            ui.root.mainloop()
+
+    if not restart_requested.is_set():
+        if jarvis is not None:
+            def _wait_for_shutdown_retry() -> bool:
+                shutdown_retry_requested.clear()
+                ui.show_content(
+                    "Shutdown waiting for background cleanup",
+                    "A background task or routine is still stopping. BATMAN has "
+                    "not exited and no worker was force-killed. Wait briefly, "
+                    "then press RETRY SHUTDOWN. Keep this window open."
+                )
+                ui.set_runtime_shutdown_retry_enabled(True)
+                ui.show_runtime_shutdown_retry()
+                ui.root.mainloop()
+                return shutdown_retry_requested.is_set()
+
+            if not run_shutdown_gate(
+                jarvis.finish,
+                _wait_for_shutdown_retry,
+                on_error=lambda error: print(f"[JARVIS] finish: {error!r}"),
+            ):
+                print("[JARVIS] shutdown retry UI ended before resources were quiescent.")
+                return
+        ui.close_window()
+
     _exit_process(0)
 
 if __name__ == "__main__":
