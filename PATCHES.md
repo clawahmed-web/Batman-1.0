@@ -874,3 +874,11 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Follow-up integration: the live VRM preview now runs the read-only rig diagnostic after model installation and displays rig status, enabled motion layers, missing core bones, fallbacks and warnings in a dedicated panel; it also exposes the report as `window.batmanVrmRigDiagnostics` for acceptance/debugging.
 - Preview integration is covered by the Python page-contract suite, now included in the three-repeat Windows/Ubuntu P122 workflow. Latest exact-head CI is running; no browser/WebGL visual acceptance is claimed.
 
+
+
+## P123 — rig-aware procedural motion fallbacks (in progress)
+- Adds a capability-driven bone allowlist. The preview diagnoses each candidate VRM before constructing its motion controller and only enables motion layers justified by the actual rig.
+- Incomplete core hips/spine/head chain disables procedural body offsets entirely, leaving imported animation authoritative. Partial rigs retain only supported torso/head, arm and leg layers; missing limbs are never synthesized.
+- Controller accepts an optional `allowedBones` list; default behavior remains backward-compatible for existing callers.
+- Adds tests for selected bone sets and controller allowlist enforcement, plus three-repeat Node/Python suites on Ubuntu and Windows.
+- Browser/WebGL and owner-device visual acceptance remain separate.
