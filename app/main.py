@@ -1367,6 +1367,9 @@ class JarvisLive:
         with self._playback_generation_lock:
             self._interrupted = True
             self._playback_generation += 1
+            # Serialize the device abort with generation assignment so a new
+            # turn cannot begin writing between invalidation and buffer flush.
+            self._playback_output.interrupt(self._playback_generation)
         q = self.audio_in_queue
         if q:
             drained = 0
@@ -1379,11 +1382,6 @@ class JarvisLive:
             if drained:
                 print(f"[JARVIS] ✋ Interrupted — {drained} audio chunks discarded")
         self.set_speaking(False)
-        with self._playback_generation_lock:
-            output_generation = self._playback_generation
-        # Abort the device buffer as well as invalidating queued PCM/visemes.
-        # The controller lets a later generation restart the persistent stream.
-        self._playback_output.interrupt(output_generation)
         # The words we were about to mouth are never going to be spoken now.
         self._visemes.reset()
         self._play_cursor = 0.0     # next batch starts a fresh timeline
