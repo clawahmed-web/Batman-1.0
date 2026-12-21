@@ -163,3 +163,7 @@
 - Adds Node tests for vowel-shape differentiation, clamping, malformed/silent frames, smooth decay, plus preview integration assertions. Dedicated three-repeat Ubuntu/Windows workflow added.
 - Important boundary: the browser preview now exposes the tested viseme receiver, but the desktop playback producer is not yet connected to this browser preview. The Python playback path already calculates viseme frames for its own HUD. P126 must bridge those frames to the preview through a bounded, lifecycle-safe local channel before claiming end-to-end lip sync.
 - No browser/WebGL or owner-device visual acceptance claimed.
+
+
+## P121 review follow-up — 21 December 2026
+- Preserve independent eye/head target calculation and smoothing through all stacked avatar patches. Do not revert to shared eye targets with a second head multiplier.
