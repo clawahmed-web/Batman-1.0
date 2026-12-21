@@ -52,7 +52,7 @@ class VisemeInterruptEpochTests(unittest.TestCase):
 
     def test_normal_speech_stop_advances_generation_and_clears_ui(self):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
-        start = source.index("def set_speaking(self, value: bool):")
+        start = source.index("def set_speaking(self, value: bool,")
         end = source.index("def set_push_to_talk", start)
         stop = source[start:end]
         self.assertIn("self._playback_generation += 1", stop)
