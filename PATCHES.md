@@ -906,3 +906,8 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - No audio/transcript network transport or new server endpoint is introduced; frames travel only through the existing local embedded WebEngine page.
 - Adds focused source-contract tests and a dedicated three-repeat Ubuntu/Windows workflow.
 - Browser/WebGL visual quality and real speaker synchronization on the owner's PC remain separate acceptance checks. Arabic transcript phoneme mapping remains limited by P125; audio-derived fallback is retained.
+
+
+## P121 review follow-up — 21 December 2026
+- P126 carries independent eye/head attention targets and their regression. The earlier shared target attenuated head movement twice.
+- P123 exact-head Ubuntu/Windows CI passed three repetitions per platform. Real-VRM visual acceptance remains separate.
