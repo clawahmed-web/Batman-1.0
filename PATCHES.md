@@ -863,3 +863,11 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Attention offsets are removed before the VRM animation update and layered after the full-body motion controller, preserving imported clips as the base pose.
 - Dedicated Node and Python tests plus `.github/workflows/batman-p121-smart-attention.yml` repeat on Ubuntu and Windows three times.
 - Exact-head CI and real VRM visual review are pending. See `handoff/P121.md`.
+
+
+## P122 — humanoid rig diagnostics (candidate)
+- Adds read-only normalized-bone inspection and a structured report for full, partial, limited and unsupported rigs.
+- Feature flags independently gate full-body/upper-body motion, head/eye attention, hand gestures and leg motion.
+- Safe fallbacks preserve imported animation and disable only unsupported procedural layers.
+- Dedicated Node tests cover full/partial/limited/non-VRM cases; Ubuntu/Windows workflow repeats the suite three times. Results pending exact-head CI.
+- Branch: `qa/p122-humanoid-rig-diagnostics` (stacked on P121 candidate).
