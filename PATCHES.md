@@ -837,10 +837,20 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Exact-head CI and real VRM/browser visual acceptance are pending; Node unit tests are not visual or hardware acceptance.
 - See `qa/p118-smart-avatar-motion-rebased` and the P118 handoff entry in `NEXT_PATCH.md` (PR #117).
 
-## P119 — avatar state lifecycle (candidate)
+## P119 — avatar state lifecycle (merged)
+- PR #118 merged as `de43d5b320ccb5b142fed1d12cff97df87b5bb66` after all 32 exact-head workflow runs succeeded.
 - Adds one shared JavaScript normalizer for motion states and aliases: PROCESSING maps to THINKING; MUTED maps to STANDBY; unsupported states are rejected.
 - Makes speaking temporary. The motion controller remembers the state that was active before speech and restores it when speech ends, including LISTENING and THINKING.
 - Aligns the preview's public JavaScript state API and Python AvatarHudWidget behavior; changing expression updates the active state without leaving a stale speaking flag.
 - Adds regression coverage for aliases, invalid states, speech resume, Python HUD state transitions and preview integration.
 - P058 now runs when the Python HUD state bridge changes.
 - See `handoff/P119.md`. Keep the PR draft until exact-head Node, Ubuntu and Windows checks pass.
+
+
+## P120 — VRM load and disposal lifecycle (candidate)
+- Loads the selected VRM binary once and uses the exact same bytes for SHA-256 verification and GLTF parsing.
+- Adds cancellable, generation-guarded model loads so a superseded request or closed preview cannot replace the current Avatar. A failed replacement leaves the current Avatar intact.
+- Adds an explicit reload hook, deterministic old Avatar/accessory/motion cleanup, resource disposal, and animation-frame cancellation on pagehide.
+- Guards asynchronous accessory attachment against model replacement.
+- Adds regression assertions for single-payload loading, stale-result rejection, accessory races and cleanup. Exact-head CI and real browser/WebGL visual acceptance are pending.
+- Branch: `qa/p120-vrm-load-lifecycle`.

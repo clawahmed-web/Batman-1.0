@@ -83,16 +83,25 @@
 - Delivers continuous additive full-body movement across supported humanoid VRM bones, state-driven gestures, distinct built-in assistant motion styles, reduced-motion support and source-pose preservation.
 - Physical-device visual review with representative user VRM models remains a separate acceptance step.
 
-## P119 — avatar state lifecycle (in progress)
+## P119 — avatar state lifecycle (merged)
+- PR #118 merged into `main` as `de43d5b320ccb5b142fed1d12cff97df87b5bb66` after all 32 exact-head GitHub Actions workflows passed.
 - Branch: `qa/p119-avatar-state-lifecycle`.
 - Centralizes JS state normalization: `PROCESSING → THINKING`, `MUTED → STANDBY`; invalid values are rejected by the controller and safely fall back to IDLE in pose calculation.
 - Speaking is now a temporary overlay: the controller and Python HUD remember the active non-speaking state and restore it when speech stops. Example: LISTENING → SPEAKING → LISTENING, not LISTENING → SPEAKING → IDLE.
 - The preview's public state API uses the same normalizer and preserves the resume state through direct speaking toggles and expression updates.
 - Added JS controller/alias tests, Python HUD lifecycle tests and preview integration assertions. P058 path filters now include the Python HUD module.
-- Keep the PR draft until exact-head Node, Python, Ubuntu and Windows workflows pass.
+- Exact-head CI passed 32/32, including P057/P058, P074/P075, Windows source/portable Alpha, and existing avatar/accessory acceptance workflows.
 
-## Next after P119
-- P120: harden VRM load/reload/dispose lifecycle and prevent stale async model loads from replacing a newer selected Avatar.
+## P120 — VRM load and disposal lifecycle (in progress)
+- Branch: `qa/p120-vrm-load-lifecycle`.
+- Fetch the VRM binary once; calculate SHA-256 and parse the same bytes, avoiding a hash/model mismatch if the stored file changes between requests.
+- Use generation tokens and AbortController so superseded or closed preview loads cannot install stale models. Keep the current Avatar visible if a replacement load fails.
+- Add an explicit reload hook, centralize old-model/accessory/motion cleanup, and release geometry/material/texture resources and the animation frame on pagehide.
+- Reject accessory attachment if its asynchronous load finishes after the active Avatar has changed.
+- Add preview regression tests for single-payload loading, stale completion rejection, accessory races and resource cleanup. A dedicated P120 workflow repeats focused Python/Node tests three times on Ubuntu and Windows. Browser/WebGL visual validation remains separate.
+
+## Next after P120
+- P121: add restrained eye/head attention tracking tied to listening, speaking and thinking without overriding imported animation.
 - P121: add restrained eye/head attention tracking tied to listening, speaking and thinking without overriding imported animation.
 - P122: broaden humanoid-rig compatibility diagnostics and model-specific graceful fallbacks.
 - Preserve continuous motion, assistant identity isolation, Persona/Avatar separation and user-imported VRM animation as the source pose.
