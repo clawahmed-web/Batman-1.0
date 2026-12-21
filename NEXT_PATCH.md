@@ -191,3 +191,7 @@
 - Playback sampling is monotonic across wall-clock adjustments; only explicit schedule clear resets the guard.
 - Node tests cover fully late batches, partial late trimming and backward clock movement.
 - Exact-head Ubuntu/Windows validation and owner-device speaker/WebGL acceptance remain separate.
+
+
+## P121 review follow-up — 21 December 2026
+- Preserve independent eye/head attention calculation and smoothing across all stacked avatar patches.
