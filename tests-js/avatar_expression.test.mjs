@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { computeBatmanExpressionWeights, createBatmanExpressionController } from "../app/dashboard/static/avatar_expression.js";
+import { computeBatmanExpressionWeights, computeBatmanVisemeWeights, createBatmanExpressionController } from "../app/dashboard/static/avatar_expression.js";
 const mapping = { happy: ["happy", 0.18], thinking: ["surprised", 0.10], concerned: ["sad", 0.12], focused: ["angry", 0.10] };
 
 test("expression targets are mutually exclusive, bounded and neutral-safe", () => {
@@ -22,8 +22,10 @@ test("emotion transitions converge smoothly without snapping", () => {
 test("speech mouth and blink channels stay independent from emotion blending", () => {
   const values = new Map();
   const controller = createBatmanExpressionController({ setValue: (name, value) => values.set(name, value) }, mapping);
-  controller.update(0.05, "thinking", 0.32, 0.7);
-  assert.ok(values.get("aa") > 0 && values.get("blink") > 0 && values.get("surprised") > 0);
+  controller.setVisemeFrame([0.8, 0.7, 0.1]);
+  controller.update(0.05, "thinking", 0, 0.7);
+  assert.ok(values.get("aa") > 0 && values.get("ee") > 0 && values.get("blink") > 0 && values.get("surprised") > 0);
+  controller.setVisemeFrame([0, 0, 0]);
   controller.update(0.05, "thinking", 0, 0);
   assert.ok(values.get("aa") < 0.32 && values.get("surprised") > 0);
   controller.dispose();
@@ -33,7 +35,41 @@ test("invalid managers are rejected and channel values are clamped", () => {
   const values = new Map();
   const controller = createBatmanExpressionController({ setValue: (name, value) => values.set(name, value) }, mapping, { transitionSeconds: 0 });
   controller.update(0.1, "happy", 2, -1);
+  controller.setVisemeFrame([4, 2, -3]);
+  controller.update(0.1, "happy", 0, -1);
   assert.ok(values.get("aa") <= 1 && values.get("aa") >= 0);
   assert.ok(values.get("blink") <= 1 && values.get("blink") >= 0);
+  controller.dispose();
+});
+
+test("audio viseme frames produce distinct bounded VRM mouth shapes", () => {
+  const open = computeBatmanVisemeWeights([0.9, 0.95, 0]);
+  const spread = computeBatmanVisemeWeights([0.9, 0.25, 0.9]);
+  const rounded = computeBatmanVisemeWeights([0.9, 0.25, -0.9]);
+  assert.ok(open.aa > open.ih);
+  assert.ok(spread.ee > spread.oh);
+  assert.ok(rounded.oh > rounded.ee);
+  for (const weights of [open, spread, rounded]) {
+    for (const value of Object.values(weights)) assert.ok(value >= 0 && value <= 1);
+  }
+});
+
+test("silence and malformed viseme frames close every mouth channel", () => {
+  assert.deepEqual(computeBatmanVisemeWeights([0, 0.9, 0.8]), {aa:0, ih:0, ou:0, ee:0, oh:0});
+  assert.deepEqual(computeBatmanVisemeWeights([1, NaN, 0]), {aa:0, ih:0, ou:0, ee:0, oh:0});
+  assert.deepEqual(computeBatmanVisemeWeights(null), {aa:0, ih:0, ou:0, ee:0, oh:0});
+});
+
+test("setVisemeFrame accepts the playback tuple and decays smoothly to silence", () => {
+  const values = new Map();
+  const controller = createBatmanExpressionController({setValue:(name,value)=>values.set(name,value)}, mapping);
+  assert.equal(controller.setVisemeFrame([0.8, 0.9, -0.1]), true);
+  controller.update(0.05, "neutral");
+  assert.ok(values.get("aa") > 0);
+  controller.setVisemeFrame([0,0,0]);
+  controller.update(0.05, "neutral");
+  assert.ok(values.get("aa") > 0);
+  for(let i=0;i<100;i++) controller.update(0.05, "neutral");
+  assert.ok(values.get("aa") < 0.001);
   controller.dispose();
 });
