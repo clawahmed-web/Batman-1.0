@@ -341,3 +341,11 @@
 - Keep P144 stacked on P143; do not merge until the complete P133–P144 dependency chain is reviewed in order.
 - Exact-head workflow [50800394344](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50800394344) passed on Ubuntu and Windows: compileall plus thirteen focused suites three times per platform. Real provider outage and network restoration checks remain manual.
 - Next audit: inspect exception classification and cancellation behavior around the outer supervisor so intentional shutdown, task cancellation and recoverable provider errors cannot be mistaken for one another.
+
+
+## P145 — next verification
+- P145 adds an explicit cancellation boundary to the reconnect supervisor: direct and nested `asyncio.CancelledError` must propagate rather than become retryable network failures.
+- Keep P145 stacked on P144 PR #147; do not merge until the complete P133–P145 dependency chain is reviewed in order.
+- Run the exact-head Ubuntu/Windows workflow three times for P145 and all dependent reconnect/audio lifecycle suites.
+- Owner-device acceptance still required: close BATMAN during an active provider session and confirm shutdown completes without a new reconnect attempt; repeat with an active microphone stream.
+- Next audit after P145: classify ordinary provider exceptions versus local programming/configuration failures so only transient failures enter retry/backoff, without hiding actionable faults.

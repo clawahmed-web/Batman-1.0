@@ -70,6 +70,7 @@ from core.playback_output import InterruptibleOutput
 from core.audio_health import AudioHealthMonitor
 from core.reconnect_requests import ReconnectRequestState
 from core.reconnect_backoff import ReconnectBackoff
+from core.supervisor_errors import contains_cancellation
 from core.audio_liveness import AudioLivenessWatchdog
 from core.action_loader import strip_meta
 from actions.screen_processor  import _capture_camera, _capture_screen
@@ -3120,11 +3121,12 @@ class JarvisLive:
             except SystemExit:
                 raise
             except BaseException as e:
-                # Catches both Exception and BaseExceptionGroup (Python 3.11+
-                # TaskGroup raises BaseExceptionGroup when tasks are cancelled
-                # externally, which `except Exception` would miss, letting the
-                # exception escape the while-loop and causing asyncio.run() to
-                # start shutdown — resulting in "executor after shutdown" errors).
+                # TaskGroup may wrap child failures in nested BaseExceptionGroup
+                # instances. Cancellation is control flow, not a provider failure:
+                # let it propagate before reconnect, quota or network classification.
+                if contains_cancellation(e):
+                    raise
+
                 # Voluntary reconnect (voice change) — not an error. Rebuild the
                 # session immediately with no backoff and no scary logs.
                 if _is_reconnect_signal(e):
@@ -3227,7 +3229,7 @@ class JarvisLive:
 
                 # Network / timeout errors — log clearly and back off
                 is_net_err = any(k in err_str for k in (
-                    "TimeoutError", "timed out", "getaddrinfo", "CancelledError",
+                    "TimeoutError", "timed out", "getaddrinfo",
                     "ConnectionRefusedError", "OSError", "Cannot connect",
                 ))
                 if is_net_err:
