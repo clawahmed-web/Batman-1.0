@@ -201,6 +201,9 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
   try {
     const assetId = accessorySelect.value;
     if (!assetId || !vrm || !vrmSha256) throw new Error("Select an accessory after the VRM loads");
+    const targetVrm = vrm;
+    const targetModelSha = vrmSha256;
+    const targetGeneration = modelGeneration;
     if (accessoryHandles.has(assetId)) throw new Error("Already attached");
     const list = await (await fetch("/accessories/" + encodeURIComponent(profile) + ".json", {cache:"no-store"})).json();
     const record = list.find((item) => item.asset_id === assetId);
@@ -211,6 +214,10 @@ document.getElementById("accessory-attach").addEventListener("click", async () =
     const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((v) => v.toString(16).padStart(2,"0")).join("");
     if (hash !== record.sha256) throw new Error("Accessory SHA-256 mismatch");
     const gltf = await accessoryLoader.parseAsync(bytes, location.href);
+    if (previewDisposed || vrm !== targetVrm || vrmSha256 !== targetModelSha || modelGeneration !== targetGeneration) {
+      disposeBatmanScene(gltf.scene);
+      throw new Error("The active Avatar changed while the accessory was loading. Try again.");
+    }
     let savedMapping = null;
     try { savedMapping = loadBatmanAccessoryMapping(localStorage, profile, vrmSha256, record.sha256); }
     catch (storageError) { accessoryStatus.textContent = "Saved position unavailable; using defaults."; }
