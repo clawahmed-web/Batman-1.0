@@ -897,3 +897,12 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Maps actual playback frame values into standard VRM `aa/ih/ou/ee/oh` expression weights; applies silence gating, clamping and smooth interpolation while keeping emotion and blink independent.
 - Adds focused JS tests and preview contract assertions; Ubuntu/Windows three-repeat CI workflow is included.
 - The current browser preview receiver is not yet wired to the Python playback producer. P126 is the end-to-end transport bridge; until then this is a receiver/controller implementation, not complete audio lip-sync.
+
+
+## Planned interaction roadmap — P126–P129
+- **P126:** loopback-only bridge from the real Python playback viseme producer to the browser VRM receiver, with bounded queues, timing, session isolation and teardown.
+- **P127:** opt-in local webcam hand tracking (landmarks, smoothing, confidence, permission/active indicators, camera stop and privacy-safe local processing). Detection alone never executes privileged commands.
+- **P128:** air-gesture recognition (open palm, fist, thumbs-up, point, pinch, directional swipes and two-hand raise), with debounce, cooldown, visible feedback and explicit permission gates.
+- **P129:** assistant-specific gesture response profiles. One shared tracker feeds the selected assistant profile and then the selected Avatar's supported motion capabilities. Persona changes expression style, never permissions.
+- Keep camera tracking, gesture classification, assistant identity, Persona, Avatar and action authorization as separate layers. Raw camera frames remain local and are not recorded/uploaded by default.
+- Browser/Webcam support and owner-device visual acceptance must be tested separately from unit/CI coverage.
