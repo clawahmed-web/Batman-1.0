@@ -26,7 +26,7 @@ test("reduced motion scales eye and head attention", () => {
 
 test("head attention uses its own quieter target instead of double-scaling eye gaze", () => {
   const target = computeBatmanAttentionTarget({ time: 2, state: "THINKING" });
-  assert.ok(Math.abs(target.head.yaw - target.eyes.yaw * 0.34) < 1e-12);
+  assert.ok(Math.abs(target.head.yaw - target.eyes.yaw * (0.34 / 0.95)) < 1e-12);
   assert.ok(Math.abs(target.head.pitch - target.eyes.pitch / 0.90 * 0.30) < 1e-12);
   const nodes = new Map(["head", "leftEye", "rightEye"].map(name => [name, { quaternion: new FakeQuaternion() }]));
   const controller = createBatmanAttentionController({ Quaternion: FakeQuaternion, Euler: FakeEuler }, {
