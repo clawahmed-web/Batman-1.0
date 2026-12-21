@@ -3260,19 +3260,32 @@ class JarvisLive:
             print(f"[JARVIS] Reconnecting in {delay}s...")
             await asyncio.sleep(delay)
 
-def _exit_process(code: int = 0) -> None:
-    """End the process on purpose, after the atexit handlers.
+_EXIT_HANDLERS_RAN = False
 
-    A normal interpreter exit waits on every worker thread still inside a tool —
-    a plugin loop, a long download — so the window could close while the process
-    stayed behind. The atexit handlers still run first: plugins hand things back
-    there (cloud_agent returns Telegram to the server)."""
+
+def _run_exit_handlers() -> None:
+    """Run process hand-back hooks once, before exit or a restart handoff."""
+    global _EXIT_HANDLERS_RAN
+    if _EXIT_HANDLERS_RAN:
+        return
+    _EXIT_HANDLERS_RAN = True
     import atexit
-    import os as _os
     try:
         atexit._run_exitfuncs()
     except Exception:
-        pass
+        traceback.print_exc()
+
+
+def _exit_process(code: int = 0) -> None:
+    """End the process after registered services have handed resources back.
+
+    A normal interpreter exit waits on worker threads still inside tools. Run
+    plugin/service atexit hooks explicitly so the window cannot close while the
+    old process remains alive. Restart calls the same hook before launching its
+    replacement, preventing old plugin services from overlapping the new run.
+    """
+    import os as _os
+    _run_exit_handlers()
     try:
         sys.stdout.flush()
         sys.stderr.flush()
@@ -3281,11 +3294,31 @@ def _exit_process(code: int = 0) -> None:
     _os._exit(code)
 
 
+def _restart_command() -> list[str]:
+    """Build a fresh-process command for source and frozen installations."""
+    if getattr(sys, "frozen", False):
+        return [sys.executable, *sys.argv[1:]]
+    return [sys.executable, str(Path(sys.argv[0]).resolve()), *sys.argv[1:]]
+
+
 def main():
     from core.runtime_identity import runtime_profile
     runtime_profile()
     ui = JarvisUI("face.png")
     holder: dict = {}
+    runtime_stopped = threading.Event()
+    restart_requested = threading.Event()
+
+    def request_runtime_restart():
+        # The UI exposes this action only after asyncio.run has unwound.
+        # Never start a replacement while the previous session is active.
+        if not runtime_stopped.is_set():
+            ui.write_log("ERR: Restart is unavailable until the previous runtime has stopped.")
+            return
+        restart_requested.set()
+        ui.root.quit()
+
+    ui.set_runtime_restart_handler(request_runtime_restart)
 
     def runner():
         ui.wait_for_api_key()
@@ -3296,9 +3329,9 @@ def main():
         except KeyboardInterrupt:
             print("\n🔴 Shutting down...")
         except Exception as e:
-            # The supervisor deliberately stops on non-transient faults. Keep
-            # the full diagnostic in the terminal, but show only a safe summary
-            # in the HUD so provider messages cannot leak credentials.
+            # asyncio.run has unwound and closed its event loop before this
+            # action becomes visible, so a replacement cannot overlap a session.
+            runtime_stopped.set()
             traceback.print_exc()
             try:
                 ui.report_runtime_failure(e)
@@ -3306,20 +3339,45 @@ def main():
                 print(f"[JARVIS] runtime failure notice unavailable: {report_error!r}")
                 ui.set_state("SLEEPING")
                 ui.write_log(
-                    "ERR: Assistant runtime stopped. Review the terminal log, "
-                    "then close and reopen BATMAN."
+                    "ERR: Assistant runtime stopped. Review the terminal log; "
+                    "restart is available after cleanup."
                 )
 
-    threading.Thread(target=runner, daemon=True).start()
+    threading.Thread(target=runner, daemon=True, name="batman-runtime").start()
     ui.root.mainloop()
 
-    # The window is closed: write the session summary, stop the engines, go.
+    # The old runtime is already stopped before a restart can be requested.
+    # Finish its background engines before starting a clean replacement process.
     jarvis = holder.get("jarvis")
     if jarvis is not None:
         try:
             jarvis.finish()
         except Exception as e:
             print(f"[JARVIS] finish: {e!r}")
+
+    while restart_requested.is_set():
+        try:
+            # Release plugin/service resources before the replacement process
+            # can initialize its own listeners and background workers.
+            _run_exit_handlers()
+            _subprocess.Popen(
+                _restart_command(),
+                cwd=str(Path.cwd()),
+                close_fds=True,
+            )
+            break
+        except Exception as e:
+            traceback.print_exc()
+            restart_requested.clear()
+            ui.show_content(
+                "Restart could not start",
+                f"BATMAN could not start a replacement process ({type(e).__name__}).\n"
+                "The previous runtime has been cleaned up. Check the terminal log "
+                "and try RESTART BATMAN again, or close the app."
+            )
+            ui.set_runtime_restart_enabled(True)
+            ui.root.mainloop()
+
     _exit_process(0)
 
 if __name__ == "__main__":

@@ -104,6 +104,7 @@ class MainWindow(QMainWindow):
     _log_sig        = pyqtSignal(str)
     _state_sig      = pyqtSignal(str)
     _content_sig    = pyqtSignal(str, str)   # (title, text) — thread-safe content display
+    _runtime_failure_sig = pyqtSignal(str)  # safe error type only; adds restart action
     _codejob_sig    = pyqtSignal(object)     # dev_agent job state — live coding panel
     _reconfig_sig   = pyqtSignal()           # trigger setup overlay from any thread
     _camera_sig     = pyqtSignal(bytes)      # show camera frame preview (small overlay)
@@ -166,6 +167,7 @@ class MainWindow(QMainWindow):
             (screen.height() - _DEFAULT_H) // 2,
         )
 
+        self.on_runtime_restart = None  # callable only after the previous runtime has stopped
         self.on_text_command   = None
         self.on_remote_clicked = None   # callable: () -> (url, key) | None
         self.on_interrupt      = None   # callable: () -> None — stop JARVIS mid-speech
@@ -436,6 +438,7 @@ class MainWindow(QMainWindow):
         self._log_sig.connect(self._log.append_log)
         self._state_sig.connect(self._apply_state)
         self._content_sig.connect(self._show_content)
+        self._runtime_failure_sig.connect(self._show_runtime_failure)
         self._codejob_sig.connect(self._show_code_job)
         self._reconfig_sig.connect(self._show_setup)
         self._camera_sig.connect(self._show_camera_frame)
@@ -2033,6 +2036,25 @@ class MainWindow(QMainWindow):
             }}
         """ + scroll_css())
         w.body.addWidget(self._content_display)
+
+        self._runtime_restart_btn = QPushButton("↻  RESTART BATMAN")
+        self._runtime_restart_btn.setFixedHeight(34)
+        self._runtime_restart_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._runtime_restart_btn.setStyleSheet(f"""
+            QPushButton {{
+                color: {C.BG}; background: {C.PRI};
+                border: none; border-radius: 5px; padding: 5px 12px;
+                font-weight: 700;
+            }}
+            QPushButton:hover {{ background: {C.WHITE}; }}
+            QPushButton:disabled {{ color: {C.TEXT_DIM}; background: {C.BG}; }}
+        """)
+        self._runtime_restart_btn.setToolTip(
+            "Start a fresh BATMAN process after the stopped runtime has been cleaned up"
+        )
+        self._runtime_restart_btn.clicked.connect(self._request_runtime_restart)
+        self._runtime_restart_btn.hide()
+        w.body.addWidget(self._runtime_restart_btn)
         return w
 
     def _reveal_below_hud(self, panel: QWidget, want: int) -> None:
@@ -2053,6 +2075,30 @@ class MainWindow(QMainWindow):
         new[0] = max(total - want, 120)
         new[idx] = want
         split.setSizes(new)
+
+    def _show_runtime_failure(self, error_type: str):
+        """Show the stopped-runtime notice and its explicit restart action."""
+        safe_type = str(error_type or "RuntimeError")[:80]
+        self._show_content(
+            "Assistant runtime stopped",
+            "The assistant stopped after a non-transient failure.\n"
+            f"Error type: {safe_type}\n"
+            "Automatic retry is paused. Review the terminal/error log and "
+            "configuration before restarting."
+        )
+        self._runtime_restart_btn.setEnabled(True)
+        self._runtime_restart_btn.show()
+
+    def _request_runtime_restart(self):
+        """Ask the app controller to perform a clean process handoff."""
+        callback = getattr(self, "on_runtime_restart", None)
+        if not callable(callback):
+            self._log.append_log(
+                "ERR: Restart is unavailable because the runtime controller is not ready."
+            )
+            return
+        self._runtime_restart_btn.setEnabled(False)
+        callback()
 
     def _show_content(self, title: str, text: str):
         """Slot — runs on Qt main thread. Updates and shows the content panel."""
