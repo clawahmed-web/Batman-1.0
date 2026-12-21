@@ -973,5 +973,6 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Playback batches never mix generations. If a newer generation arrives while an older batch is being assembled, it is held for the next pass rather than appended to the older audio.
 - Adds Node tests for monotonic generation acceptance and Python source-contract tests for queue tagging, interruption invalidation, playback filtering and propagation through both HUD renderers and the browser.
 - The integrated workflow repeats Python and Node lifecycle suites three times on Ubuntu and Windows.
+- Normal end-of-turn handling rechecks the completion event and audio queue while holding the generation lock before advancing the epoch, closing a race where a stale timeout could invalidate a new turn's first audio chunk.
 - Exact-head Ubuntu/Windows CI is pending. The currently buffered physical speaker output may still finish within the audio device's existing buffer; this patch prevents stale mouth schedules from being reintroduced after stop.
 - Real speaker interruption, browser/WebGL facial quality and owner-device acceptance remain separate.
