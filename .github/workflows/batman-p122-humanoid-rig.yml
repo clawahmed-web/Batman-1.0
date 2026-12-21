@@ -3,7 +3,9 @@ on:
   pull_request:
     paths:
       - "app/dashboard/static/avatar_rig_diagnostics.js"
+      - "app/dashboard/static/avatar_preview.html"
       - "tests-js/avatar_rig_diagnostics.test.mjs"
+      - "tests/test_avatar_preview_page.py"
       - ".github/workflows/batman-p122-humanoid-rig.yml"
   push:
     branches: ["qa/p122-humanoid-rig-diagnostics"]
@@ -19,9 +21,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Repeat focused rig diagnostics three times
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Repeat rig and live-preview integration tests three times
         shell: bash
         run: |
+          set -e
           for attempt in 1 2 3; do
             node --test tests-js/avatar_rig_diagnostics.test.mjs
+            python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
           done
