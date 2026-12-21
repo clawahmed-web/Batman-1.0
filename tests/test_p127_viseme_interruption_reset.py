@@ -29,3 +29,19 @@ class VisemeInterruptionResetTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_any_direct_transition_out_of_speaking_clears_visemes(self):
+        source = (ROOT / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        start = source.index("window.setBatmanState = (nextState) =>")
+        end = source.index("window.setBatmanSpeaking =", start)
+        transition = source[start:end]
+        self.assertIn('const leavingSpeech = motionState === "SPEAKING" && normalized !== "SPEAKING";', transition)
+        self.assertIn("if (leavingSpeech) window.clearBatmanVisemeSchedule?.();", transition)
+
+    def test_speaking_to_speaking_does_not_clear_continuous_batches(self):
+        source = (ROOT / "app" / "dashboard" / static" / "avatar_preview.html").read_text(encoding="utf-8")
+        start = source.index("window.setBatmanState = (nextState) =>")
+        end = source.index("window.setBatmanSpeaking =", start)
+        transition = source[start:end]
+        self.assertIn('const leavingSpeech = motionState === "SPEAKING" && normalized !== "SPEAKING";', transition)
+        self.assertNotIn('if (normalized === "SPEAKING") window.clearBatmanVisemeSchedule', transition)
