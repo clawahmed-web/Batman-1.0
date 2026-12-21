@@ -2,8 +2,10 @@ name: BATMAN P122 humanoid rig diagnostics
 on:
   pull_request:
     paths:
+      - "app/dashboard/static/avatar_attention.js"
       - "app/dashboard/static/avatar_rig_diagnostics.js"
       - "app/dashboard/static/avatar_preview.html"
+      - "tests-js/avatar_attention.test.mjs"
       - "tests-js/avatar_rig_diagnostics.test.mjs"
       - "tests/test_avatar_preview_page.py"
       - ".github/workflows/batman-p122-humanoid-rig.yml"
@@ -29,6 +31,7 @@ jobs:
         run: |
           set -e
           for attempt in 1 2 3; do
+            node --test tests-js/avatar_attention.test.mjs
             node --test tests-js/avatar_rig_diagnostics.test.mjs
             python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
           done
