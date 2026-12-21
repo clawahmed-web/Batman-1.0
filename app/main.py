@@ -66,6 +66,7 @@ from memory.memory_manager import (
 # (screen_process, close_camera, save_memory, manage_monitor, shutdown_jarvis,
 # system_status).
 from core import inputlock, outcome
+from core.playback_output import InterruptibleOutput
 from core.action_loader import strip_meta
 from actions.screen_processor  import _capture_camera, _capture_screen
 from actions.system_monitor    import SystemMonitor, get_system_status
@@ -610,6 +611,7 @@ class JarvisLive:
         self._interrupted          = False   # True while draining audio after user interrupt
         self._playback_generation  = 0       # invalidates queued/in-flight chunks after speech stops
         self._playback_generation_lock = threading.Lock()
+        self._playback_output = InterruptibleOutput()
         # Which engine is holding the conversation, and what it can do.
         # None means Gemini Live — the default and, unless somebody has gone to
         # the providers settings and chosen otherwise, always the case. Every
@@ -1365,6 +1367,9 @@ class JarvisLive:
         with self._playback_generation_lock:
             self._interrupted = True
             self._playback_generation += 1
+            # Serialize the device abort with generation assignment so a new
+            # turn cannot begin writing between invalidation and buffer flush.
+            self._playback_output.interrupt(self._playback_generation)
         q = self.audio_in_queue
         if q:
             drained = 0
@@ -2168,6 +2173,10 @@ class JarvisLive:
             self.ui.write_log(f"SYS: Speaker '{_spk_name}' unavailable — using system default.")
             stream = _open_spk(None)
 
+        with self._playback_generation_lock:
+            _output_generation = self._playback_generation
+        self._playback_output.attach(stream, _output_generation)
+
         # Ask the device how far behind the speakers actually are, rather than
         # assuming. This is what the echo tail is sized from, so a machine with a
         # large audio buffer gets a correspondingly longer guard — and one with a
@@ -2293,16 +2302,28 @@ class JarvisLive:
                     with self._playback_generation_lock:
                         if self._interrupted or generation != self._playback_generation:
                             continue
-                    await asyncio.to_thread(stream.write, bytes(batch))
+                    written = await asyncio.to_thread(
+                        self._playback_output.write, bytes(batch), generation
+                    )
+                    if not written:
+                        continue
                 except (RuntimeError, asyncio.CancelledError):
                     break   # executor shutting down — exit cleanly
         except Exception as e:
             print(f"[JARVIS] ❌ Play: {e}")
             raise
         finally:
+            self._playback_output.detach(stream)
             self.set_speaking(False)
-            stream.stop()
-            stream.close()
+            try:
+                if stream.active:
+                    stream.stop()
+            except Exception:
+                pass
+            try:
+                stream.close()
+            except Exception:
+                pass
 
     # ── Morning briefing ────────────────────────────────────────────────────────
 

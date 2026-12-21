@@ -972,3 +972,11 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Preserved the original CRLF line endings in `app/main.py`, reducing its reported diff from 6,290 line changes to 124 meaningful additions/deletions.
 - Exact-head dedicated push run [50782137700](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782137700), dedicated PR run [50782144114](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782144114), and integrated lifecycle run [50782144191](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782144191) passed on Ubuntu and Windows. Focused suites repeated three times per platform.
 - Audio already submitted to the physical output device may finish within its existing buffer. Physical interruption/restart timing, Arabic lip-sync quality, representative browser/WebGL facial appearance and owner-device acceptance remain separate checks.
+
+
+## P134 — interruptible speaker output (candidate)
+- Branch: `qa/p134-interruptible-output-flush-v2`, based on the latest P133 branch head.
+- Adds a thread-safe controller around the existing `RawOutputStream`. Explicit interruption advances the output generation and calls PortAudio `abort()` to discard pending device-buffered audio where supported.
+- Old-generation writes are rejected; the playback worker restarts the stream on demand for the next generation. Normal turn completion does not abort, preserving natural audio drain.
+- Adds fake-stream regressions for in-flight abort, stale-generation rejection, restart, detach and monotonic generation handling. Dedicated workflow repeats P134/P133/P127 suites three times on Ubuntu and Windows.
+- Automated fake-stream tests do not prove hardware/driver behavior. Physical speaker, Bluetooth/USB endpoint and owner-PC rapid interruption/restart acceptance remain pending.
