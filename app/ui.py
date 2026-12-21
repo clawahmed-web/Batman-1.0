@@ -276,6 +276,27 @@ class JarvisUI:
     def write_log(self, text: str):
         self._win._log_sig.emit(text)
 
+    def report_runtime_failure(self, error: BaseException) -> None:
+        """Show a safe, actionable stopped-runtime notice from the worker thread.
+
+        Do not copy exception text into the HUD: provider exceptions can contain
+        request details or credentials. The terminal retains the full traceback.
+        """
+        error_type = type(error).__name__[:80]
+        title = "Assistant runtime stopped"
+        detail = (
+            "The assistant stopped after a non-transient failure.\n"
+            f"Error type: {error_type}\n"
+            "Automatic retry is paused. Review the terminal/error log and "
+            "configuration, then close and reopen BATMAN."
+        )
+        self.set_state("SLEEPING")
+        self.write_log(
+            f"ERR: {title} ({error_type}). Automatic retry is paused; "
+            "review the error log, then close and reopen BATMAN."
+        )
+        self.show_content(title, detail)
+
     def wait_for_api_key(self):
         while not self._win._ready:
             time.sleep(0.1)
