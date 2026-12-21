@@ -480,6 +480,47 @@ let motionState = "IDLE";
 let resumeMotionState = "IDLE";
 let activeExpression = "neutral";
 let activeVisemeFrame = null;
+let visemeSchedule = [];
+let visemeScheduleStart = 0;
+let visemeScheduleHop = 0.02;
+
+// Audio batches arrive before playback. Keep one bounded timeline keyed to the
+// desktop's predicted audible start time instead of replacing the current batch.
+window.setBatmanVisemeSchedule = (frames, hop, at) => {
+  if (!Array.isArray(frames) || !Number.isFinite(hop) || !Number.isFinite(at)) return false;
+  const clean = frames.slice(0, 512).filter(frame =>
+    Array.isArray(frame) && frame.length >= 3 && frame.slice(0, 3).every(Number.isFinite)
+  ).map(frame => frame.slice(0, 3).map(value => Math.max(-1, Math.min(1, value))));
+  if (!clean.length) return false;
+  const step = Math.max(0.001, Math.min(0.1, hop));
+  if (visemeSchedule.length && Math.abs(visemeScheduleHop - step) < 1e-6) {
+    const offset = Math.round((at - visemeScheduleStart) / step);
+    if (offset >= 0 && offset <= visemeSchedule.length + 1) {
+      visemeSchedule = visemeSchedule.slice(0, offset).concat(clean);
+      return true;
+    }
+  }
+  visemeSchedule = clean;
+  visemeScheduleStart = at;
+  visemeScheduleHop = step;
+  return true;
+};
+
+function updateBatmanVisemeClock() {
+  if (!visemeSchedule.length) { activeVisemeFrame = null; return; }
+  const index = Math.floor((Date.now() / 1000 - visemeScheduleStart) / visemeScheduleHop);
+  if (index < 0) { activeVisemeFrame = null; return; }
+  if (index >= visemeSchedule.length) {
+    activeVisemeFrame = null;
+    visemeSchedule = [];
+    return;
+  }
+  activeVisemeFrame = visemeSchedule[index];
+  if (index > 64) {
+    visemeSchedule = visemeSchedule.slice(index);
+    visemeScheduleStart += index * visemeScheduleHop;
+  }
+}
 let modelGeneration = 0;
 let activeModelAbortController = null;
 let activeAppearanceAbortController = null;
@@ -724,6 +765,7 @@ function animate() {
   if (previewDisposed) return;
   animationFrameId = requestAnimationFrame(animate);
   const delta = clock.getDelta();
+  updateBatmanVisemeClock();
   if (vrm) {
     attentionController?.beforeVrmUpdate();
     motionController?.beforeVrmUpdate();
