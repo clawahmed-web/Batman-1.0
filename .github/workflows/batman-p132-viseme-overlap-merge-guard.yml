@@ -15,6 +15,7 @@ on:
       - "tests-js/avatar_viseme_schedule.test.mjs"
       - "tests-js/avatar_expression.test.mjs"
       - "tests/test_p127_viseme_interruption_reset.py"
+      - "handoff/P133-DEVICE-ACCEPTANCE.md"
       - ".github/workflows/batman-p132-viseme-overlap-merge-guard.yml"
   push:
     branches: ["qa/p132-viseme-overlap-merge-guard"]
