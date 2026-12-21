@@ -398,3 +398,13 @@
 - Recheck that the P150 voice shutdown still awaits goodbye and summary, then unwinds the TaskGroup before Qt exits and `JarvisLive.finish()` runs.
 - Owner-device acceptance remains required for active speech, active background work, physical input/output device release, dashboard/phone cleanup and no orphan process.
 - Do not start P152 until P151 CI is green and the next real lifecycle gap is reviewed.
+
+
+## P152 — verification
+- Review PR #155 as a child of P151 PR #154; preserve P147 → P148 → P149 → P150 → P151 → P152 order.
+- Require exact-head Ubuntu and Windows P152 workflows to pass all three repetitions.
+- Confirm the integration test order: child worker finalizer → async session resource exit → UI quit callback.
+- Confirm ordinary failures and mixed shutdown/failure exception groups still propagate to runtime failure reporting.
+- Recheck that `JarvisLive.finish()` remains on the UI/main thread after the mainloop exits.
+- Owner-device acceptance remains required for microphone/speaker release, dashboard/phone cleanup and no-orphan-process behavior.
+- Do not start P153 until P152 CI is green and the next real lifecycle gap is reviewed.

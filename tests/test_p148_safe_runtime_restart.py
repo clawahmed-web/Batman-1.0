@@ -39,7 +39,12 @@ class SafeRuntimeRestartTests(unittest.TestCase):
         callback = source[source.index("    def request_runtime_restart():"):source.index("    ui.set_runtime_restart_handler")]
         self.assertIn("if not runtime_stopped.is_set():", callback)
         runner = source[source.index("    def runner():"):source.index("    threading.Thread(target=runner")]
-        self.assertLess(runner.index("asyncio.run(jarvis.run())"), runner.index("runtime_stopped.set()"))
+        self.assertIn("run_runtime(jarvis.run, _on_runtime_shutdown)", runner)
+        callback_start = runner.index("def _on_runtime_shutdown():")
+        callback_end = runner.index("try:", callback_start)
+        shutdown_callback = runner[callback_start:callback_end]
+        self.assertIn("runtime_stopped.set()", shutdown_callback)
+        self.assertIn("ui.root.quit()", shutdown_callback)
         self.assertIn("ui.report_runtime_failure(e)", runner)
 
     def test_cleanup_precedes_new_process_and_process_exit(self):

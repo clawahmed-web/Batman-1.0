@@ -58,8 +58,11 @@ class GracefulVoiceShutdownTests(unittest.TestCase):
         start = MAIN.index("    def runner():", MAIN.index("def main():"))
         end = MAIN.index("    threading.Thread(target=runner", start)
         block = MAIN[start:end]
-        self.assertLess(block.index("asyncio.run(jarvis.run())"), block.index("except ShutdownSignal:"))
-        self.assertLess(block.index("runtime_stopped.set()"), block.index("ui.root.quit()"))
+        self.assertIn("run_runtime(jarvis.run, _on_runtime_shutdown)", block)
+        callback_start = block.index("def _on_runtime_shutdown():")
+        callback_end = block.index("try:", callback_start)
+        callback = block[callback_start:callback_end]
+        self.assertLess(callback.index("runtime_stopped.set()"), callback.index("ui.root.quit()"))
         self.assertNotIn("ui.report_runtime_failure(e)", block[:block.index("except KeyboardInterrupt:")])
 
     def test_finish_runs_after_mainloop_returns_and_before_process_exit(self):

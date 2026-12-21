@@ -1147,3 +1147,13 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Add seven executable tests against the real coordinator, replacing source-only confidence for the core coordination behavior.
 - Add Ubuntu/Windows CI with three repetitions of P151, P150, P149, P148, P147–P133 and P127 suites.
 - Physical audio-device and owner-machine process cleanup still require device acceptance.
+
+
+## P152 — post-asyncio runtime unwind boundary (candidate, 21 December 2026)
+- Branch: `qa/p152-runtime-unwind-boundary`, stacked on P151 PR #154.
+- Add `run_runtime(coroutine_factory, on_shutdown)` so the Qt quit callback cannot run until `asyncio.run` has completed TaskGroup cancellation and async context cleanup.
+- Route the production runner through the helper while preserving ordinary runtime failure reporting.
+- Tighten exception-group recognition: a group containing a shutdown signal plus a real sibling failure must propagate as a failure, not be silently treated as a clean shutdown.
+- Add five executable integration tests, including a real TaskGroup worker cancellation + async resource finalizer ordering test.
+- Add Ubuntu/Windows CI with three repetitions of P152, P151, P150, P149, P148, P147–P133 and P127 regressions.
+- Physical hardware and owner-device process-tree acceptance remains outstanding.
