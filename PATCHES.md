@@ -871,3 +871,6 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Safe fallbacks preserve imported animation and disable only unsupported procedural layers.
 - Dedicated Node tests cover full/partial/limited/non-VRM cases; Ubuntu/Windows workflow repeats the suite three times. Results pending exact-head CI.
 - Branch: `qa/p122-humanoid-rig-diagnostics` (stacked on P121 candidate).
+- Follow-up integration: the live VRM preview now runs the read-only rig diagnostic after model installation and displays rig status, enabled motion layers, missing core bones, fallbacks and warnings in a dedicated panel; it also exposes the report as `window.batmanVrmRigDiagnostics` for acceptance/debugging.
+- Preview integration is covered by the Python page-contract suite, now included in the three-repeat Windows/Ubuntu P122 workflow. Latest exact-head CI is running; no browser/WebGL visual acceptance is claimed.
+
