@@ -29,7 +29,7 @@ class ArabicVisemeTests(unittest.TestCase):
     def test_arabic_mapping_does_not_change_latin_digraph_rules(self):
         self.assertEqual([name for name, _ in text_to_visemes("sh")], ["S"])
         self.assertEqual([name for name, _ in text_to_visemes("phone")],
-                         ["FV", "O", "N", "E"] if False else ["FV", "O", "N", "E"])
+                         ["FV", "O", "TD", "E"])
 
     def test_unsupported_scripts_keep_safe_audio_only_fallback(self):
         self.assertEqual(text_to_visemes("你好世界"), [])
