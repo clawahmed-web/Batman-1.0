@@ -42,9 +42,13 @@ class GracefulVoiceShutdownTests(unittest.TestCase):
         start = MAIN.index("    async def _complete_shutdown(self) -> None:")
         end = MAIN.index("    async def _watch_reconnect", start)
         block = MAIN[start:end]
-        self.assertIn("await asyncio.gather(_goodbye(), self._wrap_up())", block)
+        self.assertIn("await complete_shutdown_sequence(", block)
         self.assertIn("self._shutdown_requested = True", block)
-        self.assertIn("self._shutdown_coordinator.signal()", block)
+        self.assertIn("goodbye", block)
+        self.assertIn("self._wrap_up", block)
+        self.assertIn("return_exceptions=True", COORDINATOR)
+        self.assertIn("finally:", COORDINATOR)
+        self.assertIn("coordinator.signal()", COORDINATOR)
 
     def test_repeated_shutdown_requests_are_coalesced(self):
         start = MAIN.index("    def _start_shutdown(self) -> bool:")
