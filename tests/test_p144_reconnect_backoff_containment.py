@@ -79,7 +79,9 @@ class ReconnectBackoffIntegrationTests(unittest.TestCase):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
         self.assertIn('f"NET: Temporary provider/network failure — retrying in {retry_delay}s."', source)
         self.assertIn('if classify_failure(e) == "transient":', source)
-        self.assertIn("await asyncio.sleep(delay)", source)
+        self.assertIn("delay = self._reconnect_backoff.current", source)
+        self.assertIn("await wait_or_shutdown(self._shutdown_coordinator, delay)", source)
+        self.assertIn("async def wait_or_shutdown(", (ROOT / "app" / "core" / "runtime_shutdown.py").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

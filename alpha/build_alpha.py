@@ -5,6 +5,17 @@ from pathlib import Path, PurePosixPath
 import zipfile
 
 EXTRA = (
+    'app/core/audio_health.py',
+    'app/core/audio_liveness.py',
+    'app/core/avatar_asset_catalog.py',
+    'app/core/failure_classifier.py',
+    'app/core/persona_library.py',
+    'app/core/persona_presets.py',
+    'app/core/playback_output.py',
+    'app/core/reconnect_backoff.py',
+    'app/core/reconnect_requests.py',
+    'app/core/runtime_shutdown.py',
+    'app/core/supervisor_errors.py',
     'app/core/active_profile.py',
     'app/core/agent_hub.py',
     'app/core/agent_runtime.py',

@@ -20,7 +20,7 @@ class GracefulVoiceShutdownTests(unittest.TestCase):
 
     def test_shutdown_watcher_is_owned_by_the_session_taskgroup(self):
         start = MAIN.index("    async def _watch_shutdown")
-        end = MAIN.index("    async def _watch_reconnect", start)
+        end = MAIN.index("    def request_shutdown", start)
         watcher = MAIN[start:end]
         self.assertIn("await self._shutdown_coordinator.wait()", watcher)
         task_group_start = MAIN.index("asyncio.TaskGroup() as tg")
@@ -28,23 +28,34 @@ class GracefulVoiceShutdownTests(unittest.TestCase):
         task_group = MAIN[task_group_start:task_group_end]
         self.assertIn("tg.create_task(self._watch_shutdown())", task_group)
 
-    def test_shutdown_tool_finishes_goodbye_and_summary_then_signals(self):
+    def test_voice_tool_requests_the_shared_shutdown_sequence(self):
         start = MAIN.index('            elif name == "shutdown_jarvis":')
         end = MAIN.index("            elif self._action_registry.has(name):", start)
         block = MAIN[start:end]
-        self.assertIn("await asyncio.gather(_goodbye(), self._wrap_up())", block)
-        self.assertIn("self._shutdown_requested = True", block)
-        self.assertIn("self._shutdown_coordinator.signal()", block)
+        self.assertIn("if not self._start_shutdown():", block)
+        self.assertIn('self.ui.write_log("SYS: Shutdown is already in progress.")', block)
         self.assertNotIn("_stop_engines()", block)
         self.assertNotIn("_exit_process(", block)
+        self.assertNotIn("asyncio.create_task(_do_shutdown())", block)
+
+    def test_shared_shutdown_sequence_finishes_goodbye_and_summary_then_signals(self):
+        start = MAIN.index("    async def _complete_shutdown(self) -> None:")
+        end = MAIN.index("    async def _watch_reconnect", start)
+        block = MAIN[start:end]
+        self.assertIn("await complete_shutdown_sequence(", block)
+        self.assertIn("self._shutdown_requested = True", block)
+        self.assertIn("goodbye", block)
+        self.assertIn("self._wrap_up", block)
+        self.assertIn("return_exceptions=True", COORDINATOR)
+        self.assertIn("finally:", COORDINATOR)
+        self.assertIn("coordinator.signal()", COORDINATOR)
 
     def test_repeated_shutdown_requests_are_coalesced(self):
-        start = MAIN.index('            elif name == "shutdown_jarvis":')
-        end = MAIN.index("            elif self._action_registry.has(name):", start)
+        start = MAIN.index("    def _start_shutdown(self) -> bool:")
+        end = MAIN.index("    async def _complete_shutdown", start)
         block = MAIN[start:end]
         self.assertIn("if not self._shutdown_coordinator.begin():", block)
-        self.assertIn('self.ui.write_log("SYS: Shutdown is already in progress.")', block)
-        self.assertEqual(block.count("asyncio.create_task(_do_shutdown())"), 1)
+        self.assertIn("self._keep_task(asyncio.create_task(self._complete_shutdown()))", block)
 
     def test_supervisor_propagates_shutdown_as_control_flow(self):
         start = MAIN.index("            except BaseException as e:", MAIN.index("async def run(self):"))

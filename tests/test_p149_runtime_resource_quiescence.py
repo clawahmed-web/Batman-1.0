@@ -116,9 +116,15 @@ class RuntimeResourceQuiescenceTests(unittest.TestCase):
         start = source.index("    def finish(self, timeout: float = 15.0) -> bool:")
         end = source.index("    # ── Routines (core/routines)", start)
         method = source[start:end]
-        self.assertIn("self._playback_output.retire()", method)
-        self.assertIn("self._audio_liveness.set_stream_active(False)", method)
-        self.assertIn("self._finished = self._stop_engines()", method)
+        # P153 centralizes cleanup so every release step runs even when
+        # an earlier step fails. Assert the callable handoff and its order,
+        # rather than requiring the pre-P153 inline-call syntax.
+        self.assertIn("self._finished = run_cleanup_steps(", method)
+        retire = method.index("self._playback_output.retire,")
+        liveness = method.index("self._audio_liveness.set_stream_active(False)")
+        stop_engines = method.index("self._stop_engines,")
+        self.assertLess(retire, liveness)
+        self.assertLess(liveness, stop_engines)
         self.assertIn("with self._finish_lock:", method)
 
     def test_restart_waits_for_task_engine_quiescence(self):
