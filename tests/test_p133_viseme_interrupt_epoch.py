@@ -18,6 +18,18 @@ class VisemeInterruptEpochTests(unittest.TestCase):
         self.assertIn("interrupted_turn = self._interrupted", source)
         self.assertIn("self.ui.push_visemes(frames, hop, at, generation)", source)
 
+    def test_playback_batch_never_mixes_generations(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        self.assertIn("queued_generation, queued_chunk = queued_item", source)
+        self.assertIn("if queued_generation != generation:", source)
+        self.assertIn("pending_item = queued_item", source)
+        self.assertIn("batch.extend(queued_chunk)", source)
+
+    def test_window_clears_both_classic_and_full_body_viseme_schedules(self):
+        source = (ROOT / "app" / "gui" / "window.py").read_text(encoding="utf-8")
+        self.assertIn("self.hud.clear_visemes(generation)", source)
+        self.assertIn("widget.clear_visemes(generation)", source)
+
     def test_interrupt_invalidates_generation_before_draining_queue(self):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
         start = source.index("def interrupt(self) -> None:")
