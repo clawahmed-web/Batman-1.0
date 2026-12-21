@@ -16,10 +16,12 @@ class InterruptibleOutput:
         self._lock = threading.RLock()
         self._stream = None
         self._generation = 0
+        self._stream_epoch = 0
 
     def attach(self, stream, generation: int = 0) -> None:
         with self._lock:
             self._stream = stream
+            self._stream_epoch += 1
             self._generation = max(self._generation, int(generation))
 
     def interrupt(self, generation: int) -> bool:
@@ -49,6 +51,7 @@ class InterruptibleOutput:
         generation = int(generation)
         with self._lock:
             stream = self._stream
+            stream_epoch = self._stream_epoch
             if stream is None or generation < self._generation:
                 return False
             if generation > self._generation:
@@ -64,14 +67,21 @@ class InterruptibleOutput:
             stream.write(data)
         except Exception:
             with self._lock:
-                if generation < self._generation:
+                if (generation < self._generation or
+                        stream is not self._stream or
+                        stream_epoch != self._stream_epoch):
                     return False
             raise
 
         with self._lock:
-            return generation == self._generation
+            return (
+                generation == self._generation
+                and stream is self._stream
+                and stream_epoch == self._stream_epoch
+            )
 
     def detach(self, stream=None) -> None:
         with self._lock:
             if stream is None or self._stream is stream:
                 self._stream = None
+                self._stream_epoch += 1
