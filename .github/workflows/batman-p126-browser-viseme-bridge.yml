@@ -1,0 +1,40 @@
+name: BATMAN P126 browser viseme playback bridge
+on:
+  pull_request:
+    paths:
+      - 'app/gui/avatar_creator.py'
+      - 'app/gui/window.py'
+      - 'app/dashboard/static/avatar_preview.html'
+      - 'tests/test_p126_browser_viseme_bridge.py'
+      - '.github/workflows/batman-p126-browser-viseme-bridge.yml'
+  push:
+    branches: ['qa/p126-browser-viseme-playback-bridge']
+permissions:
+  contents: read
+jobs:
+  viseme-bridge:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat focused VRM viseme bridge regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest discover -s tests -p "test_p126_browser_viseme_bridge.py" -v
+            python -m unittest discover -s tests -p "test_avatar_preview_page.py" -v
+          done
