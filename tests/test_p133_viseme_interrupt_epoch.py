@@ -1,0 +1,59 @@
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class VisemeInterruptEpochTests(unittest.TestCase):
+    def test_receive_loop_tags_each_audio_chunk_with_current_generation(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        self.assertIn("self._playback_generation_lock = threading.Lock()", source)
+        self.assertIn("generation = self._playback_generation", source)
+        self.assertIn("(generation, _audio_data[_i : _i + _SLICE])", source)
+
+    def test_playback_loop_rejects_stale_generation_before_viseme_dispatch(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        self.assertIn("generation, chunk = item", source)
+        self.assertIn("generation != self._playback_generation", source)
+        self.assertIn("self.ui.push_visemes(frames, hop, at, generation)", source)
+
+    def test_interrupt_invalidates_generation_before_draining_queue(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        start = source.index("def interrupt(self) -> None:")
+        end = source.index("def speak(self, text: str):", start)
+        interrupt = source[start:end]
+        self.assertIn("self._interrupted = True", interrupt)
+        self.assertIn("self._playback_generation += 1", interrupt)
+        self.assertLess(interrupt.index("self._playback_generation += 1"), interrupt.index("q.get_nowait()"))
+
+    def test_normal_speech_stop_advances_generation_and_clears_ui(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        start = source.index("def set_speaking(self, value: bool):")
+        end = source.index("def set_push_to_talk", start)
+        stop = source[start:end]
+        self.assertIn("self._playback_generation += 1", stop)
+        self.assertIn("clear_visemes(generation)", stop)
+
+    def test_main_window_routes_generation_to_full_body_widget(self):
+        source = (ROOT / "app" / "gui" / "window.py").read_text(encoding="utf-8")
+        self.assertIn("def push_visemes(self, frames, hop: float, at: float, generation=None)", source)
+        self.assertIn("widget.push_visemes(frames, hop, at, generation)", source)
+        self.assertIn("def clear_visemes(self, generation=None)", source)
+        self.assertIn("widget.clear_visemes(generation)", source)
+
+    def test_avatar_widget_rejects_older_generation_and_syncs_page_reload(self):
+        source = (ROOT / "app" / "gui" / "avatar_creator.py").read_text(encoding="utf-8")
+        self.assertIn("self._viseme_generation = 0", source)
+        self.assertIn("generation < self._viseme_generation", source)
+        self.assertIn("window.setBatmanVisemeGeneration", source)
+        self.assertIn("def clear_visemes(self, generation=None)", source)
+
+    def test_preview_checks_generation_before_accepting_schedule(self):
+        source = (ROOT / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
+        self.assertIn("createBatmanVisemeGenerationGuard", source)
+        self.assertIn("if (!visemeGeneration.accepts(generation)) return false;", source)
+        self.assertIn("window.clearBatmanVisemeSchedule = (generation) =>", source)
+
+
+if __name__ == "__main__":
+    unittest.main()
