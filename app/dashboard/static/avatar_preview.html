@@ -49,6 +49,7 @@ import { createBatmanMotionController, normalizeBatmanMotionState } from "./avat
 import { createBatmanAttentionController } from "./avatar_attention.js";
 import { createBatmanExpressionController } from "./avatar_expression.js";
 import { createBatmanVisemeScheduler } from "./avatar_viseme_schedule.js";
+import { createBatmanVisemeGenerationGuard } from "./avatar_viseme_session.js";
 import { diagnoseBatmanHumanoidRig, selectBatmanMotionBones } from "./avatar_rig_diagnostics.js";
 import { attachBatmanAccessory, validateBatmanAccessoryDescriptor } from "./avatar_accessory_attachment.js";
 import { diagnoseBatmanAccessoryFit } from "./avatar_accessory_fit.js";
@@ -481,9 +482,15 @@ let motionState = "IDLE";
 let resumeMotionState = "IDLE";
 let activeExpression = "neutral";
 const visemeScheduler = createBatmanVisemeScheduler();
+const visemeGeneration = createBatmanVisemeGenerationGuard();
 let activeVisemeFrame = null;
-window.setBatmanVisemeSchedule = (frames, hop, at) => visemeScheduler.push(frames, hop, at);
-window.clearBatmanVisemeSchedule = () => {
+window.setBatmanVisemeGeneration = (generation) => visemeGeneration.set(generation);
+window.setBatmanVisemeSchedule = (frames, hop, at, generation = visemeGeneration.current) => {
+  if (!visemeGeneration.accepts(generation)) return false;
+  return visemeScheduler.push(frames, hop, at);
+};
+window.clearBatmanVisemeSchedule = (generation) => {
+  if (generation !== undefined && !visemeGeneration.set(generation)) return false;
   visemeScheduler.clear();
   activeVisemeFrame = null;
   expressionController?.setVisemeFrame(null);
