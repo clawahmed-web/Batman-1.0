@@ -1171,9 +1171,14 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Owner-device acceptance remains required for Windows close-button behavior, active speech/tasks, provider reconnect, physical audio release, dashboard/phone cleanup and no-orphan-process behavior.
 
 
-## P154 — thread-safe Qt application quit (candidate)
+## P154 — thread-safe Qt application quit (merged into main)
 Added a queued QObject signal bridge from runtime threads to QApplication.quit and routed production main.py quit paths through JarvisUI.request_app_quit(). The patch is specifically driven by the A03 Windows portable smoke failure after the real setup window opened but the process did not exit after WM_CLOSE. No smoke checks were relaxed. Added source-contract tests and a three-repeat Ubuntu/Windows P153 regression workflow. Exact-head CI and three clean portable launches are required before acceptance. See handoff/P154.md.
  
 
-## P155 — shutdown regression contract alignment (candidate)
+## P155 — shutdown regression contract alignment (merged into main)
 Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit API. Added a three-repeat Ubuntu/Windows combined shutdown regression workflow. No runtime safety assertion was relaxed. See handoff/P155.md.
+
+### Merge reconciliation — 21 December 2026
+- P154 and P155 are merged into `main` by PR #162, merge commit `4b3991a08797c1da80f06846e2ab23c08f6b1e28`.
+- P154/P155 exact-head Ubuntu and Windows regression workflows passed; the A03 portable clean-launch acceptance passed three fresh extraction/launch cycles.
+- The earlier candidate labels above are superseded by this merged status. Physical-device audio, Android and VRM visual acceptance remain open.
