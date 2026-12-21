@@ -874,3 +874,9 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Follow-up integration: the live VRM preview now runs the read-only rig diagnostic after model installation and displays rig status, enabled motion layers, missing core bones, fallbacks and warnings in a dedicated panel; it also exposes the report as `window.batmanVrmRigDiagnostics` for acceptance/debugging.
 - Preview integration is covered by the Python page-contract suite, now included in the three-repeat Windows/Ubuntu P122 workflow. Latest exact-head CI is running; no browser/WebGL visual acceptance is claimed.
 
+
+
+## P121 review follow-up — 21 December 2026
+- Code review found the attention controller reused eye targets for the head and applied a second attenuation, making head attention quieter than the declared target.
+- Corrected the controller to interpolate and apply independent head and eye targets; added a regression for the head/eye target relationship and controller output.
+- P122 carries the corrected P121 source and its head/eye regression. Exact-head P121 CI and representative real-VRM visual review remain separate acceptance checks.
