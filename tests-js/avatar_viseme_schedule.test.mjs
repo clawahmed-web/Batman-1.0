@@ -27,6 +27,18 @@ test("appends contiguous batches instead of replacing the audible schedule", () 
   assert.equal(clock.size, 2);
 });
 
+test("malformed frames become timed silence instead of compressing later visemes", () => {
+  const clock = createBatmanVisemeScheduler();
+  assert.equal(clock.push([
+    [0.2, 0.2, 0],
+    [0.7, NaN, 0],
+    [0.9, 0.9, 0]
+  ], 0.02, 15), true);
+  assert.deepEqual(clock.sample(15), [0.2, 0.2, 0]);
+  assert.deepEqual(clock.sample(15.02), [0, 0, 0]);
+  assert.deepEqual(clock.sample(15.04), [0.9, 0.9, 0]);
+});
+
 test("clamps viseme values and bounds queued frames", () => {
   const clock = createBatmanVisemeScheduler({ maxFrames: 32 });
   clock.push([[2, -1, -4], ...Array.from({ length: 100 }, () => [0.5, 0.5, 0.5])], 0.02, 1);
