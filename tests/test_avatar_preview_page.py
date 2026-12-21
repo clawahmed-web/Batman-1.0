@@ -66,7 +66,7 @@ class AvatarPreviewPageTests(unittest.TestCase):
         source = path.read_text(encoding="utf-8")
         self.assertIn("let activeAccessoryCatalogAbortController = null", source)
         self.assertIn("async function refreshAccessoryList(generation = modelGeneration, signal = null)", source)
-        self.assertIn("credentials:"same-origin", signal", source)
+        self.assertIn('credentials:"same-origin", signal', source)
         self.assertIn("activeAccessoryCatalogAbortController?.abort()", source)
         self.assertIn("refreshAccessoryList(generation, catalogController.signal)", source)
         self.assertIn("!signal?.aborted && generation === modelGeneration", source)
