@@ -934,3 +934,11 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Adds malformed-config and throwing-manager regressions plus a three-repeat Node workflow on Ubuntu and Windows.
 - Browser/WebGL quality with real VRM files remains a separate acceptance gate.
 - Branch: qa/p131-expression-controller-hardening, stacked on P130 candidate.
+
+
+## P132 — viseme scheduler overlap merge guard (candidate)
+- Prevents delayed, earlier-starting audio callbacks from replacing a newer queued viseme window.
+- Merges only the unique prefix and any suffix beyond the queued window; existing overlap remains authoritative. Rejects disjoint stale batches.
+- Short forward overlaps preserve queued future frames; one-frame gaps become explicit closed-mouth frames instead of compressing playback time.
+- Adds scheduler regressions and three-repeat Ubuntu/Windows CI. Real audio-device timing and WebGL acceptance remain separate.
+- Branch: qa/p132-viseme-overlap-merge-guard, stacked on P131.
