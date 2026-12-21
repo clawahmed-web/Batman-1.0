@@ -77,7 +77,8 @@ class ReconnectBackoffIntegrationTests(unittest.TestCase):
 
     def test_network_failure_uses_reported_backoff_delay(self):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
-        self.assertIn('f"NET: Connection failed — retrying in {retry_delay}s. "', source)
+        self.assertIn('f"NET: Temporary provider/network failure — retrying in {retry_delay}s."', source)
+        self.assertIn('if classify_failure(e) == "transient":', source)
         self.assertIn("await asyncio.sleep(delay)", source)
 
 
