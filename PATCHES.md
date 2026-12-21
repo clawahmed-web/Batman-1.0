@@ -897,3 +897,12 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Maps actual playback frame values into standard VRM `aa/ih/ou/ee/oh` expression weights; applies silence gating, clamping and smooth interpolation while keeping emotion and blink independent.
 - Adds focused JS tests and preview contract assertions; Ubuntu/Windows three-repeat CI workflow is included.
 - The current browser preview receiver is not yet wired to the Python playback producer. P126 is the end-to-end transport bridge; until then this is a receiver/controller implementation, not complete audio lip-sync.
+
+
+## P126 — browser VRM audio-viseme playback bridge (candidate)
+- Connects the existing PCM-derived playback viseme frames to the full-body VRM HUD. The previous P125 receiver was browser-side only; the desktop playback path still fed only the classic Qt HUD.
+- Adds a QWebEngine widget forwarding method and a main-window routing method that preserves the classic HUD while also forwarding the same frames to the active VRM widget.
+- Browser preview now consumes a bounded, timestamped frame schedule against the desktop's predicted audible start time, appends contiguous audio batches and clears the mouth after the schedule ends.
+- No audio/transcript network transport or new server endpoint is introduced; frames travel only through the existing local embedded WebEngine page.
+- Adds focused source-contract tests and a dedicated three-repeat Ubuntu/Windows workflow.
+- Browser/WebGL visual quality and real speaker synchronization on the owner's PC remain separate acceptance checks. Arabic transcript phoneme mapping remains limited by P125; audio-derived fallback is retained.
