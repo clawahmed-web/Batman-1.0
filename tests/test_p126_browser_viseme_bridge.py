@@ -21,8 +21,8 @@ class BrowserVisemeBridgeTests(unittest.TestCase):
     def test_preview_uses_timestamped_bounded_schedule_and_clears_after_playback(self):
         source = (ROOT / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
         self.assertIn("window.setBatmanVisemeSchedule", source)
-        self.assertIn("frames.slice(0, 512)", source)
-        self.assertIn("Date.now() / 1000 - visemeScheduleStart", source)
+        self.assertIn("createBatmanVisemeScheduler", source)
+        self.assertIn("visemeScheduler.sample(Date.now() / 1000)", source)
         self.assertIn("updateBatmanVisemeClock();", source)
         self.assertIn("activeVisemeFrame = null", source)
         self.assertIn("expressionController?.update(delta, activeExpression, 0, blink, activeVisemeFrame)", source)
