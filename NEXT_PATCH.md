@@ -201,3 +201,12 @@
 - setTarget, setVisemeFrame and update no longer allow post-disposal state changes or writes.
 - Added malformed mapping, cleanup-failure and post-disposal regressions. Exact-head Ubuntu/Windows three-repeat CI is pending.
 - Real browser/WebGL facial behavior and model-specific expression support still require visual acceptance with representative VRM files.
+
+
+## P132 — viseme scheduler overlap merge guard (candidate, 21 December 2026)
+- Branch: qa/p132-viseme-overlap-merge-guard, stacked on P131.
+- Fixed a queue replacement edge case when delayed playback callbacks arrive out of order. Earlier overlapping batches now contribute only the unique prefix and any suffix beyond the existing queued window; the queued overlap remains authoritative.
+- Completely disjoint older batches are rejected rather than replacing newer scheduled speech.
+- Short in-order overlaps preserve the old queue suffix, and a one-frame packet gap is represented as a closed-mouth frame so timing is not compressed.
+- Added four targeted Node regressions; dedicated Ubuntu/Windows three-repeat CI is pending.
+- Physical audio timing and real-browser/WebGL facial acceptance remain separate gates.
