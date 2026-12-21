@@ -153,3 +153,13 @@
 - Creates the controller with the candidate VRM, disposes it on failed load/replacement/pagehide, and preserves the existing assistant expression presets.
 - Adds focused Node tests, preview integration assertions and three-repeat Ubuntu/Windows regression workflow.
 - Real browser/WebGL expression quality and model-specific preset support remain separate acceptance checks.
+
+
+## P125 — audio-driven VRM viseme input (candidate, 21 December 2026)
+- Branch: `qa/p125-audio-viseme-expression-bridge`, stacked on P124.
+- Replaces the preview's elapsed-time sine-wave mouth flap with a real playback-frame input contract: `window.setBatmanVisemeFrame([level, openness, width])`.
+- Maps the existing playback pipeline's audio-derived level/openness/width tuple to the standard VRM `aa/ih/ou/ee/oh` mouth presets, with bounded values, silence gating and smooth blending. Blink and emotion channels remain independent.
+- Accepts either tuple or named object frames; malformed frames fail closed to a closed mouth. Speech stop resets the viseme target.
+- Adds Node tests for vowel-shape differentiation, clamping, malformed/silent frames, smooth decay, plus preview integration assertions. Dedicated three-repeat Ubuntu/Windows workflow added.
+- Important boundary: the browser preview now exposes the tested viseme receiver, but the desktop playback producer is not yet connected to this browser preview. The Python playback path already calculates viseme frames for its own HUD. P126 must bridge those frames to the preview through a bounded, lifecycle-safe local channel before claiming end-to-end lip sync.
+- No browser/WebGL or owner-device visual acceptance claimed.
