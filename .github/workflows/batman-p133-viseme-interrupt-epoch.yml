@@ -12,6 +12,9 @@ on:
       - "tests/test_p127_viseme_interruption_reset.py"
       - "tests/test_p133_viseme_interrupt_epoch.py"
       - "tests-js/avatar_viseme_session.test.mjs"
+      - "PATCHES.md"
+      - "NEXT_PATCH.md"
+      - "handoff/P133.md"
       - ".github/workflows/batman-p133-viseme-interrupt-epoch.yml"
   push:
     branches: ["qa/p133-viseme-interrupt-epoch-guard"]
