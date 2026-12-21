@@ -47,7 +47,7 @@ import { VRMLoaderPlugin } from "@pixiv/three-vrm";
 import { inspectBatmanVrmCapabilities, renderBatmanVrmCapabilities } from "./avatar_capabilities.js";
 import { createBatmanMotionController, normalizeBatmanMotionState } from "./avatar_motion.js";
 import { createBatmanAttentionController } from "./avatar_attention.js";
-import { diagnoseBatmanHumanoidRig } from "./avatar_rig_diagnostics.js";
+import { diagnoseBatmanHumanoidRig, selectBatmanMotionBones } from "./avatar_rig_diagnostics.js";
 import { attachBatmanAccessory, validateBatmanAccessoryDescriptor } from "./avatar_accessory_attachment.js";
 import { diagnoseBatmanAccessoryFit } from "./avatar_accessory_fit.js";
 import { loadBatmanAccessoryMapping, saveBatmanAccessoryMapping } from "./avatar_accessory_mappings.js";
@@ -593,7 +593,11 @@ async function loadBatmanModel() {
     const nextVrm = parsedGltf.userData?.vrm;
     if (!nextVrm?.scene) throw new Error("The imported file did not contain a readable VRM avatar");
     nextVrm.scene.rotation.y = Math.PI;
-    candidateMotionController = createBatmanMotionController(THREE, nextVrm, profile);
+    const candidateRigReport = diagnoseBatmanHumanoidRig(nextVrm);
+    const allowedMotionBones = selectBatmanMotionBones(candidateRigReport);
+    candidateMotionController = createBatmanMotionController(THREE, nextVrm, profile, {
+      allowedBones: allowedMotionBones
+    });
     candidateAttentionController = createBatmanAttentionController(THREE, nextVrm);
     candidateMotionController.setState(motionState);
     candidateMotionController.setSpeaking(speaking);
@@ -616,10 +620,12 @@ async function loadBatmanModel() {
       renderBatmanVrmCapabilities(document.getElementById("capabilities"), report);
       window.batmanVrmCapabilities = report;
       const rigReport = diagnoseBatmanHumanoidRig(vrm);
+      const activeMotionBones = selectBatmanMotionBones(rigReport);
       const rigPanel = document.getElementById("rig-diagnostics");
       const rigLines = [
         "HUMANOID RIG: " + rigReport.status.toUpperCase(),
         "Enabled layers: " + Object.entries(rigReport.features).filter(([, enabled]) => enabled).map(([name]) => name).join(", "),
+        "Motion bones: " + (activeMotionBones.join(", ") || "none — imported animation only"),
         "Missing core: " + (rigReport.missingCore.join(", ") || "none"),
         ...rigReport.fallbacks.map((fallback) => "Fallback: " + fallback),
         ...rigReport.warnings.map((warning) => "Warning: " + warning)
@@ -627,6 +633,7 @@ async function loadBatmanModel() {
       rigPanel.textContent = rigLines.join("\\n");
       rigPanel.dataset.rigStatus = rigReport.status;
       window.batmanVrmRigDiagnostics = rigReport;
+      window.batmanVrmMotionBones = activeMotionBones;
     } catch (error) {
       document.getElementById("capabilities").textContent = "Model capability inspection unavailable.";
       console.warn("VRM capability inspection failed:", error);
