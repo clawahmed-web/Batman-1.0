@@ -33,6 +33,8 @@ class AvatarPreviewPageTests(unittest.TestCase):
         self.assertNotIn('loader.load(', source)
         self.assertIn("generation !== modelGeneration", source)
         self.assertIn("window.reloadBatmanAvatarModel = loadBatmanModel", source)
+        self.assertIn('id="reload-model"', source)
+        self.assertIn('addEventListener("click", () => { void loadBatmanModel(); })', source)
 
     def test_vrm_load_and_pagehide_release_owned_resources(self):
         path = Path(__file__).resolve().parents[1] / "app" / "dashboard" / "static" / "avatar_preview.html"
