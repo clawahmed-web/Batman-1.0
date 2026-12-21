@@ -1038,3 +1038,13 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - P140/P139/P138/P137/P136/P135/P134/P133/P127 regressions repeat three times on Ubuntu and Windows.
 - This detects callback delivery failure, not microphone audibility. Physical USB/Bluetooth/built-in device acceptance remains manual.
 - Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140.
+
+
+## P141 — session-owned microphone watchdog lifecycle (candidate, 21 December 2026)
+- Branch: `qa/p141-audio-watchdog-session-lifecycle`, stacked on P140 PR #143.
+- Removes the detached watchdog task and performs liveness polling inside `_listen_audio`, a child of the session TaskGroup.
+- Deactivates heartbeat state in `finally` before stream teardown; late callbacks are ignored. Unexpectedly inactive streams now request a context-preserving reconnect.
+- Preserves P140's callback-only detection, eight-second grace period and two-observation debounce.
+- Adds five lifecycle regressions and a three-repeat Ubuntu/Windows workflow covering P141/P140/P139/P138/P137/P136/P135/P134/P133/P127.
+- Physical built-in/USB/Bluetooth microphone acceptance remains manual.
+- Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141.

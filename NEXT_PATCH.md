@@ -311,3 +311,11 @@
 - Exact-head push workflow [50794380222](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50794380222) passed on Ubuntu and Windows. Each platform completed three repetitions of the nine focused suites (234 test executions per platform). Physical microphone recovery remains an owner-device check.
 - Keep the dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140. Do not merge P140 directly to main.
 - Next after P140: inspect actual session cancellation and stream teardown under repeated stall/recovery races; only then choose the next distinct audio/runtime defect.
+
+
+## P141 — current continuation (21 December 2026)
+- P141 is an open draft candidate on `qa/p141-audio-watchdog-session-lifecycle`, stacked on P140 PR #143.
+- Lifecycle correction: the microphone watchdog is polled by `_listen_audio` itself, not a detached background task. Its `finally` deactivates heartbeat state before the stream closes; inactive streams trigger a context-preserving reconnect.
+- Exact-head workflow 50797452455 passed on Ubuntu and Windows. Each platform ran ten focused suites three times (249 test executions per platform), plus compileall. Physical audio acceptance remains manual.
+- Preserve merge dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141.
+- Next review target: reconnect-event coalescing and duplicate reconnect requests from simultaneous audio-topology, callback-stall and stream-inactive signals.

@@ -86,11 +86,11 @@ class AudioLivenessIntegrationTests(unittest.TestCase):
 
     def test_watchdog_reconnects_with_context_after_confirmed_stall(self):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
-        self.assertIn("self._watch_audio_liveness(_mic_stream)", source)
-        self.assertIn("self._audio_liveness.observe()", source)
+        self.assertIn("self._audio_liveness.observe(now=now)", source)
         self.assertIn('reason="microphone callback stall"', source)
         self.assertIn("keep_context=True", source)
-        self.assertIn("await asyncio.sleep(2.0)", source)
+        self.assertIn("next_liveness_check = now + 2.0", source)
+        self.assertNotIn("async def _watch_audio_liveness", source)
 
 
 if __name__ == "__main__":
