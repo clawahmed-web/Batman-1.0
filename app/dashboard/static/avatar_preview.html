@@ -604,7 +604,9 @@ async function loadBatmanModel() {
       allowedBones: allowedMotionBones
     });
     candidateAttentionController = createBatmanAttentionController(THREE, nextVrm);
-    candidateExpressionController = createBatmanExpressionController(nextVrm.expressionManager, expressionMap);
+    candidateExpressionController = nextVrm.expressionManager
+      ? createBatmanExpressionController(nextVrm.expressionManager, expressionMap)
+      : null;
     candidateMotionController.setState(motionState);
     candidateMotionController.setSpeaking(speaking);
 
