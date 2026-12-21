@@ -145,3 +145,8 @@
 - Controller accepts an optional `allowedBones` list; default behavior remains backward-compatible for existing callers.
 - Adds tests for selected bone sets and controller allowlist enforcement, plus three-repeat Node/Python suites on Ubuntu and Windows.
 - Browser/WebGL and owner-device visual acceptance remain separate.
+
+
+## P121 review follow-up — 21 December 2026
+- Eye and head attention targets are now independent in both calculation and controller smoothing; this avoids double attenuation of head movement.
+- P123 inherits the correction and verifies the controller output. Keep this fix when synchronizing later stacked patches.
