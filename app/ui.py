@@ -282,6 +282,29 @@ class JarvisUI:
         """Install the main-thread restart request handler."""
         self._win.on_runtime_restart = callback
 
+    def set_runtime_close_handler(self, callback) -> None:
+        """Install the close handler; MainWindow invokes it on the Qt thread."""
+        self._win.on_runtime_close = callback
+
+    def set_runtime_shutdown_retry_handler(self, callback) -> None:
+        """Install the explicit retry action for a pending ordinary shutdown."""
+        self._win.on_runtime_shutdown_retry = callback
+
+    def set_runtime_shutdown_retry_enabled(self, enabled: bool) -> None:
+        self._win._runtime_shutdown_retry_btn.setEnabled(bool(enabled))
+
+    def show_runtime_shutdown_retry(self) -> None:
+        self._win._show_runtime_shutdown_retry()
+
+    def close_window(self) -> None:
+        """Close the Qt window only after owned runtime resources are quiescent."""
+        self._win.allow_runtime_close()
+        self._win.close()
+
+    def allow_runtime_close(self) -> None:
+        """Allow a close event after runtime cleanup or a stopped-runtime failure."""
+        self._win.allow_runtime_close()
+
     def set_runtime_restart_enabled(self, enabled: bool) -> None:
         """Re-enable the restart action after a failed process handoff."""
         self._win._runtime_restart_btn.setEnabled(bool(enabled))
@@ -299,9 +322,10 @@ class JarvisUI:
         )
         self._win._runtime_failure_sig.emit(error_type)
 
-    def wait_for_api_key(self):
-        while not self._win._ready:
+    def wait_for_api_key(self, stop_event=None) -> bool:
+        while not self._win._ready and not (stop_event and stop_event.is_set()):
             time.sleep(0.1)
+        return bool(self._win._ready)
 
     def show_content(self, title: str, text: str):
         """Thread-safe: display content in the panel below the HUD."""

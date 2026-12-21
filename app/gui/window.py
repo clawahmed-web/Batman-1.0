@@ -105,6 +105,7 @@ class MainWindow(QMainWindow):
     _state_sig      = pyqtSignal(str)
     _content_sig    = pyqtSignal(str, str)   # (title, text) — thread-safe content display
     _runtime_failure_sig = pyqtSignal(str)  # safe error type only; adds restart action
+    _close_requested_sig = pyqtSignal()  # defer window close until runtime cleanup completes
     _codejob_sig    = pyqtSignal(object)     # dev_agent job state — live coding panel
     _reconfig_sig   = pyqtSignal()           # trigger setup overlay from any thread
     _camera_sig     = pyqtSignal(bytes)      # show camera frame preview (small overlay)
@@ -168,6 +169,11 @@ class MainWindow(QMainWindow):
         )
 
         self.on_runtime_restart = None  # callable only after the previous runtime has stopped
+        self.on_runtime_close = None  # callable from the Qt thread; requests async runtime shutdown
+        self._runtime_close_allowed = False
+        self._close_request_pending = False
+        self.on_runtime_shutdown_retry = None
+        self._shutdown_retry_pending = False
         self.on_text_command   = None
         self.on_remote_clicked = None   # callable: () -> (url, key) | None
         self.on_interrupt      = None   # callable: () -> None — stop JARVIS mid-speech
@@ -439,6 +445,7 @@ class MainWindow(QMainWindow):
         self._state_sig.connect(self._apply_state)
         self._content_sig.connect(self._show_content)
         self._runtime_failure_sig.connect(self._show_runtime_failure)
+        self._close_requested_sig.connect(self._request_runtime_close)
         self._codejob_sig.connect(self._show_code_job)
         self._reconfig_sig.connect(self._show_setup)
         self._camera_sig.connect(self._show_camera_frame)
@@ -2055,6 +2062,17 @@ class MainWindow(QMainWindow):
         self._runtime_restart_btn.clicked.connect(self._request_runtime_restart)
         self._runtime_restart_btn.hide()
         w.body.addWidget(self._runtime_restart_btn)
+
+        self._runtime_shutdown_retry_btn = QPushButton("↻  RETRY SHUTDOWN")
+        self._runtime_shutdown_retry_btn.setFixedHeight(34)
+        self._runtime_shutdown_retry_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._runtime_shutdown_retry_btn.setStyleSheet(self._runtime_restart_btn.styleSheet())
+        self._runtime_shutdown_retry_btn.setToolTip(
+            "Retry cleanup after a background task or routine has stopped"
+        )
+        self._runtime_shutdown_retry_btn.clicked.connect(self._request_runtime_shutdown_retry)
+        self._runtime_shutdown_retry_btn.hide()
+        w.body.addWidget(self._runtime_shutdown_retry_btn)
         return w
 
     def _reveal_below_hud(self, panel: QWidget, want: int) -> None:
@@ -2088,6 +2106,29 @@ class MainWindow(QMainWindow):
         )
         self._runtime_restart_btn.setEnabled(True)
         self._runtime_restart_btn.show()
+
+    def allow_runtime_close(self) -> None:
+        """Permit a later close event after runtime and owned resources stop."""
+        self._runtime_close_allowed = True
+        self._close_request_pending = False
+        self._shutdown_retry_pending = False
+
+    def _show_runtime_shutdown_retry(self) -> None:
+        """Keep the window available until owned background resources stop."""
+        self._shutdown_retry_pending = True
+        self._runtime_close_allowed = False
+        self._runtime_shutdown_retry_btn.setEnabled(True)
+        self._runtime_shutdown_retry_btn.show()
+
+    def _request_runtime_shutdown_retry(self) -> None:
+        callback = getattr(self, "on_runtime_shutdown_retry", None)
+        if not callable(callback):
+            self._log.append_log(
+                "ERR: Shutdown retry is unavailable because the runtime controller is not ready."
+            )
+            return
+        self._runtime_shutdown_retry_btn.setEnabled(False)
+        callback()
 
     def _request_runtime_restart(self):
         """Ask the app controller to perform a clean process handoff."""
@@ -3436,6 +3477,22 @@ class MainWindow(QMainWindow):
         self._agent_task_panel = None
 
     def closeEvent(self, event):
+        if self._shutdown_retry_pending and not self._runtime_close_allowed:
+            self._log.append_log(
+                "SYS: Cleanup is still running. Use RETRY SHUTDOWN after it has had time to stop."
+            )
+            event.ignore()
+            return
+        # Never let the last-window close terminate the process while the
+        # asyncio runtime still owns provider, audio or dashboard resources.
+        if not self._runtime_close_allowed:
+            callback = getattr(self, "on_runtime_close", None)
+            if callable(callback):
+                event.ignore()
+                if not self._close_request_pending:
+                    self._close_request_pending = True
+                    self._close_requested_sig.emit()
+                return
         runtime = getattr(self, "_agent_task_runtime", None)
         if runtime is not None:
             try:
@@ -3444,6 +3501,16 @@ class MainWindow(QMainWindow):
                 pass
         self._restore_holographic_head(clear_preference=False)
         super().closeEvent(event)
+
+    def _request_runtime_close(self):
+        callback = getattr(self, "on_runtime_close", None)
+        if callable(callback):
+            callback()
+        else:
+            self._close_request_pending = False
+            self._log.append_log(
+                "ERR: Close is waiting because the runtime controller is unavailable."
+            )
 
     def _open_permission_manager(self):
         cw = self.centralWidget()

@@ -45,7 +45,15 @@ class SafeRuntimeRestartTests(unittest.TestCase):
         shutdown_callback = runner[callback_start:callback_end]
         self.assertIn("runtime_stopped.set()", shutdown_callback)
         self.assertIn("ui.root.quit()", shutdown_callback)
-        self.assertIn("ui.report_runtime_failure(e)", runner)
+        self.assertIn("except asyncio.CancelledError as e:", runner)
+        self.assertIn("except Exception as e:", runner)
+        self.assertIn("_report_runtime_failure(e)", runner)
+        failure_start = runner.index("def _report_runtime_failure(error: BaseException) -> None:")
+        failure_handler = runner[failure_start:]
+        self.assertIn("ui.report_runtime_failure(error)", failure_handler)
+        self.assertIn("runtime_stopped.set()", failure_handler)
+        self.assertIn("if close_requested.is_set():", failure_handler)
+        self.assertIn("ui.allow_runtime_close()", failure_handler)
 
     def test_cleanup_precedes_new_process_and_process_exit(self):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")

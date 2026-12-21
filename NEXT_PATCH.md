@@ -408,3 +408,14 @@
 - Recheck that `JarvisLive.finish()` remains on the UI/main thread after the mainloop exits.
 - Owner-device acceptance remains required for microphone/speaker release, dashboard/phone cleanup and no-orphan-process behavior.
 - Do not start P153 until P152 CI is green and the next real lifecycle gap is reviewed.
+
+## P153 — verification
+- Review PR for `qa/p153-graceful-window-close` as a child of P152 PR #155; preserve P147 → P148 → P149 → P150 → P151 → P152 → P153 order.
+- Require exact-head Ubuntu and Windows workflows to pass all three repetitions, including P153 idle-close and active-TaskGroup finalizer ordering tests.
+- Confirm a close request during initial setup exits without creating JarvisLive; during reconnect backoff/no-engine wait it wakes promptly; during active session it completes goodbye/summary and unwinds all session tasks before Qt quits.
+- Confirm voice shutdown and window close share the same one-shot coordinator and cannot trigger duplicate goodbye/summary sequences.
+- Confirm `run_shutdown_gate` retries a false/raising `finish()` and never reaches `_exit_process` until all owned resources report quiescence; test the RETRY SHUTDOWN button and reject window-close bypass while cleanup is pending.
+- Confirm root `asyncio.CancelledError` produces a stopped-runtime recovery state only after the runtime loop has unwound.
+- Owner-device acceptance: close the actual Windows window during active speech, active task, provider connection/reconnect and phone audio; verify device release, dashboard stop and no orphan process.
+- Do not start the autonomous self-development engine before the user-facing interface is complete.
+- After P153 CI is green, inspect the next real lifecycle gap before planning P154.

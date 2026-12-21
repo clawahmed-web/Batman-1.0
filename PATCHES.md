@@ -1157,3 +1157,15 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Add five executable integration tests, including a real TaskGroup worker cancellation + async resource finalizer ordering test.
 - Add Ubuntu/Windows CI with three repetitions of P152, P151, P150, P149, P148, P147–P133 and P127 regressions.
 - Physical hardware and owner-device process-tree acceptance remains outstanding.
+
+## P153 — graceful desktop window close (candidate, 21 December 2026)
+- Branch: `qa/p153-graceful-window-close`, stacked on the fully green P152 candidate head.
+- Intercept the Qt close event while the runtime is active; request shutdown instead of allowing the last window to terminate the process.
+- Bridge the close request through JarvisUI and schedule it onto the asyncio loop with `call_soon_threadsafe`; do not touch asyncio.Event from Qt.
+- Reuse the same one-shot goodbye, summary and unwind sequence for voice shutdown and the window close.
+- Make no-engine and reconnect-backoff waits interruptible so an idle runtime can close without waiting for the entire delay.
+- Allow close during initial setup to cancel the API-key wait without creating a runtime.
+- Add executable coordinator/TaskGroup ordering tests and source-wiring regressions; require Ubuntu/Windows three-repeat CI.
+- Add a retryable ordinary-close gate: a false/raising `JarvisLive.finish()` cannot reach `_exit_process`; keep the window alive with RETRY SHUTDOWN until routine/task workers are quiescent.
+- Report root `asyncio.CancelledError` through the stopped-runtime HUD after `asyncio.run` cleanup rather than leaving a dead runtime behind an apparently live window.
+- Owner-device acceptance remains required for Windows close-button behavior, active speech/tasks, provider reconnect, physical audio release, dashboard/phone cleanup and no-orphan-process behavior.

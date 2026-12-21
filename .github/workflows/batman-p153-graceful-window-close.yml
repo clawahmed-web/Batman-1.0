@@ -1,0 +1,68 @@
+name: BATMAN P153 graceful window close
+on:
+  pull_request:
+    paths:
+      - "app/main.py"
+      - "app/ui.py"
+      - "app/gui/window.py"
+      - "app/core/runtime_shutdown.py"
+      - "tests/test_p153_graceful_window_close.py"
+      - "tests/test_p153_ordinary_close_quiescence.py"
+      - "tests/test_p152_runtime_unwind_boundary.py"
+      - "tests/test_p151_shutdown_coordinator.py"
+      - "tests/test_p150_graceful_voice_shutdown.py"
+      - "tests/test_p149_runtime_resource_quiescence.py"
+      - "tests/test_p148_safe_runtime_restart.py"
+      - ".github/workflows/batman-p153-graceful-window-close.yml"
+      - "handoff/P153.md"
+      - "PATCHES.md"
+      - "NEXT_PATCH.md"
+  push:
+    branches: ["qa/p153-graceful-window-close"]
+permissions:
+  contents: read
+jobs:
+  graceful-window-close:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat shutdown and lifecycle regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p153_graceful_window_close
+            python -m unittest tests.test_p153_ordinary_close_quiescence
+            python -m unittest tests.test_p152_runtime_unwind_boundary
+            python -m unittest tests.test_p151_shutdown_coordinator
+            python -m unittest tests.test_p150_graceful_voice_shutdown
+            python -m unittest tests.test_p149_runtime_resource_quiescence
+            python -m unittest tests.test_p148_safe_runtime_restart
+            python -m unittest tests.test_p147_runtime_failure_reporting
+            python -m unittest tests.test_p146_failure_classifier
+            python -m unittest tests.test_p145_supervisor_cancellation
+            python -m unittest tests.test_p144_reconnect_backoff_containment
+            python -m unittest tests.test_p143_reconnect_event_handoff
+            python -m unittest tests.test_p142_reconnect_request_coalescing
+            python -m unittest tests.test_p141_audio_watchdog_session_lifecycle
+            python -m unittest tests.test_p140_audio_stream_liveness
+            python -m unittest tests.test_p139_audio_runtime_health
+            python -m unittest tests.test_p138_audio_routing_dashboard
+            python -m unittest tests.test_p137_audio_hotplug_recovery
+            python -m unittest tests.test_p136_audio_device_handover
+            python -m unittest tests.test_p135_output_stream_identity
+            python -m unittest tests.test_p134_interruptible_output
+            python -m unittest tests.test_p133_viseme_interrupt_epoch
+            python -m unittest tests.test_p127_viseme_interruption_reset
+          done

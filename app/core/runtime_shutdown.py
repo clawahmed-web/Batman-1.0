@@ -61,6 +61,19 @@ class ShutdownCoordinator:
         raise ShutdownSignal()
 
 
+async def wait_or_shutdown(coordinator: ShutdownCoordinator, timeout: float) -> bool:
+    """Wait up to timeout seconds; propagate ShutdownSignal when requested.
+
+    Used while the supervisor is between provider sessions, where no
+    session-scoped TaskGroup watcher exists to observe a close request.
+    """
+    try:
+        await asyncio.wait_for(coordinator.wait(), timeout=max(0.0, float(timeout)))
+    except asyncio.TimeoutError:
+        return False
+    return True
+
+
 def run_runtime(
     coroutine_factory: Callable[[], Coroutine[Any, Any, object]],
     on_shutdown: Callable[[], None],
@@ -77,3 +90,46 @@ def run_runtime(
         if not is_shutdown_signal(exc):
             raise
         on_shutdown()
+
+
+def run_cleanup_steps(
+    *steps: Callable[[], object],
+    on_error: Callable[[Exception], None] | None = None,
+) -> bool:
+    """Run every cleanup step and report failure if any step fails.
+
+    A failed audio/service cleanup must not be hidden by a later successful
+    worker shutdown: the caller must keep the UI alive and allow a retry.
+    """
+    succeeded = True
+    for step in steps:
+        try:
+            if step() is False:
+                succeeded = False
+        except Exception as exc:
+            succeeded = False
+            if on_error is not None:
+                on_error(exc)
+    return succeeded
+
+
+def run_shutdown_gate(
+    finish: Callable[[], bool],
+    wait_for_retry: Callable[[], bool],
+    on_error: Callable[[Exception], None] | None = None,
+) -> bool:
+    """Do not permit process exit until all owned runtime resources are stopped.
+
+    A failed or raising finish attempt leaves the UI alive and asks for an
+    explicit retry. A bounded join timeout is not permission to force-kill
+    workers that still own resources.
+    """
+    while True:
+        try:
+            if finish():
+                return True
+        except Exception as exc:
+            if on_error is not None:
+                on_error(exc)
+        if not wait_for_retry():
+            return False

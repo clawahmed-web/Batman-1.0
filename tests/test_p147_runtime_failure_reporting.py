@@ -11,8 +11,13 @@ class RuntimeFailureReportingTests(unittest.TestCase):
         runner = source[source.index("    def runner():"):source.index("    threading.Thread(target=runner")]
         self.assertIn("run_runtime(jarvis.run, _on_runtime_shutdown)", runner)
         self.assertIn("except Exception as e:", runner)
-        self.assertIn("ui.report_runtime_failure(e)", runner)
-        self.assertIn("traceback.print_exc()", runner)
+        failure_start = runner.index("def _report_runtime_failure(error: BaseException) -> None:")
+        failure_handler = runner[failure_start:]
+        self.assertIn("ui.report_runtime_failure(error)", failure_handler)
+        self.assertIn("traceback.print_exception(type(error), error, error.__traceback__)", failure_handler)
+        self.assertIn("except asyncio.CancelledError as e:", runner)
+        self.assertIn("_report_runtime_failure(e)", runner)
+        self.assertIn("except Exception as e:", runner)
 
     def test_ui_reports_stopped_runtime_and_manual_recovery_steps(self):
         source = (ROOT / "app" / "ui.py").read_text(encoding="utf-8")
