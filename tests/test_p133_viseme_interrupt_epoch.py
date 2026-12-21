@@ -15,6 +15,7 @@ class VisemeInterruptEpochTests(unittest.TestCase):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
         self.assertIn("generation, chunk = item", source)
         self.assertIn("generation != self._playback_generation", source)
+        self.assertIn("interrupted_turn = self._interrupted", source)
         self.assertIn("self.ui.push_visemes(frames, hop, at, generation)", source)
 
     def test_interrupt_invalidates_generation_before_draining_queue(self):
