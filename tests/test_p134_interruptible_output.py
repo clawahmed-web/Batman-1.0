@@ -89,7 +89,9 @@ class InterruptibleOutputTests(unittest.TestCase):
         stream = FakeOutputStream()
         output = InterruptibleOutput()
         output.attach(stream, generation=9)
-        output.interrupt(8)
+        self.assertFalse(output.interrupt(8))
+        self.assertEqual(stream.aborted, 0)
+        self.assertTrue(stream.active)
         self.assertFalse(output.write(b"old", generation=8))
         self.assertEqual(stream.writes, [])
 
