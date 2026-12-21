@@ -45,6 +45,7 @@ class VisemeInterruptEpochTests(unittest.TestCase):
     def test_avatar_widget_rejects_older_generation_and_syncs_page_reload(self):
         source = (ROOT / "app" / "gui" / "avatar_creator.py").read_text(encoding="utf-8")
         self.assertIn("self._viseme_generation = 0", source)
+        self.assertIn("self._viseme_lock = threading.Lock()", source)
         self.assertIn("generation < self._viseme_generation", source)
         self.assertIn("window.setBatmanVisemeGeneration", source)
         self.assertIn("def clear_visemes(self, generation=None)", source)
@@ -52,6 +53,7 @@ class VisemeInterruptEpochTests(unittest.TestCase):
     def test_classic_hud_also_rejects_stale_generation(self):
         source = (ROOT / "app" / "gui" / "hud.py").read_text(encoding="utf-8")
         self.assertIn("self._viseme_generation = 0", source)
+        self.assertIn("self._viseme_lock = threading.Lock()", source)
         self.assertIn("generation < self._viseme_generation", source)
         self.assertIn("def clear_visemes(self, generation=None)", source)
 
