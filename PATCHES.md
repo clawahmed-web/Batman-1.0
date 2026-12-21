@@ -1001,3 +1001,12 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - No automatic OS hot-plug watcher is added; physical endpoint acceptance remains manual.
 
 - Final teardown is serialized under the lifecycle lock through abort/stop/close, preventing a racing reconnect from opening before the old endpoint releases the host API; stale finalizers cannot clear the replacement session's HUD.
+
+
+## P137 — audio hot-plug recovery (candidate)
+- Stacked on P136 PR #139 branch `qa/p136-audio-device-handover`.
+- Adds a cheap, immutable audio endpoint topology snapshot and debounce detector. The snapshot includes input/output endpoints and operating-system default-device IDs without opening streams.
+- A session-scoped worker-thread poller checks every three seconds and reconnects only after two consecutive matching topology changes; reconnect preserves conversation context and uses P136's serialized endpoint handover.
+- Regressions cover endpoint/default IDs, missing defaults, no stream probes, transient changes, stable arrival/removal, and session wiring.
+- P137/P136/P135/P134/P133/P127 suites repeat three times on Ubuntu and Windows.
+- Polling can miss very brief changes and does not replace physical device acceptance.

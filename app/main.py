@@ -1175,6 +1175,38 @@ class JarvisLive:
         landed before this feature did."""
         self.request_reconnect(keep_context=True, reason="audio device")
 
+    async def _watch_audio_topology(self):
+        """Reconnect when an input/output endpoint is stably added or removed.
+
+        Device enumeration runs off the event loop. Two consecutive matching
+        changed snapshots are required so transient host-API enumeration
+        glitches do not tear down a working conversation.
+        """
+        detector = audio_devices.TopologyChangeDetector(confirmations=2)
+        try:
+            initial = await asyncio.to_thread(audio_devices.topology_snapshot)
+            detector.observe(initial)
+        except Exception as exc:
+            print(f"[Audio] Initial topology snapshot unavailable: {exc}")
+
+        while True:
+            await asyncio.sleep(3.0)
+            try:
+                snapshot = await asyncio.to_thread(audio_devices.topology_snapshot)
+            except Exception as exc:
+                print(f"[Audio] Topology check skipped: {exc}")
+                continue
+            if not detector.observe(snapshot):
+                continue
+
+            self.ui.write_log(
+                "SYS: Audio devices changed — reconnecting microphone and speaker."
+            )
+            self.request_reconnect(
+                keep_context=True, reason="audio device availability"
+            )
+            return
+
     def _ensure_executor(self):
         """Give the loop a working thread pool before every connect.
 
@@ -2991,6 +3023,7 @@ class JarvisLive:
                     tg.create_task(self._listen_audio())
                     tg.create_task(self._receive_audio())
                     tg.create_task(self._play_audio())
+                    tg.create_task(self._watch_audio_topology())
                     tg.create_task(self._run_system_monitor())
                     if self._routines is None:
                         # Routines did not load: the fixed schedules they replaced.

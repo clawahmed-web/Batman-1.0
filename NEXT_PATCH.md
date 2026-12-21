@@ -273,3 +273,13 @@
 - Merge dependencies in order: P133 → P134 → P135 → P136. Do not merge this candidate directly to main.
 
 - Final owner teardown now also holds the lifecycle lock through abort/stop/close; a reconnect cannot start its open until the old endpoint has actually released the host API. Stale old-session finalizers no longer clear the new session's speaking HUD state.
+
+
+## P137 — audio hot-plug recovery (candidate, 21 December 2026)
+- Branch: `qa/p137-audio-hotplug-recovery`, stacked on P136 PR #139 branch `qa/p136-audio-device-handover`.
+- Adds a cheap audio topology snapshot for input/output endpoint presence and OS default-device indices; it does not open devices or run expensive probes.
+- A session-scoped watcher polls every 3 seconds on a worker thread and requires two consecutive matching changes before requesting a context-preserving reconnect.
+- P136 then retires old endpoints and opens the current configured/default devices. A device reappearing can therefore restore the saved selection without restarting BATMAN.
+- CI covers P137/P136/P135/P134/P133/P127 three times on Ubuntu and Windows.
+- This is polling-based recovery (roughly 6-second confirmation), not native event subscription or zero-gap handover. Physical Bluetooth/USB/headset acceptance remains manual.
+- Merge dependencies in order: P133 → P134 → P135 → P136 → P137.
