@@ -1157,3 +1157,13 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Add five executable integration tests, including a real TaskGroup worker cancellation + async resource finalizer ordering test.
 - Add Ubuntu/Windows CI with three repetitions of P152, P151, P150, P149, P148, P147–P133 and P127 regressions.
 - Physical hardware and owner-device process-tree acceptance remains outstanding.
+
+
+## P153 — root runtime cancellation handoff (candidate, 21 December 2026)
+- Branch: `qa/p153-runtime-cancellation-handoff`, stacked on P152 PR #155.
+- Close a terminal-control-flow gap: P145 correctly propagates cancellation out of the reconnect supervisor, but P152's outer runner only recognized `ShutdownSignal`. A root `asyncio.CancelledError` could therefore leave the Qt main loop waiting after the runtime thread ended.
+- Add `is_runtime_termination` to recognize shutdown/cancellation-only exception trees and route them through the post-`asyncio.run` UI quit callback.
+- Preserve real failures: mixed cancellation + genuine failure groups continue propagating and are not treated as clean shutdown.
+- Add five executable tests for root cancellation cleanup ordering, nested terminal groups, mixed failures and normal completion.
+- Add dedicated Ubuntu/Windows CI with three repetitions of P153, P152, P151, P150, P149, P148, P147–P133 and P127 regression suites.
+- CI does not prove physical audio-device release, dashboard/phone cleanup or Windows process-tree behavior; owner-device acceptance remains required.

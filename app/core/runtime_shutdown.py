@@ -24,6 +24,24 @@ def is_shutdown_signal(exc: BaseException) -> bool:
     return False
 
 
+def is_runtime_termination(exc: BaseException) -> bool:
+    """Recognize terminal control-flow signals without hiding real failures.
+
+    The assistant supervisor deliberately propagates cancellation instead of
+    reconnecting. If that cancellation reaches the root coroutine, asyncio.run
+    has still completed its cleanup, but the desktop runner must also be told
+    to leave its Qt main loop. Exception groups are terminal only when every
+    leaf is either our shutdown signal or asyncio cancellation.
+    """
+    if isinstance(exc, (ShutdownSignal, asyncio.CancelledError)):
+        return True
+    if isinstance(exc, BaseExceptionGroup):
+        return bool(exc.exceptions) and all(
+            is_runtime_termination(child) for child in exc.exceptions
+        )
+    return False
+
+
 class ShutdownCoordinator:
     """Own the one-shot request and async wake-up used by a runtime session.
 
@@ -68,12 +86,12 @@ def run_runtime(
     """Run the assistant loop and notify the UI only after asyncio has unwound.
 
     asyncio.run does not return/raise until its tasks, async context managers,
-    and loop shutdown have completed. Only the dedicated shutdown signal is
-    converted into a normal UI-quit callback; unrelated failures still escape.
+    and loop shutdown have completed. Only terminal control-flow signals are
+    converted into the normal UI-quit callback; unrelated failures still escape.
     """
     try:
         asyncio.run(coroutine_factory())
     except BaseException as exc:
-        if not is_shutdown_signal(exc):
+        if not is_runtime_termination(exc):
             raise
         on_shutdown()

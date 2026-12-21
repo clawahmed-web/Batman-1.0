@@ -407,4 +407,14 @@
 - Confirm ordinary failures and mixed shutdown/failure exception groups still propagate to runtime failure reporting.
 - Recheck that `JarvisLive.finish()` remains on the UI/main thread after the mainloop exits.
 - Owner-device acceptance remains required for microphone/speaker release, dashboard/phone cleanup and no-orphan-process behavior.
-- Do not start P153 until P152 CI is green and the next real lifecycle gap is reviewed.
+- P152 CI passed on exact head: all 44 check-runs succeeded. P153 was then started from the P152 branch; keep the stacked dependency order intact.
+
+
+## P153 — verification
+- Review PR #156 as a child of P152 PR #155; preserve P147 → P148 → P149 → P150 → P151 → P152 → P153 order.
+- Require the exact-head P153 Ubuntu and Windows workflow to pass all three repetitions.
+- Confirm root `asyncio.CancelledError` runs coroutine cleanup before the UI quit callback.
+- Confirm nested cancellation/shutdown-only groups are terminal, while any group containing a genuine failure still propagates.
+- Re-run P152's worker-finalizer → async-resource-exit → UI-quit ordering test and the complete prior lifecycle regression set.
+- Owner-device acceptance: induce cancellation during an active provider/audio session, verify microphone/speaker release, dashboard/phone cleanup and no orphan process on Windows.
+- Do not begin P154 until P153's exact-head CI is green and the next lifecycle gap is evidenced.
