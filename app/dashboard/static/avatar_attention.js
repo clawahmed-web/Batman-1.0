@@ -1,5 +1,4 @@
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-const smoothstep = (value) => value * value * (3 - 2 * value);
 
 export function computeBatmanAttentionTarget({ time = 0, state = "IDLE", speaking = false, reducedMotion = false } = {}) {
   const t = Number.isFinite(time) ? Math.max(0, time) : 0;
