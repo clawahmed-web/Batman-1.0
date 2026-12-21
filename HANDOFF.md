@@ -1399,3 +1399,11 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - The structured report is exposed as `window.batmanVrmRigDiagnostics` for debugging and manual acceptance; diagnostics are read-only.
 - Added a Python page-contract assertion and expanded P122 CI to run Node and Python suites three times on Ubuntu and Windows.
 - Latest exact-head P122 CI run: queued/in progress at last check. Do not mark complete until both OS jobs pass.
+
+
+## P123 — rig-aware procedural motion fallbacks (in progress)
+- Adds a capability-driven bone allowlist. The preview diagnoses each candidate VRM before constructing its motion controller and only enables motion layers justified by the actual rig.
+- Incomplete core hips/spine/head chain disables procedural body offsets entirely, leaving imported animation authoritative. Partial rigs retain only supported torso/head, arm and leg layers; missing limbs are never synthesized.
+- Controller accepts an optional `allowedBones` list; default behavior remains backward-compatible for existing callers.
+- Adds tests for selected bone sets and controller allowlist enforcement, plus three-repeat Node/Python suites on Ubuntu and Windows.
+- Browser/WebGL and owner-device visual acceptance remain separate.
