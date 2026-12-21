@@ -3295,6 +3295,20 @@ def main():
             asyncio.run(jarvis.run())
         except KeyboardInterrupt:
             print("\n🔴 Shutting down...")
+        except Exception as e:
+            # The supervisor deliberately stops on non-transient faults. Keep
+            # the full diagnostic in the terminal, but show only a safe summary
+            # in the HUD so provider messages cannot leak credentials.
+            traceback.print_exc()
+            try:
+                ui.report_runtime_failure(e)
+            except Exception as report_error:
+                print(f"[JARVIS] runtime failure notice unavailable: {report_error!r}")
+                ui.set_state("SLEEPING")
+                ui.write_log(
+                    "ERR: Assistant runtime stopped. Review the terminal log, "
+                    "then close and reopen BATMAN."
+                )
 
     threading.Thread(target=runner, daemon=True).start()
     ui.root.mainloop()

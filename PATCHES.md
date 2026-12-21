@@ -1099,3 +1099,13 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Unknown/local/actionable failures now log an explicit stop message, set the UI to SLEEPING and re-raise after session cleanup instead of silently retrying forever.
 - Add nine focused tests and a dedicated Ubuntu/Windows workflow repeating P146 and P145–P133/P127 lifecycle regressions three times.
 - CI does not replace real provider outage, invalid credential, GUI and physical audio acceptance.
+
+
+## P147 — stopped supervisor reporting (candidate, 21 December 2026)
+- Branch: `qa/p147-supervisor-failure-reporting`, stacked on P146 PR #149.
+- Catch non-transient supervisor failures at the worker-thread boundary after `asyncio.run` exits; preserve the complete traceback in the terminal.
+- Add a thread-safe HUD notice: SLEEPING state, explicit error log and content panel with close/reopen recovery steps.
+- HUD displays exception type only; raw provider exception text is not copied into the visible notice.
+- Keep a fallback state/log path if the richer UI reporting call fails; KeyboardInterrupt remains a separate shutdown path.
+- Add four focused source-contract tests and a dedicated Ubuntu/Windows workflow repeating P147 and P146–P133/P127 regressions three times.
+- Owner-device visual acceptance is required. An in-app restart button is not included or claimed.

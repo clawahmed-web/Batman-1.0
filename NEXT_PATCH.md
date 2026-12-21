@@ -356,3 +356,10 @@
 - Confirm exact-head Ubuntu/Windows classifier workflow passes all three repetitions, including P145 cancellation and P144–P133/P127 regressions.
 - Acceptance: induce a genuine temporary network failure and confirm bounded retry; separately test invalid credentials/configuration and an unknown local exception to confirm they are visible and do not enter a retry loop.
 - Next audit: ensure the top-level runtime/GUI reports a stopped supervisor clearly and offers a safe user-initiated restart path, without silently restarting non-transient failures.
+
+
+## P147 — next verification
+- Review PR #150 as a child of P146 PR #149; keep the P145 → P146 → P147 dependency chain intact and do not merge out of order.
+- Verify exact-head Ubuntu/Windows workflow passes three repetitions and all earlier reconnect/audio lifecycle regressions.
+- Owner-device test: trigger a controlled non-transient exception and confirm the HUD shows SLEEPING plus clear close/reopen guidance, while no raw exception text or credentials appear in the panel.
+- Next UI/runtime task: design a safe user-initiated in-app restart control only after inspecting the actual MainWindow controls and shutdown lifecycle; do not fake a restart by spawning a second runtime beside the first.
