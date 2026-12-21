@@ -9,7 +9,7 @@ class RuntimeFailureReportingTests(unittest.TestCase):
     def test_worker_runner_catches_non_transient_runtime_exit(self):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
         runner = source[source.index("    def runner():"):source.index("    threading.Thread(target=runner")]
-        self.assertIn("asyncio.run(jarvis.run())", runner)
+        self.assertIn("run_runtime(jarvis.run, _on_runtime_shutdown)", runner)
         self.assertIn("except Exception as e:", runner)
         self.assertIn("ui.report_runtime_failure(e)", runner)
         self.assertIn("traceback.print_exc()", runner)

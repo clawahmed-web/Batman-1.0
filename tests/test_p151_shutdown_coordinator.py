@@ -53,17 +53,22 @@ class ShutdownCoordinatorTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(RuntimeError, "not bound"):
             await coordinator.wait()
 
-    async def test_nested_exception_groups_are_recognized(self):
+    async def test_nested_exception_groups_are_recognized_without_hiding_failures(self):
         signal = ShutdownSignal()
-        nested = BaseExceptionGroup(
+        shutdown_only = BaseExceptionGroup(
             "outer",
             [
-                ExceptionGroup("inner", [ValueError("unrelated"), signal]),
-                RuntimeError("another child"),
+                ExceptionGroup("inner", [signal, ShutdownSignal()]),
+                BaseExceptionGroup("nested", [ShutdownSignal()]),
             ],
         )
+        mixed = BaseExceptionGroup(
+            "mixed",
+            [shutdown_only, RuntimeError("real sibling failure")],
+        )
         self.assertTrue(is_shutdown_signal(signal))
-        self.assertTrue(is_shutdown_signal(nested))
+        self.assertTrue(is_shutdown_signal(shutdown_only))
+        self.assertFalse(is_shutdown_signal(mixed))
         self.assertFalse(is_shutdown_signal(ValueError("not shutdown")))
 
     async def test_production_runtime_uses_the_coordinator_at_each_boundary(self):
@@ -74,7 +79,8 @@ class ShutdownCoordinatorTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("self._shutdown_coordinator.signal()", source)
         self.assertIn("if not self._shutdown_coordinator.begin():", source)
         self.assertIn("if is_shutdown_signal(e):", source)
-        self.assertIn("except ShutdownSignal:", source)
+        self.assertIn("is_shutdown_signal(e)", source)
+        self.assertIn("run_runtime(jarvis.run, _on_runtime_shutdown)", source)
         self.assertNotIn("_shutdown_event", source)
         self.assertNotIn("_shutdown_started", source)
 

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable, Coroutine
+from typing import Any
 
 
 class ShutdownSignal(Exception):
@@ -13,7 +15,12 @@ def is_shutdown_signal(exc: BaseException) -> bool:
     if isinstance(exc, ShutdownSignal):
         return True
     if isinstance(exc, BaseExceptionGroup):
-        return any(is_shutdown_signal(child) for child in exc.exceptions)
+        # A TaskGroup can report several failures together. Treat the group as
+        # a normal shutdown only when every leaf is the shutdown signal; never
+        # hide a real sibling failure just because shutdown was also requested.
+        return bool(exc.exceptions) and all(
+            is_shutdown_signal(child) for child in exc.exceptions
+        )
     return False
 
 
@@ -52,3 +59,21 @@ class ShutdownCoordinator:
             raise RuntimeError("shutdown coordinator is not bound to a runtime loop")
         await self._event.wait()
         raise ShutdownSignal()
+
+
+def run_runtime(
+    coroutine_factory: Callable[[], Coroutine[Any, Any, object]],
+    on_shutdown: Callable[[], None],
+) -> None:
+    """Run the assistant loop and notify the UI only after asyncio has unwound.
+
+    asyncio.run does not return/raise until its tasks, async context managers,
+    and loop shutdown have completed. Only the dedicated shutdown signal is
+    converted into a normal UI-quit callback; unrelated failures still escape.
+    """
+    try:
+        asyncio.run(coroutine_factory())
+    except BaseException as exc:
+        if not is_shutdown_signal(exc):
+            raise
+        on_shutdown()

@@ -71,7 +71,7 @@ from core.audio_health import AudioHealthMonitor
 from core.reconnect_requests import ReconnectRequestState
 from core.reconnect_backoff import ReconnectBackoff
 from core.supervisor_errors import contains_cancellation
-from core.runtime_shutdown import ShutdownCoordinator, ShutdownSignal, is_shutdown_signal
+from core.runtime_shutdown import ShutdownCoordinator, ShutdownSignal, is_shutdown_signal, run_runtime
 from core.failure_classifier import classify_failure
 from core.audio_liveness import AudioLivenessWatchdog
 from core.action_loader import strip_meta
@@ -3369,13 +3369,14 @@ def main():
         ui.wait_for_api_key()
         jarvis = JarvisLive(ui)
         holder["jarvis"] = jarvis
-        try:
-            asyncio.run(jarvis.run())
-        except ShutdownSignal:
-            # The session TaskGroup and its audio/dashboard contexts have fully
-            # unwound before this thread asks Qt to leave its event loop.
+        def _on_runtime_shutdown():
+            # run_runtime invokes this only after asyncio.run has unwound the
+            # session TaskGroup, audio contexts and loop-owned background tasks.
             runtime_stopped.set()
             ui.root.quit()
+
+        try:
+            run_runtime(jarvis.run, _on_runtime_shutdown)
         except KeyboardInterrupt:
             print("\n🔴 Shutting down...")
         except Exception as e:
