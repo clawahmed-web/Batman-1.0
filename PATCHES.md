@@ -914,3 +914,8 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Prevents queued frames from becoming active again on the next animation tick after a stop event; no new audio transport or permission surface is introduced.
 - Adds focused Python source-contract coverage and a three-repeat Ubuntu/Windows workflow with Node scheduler/expression regressions.
 - Real device interruption timing and WebGL facial recovery remain separate acceptance checks.
+
+
+## P121 review follow-up — 21 December 2026
+- P127 inherits independent eye/head attention targets and regression; the old shared target attenuated head motion twice.
+- P123 exact-head Ubuntu/Windows CI passed three repetitions per platform. Real-VRM visual acceptance remains separate.
