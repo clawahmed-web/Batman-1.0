@@ -133,3 +133,30 @@ def run_shutdown_gate(
                 on_error(exc)
         if not wait_for_retry():
             return False
+
+
+async def complete_shutdown_sequence(
+    coordinator: ShutdownCoordinator,
+    goodbye: Callable[[], Coroutine[Any, Any, object]],
+    wrap_up: Callable[[], Coroutine[Any, Any, object]],
+    on_error: Callable[[BaseException], None] | None = None,
+) -> None:
+    """Run independent shutdown side effects and always wake the runtime.
+
+    A failure or self-cancellation in either side effect must not strand the
+    TaskGroup watcher. Cancellation of this coordinator task is propagated,
+    but only after the shutdown signal has been delivered.
+    """
+    try:
+        results = await asyncio.gather(
+            goodbye(), wrap_up(), return_exceptions=True
+        )
+        if on_error is not None:
+            for result in results:
+                if isinstance(result, BaseException):
+                    try:
+                        on_error(result)
+                    except Exception:
+                        pass
+    finally:
+        coordinator.signal()
