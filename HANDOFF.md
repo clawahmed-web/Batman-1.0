@@ -1384,3 +1384,18 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - Added dedicated attention tests, preview integration assertions, and Ubuntu/Windows CI ×3.
 - Do not merge until exact-head checks pass. Browser/WebGL review with representative VRM rigs and owner-device acceptance remain separate.
 - See `handoff/P120.md` and `handoff/P121.md`.
+
+
+## P122 — humanoid rig diagnostics (21 December 2026)
+- Branch: `qa/p122-humanoid-rig-diagnostics`, stacked on `qa/p121-smart-eye-head-attention`.
+- Added `app/dashboard/static/avatar_rig_diagnostics.js` and `tests-js/avatar_rig_diagnostics.test.mjs`.
+- Diagnostic is read-only. It reports core/optional bones, capability flags and model-specific fallback guidance; unsupported rigs fail closed and retain imported animation.
+- Added `.github/workflows/batman-p122-humanoid-rig.yml`, repeating the focused Node suite three times on Ubuntu and Windows.
+- Exact-head CI has not yet been observed; no browser/WebGL or owner-device acceptance is claimed.
+
+
+## P122 integration update — 21 December 2026
+- The live preview imports `diagnoseBatmanHumanoidRig` and displays rig status, enabled layers, missing core bones, fallback recommendations and warnings in a dedicated panel.
+- The structured report is exposed as `window.batmanVrmRigDiagnostics` for debugging and manual acceptance; diagnostics are read-only.
+- Added a Python page-contract assertion and expanded P122 CI to run Node and Python suites three times on Ubuntu and Windows.
+- Latest exact-head P122 CI run: queued/in progress at last check. Do not mark complete until both OS jobs pass.
