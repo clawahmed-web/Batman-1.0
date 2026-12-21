@@ -2066,9 +2066,11 @@ class JarvisLive:
 
                             # If this turn_complete ends an interrupted response, clear the
                             # flag and skip all further processing for that turn.
-                            if self._interrupted:
-                                with self._playback_generation_lock:
+                            with self._playback_generation_lock:
+                                interrupted_turn = self._interrupted
+                                if interrupted_turn:
                                     self._interrupted = False
+                            if interrupted_turn:
                                 in_buf  = []
                                 out_buf = []
                                 self._visemes.reset()
