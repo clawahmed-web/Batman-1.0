@@ -39,22 +39,16 @@ export function createBatmanAttentionController(THREE, vrm, options = {}) {
     if (node?.quaternion) bones.set(name, { node, kind, lastOffset: new THREE.Quaternion(), applied: false });
   }
   let elapsed = 0;
-  let eyeYaw = 0;
-  let eyePitch = 0;
-  let headYaw = 0;
-  let headPitch = 0;
-  let targetEyeYaw = 0;
-  let targetEyePitch = 0;
-  let targetHeadYaw = 0;
-  let targetHeadPitch = 0;
+  let yaw = 0;
+  let pitch = 0;
+  let targetYaw = 0;
+  let targetPitch = 0;
   let disposed = false;
 
   function setTarget(state = "IDLE", speaking = false, time = elapsed) {
     const target = computeBatmanAttentionTarget({ time, state, speaking, reducedMotion });
-    targetEyeYaw = target.eyes.yaw;
-    targetEyePitch = target.eyes.pitch;
-    targetHeadYaw = target.head.yaw;
-    targetHeadPitch = target.head.pitch;
+    targetYaw = target.eyes.yaw;
+    targetPitch = target.eyes.pitch;
     return target;
   }
   function beforeVrmUpdate() {
@@ -71,16 +65,13 @@ export function createBatmanAttentionController(THREE, vrm, options = {}) {
     elapsed += dt;
     const target = setTarget(state, speaking, elapsed);
     const blend = 1 - Math.exp(-dt * 5.5);
-    eyeYaw += (targetEyeYaw - eyeYaw) * blend;
-    eyePitch += (targetEyePitch - eyePitch) * blend;
-    headYaw += (targetHeadYaw - headYaw) * blend;
-    headPitch += (targetHeadPitch - headPitch) * blend;
+    yaw += (targetYaw - yaw) * blend;
+    pitch += (targetPitch - pitch) * blend;
     for (const entry of bones.values()) {
       const isHead = entry.kind === "head";
-      const yaw = isHead ? headYaw : eyeYaw;
-      const pitch = isHead ? headPitch : eyePitch;
+      const weight = isHead ? 0.34 : 1;
       const offset = new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(pitch, yaw, 0, "YXZ")
+        new THREE.Euler(pitch * weight, yaw * weight, 0, "YXZ")
       );
       entry.node.quaternion.multiply(offset);
       entry.lastOffset.copy(offset);
@@ -95,11 +86,6 @@ export function createBatmanAttentionController(THREE, vrm, options = {}) {
   return {
     beforeVrmUpdate, update, setTarget, dispose,
     getBoneCount: () => bones.size,
-    getTarget: () => ({
-      yaw: targetEyeYaw,
-      pitch: targetEyePitch,
-      eyes: { yaw: targetEyeYaw, pitch: targetEyePitch },
-      head: { yaw: targetHeadYaw, pitch: targetHeadPitch }
-    })
+    getTarget: () => ({ yaw: targetYaw, pitch: targetPitch })
   };
 }

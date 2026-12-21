@@ -193,8 +193,14 @@
 - Exact-head Ubuntu/Windows validation and owner-device speaker/WebGL acceptance remain separate.
 
 
-## P121 review follow-up — 21 December 2026
-- Preserve independent eye/head attention calculation and smoothing in all stacked avatar patches.
+## P131 — expression controller hardening (candidate, 21 December 2026)
+- Branch: qa/p131-expression-controller-hardening, based on the P130 candidate head.
+- The shared VRM expression controller now ignores malformed mapping containers/descriptors instead of crashing while reading imported/configured expression presets.
+- Controller channel registration and target computation use the same validated mapping; empty names and non-finite weights are rejected, and accepted weights remain clamped.
+- Disposal closes the controller before calling the external expression manager, attempts to reset every channel even if one setter throws, and returns the failed channel names. Repeated disposal is safe.
+- setTarget, setVisemeFrame and update no longer allow post-disposal state changes or writes.
+- Added malformed mapping, cleanup-failure and post-disposal regressions. Exact-head Ubuntu/Windows three-repeat CI is pending.
+- Real browser/WebGL facial behavior and model-specific expression support still require visual acceptance with representative VRM files.
 
 
 ## Current next step — after P132
