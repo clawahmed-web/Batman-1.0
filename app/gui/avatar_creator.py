@@ -213,6 +213,26 @@ class AvatarHudWidget(QWidget):
         self._state = value
         self._apply_avatar_state()
 
+    def push_visemes(self, frames, hop: float, at: float) -> None:
+        """Forward the actual speaker-timed mouth frames to this VRM preview."""
+        if not frames:
+            return
+        try:
+            payload = json.dumps(
+                [[float(value) for value in frame] for frame in frames],
+                allow_nan=False, separators=(",", ":"),
+            )
+            interval = max(0.001, min(0.1, float(hop)))
+            start = float(at)
+            if not __import__("math").isfinite(start):
+                return
+            self.browser.page().runJavaScript(
+                "if (window.setBatmanVisemeSchedule) window.setBatmanVisemeSchedule("
+                + payload + "," + json.dumps(interval) + "," + json.dumps(start) + ");"
+            )
+        except (TypeError, ValueError, OverflowError):
+            return
+
     def _apply_avatar_state(self, *_args) -> None:
         speaking = "true" if self._speaking else "false"
         self.browser.page().runJavaScript(

@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createBatmanVisemeScheduler } from "../app/dashboard/static/avatar_viseme_schedule.js";
+
+test("rejects malformed and non-finite schedules", () => {
+  const clock = createBatmanVisemeScheduler();
+  assert.equal(clock.push("bad", 0.02, 10), false);
+  assert.equal(clock.push([[0.5, NaN, 0]], 0.02, 10), false);
+  assert.equal(clock.size, 0);
+});
+
+test("samples frames against audible time and clears after playback", () => {
+  const clock = createBatmanVisemeScheduler();
+  assert.equal(clock.push([[0.2, 0.3, 0.1], [0.8, 0.9, -0.4]], 0.02, 10), true);
+  assert.deepEqual(clock.sample(9.99), null);
+  assert.deepEqual(clock.sample(10), [0.2, 0.3, 0.1]);
+  assert.deepEqual(clock.sample(10.02), [0.8, 0.9, -0.4]);
+  assert.deepEqual(clock.sample(10.1), null);
+  assert.equal(clock.size, 0);
+});
+
+test("appends contiguous batches instead of replacing the audible schedule", () => {
+  const clock = createBatmanVisemeScheduler();
+  clock.push([[0.1, 0.2, 0]], 0.02, 20);
+  clock.push([[0.9, 0.8, 0]], 0.02, 20.02);
+  assert.deepEqual(clock.sample(20.02), [0.9, 0.8, 0]);
+  assert.equal(clock.size, 2);
+});
+
+test("clamps viseme values and bounds queued frames", () => {
+  const clock = createBatmanVisemeScheduler({ maxFrames: 32 });
+  clock.push([[2, -1, -4], ...Array.from({ length: 100 }, () => [0.5, 0.5, 0.5])], 0.02, 1);
+  assert.equal(clock.size, 32);
+  assert.deepEqual(clock.sample(1), [1, 0, -1]);
+});
