@@ -6,6 +6,7 @@ on:
       - "app/ui.py"
       - "app/gui/window.py"
       - "app/core/runtime_shutdown.py"
+      - "tests/test_p153_shutdown_signal_guarantee.py"
       - "tests/test_p153_graceful_window_close.py"
       - "tests/test_p153_ordinary_close_quiescence.py"
       - "tests/test_p152_runtime_unwind_boundary.py"
@@ -42,6 +43,7 @@ jobs:
         run: |
           set -e
           for attempt in 1 2 3; do
+            python -m unittest tests.test_p153_shutdown_signal_guarantee
             python -m unittest tests.test_p153_graceful_window_close
             python -m unittest tests.test_p153_ordinary_close_quiescence
             python -m unittest tests.test_p152_runtime_unwind_boundary
