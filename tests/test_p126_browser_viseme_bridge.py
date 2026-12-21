@@ -14,7 +14,7 @@ class BrowserVisemeBridgeTests(unittest.TestCase):
 
     def test_window_keeps_classic_hud_and_full_body_avatar_in_sync(self):
         source = (ROOT / "app" / "gui" / "window.py").read_text(encoding="utf-8")
-        self.assertIn("def push_visemes(self, frames, hop: float, at: float)", source)
+        self.assertIn("def push_visemes(self, frames, hop: float, at: float", source)
         self.assertIn("self.hud.push_visemes(frames, hop, at)", source)
         self.assertIn("widget.push_visemes(frames, hop, at, generation)", source)
 
