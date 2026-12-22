@@ -122,11 +122,16 @@ class StorageMigrationService:
         old_value = getattr(settings, field)
         if old_value is None:
             raise StorageMigrationError("The selected storage category has no configured source")
-        source = Path(old_value).expanduser().absolute()
-        target = Path(destination).expanduser().absolute()
+        source = Path(old_value).expanduser()
+        raw_target = Path(destination).expanduser()
+        if not raw_target.is_absolute() or ".." in raw_target.parts:
+            raise ValueError("Destination must be an absolute path without parent traversal")
+        target = raw_target
+        if source.is_symlink() or ".." in source.parts:
+            raise StorageMigrationError("Configured source path is unsafe")
         self._reject_symlink_components(source)
         self._reject_symlink_components(target)
-        if not target.is_absolute() or target == Path(target.anchor):
+        if target == Path(target.anchor):
             raise ValueError("Destination must be a non-root absolute directory")
         target_parent = target.parent
         if source == target or self._is_within(source, target) or self._is_within(target, source):
