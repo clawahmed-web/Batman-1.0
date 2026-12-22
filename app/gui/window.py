@@ -1282,8 +1282,9 @@ class MainWindow(QMainWindow):
         self._add_profile_btn.setStyleSheet(btn_css("off"))
         self._add_profile_btn.clicked.connect(self._open_create_profile)
         lay.addWidget(self._add_profile_btn)
+        profile_pending = self._profile_restart_pending()
         self._profile_pending = QLabel(
-            "RESTART TO APPLY" if selected != runtime_profile().id else ""
+            "RESTART TO APPLY" if profile_pending else ""
         )
         self._profile_pending.setStyleSheet(f"color: {C.AMB}; background: transparent;")
         lay.addWidget(self._profile_pending)
@@ -1298,7 +1299,7 @@ class MainWindow(QMainWindow):
         self._profile_apply_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._profile_apply_btn.setStyleSheet(btn_css("on"))
         self._profile_apply_btn.clicked.connect(self._request_profile_restart)
-        self._profile_apply_btn.setVisible(selected != runtime_profile().id)
+        self._profile_apply_btn.setVisible(profile_pending)
         lay.addWidget(self._profile_apply_btn)
         agents_btn = QPushButton("ASSISTANT TASKS")
         self._tasks_button = agents_btn
@@ -1363,6 +1364,24 @@ class MainWindow(QMainWindow):
         self._clock_lbl.setFont(px_font(18 if tight else (20 if compact else 22),
                                         QFont.Weight.Light, mono=True, spacing=1))
 
+    def _profile_restart_pending(self) -> bool:
+        """Compare the complete persisted profile with this process's frozen snapshot."""
+        from core.runtime_identity import profile_restart_pending
+        try:
+            return profile_restart_pending()
+        except (ValueError, TypeError, OSError, RuntimeError) as exc:
+            self._log.append_log(
+                f"ERR: Could not verify pending assistant changes — {type(exc).__name__}"
+            )
+            return False
+
+    def _refresh_profile_restart_state(self) -> bool:
+        pending = self._profile_restart_pending()
+        self._profile_pending.setText("RESTART TO APPLY" if pending else "")
+        self._profile_apply_btn.setEnabled(True)
+        self._apply_header_density()
+        return pending
+
     def _select_next_profile(self, index: int):
         key = self._profile_selector.itemData(index)
         if not key:
@@ -1379,10 +1398,7 @@ class MainWindow(QMainWindow):
                 self._profile_selector.blockSignals(False)
             self._log.append_log(f"ERR: Assistant selection failed — {exc}")
             return
-        pending = selected.id != runtime_profile().id
-        self._profile_pending.setText("RESTART TO APPLY" if pending else "")
-        self._profile_apply_btn.setEnabled(True)
-        self._apply_header_density()
+        pending = self._refresh_profile_restart_state()
         self._log.append_log(
             f"SYS: {selected.display_name} selected for next launch. "
             "Current conversation identity unchanged; each assistant's memory remains separate."
@@ -1392,10 +1408,8 @@ class MainWindow(QMainWindow):
 
     def _request_profile_restart(self):
         """Apply the persisted profile through a confirmed graceful process handoff."""
-        from core.active_profile import get_active_profile
-        if get_active_profile().id == runtime_profile().id:
-            self._profile_pending.setText("")
-            self._apply_header_density()
+        if not self._profile_restart_pending():
+            self._refresh_profile_restart_state()
             return
         answer = QMessageBox.question(
             self,
@@ -3275,6 +3289,8 @@ class MainWindow(QMainWindow):
             self._log.append_log(f"ERR: Profile save failed — {exc}")
             return
         # The process identity/persona is intentionally frozen until restart.
+        # Refresh against the full persisted profile, not only its stable ID.
+        self._refresh_profile_restart_state()
         self._assistant_name = current_profile.display_name
         display = self._assistant_name.upper()
 
