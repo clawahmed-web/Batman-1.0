@@ -81,6 +81,7 @@ class ProfileLifecycleTests(unittest.TestCase):
             "active_profile_id": "alfred",
             "runtime_quiescent": lambda _profile: True,
             "tasks_disposed": lambda _profile: True,
+            "backups_disposed": lambda _profile, _paths: True,
         }
         args.update(overrides)
         return self.service.remove_custom_profile("custom_one", **args)
@@ -98,6 +99,7 @@ class ProfileLifecycleTests(unittest.TestCase):
             self.service.remove_custom_profile(
                 "alfred", confirmed=True, active_profile_id="jarvis",
                 runtime_quiescent=lambda _p: True, tasks_disposed=lambda _p: True,
+                backups_disposed=lambda _p, _paths: True,
             )
 
     def test_active_profile_requires_switch_before_removal(self):
@@ -111,6 +113,16 @@ class ProfileLifecycleTests(unittest.TestCase):
             self._remove(runtime_quiescent=lambda _p: False)
         with self.assertRaisesRegex(RuntimeError, "Delegated tasks"):
             self._remove(tasks_disposed=lambda _p: False)
+
+    def test_recovery_backup_disposition_is_required_before_any_deletion(self):
+        self._session()
+        observed = []
+        with self.assertRaisesRegex(RuntimeError, "Recovery backups were not exported"):
+            self._remove(backups_disposed=lambda profile, paths: observed.extend(paths) or False)
+        self.assertTrue(observed)
+        self.assertTrue(all(Path(path).exists() for path in observed))
+        self.assertEqual(len(self.registry.list_sessions(profile_id="custom_one")), 1)
+        self.assertIn("custom_one", load_profiles(self.profiles_path))
 
     def test_removal_archives_history_before_deleting_live_snapshots(self):
         session = self._session()
@@ -164,6 +176,7 @@ class ProfileLifecycleTests(unittest.TestCase):
             service.remove_custom_profile(
                 "custom_one", confirmed=True, active_profile_id="alfred",
                 runtime_quiescent=lambda _p: True, tasks_disposed=lambda _p: True,
+                backups_disposed=lambda _p, _paths: True,
             )
         self.assertEqual(self.registry.list_sessions(profile_id="custom_one"), (session,))
         self.assertIn("custom_one", load_profiles(self.profiles_path))
