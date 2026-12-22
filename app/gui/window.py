@@ -3287,6 +3287,11 @@ class MainWindow(QMainWindow):
             )
         except (ValueError, OSError, RuntimeError) as exc:
             self._log.append_log(f"ERR: Profile save failed — {exc}")
+            # CustomizeOverlay._save() emits synchronously. Keep its inputs
+            # and live preview so the user can correct the rejected field.
+            overlay = getattr(self, "_customize_overlay", None)
+            if overlay is not None:
+                overlay._save_error = True
             QMessageBox.warning(self, "Assistant profile not saved", str(exc))
             return
         # The process identity/persona is intentionally frozen until restart.
