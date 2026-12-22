@@ -1,7 +1,7 @@
 # BATMAN 1.0 — current verified patch ledger (22 December 2026)
 
 - Mainline: P167 merged as `e0e8c1e260623b41373f64a69795435c21144d09`. Exact-head validation had 49 successful workflows, including focused Ubuntu/Windows tests and A03 Windows x64 portable package plus three clean desktop launches; one unrelated workflow was cancelled and no failures remained.
-- P168: PR #179, branch `qa/p168-customize-save-outcome-summary`, now based directly on main. It aggregates voice/config persistence failures into one warning and one partial-save log, suppresses success logs for partial outcomes, catches unexpected profile- and voice-store exceptions, and defers accent persistence on voice failure so Cancel does not leave a hidden saved colour. Eight-file P168-only diff. Focused and broad exact-head checks are pending.
+- P168: PR #179, branch `qa/p168-customize-save-outcome-summary`, now based directly on main. It aggregates voice/config persistence failures into one warning and one partial-save log, suppresses success logs for partial outcomes, catches unexpected profile- and voice-store exceptions, and defers accent persistence on voice failure so Cancel does not leave a hidden saved colour. Nine-file P168-only diff. Focused and broad exact-head checks are pending.
 - Manual Windows GUI acceptance remains separate. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
 
 ---
