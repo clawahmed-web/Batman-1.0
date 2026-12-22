@@ -7,22 +7,15 @@ on:
     paths:
       - "app/core/storage_quota.py"
       - "app/core/storage_settings.py"
-      - "app/core/conversation_archive.py"
       - "app/core/storage_migration.py"
+      - "app/core/conversation_archive.py"
       - "app/core/assistant_session_store.py"
       - "app/core/assistant_sessions.py"
-      - "app/gui/conversation_archive_dialog.py"
       - "app/gui/storage_settings_dialog.py"
+      - "app/gui/conversation_archive_dialog.py"
       - "app/gui/assistant_conversations.py"
       - "app/gui/window.py"
       - "tests/test_p208_5_storage_quota.py"
-      - "tests/test_p208_5_storage_migration.py"
-      - "tests/test_p208_5_conversation_archive.py"
-      - "app/core/conversation_archive.py"
-      - "app/gui/storage_settings_dialog.py"
-      - "app/gui/assistant_conversations.py"
-      - "app/gui/conversation_archive_dialog.py"
-      - "app/gui/window.py"
       - "tests/test_p208_5_storage_migration.py"
       - "tests/test_p208_5_conversation_archive.py"
       - "tests/test_assistant_session_store.py"
@@ -33,6 +26,7 @@ on:
       - "PATCHES.md"
       - "NEXT_PATCH.md"
       - "PROJECT_STATUS.md"
+      - "HANDOFF.md"
       - ".github/workflows/p208-5-library-storage-quota.yml"
   pull_request:
     branches:
@@ -40,9 +34,17 @@ on:
     paths:
       - "app/core/storage_quota.py"
       - "app/core/storage_settings.py"
+      - "app/core/storage_migration.py"
+      - "app/core/conversation_archive.py"
       - "app/core/assistant_session_store.py"
       - "app/core/assistant_sessions.py"
+      - "app/gui/storage_settings_dialog.py"
+      - "app/gui/conversation_archive_dialog.py"
+      - "app/gui/assistant_conversations.py"
+      - "app/gui/window.py"
       - "tests/test_p208_5_storage_quota.py"
+      - "tests/test_p208_5_storage_migration.py"
+      - "tests/test_p208_5_conversation_archive.py"
       - "tests/test_assistant_session_store.py"
       - "tests/test_assistant_sessions.py"
       - "tests/test_p208_2_automatic_persistence.py"
@@ -51,6 +53,7 @@ on:
       - "PATCHES.md"
       - "NEXT_PATCH.md"
       - "PROJECT_STATUS.md"
+      - "HANDOFF.md"
       - ".github/workflows/p208-5-library-storage-quota.yml"
 
 permissions:
@@ -70,7 +73,7 @@ jobs:
           python-version: "3.12"
       - name: Compile application and tests
         run: python -m compileall -q app tests
-      - name: Run persistence, quota and capacity regression tests three times
+      - name: Run persistence, quota, archive and capacity regression tests three times
         shell: bash
         run: |
           set -e
@@ -81,7 +84,6 @@ jobs:
               test_p208_2_automatic_persistence.py \
               test_p208_3_session_backup_recovery.py \
               test_p208_5_storage_quota.py \
-              test_p208_5_conversation_archive.py \
               test_p208_5_storage_migration.py \
               test_p208_5_conversation_archive.py \
               test_p206_session_capacity.py; do
