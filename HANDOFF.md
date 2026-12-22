@@ -1,3 +1,32 @@
+# BATMAN 1.0 — developer handoff through P208.3
+
+## Current stack
+- P173 is the latest integrated mainline patch.
+- P174–P199 interface/accessibility stack; P200–P207 interactive conversation stack.
+- P208 / PR #228: local JSON store.
+- P208.1 / PR #230: snapshot validation.
+- P208.2 / PR #233: automatic persistence and restart restore.
+- P208.3: `qa/p208-3-session-backup-recovery`, stacked on P208.2; PR and exact-head CI pending.
+
+## P208.3 implementation
+- Each profile has a primary snapshot and a `.json.bak` last-known-good snapshot.
+- Before replacing a valid primary, its bytes are atomically written to backup.
+- Atomic writes flush and fsync the temporary file, replace in the same directory, and fsync the parent directory where supported.
+- Loading prefers a valid primary. If primary is missing/corrupt, a validated backup is returned and the profile is exposed through `recovered_profiles`.
+- The conversation hub displays a warning identifying affected assistants and explains that changes newer than the backup may be missing.
+- Saving after recovery repairs the primary but does not rotate corrupt bytes over the backup.
+- Both copies invalid: fail closed; no silent empty-history replacement.
+
+## Validation
+- Added tests for primary corruption recovery, primary precedence, first-save behavior, both-copy corruption, profile isolation, and repair after recovery.
+- Added a desktop UI regression for the recovery warning.
+- Exact-head Ubuntu/Windows CI pending; no tests are claimed passed.
+- Manual Windows restart and recovery acceptance remains required.
+
+## Privacy and rollback
+Local profile-isolated plaintext JSON. No cloud sync or encryption. Revert P208.3 to return to P208.2; primary snapshot schema remains version 1.
+
+---
 # BATMAN 1.0 — developer handoff through P208.2
 
 ## Current stack
