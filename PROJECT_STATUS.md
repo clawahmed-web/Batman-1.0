@@ -6,7 +6,7 @@
 - P167 passed 49 exact-head workflows, including the Windows portable build and three clean `BATMAN.exe` launches. One unrelated workflow was cancelled; no failures remained.
 
 ## Active work
-- P168 PR #179 is based directly on main. It consolidates Customize partial-save errors, suppresses success logs on partial outcomes, catches unexpected profile- and voice-store exceptions, and defers accent persistence when voice saving fails so Cancel rollback remains consistent. Its nine-file diff is P168-only; exact-head checks pending.
+- P168 PR #179 is based directly on main. It consolidates Customize partial-save errors, suppresses success logs on partial outcomes, catches unexpected profile- and voice-store exceptions, and defers accent persistence when voice saving fails so Cancel rollback remains consistent. Its ten-file diff is P168-only; exact-head checks pending.
 
 ## Acceptance boundaries
 - Persona, Avatar and assistant identity remain independent.
