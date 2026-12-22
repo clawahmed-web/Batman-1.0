@@ -823,6 +823,9 @@ class StorageReviewUiTests(unittest.TestCase):
         self.assertIn("ItemIsUserCheckable", source)
         self.assertIn("estimated", source)
         self.assertIn("2 * len(json.dumps", source)
+        self.assertIn("usage.remaining_bytes", source)
+        self.assertIn("usage.full", source)
+        self.assertIn("usage.warning", source)
         self.assertIn("self._selected()", source)
         self.assertIn("Pinned items are included only because you explicitly selected them.", source)
 
