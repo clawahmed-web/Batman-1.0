@@ -561,10 +561,12 @@ class AvatarCreatorDialog(QDialog):
         installed = self.installer.is_installed()
         self.install_button.setVisible(not installed)
         self.open_button.setEnabled(installed)
-        self._set_accessible_status(self.status, 
-            "Creator pack installed locally." if installed
-            else "Creator pack is optional and has not been downloaded."
-        )
+        if not self.status.text():
+            self._set_accessible_status(
+                self.status,
+                "Creator pack installed locally." if installed
+                else "Creator pack is optional and has not been downloaded."
+            )
         self._refresh_profile()
 
     def _refresh_profile(self):
