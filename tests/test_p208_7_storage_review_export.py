@@ -13,7 +13,7 @@ class StorageReviewExportUiTests(unittest.TestCase):
         self.assertIn("ConversationArchiveStore(archive_root)", self.dialog)
         self.assertIn("archive_store.list_archives()", self.dialog)
         self.assertIn("ARCHIVED CONVERSATION", self.dialog)
-        self.assertIn('self._items[key] = ("archive", archived.path)', self.dialog)
+        self.assertIn('self._items[key] = ("archive", archived.session.profile_id, archived.session.session_id, archived.path)', self.dialog)
 
     def test_export_requires_user_selected_destination(self):
         self.assertIn("QFileDialog.getExistingDirectory", self.dialog)
