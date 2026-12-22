@@ -20,7 +20,7 @@
 - Conversation hub shows live usage and remaining quota; it pauses new session creation when full or when storage cannot be scanned safely.
 - Storage Settings can change the conversation quota and warning threshold immediately.
 - Location fields are intentionally read-only after initial setup until the copy/verify/switch migration path is implemented.
-- Manual cleanup, archive-before-delete, archive restore/search/export, and migration remain outstanding.
+- Manual item-by-item Library cleanup UI remains outstanding. Archive-before-delete and archive-before-clear are implemented; archive search, restore, export and confirmed permanent deletion are available. Assistant-profile removal archival and live migration acceptance remain pending.
 
 # P208.5 latest implementation note (22 December 2026)
 
