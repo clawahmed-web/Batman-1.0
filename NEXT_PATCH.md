@@ -1,4 +1,17 @@
-# BATMAN 1.0 — current continuation pointer (21 December 2026)
+# BATMAN 1.0 — verified continuation state (22 December 2026)
+
+- Repository: `clawahmed-web/Batman-1.0`; default branch `main`.
+- Verified main head before this continuation: `a7b41e293a95da66c363971a26dba3b9db7f28aa`.
+- P156, P157, P158 and P159 are merged into main (PRs #165–#168); latest completed patch: P159.
+- P159 routes audio visemes through MainWindow to both classic HUD and active full-body VRM, then queues WebEngine updates through Qt signals. CI contract tests pass; real WebEngine timing and owner-device lip-sync remain unverified.
+- P160 is open as PR #169 on `qa/p160-windows-permission-test-cleanup`, head `f4818578edd6b673966d16b4adc0da6ed4d405c1`, based directly on main. It changes only a Windows test fixture. P027–P030 exact-head workflow 50991332232 passed; A02/A03 Windows workflows were still running at the audit snapshot.
+- P161 is developed on `qa/p161-qt-queued-viseme-thread-test`, stacked on P160. It makes the two P159 signal connections explicitly queued and adds a real Qt Core cross-thread delivery test. Its exact-head CI is the acceptance gate.
+- `PROJECT_STATUS.md` is not present. The existing top sections of PATCHES.md, NEXT_PATCH.md, HANDOFF.md and README.md contain stale status snapshots; older ledger entries are historical, not authoritative.
+- The approved roadmap retains 200 total patches. The repository does not define a separate fixed count or numbered range for “interface-only patches”; do not invent one. P107–P112 cover visible BATMAN identity/header/default-assistant work, while P117–P161 primarily cover avatar/audio/runtime behavior and related verification.
+- Autonomous Self-Development Engine remains deferred until the complete user-facing interface is finished and accepted.
+- Do not merge P160 or P161 until their exact-head Ubuntu/Windows and packaging checks required by their workflows pass. Do not claim owner-device acceptance from CI.
+
+\n## Next patch\nP162: after P160/P161 exact-head CI, audit and close remaining end-to-end user-interface gaps. Select its implementation scope only from the verified source/tests and the 200-patch roadmap; do not begin the autonomous self-development engine.\n---\n\n> Historical ledger below: retain for traceability; the dated status snapshots below are superseded by the verified continuation block above.\n\n# BATMAN 1.0 — current continuation pointer (21 December 2026)
 
 > This current-state block supersedes the older P120–P155 planning notes below where they conflict. Historical verification instructions are retained for traceability.
 
