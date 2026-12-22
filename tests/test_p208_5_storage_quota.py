@@ -371,5 +371,31 @@ class ConversationArchiveUiTests(unittest.TestCase):
         self.assertIn("on_open_archive=self._open_assistant_archive", source)
         self.assertIn("ConversationArchiveStore", source)
 
+
+class StorageReviewUiTests(unittest.TestCase):
+    def test_review_dialog_lists_estimates_and_requires_explicit_selection(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "app/gui/storage_review_dialog.py").read_text(encoding="utf-8")
+        self.assertIn("ItemIsUserCheckable", source)
+        self.assertIn("estimated", source)
+        self.assertIn("self._selected()", source)
+        self.assertIn("Pinned items are included only because you explicitly selected them.", source)
+
+    def test_review_dialog_has_archive_and_no_backup_cleanup_actions(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "app/gui/storage_review_dialog.py").read_text(encoding="utf-8")
+        self.assertIn("ARCHIVE & DELETE SELECTED", source)
+        self.assertIn("DELETE SELECTED WITHOUT BACKUP", source)
+        self.assertIn("self._archive_before_delete(session)", source)
+        self.assertIn("self._registry.delete(", source)
+
+    def test_hub_and_window_open_manual_storage_review(self):
+        root = Path(__file__).resolve().parents[1]
+        hub = (root / "app/gui/assistant_conversations.py").read_text(encoding="utf-8")
+        window = (root / "app/gui/window.py").read_text(encoding="utf-8")
+        self.assertIn("MANAGE STORAGE", hub)
+        self.assertIn("on_manage_storage=self._open_assistant_storage_review", window)
+        self.assertIn("StorageReviewDialog", window)
+
 if __name__ == "__main__":
     unittest.main()
