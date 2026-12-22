@@ -1,8 +1,4 @@
-## P190 — active development
-- P190: dynamic accessibility metadata for task batches, task-history rows and result-sharing audit entries.
-- Branch: qa/p190-task-history-accessibility; PR #205, stacked on P189 / PR #204. Preserve the existing P174–P189 dependency chain.
-- Focused privacy-boundary tests and Ubuntu/Windows three-repeat CI are committed; exact-head CI is pending.
-- Accessibility metadata excludes task instructions and result contents. Task lifecycle and consent behavior are unchanged.# BATMAN 1.0 — verified continuation (22 December 2026)
+# BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Integrated mainline
 - P170–P173 merged on main; P173 / PR #188 merge 3897e717cb3512d610367d952af8e246619622f3; 34/34 exact-head workflows passed.
