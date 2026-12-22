@@ -548,6 +548,12 @@ class AvatarCreatorDialog(QDialog):
             "Reports progress while the optional creator pack is being installed."
         )
 
+    @staticmethod
+    def _set_accessible_status(widget, text: str, description: str | None = None) -> None:
+        """Keep Avatar Studio's visible result and spoken status in sync."""
+        widget.setText(text)
+        widget.setAccessibleDescription(description or text)
+
     def _profile_id(self):
         return str(self.profile.currentData())
 
@@ -555,7 +561,7 @@ class AvatarCreatorDialog(QDialog):
         installed = self.installer.is_installed()
         self.install_button.setVisible(not installed)
         self.open_button.setEnabled(installed)
-        self.status.setText(
+        self._set_accessible_status(self.status, 
             "Creator pack installed locally." if installed
             else "Creator pack is optional and has not been downloaded."
         )
@@ -588,15 +594,15 @@ class AvatarCreatorDialog(QDialog):
             self.outfit_color.setText(appearance.outfit_color)
         except Exception as exc:
             self.expression.blockSignals(False)
-            self.status.setText(f"Could not read this profile's appearance: {exc}")
+            self._set_accessible_status(self.status, f"Could not read this profile's appearance: {exc}")
         try:
             metadata = self.models.metadata(profile_id)
         except Exception as exc:
             metadata = None
-            self.status.setText(f"Could not read this profile's avatar metadata: {exc}")
+            self._set_accessible_status(self.status, f"Could not read this profile's avatar metadata: {exc}")
         if metadata:
             size_mb = float(metadata.get("size_bytes", 0)) / (1024 * 1024)
-            self.model_status.setText(
+            self._set_accessible_status(self.model_status, 
                 f"{profile_id.upper()} · VRM saved ({size_mb:.1f} MB) · "
                 f"{metadata.get('mesh_count', 0)} meshes"
             )
@@ -604,7 +610,7 @@ class AvatarCreatorDialog(QDialog):
             self.preview_button.setEnabled(self.installer.is_installed())
             self.use_button.setEnabled(self.installer.is_installed() and QWebEngineView is not None)
         else:
-            self.model_status.setText(f"{profile_id.upper()} · No full-body VRM imported")
+            self._set_accessible_status(self.model_status, f"{profile_id.upper()} · No full-body VRM imported")
             self.delete_button.setEnabled(False)
             self.preview_button.setEnabled(False)
             self.use_button.setEnabled(False)
@@ -631,7 +637,7 @@ class AvatarCreatorDialog(QDialog):
             self.appearances.save(updated)
             if self._preview_dialog is not None and self._preview_dialog.isVisible():
                 self._preview_dialog.reload_model()
-            self.status.setText(
+            self._set_accessible_status(self.status, 
                 f"{profile_id.upper()} appearance saved. Reopen or reload the preview to apply compatible VRM mappings."
             )
         except Exception as exc:
@@ -647,7 +653,7 @@ class AvatarCreatorDialog(QDialog):
             self.appearances.save(replace(appearance, expression=expression))
             if self._preview_dialog is not None:
                 self._preview_dialog.set_expression(expression)
-            self.status.setText(f"{profile_id.upper()} expression saved: {expression}.")
+            self._set_accessible_status(self.status, f"{profile_id.upper()} expression saved: {expression}.")
         except Exception as exc:
             QMessageBox.warning(self, "Avatar Expression", str(exc))
 
@@ -666,8 +672,11 @@ class AvatarCreatorDialog(QDialog):
             return
         self.install_button.setEnabled(False)
         self.progress.setRange(0, 0)
+        self.progress.setAccessibleDescription(
+            "Avatar creator installation is running. Total download size is not available yet."
+        )
         self.progress.show()
-        self.status.setText("Downloading and verifying the optional avatar creator pack…")
+        self._set_accessible_status(self.status, "Downloading and verifying the optional avatar creator pack…")
         self._worker = _InstallWorker(self.installer, self)
         self._worker.progress.connect(self._on_progress)
         self._worker.installed.connect(self._on_installed)
@@ -679,16 +688,23 @@ class AvatarCreatorDialog(QDialog):
         if total > 0:
             self.progress.setRange(0, 100)
             self.progress.setValue(min(100, int(downloaded * 100 / total)))
+            self.progress.setAccessibleDescription(
+                f"Avatar creator installation is {self.progress.value()} percent complete."
+            )
         else:
             self.progress.setRange(0, 0)
+            self.progress.setAccessibleDescription(
+                "Avatar creator installation is running; total download size is not available."
+            )
 
     def _on_installed(self, path: str):
         self.progress.setValue(100)
-        self.status.setText(f"Avatar creator installed at: {path}")
+        self.progress.setAccessibleDescription("Avatar creator installation is 100 percent complete.")
+        self._set_accessible_status(self.status, f"Avatar creator installed at: {path}")
         self._refresh()
 
     def _on_failed(self, message: str):
-        self.status.setText("Avatar creator installation failed.")
+        self._set_accessible_status(self.status, "Avatar creator installation failed.")
         QMessageBox.warning(self, "Avatar Creator", message)
 
     def _worker_finished(self):
@@ -701,9 +717,9 @@ class AvatarCreatorDialog(QDialog):
         try:
             url = self.server.start()
             if not QDesktopServices.openUrl(QUrl(url)):
-                self.status.setText(f"Open this local URL in your browser: {url}")
+                self._set_accessible_status(self.status, f"Open this local URL in your browser: {url}")
             else:
-                self.status.setText("Avatar creator opened locally. Export a .vrm file, then import it here.")
+                self._set_accessible_status(self.status, "Avatar creator opened locally. Export a .vrm file, then import it here.")
         except Exception as exc:
             QMessageBox.warning(self, "Avatar Creator", str(exc))
 
@@ -716,7 +732,7 @@ class AvatarCreatorDialog(QDialog):
             return
         try:
             metadata = self.models.save(self._profile_id(), Path(file_name).read_bytes())
-            self.status.setText(
+            self._set_accessible_status(self.status, 
                 f"Saved VRM for {self._profile_id().upper()} · "
                 f"{metadata['mesh_count']} meshes · {metadata['size_bytes'] // 1024} KB."
             )
@@ -730,9 +746,9 @@ class AvatarCreatorDialog(QDialog):
             url = self.server.preview_url(self._profile_id())
             if QWebEngineView is None:
                 if not QDesktopServices.openUrl(QUrl(url)):
-                    self.status.setText(f"Install PyQt6-WebEngine or open this local preview URL: {url}")
+                    self._set_accessible_status(self.status, f"Install PyQt6-WebEngine or open this local preview URL: {url}")
                 else:
-                    self.status.setText("Full-body VRM preview opened in your browser.")
+                    self._set_accessible_status(self.status, "Full-body VRM preview opened in your browser.")
                 return
             expression = self.appearances.load(self._profile_id()).expression
             if self._preview_dialog is None:
@@ -743,7 +759,7 @@ class AvatarCreatorDialog(QDialog):
             self._preview_dialog.show()
             self._preview_dialog.raise_()
             self._preview_dialog.activateWindow()
-            self.status.setText("Full-body VRM is open inside BATMAN. Drag to rotate and scroll to zoom.")
+            self._set_accessible_status(self.status, "Full-body VRM is open inside BATMAN. Drag to rotate and scroll to zoom.")
         except Exception as exc:
             QMessageBox.warning(self, "VRM Preview", str(exc))
 
