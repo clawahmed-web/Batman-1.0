@@ -1,3 +1,11 @@
+## Latest continuation — P208.3 (22 December 2026)
+- P208.3 adds a validated last-known-good backup for each assistant's local conversation snapshot. A damaged primary snapshot can fall back to the previous validated snapshot; the UI explicitly warns that the newest changes may be missing.
+- Snapshot writes use a same-directory temporary file, flush/fsync, atomic replace, and parent-directory fsync where supported. A corrupt primary is never rotated over a known-good backup.
+- Recovery remains profile-isolated. If both primary and backup are invalid, loading fails closed rather than silently dropping conversation history.
+- P208.3 is stacked on P208.2 / PR #233; exact-head Ubuntu/Windows CI pending. Manual Windows recovery acceptance remains required.
+
+---
+
 ## Latest continuation — P208.2 (22 December 2026)
 - P208.2 connects the explicit local JSON session store to the interactive session registry. When the conversation hub initializes, it restores each assistant's saved sessions; every create, completed exchange, rename, pin, clear, close and delete is persisted automatically.
 - Failed writes roll back the in-memory mutation and surface an error. Storage remains local, profile-isolated and plaintext; no silent volatile fallback.
