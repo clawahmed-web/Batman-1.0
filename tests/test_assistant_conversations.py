@@ -120,6 +120,15 @@ class AssistantConversationServiceTests(unittest.TestCase):
             service.respond(session.session_id, "jarvis", "do not lose me")
         self.assertEqual(self.registry.get(session.session_id, profile_id="jarvis").messages, ())
 
+    def test_clear_history_serializes_with_provider_turn_and_preserves_session(self):
+        session = self.registry.create("jarvis", title="Keep name")
+        self.service.respond(session.session_id, "jarvis", "first turn")
+        cleared = self.service.clear_history(session.session_id, "jarvis")
+        self.assertEqual(cleared.session_id, session.session_id)
+        self.assertEqual(cleared.title, "Keep name")
+        self.assertEqual(cleared.messages, ())
+        self.assertEqual(len(self.provider.calls), 1)
+
     def test_unexpected_tool_calls_are_not_executed_or_stored(self):
         provider = FakeProvider(tool_call=True)
         service = AssistantConversationService(

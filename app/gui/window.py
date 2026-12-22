@@ -3745,6 +3745,7 @@ class MainWindow(QMainWindow):
                     self._open_assistant_conversation,
                     on_delete=self._forget_assistant_conversation,
                     on_rename=self._refresh_assistant_conversation_title,
+                    on_clear=self._clear_assistant_conversation_history,
                     selected_profile=get_active_profile().id,
                     parent=self,
                 )
@@ -3758,6 +3759,25 @@ class MainWindow(QMainWindow):
                 f"Could not open independent conversations ({type(exc).__name__}). "
                 "Check Engine & Providers and select a text LLM provider.",
             )
+
+    def _clear_assistant_conversation_history(self, session):
+        """Clear one transcript without racing an active provider request."""
+        window = self._assistant_conversation_windows.get(session.session_id)
+        if window is not None and window._busy:
+            raise RuntimeError("Wait for the current assistant response before clearing this history.")
+        if self._assistant_conversation_service is None:
+            updated = self._assistant_session_registry.clear_history(
+                session.session_id, profile_id=session.profile_id
+            )
+        else:
+            updated = self._assistant_conversation_service.clear_history(
+                session.session_id, session.profile_id
+            )
+        if window is not None:
+            window._session = updated
+            window._render_history()
+            window._status.setText("Conversation history cleared.")
+        return updated
 
     def _refresh_assistant_conversation_title(self, session):
         """Keep an already-open window synchronized with the renamed session."""

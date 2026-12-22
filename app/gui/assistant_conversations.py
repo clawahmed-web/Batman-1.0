@@ -194,13 +194,14 @@ class AssistantConversationWindow(QDialog):
 class AssistantConversationHub(QDialog):
     """Session switcher; each Open action creates or focuses an isolated window."""
 
-    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, selected_profile=None, parent=None):
+    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, selected_profile=None, parent=None):
         super().__init__(parent)
         self._registry = registry
         self._profiles = profiles
         self._open_session = open_session
         self._on_delete = on_delete or (lambda _session_id: None)
         self._on_rename = on_rename or (lambda _session: None)
+        self._on_clear = on_clear or (lambda _session: None)
         self.setWindowTitle("BATMAN — Conversations")
         self.setMinimumSize(430, 360)
         self.resize(500, 440)
@@ -263,6 +264,10 @@ class AssistantConversationHub(QDialog):
         self._export.setAccessibleName("Export selected conversation")
         self._export.clicked.connect(self._export_selected)
         buttons.addWidget(self._export)
+        self._clear_history = QPushButton("CLEAR HISTORY")
+        self._clear_history.setAccessibleName("Clear selected conversation history")
+        self._clear_history.clicked.connect(self._clear_selected_history)
+        buttons.addWidget(self._clear_history)
         self._delete = QPushButton("DELETE")
         self._delete.clicked.connect(self._delete_selected)
         buttons.addWidget(self._delete)
@@ -307,6 +312,8 @@ class AssistantConversationHub(QDialog):
             "Unpin selected conversation" if pinned else "Pin selected conversation"
         )
         self._pin.setEnabled(session is not None)
+        if hasattr(self, "_clear_history"):
+            self._clear_history.setEnabled(bool(session and session.messages))
 
     def _toggle_pin_selected(self):
         session = self._selected_session()
@@ -383,6 +390,31 @@ class AssistantConversationHub(QDialog):
             return
         self._registry.close(session.session_id, profile_id=session.profile_id)
         self.refresh()
+
+    def _clear_selected_history(self):
+        session = self._selected_session()
+        if session is None or not session.messages:
+            return
+        answer = QMessageBox.question(
+            self, "Clear conversation history",
+            "Permanently clear all messages in this conversation? "
+            "The conversation name, pin and session remain.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            updated = self._on_clear(session)
+        except (RuntimeError, KeyError, ValueError) as exc:
+            QMessageBox.warning(self, "Cannot clear history", str(exc))
+            return
+        self.refresh()
+        for index in range(self._list.count()):
+            item = self._list.item(index)
+            if item.data(Qt.ItemDataRole.UserRole) == updated.session_id:
+                self._list.setCurrentItem(item)
+                break
 
     def _export_selected(self):
         """Export one explicitly selected session to a user-chosen local file."""

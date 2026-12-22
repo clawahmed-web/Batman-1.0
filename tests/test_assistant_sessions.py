@@ -151,6 +151,19 @@ class AssistantSessionRegistryTests(unittest.TestCase):
         self.registry.delete(first.session_id, profile_id="jarvis")
         self.assertEqual(self.registry.total_sessions, 1)
 
+    def test_clear_history_preserves_session_identity_title_pin_and_profile(self):
+        session = self.registry.create("jarvis", title="Keep this title")
+        self.registry.append_message(session.session_id, "jarvis", "user", "remove this")
+        self.registry.set_pinned(session.session_id, profile_id="jarvis", pinned=True)
+        cleared = self.registry.clear_history(session.session_id, profile_id="jarvis")
+        self.assertEqual(cleared.session_id, session.session_id)
+        self.assertEqual(cleared.profile_id, "jarvis")
+        self.assertEqual(cleared.title, "Keep this title")
+        self.assertTrue(cleared.pinned)
+        self.assertEqual(cleared.messages, ())
+        with self.assertRaises(KeyError):
+            self.registry.clear_history(session.session_id, profile_id="edith")
+
     def test_unknown_profiles_and_invalid_limits_are_rejected(self):
         with self.assertRaises(KeyError):
             self.registry.create("not-a-profile")
