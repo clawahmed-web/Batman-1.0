@@ -6,7 +6,7 @@
 - P208 / PR #228: opt-in local JSON persistence adapter.
 - P208.1 / PR #230: strict snapshot validation.
 - P208.2 / PR #233: automatic persistence and restart restoration.
-- P208.3: per-assistant last-known-good backup, validated fallback, recovery warning and primary repair; PR pending.
+- P208.3 / PR #234: per-assistant last-known-good backup, validated fallback, recovery warning and primary repair.
 - P209–P230: post-engine backlog, not started before the Self-Development Engine acceptance gate.
 
 P208.3 never overwrites a valid backup with a corrupt primary. Valid primary snapshots take precedence; recovery from backup is disclosed to the user. Explicit clear/delete operations update both copies, and profile-store deletion removes both files, preventing erased transcripts from being resurrected. If both copies fail validation, loading fails closed.
