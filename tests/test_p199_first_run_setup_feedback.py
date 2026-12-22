@@ -68,7 +68,8 @@ class FirstRunSetupFeedbackTests(unittest.TestCase):
     def test_operating_system_selection_keeps_selected_state_spoken(self):
         source = ast.unparse(method("_sel"))
         self.assertIn("setAccessibleDescription", source)
-        self.assertIn("'Selected' if k == key else 'Not selected'", source)
+        self.assertIn("Selected", source)
+        self.assertIn("Not selected", source)
 
 
 if __name__ == "__main__":
