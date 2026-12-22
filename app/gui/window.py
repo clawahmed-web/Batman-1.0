@@ -1307,12 +1307,16 @@ class MainWindow(QMainWindow):
         self._profile_pending = QLabel(
             "RESTART TO APPLY" if profile_pending else ""
         )
+        self._profile_pending.setAccessibleName("Assistant restart status")
         self._profile_pending.setStyleSheet(f"color: {C.AMB}; background: transparent;")
         lay.addWidget(self._profile_pending)
         self._profile_apply_btn = QPushButton("APPLY & RESTART", w)
         self._profile_restart_enabled_sig.connect(self._profile_apply_btn.setEnabled)
         self._profile_apply_btn.setObjectName("applyAssistantProfileButton")
         self._profile_apply_btn.setAccessibleName("Apply selected assistant and restart BATMAN")
+        self._profile_apply_btn.setAccessibleDescription(
+            "Restart BATMAN with the selected assistant after explicit confirmation."
+        )
         self._profile_apply_btn.setToolTip(
             "Gracefully stop the current session, then restart BATMAN with the selected assistant"
         )
@@ -1322,6 +1326,7 @@ class MainWindow(QMainWindow):
         self._profile_apply_btn.clicked.connect(self._request_profile_restart)
         self._profile_apply_btn.setVisible(profile_pending)
         lay.addWidget(self._profile_apply_btn)
+        self._refresh_profile_accessibility(profile_pending)
         agents_btn = QPushButton("ASSISTANT TASKS")
         self._tasks_button = agents_btn
         agents_btn.setObjectName("assistantTasksButton")
@@ -1393,6 +1398,32 @@ class MainWindow(QMainWindow):
         self._clock_lbl.setFont(px_font(18 if tight else (20 if compact else 22),
                                         QFont.Weight.Light, mono=True, spacing=1))
 
+    def _refresh_profile_accessibility(self, pending: bool | None = None) -> None:
+        """Keep profile selection and deferred-restart guidance synchronized."""
+        if pending is None:
+            pending = bool(self._profile_pending.text())
+        selected_name = self._profile_selector.currentText().strip() or "selected assistant"
+        self._profile_selector.setAccessibleDescription(
+            f"{selected_name} is selected for the next startup. The running assistant and its conversation remain unchanged until BATMAN restarts."
+        )
+        if pending:
+            self._profile_pending.setAccessibleDescription(
+                f"{selected_name} is selected for the next startup. Restart BATMAN to apply this assistant."
+            )
+            apply_description = (
+                f"Apply {selected_name} for the next session. BATMAN will gracefully stop and restart after explicit confirmation."
+            )
+        else:
+            self._profile_pending.setAccessibleDescription(
+                "No assistant change is waiting to be applied by restarting BATMAN."
+            )
+            apply_description = (
+                f"No restart is currently required for {selected_name}."
+            )
+        if not self._profile_apply_btn.isEnabled():
+            apply_description += " The restart transition is currently in progress."
+        self._profile_apply_btn.setAccessibleDescription(apply_description)
+
     def _profile_restart_pending(self) -> bool:
         """Compare the complete persisted profile with this process's frozen snapshot."""
         from core.runtime_identity import profile_restart_pending
@@ -1408,6 +1439,7 @@ class MainWindow(QMainWindow):
         pending = self._profile_restart_pending()
         self._profile_pending.setText("RESTART TO APPLY" if pending else "")
         self._profile_apply_btn.setEnabled(True)
+        self._refresh_profile_accessibility(pending)
         self._apply_header_density()
         return pending
 
@@ -1425,6 +1457,7 @@ class MainWindow(QMainWindow):
                     self._profile_selector.findData(get_active_profile().id))
             finally:
                 self._profile_selector.blockSignals(False)
+            self._refresh_profile_accessibility()
             self._log.append_log(f"ERR: Assistant selection failed — {exc}")
             return
         pending = self._refresh_profile_restart_state()
@@ -1455,14 +1488,17 @@ class MainWindow(QMainWindow):
             self._log.append_log("ERR: Profile restart is unavailable because the runtime controller is not ready.")
             return
         self._profile_apply_btn.setEnabled(False)
+        self._refresh_profile_accessibility(True)
         try:
             accepted = callback()
         except Exception as exc:
             self._profile_apply_btn.setEnabled(True)
+            self._refresh_profile_accessibility(True)
             self._log.append_log(f"ERR: Could not start profile restart — {type(exc).__name__}")
             return
         if accepted is False:
             self._profile_apply_btn.setEnabled(True)
+            self._refresh_profile_accessibility(True)
 
     def _open_create_profile(self):
         from PyQt6.QtWidgets import QDialog, QMessageBox
