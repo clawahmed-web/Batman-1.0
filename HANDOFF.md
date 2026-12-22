@@ -2273,3 +2273,13 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added seven focused tests and `.github/workflows/p208-36-task-bundle-inventory.yml`.
 - No UI wiring, export/delete/move, quota admission, retention change or automatic cleanup. Cloud/server roots and Windows/owner-device acceptance remain outstanding.
 
+# BATMAN 1.0 — P208.37 verified task-bundle export handoff
+
+- Branch: `qa/p208-37-verified-task-bundle-export`, stacked on P208.36 / PR #270.
+- Added `app/core/task_bundle_export.py` to export one terminal, clean task bundle to an existing user-selected destination directory.
+- Export includes task JSON, turn checkpoints, workdir files and contained generated report, under separate task-workspace/task-reports folders.
+- Active tasks and bundles with unresolved inventory issues are refused. Existing destination folders are not overwritten.
+- Each copied artifact is SHA-256 hashed and checked against the exported copy; a manifest records task metadata, paths, sizes and hashes. Files are staged and the final bundle directory is published only after successful copy/verification.
+- Added five focused export tests and `.github/workflows/p208-37-task-bundle-export.yml`; P208.36 inventory regressions run again.
+- No GUI, delete/move, quota admission or retention changes. Windows/owner-device acceptance remains outstanding.
+
