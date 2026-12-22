@@ -106,12 +106,20 @@ class StorageReviewDialog(QDialog):
                     root, quota, warning_ratio=self._settings.warning_ratio
                 ).snapshot()
                 state = " · FULL" if usage.full else " · WARNING" if usage.warning else ""
+                breakdown = StorageQuotaManager(
+                    root, quota, warning_ratio=self._settings.warning_ratio
+                ).usage_by_category()
+                detail = ", ".join(
+                    f"{name} {size / (1024 ** 2):.1f} MB"
+                    for name, size in list(breakdown.items())[:4]
+                )
                 rows.append(
                     f"{label}: {usage.used_bytes / (1024 ** 3):.2f} / "
                     f"{usage.quota_bytes / (1024 ** 3):.2f} GB · "
                     f"{usage.remaining_bytes / (1024 ** 3):.2f} GB left{state}"
+                    + (f" · By folder: {detail}" if detail else "")
                 )
-            except (OSError, ValueError):
+            except (OSError, ValueError, RuntimeError):
                 rows.append(label + ": usage unavailable")
         self._usage.setText("   |   ".join(rows))
 
@@ -251,7 +259,11 @@ class StorageReviewDialog(QDialog):
         self._archive_delete.setEnabled(
             has_conversation and not has_backup and self._archive_before_delete is not None
         )
-        self._delete_no_backup.setEnabled(bool(selected))
+        deletable = bool(selected) and all(
+            entry[0] in ("session", "backup", "legacy_backup")
+            for entry in selected
+        )
+        self._delete_no_backup.setEnabled(deletable)
         transferable = bool(selected) and all(
             entry[0] in ("backup", "legacy_backup", "archive")
             for entry in selected
