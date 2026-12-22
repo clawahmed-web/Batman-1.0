@@ -14,6 +14,7 @@ on:
       - "app/gui/storage_settings_dialog.py"
       - "app/gui/conversation_archive_dialog.py"
       - "app/gui/storage_review_dialog.py"
+      - "app/gui/storage_review_dialog.py"
       - "app/gui/assistant_conversations.py"
       - "app/gui/window.py"
       - "tests/test_p208_5_storage_quota.py"
