@@ -3285,7 +3285,7 @@ class MainWindow(QMainWindow):
                 persona=new_persona,
                 persona_ref=persona_ref,
             )
-        except (ValueError, OSError, RuntimeError) as exc:
+        except Exception as exc:
             self._log.append_log(f"ERR: Profile save failed — {exc}")
             # CustomizeOverlay._save() emits synchronously. Keep its inputs
             # and live preview so the user can correct the rejected field.
