@@ -99,6 +99,18 @@ class TaskBundleDeleteService:
             roots = {"task-workspace": self.tasks_root, "task-reports": self.reports_root}
             for root in set(roots.values()):
                 _safe_root(root)
+            report_paths = {
+                item.relative_path for item in bundle.files
+                if item.role == "generated-report"
+            }
+            for other in inventory.bundles:
+                if other.task_id == task_id:
+                    continue
+                if any(
+                    item.role == "generated-report" and item.relative_path in report_paths
+                    for item in other.files
+                ):
+                    raise ValueError("a generated report is shared with another task and was preserved")
 
             deletion_root = self.tasks_root / ".batman-deleted-tasks" / task_id
             if deletion_root.exists() or deletion_root.is_symlink():
