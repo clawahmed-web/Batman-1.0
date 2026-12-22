@@ -1,3 +1,9 @@
+# P208.38 active continuation — selectable task storage review and export UI
+- Branch: `qa/p208-38-task-review-export-ui`, stacked on P208.37 / PR #271.
+- Adds a dedicated Background Task Storage dialog from Manage Storage, with per-task metadata, safe eligibility checks and verified export to a chosen folder.
+- Active tasks and bundles with unresolved inventory issues are protected from export selection.
+- Exact-head CI pending. Next: implement explicit per-task delete with quarantine/rollback safeguards, then remove silent count-based retention only after replacement controls are ready.
+
 # P208.37 active continuation — verified task-bundle export
 - Branch: `qa/p208-37-verified-task-bundle-export`, stacked on P208.36 / PR #270.
 - Adds verified export of terminal task bundles (task JSON, checkpoints, workdir and contained report) to an existing destination folder.

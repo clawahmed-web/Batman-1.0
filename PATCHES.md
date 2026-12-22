@@ -2013,3 +2013,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Writes a manifest with per-file SHA-256 and verifies source/destination hashes and sizes before publishing the staged export.
 - Refuses existing destination folders; failures clean the staging folder. Adds focused export tests and Ubuntu CI.
 - UI integration, owner-selected item flow, explicit delete/move and Windows acceptance remain follow-ups.
+
+
+## P208.38 — selectable task storage review and export UI (candidate)
+- Branch: `qa/p208-38-task-review-export-ui`, stacked on P208.37 / PR #271.
+- Adds a dedicated Background Task Storage dialog reachable from Manage Storage.
+- Lists each task bundle with title, assistant, status, file count and measured bytes; active tasks and bundles with unresolved inventory issues are not selectable for export.
+- Adds refresh and user-selected destination export using P208.37's verified SHA-256 export service; originals remain untouched.
+- Adds focused UI-wiring tests and Ubuntu workflow rerunning P208.36/P208.37 regressions. Per-task deletion/move and retention changes remain follow-ups.
