@@ -4,12 +4,13 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 ## Current development state
 
-- Latest merged patch: **P163** on `main`.
-- Verified main commit: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`.
-- P163 exact-head CI passed all 48 pull-request workflows.
-- P164 is under review on [PR #175](https://github.com/clawahmed-web/Batman-1.0/pull/175); its dedicated Ubuntu/Windows workflow passed, while one of 49 exact-head compatibility workflows was still running at the latest audit.
-- P165 is stacked on P164 in [PR #176](https://github.com/clawahmed-web/Batman-1.0/pull/176); registry-level name uniqueness is implemented and its Ubuntu job passed while Windows was still running. Do not merge P165 before P164.
-- The Windows x64 portable Alpha and A02 source acceptance have passed CI packaging/clean-launch gates. Owner-device installation and physical hardware acceptance remain separate.
+- Latest merged patch: **P165** on `main`.
+- Verified main commit: `386a376498ec685f891530a70607a02c93f8bd88`.
+- P164 passed all 49 exact-head workflows and is merged.
+- P165 passed all 25 exact-head workflows and is merged.
+- P166 is active on `qa/p166-customize-validation-recovery`, [PR #177](https://github.com/clawahmed-web/Batman-1.0/pull/177). It keeps the Customize form open after rejected profile edits, preserving unsaved Persona/name fields for correction.
+- Focused P166 Ubuntu/Windows workflow passed on the earlier source head; the latest documentation-only head is running its own exact-head compatibility checks.
+- Manual Windows GUI acceptance for P166 remains outstanding.
 
 ## Windows Alpha
 

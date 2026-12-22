@@ -1,3 +1,36 @@
+# BATMAN 1.0 — current verified continuation (22 December 2026)
+
+- Mainline is at P165: `386a376498ec685f891530a70607a02c93f8bd88`.
+- P164 PR #175 merged as `2df79340707655737df84f2a38d618a735f716ad` after 49/49 exact-head workflows passed.
+- P165 PR #176 merged as `386a376498ec685f891530a70607a02c93f8bd88`. Its exact-head run set contained 25/25 successful workflows, including focused registry and profile/Persona/restart regressions.
+- P166 is active on `qa/p166-customize-validation-recovery`, PR #177, current head `88458bcb5f238727d9f6fa9ffe3e3c7fb001f9c1`. It keeps Customize open after rejected profile saves so users can correct values without losing form contents.
+- P166 focused Ubuntu/Windows workflow passed on the current head. Broader exact-head compatibility workflows are still running; no failures were observed at the latest audit.
+- P166 is directly based on main after P165 integration. No force-push used.
+- The approved roadmap is 200 patches; interface acceptance remains incomplete. Autonomous Self-Development Engine remains deferred.
+
+## Next
+1. Complete all relevant P166 exact-head compatibility checks.
+2. Merge P166 only after required checks pass; retain manual Windows GUI acceptance as a separate gate.
+3. Continue source/test-backed interface gaps.
+
+---
+
+# BATMAN 1.0 — current verified continuation (22 December 2026)
+
+- P163 is the latest mainline patch before current profile-validation work.
+- P164 PR #175 passed all 49 exact-head workflows and was merged into main as `2df79340707655737df84f2a38d618a735f716ad`.
+- P165 PR #176 is open on `qa/p165-profile-registry-name-invariant`, head `1a3ba390ddb7f424626c935194fce7416535510c`, retargeted to main after P164 merge. Its focused P165 workflow passed; one unrelated P106 workflow was still in progress on the prior stacked-head run. Retargeted exact-head checks must be inspected before merge.
+- P166 is active on `qa/p166-customize-validation-recovery`, stacked on P165. It keeps Customize open after rejected profile saves so the user can correct values without losing form contents.
+- P165 → P166 dependency order remains mandatory. No force-push used.
+- The approved roadmap is 200 patches; interface acceptance remains incomplete. Autonomous Self-Development Engine remains deferred.
+
+## Next
+1. Complete P165 exact-head CI after retargeting and merge only after all required checks pass.
+2. Retarget P166 to main after P165 merge; rerun P166 exact-head checks.
+3. Continue source/test-backed interface gaps; maintain separate owner-device acceptance.
+
+---
+
 # BATMAN 1.0 — verified continuation state (22 December 2026)
 
 - Main remains at P163: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`.
