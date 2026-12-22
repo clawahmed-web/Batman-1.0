@@ -13,6 +13,7 @@ on:
       - "tests/test_p208_39_task_bundle_delete.py"
       - "tests/test_p208_42_deleted_items_ui_fail_closed.py"
       - "tests/test_p034_agent_task_board.py"
+      - "tests/test_p034_agent_tasks_ui.py"
       - "tests/test_p170_delegation_input_accessibility.py"
       - "tests/test_p190_task_history_accessibility.py"
       - "tests/test_p191_task_action_availability.py"
@@ -39,6 +40,7 @@ jobs:
           python -m unittest discover -s ../tests -p 'test_p208_42_deleted_items_ui_fail_closed.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_43_result_share_pagination.py' -v
           python -m unittest discover -s ../tests -p 'test_p034_agent_task_board.py' -v
+          python -m unittest discover -s ../tests -p 'test_p034_agent_tasks_ui.py' -v
           python -m unittest discover -s ../tests -p 'test_p170_delegation_input_accessibility.py' -v
           python -m unittest discover -s ../tests -p 'test_p190_task_history_accessibility.py' -v
           python -m unittest discover -s ../tests -p 'test_p191_task_action_availability.py' -v
