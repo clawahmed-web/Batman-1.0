@@ -525,6 +525,11 @@ class PersonaLibraryDialog(QDialog):
         self.close_button.clicked.connect(self.reject)
         self._refresh_list()
 
+    def _set_status(self, text: str, description: str | None = None) -> None:
+        """Keep visible Persona Library outcomes and their spoken status synchronized."""
+        self.status_label.setText(text)
+        self.status_label.setAccessibleDescription(description or text)
+
     def _filter_personas(self, query):
         query = query.casefold().strip()
         for index in range(self.persona_list.count()):
@@ -588,7 +593,7 @@ class PersonaLibraryDialog(QDialog):
         self.name_input.setText(preset.display_name)
         self.description_input.setText(preset.summary)
         self.instructions_input.setPlainText(preset.persona)
-        self.status_label.setText(
+        self._set_status(
             f"BUILT-IN COPY · {preset.display_name} · Edit it, then SAVE to create your own copy."
         )
 
@@ -600,6 +605,17 @@ class PersonaLibraryDialog(QDialog):
         for persona in list_saved_personas():
             item = QListWidgetItem(persona.name)
             item.setData(Qt.ItemDataRole.UserRole, persona.id)
+            item.setData(Qt.ItemDataRole.AccessibleTextRole, persona.name)
+            source = (
+                f"built-in preset {persona.source_preset_id}"
+                if persona.source_preset_id else "custom or imported library entry"
+            )
+            summary = persona.description.strip() or "No short description is saved."
+            item.setData(
+                Qt.ItemDataRole.AccessibleDescriptionRole,
+                f"Saved Persona {persona.name}. {summary} Source: {source}. "
+                "Select to edit its behavior instructions. Persona data does not change the assistant avatar, voice, identity or memory.",
+            )
             self.persona_list.addItem(item)
             if persona.id == select_id:
                 selected = item
@@ -627,7 +643,7 @@ class PersonaLibraryDialog(QDialog):
         self.description_input.setText(persona.description)
         self.instructions_input.setPlainText(persona.instructions)
         self._loaded_snapshot = self._current_snapshot()
-        self.status_label.setText(
+        self._set_status(
             f"SAVED · {persona.id}" +
             (f" · SOURCE: {persona.source_preset_id}" if persona.source_preset_id else "")
         )
@@ -644,12 +660,12 @@ class PersonaLibraryDialog(QDialog):
             linked = profiles_using_persona(self._persona_id)
         except (ValueError, OSError, RuntimeError) as exc:
             self.detach_button.setEnabled(False)
-            self.status_label.setText(f"PERSONA USAGE UNAVAILABLE · {exc}")
+            self._set_status(f"PERSONA USAGE UNAVAILABLE · {exc}")
             return
         self.detach_button.setEnabled(bool(linked))
         if linked:
             names = ", ".join(profile.display_name for profile in linked)
-            self.status_label.setText(
+            self._set_status(
                 f"SAVED · {self._persona_id} · LINKED ASSISTANTS: {names}"
             )
 
@@ -680,7 +696,7 @@ class PersonaLibraryDialog(QDialog):
             detached = unlink_profiles_using_persona(self._persona_id)
             self.detach_button.setEnabled(False)
             names = ", ".join(profile.display_name for profile in detached)
-            self.status_label.setText(
+            self._set_status(
                 f"DETACHED · {names} · COPIED INSTRUCTIONS PRESERVED"
             )
         except (ValueError, OSError, RuntimeError) as exc:
@@ -697,7 +713,7 @@ class PersonaLibraryDialog(QDialog):
         self.name_input.clear()
         self.description_input.clear()
         self.instructions_input.clear()
-        self.status_label.setText("NEW PERSONA · Save to add it to your library.")
+        self._set_status("NEW PERSONA · Save to add it to your library.")
 
     def _save_persona(self):
         from core.persona_library import save_persona
@@ -711,7 +727,7 @@ class PersonaLibraryDialog(QDialog):
             )
             self._loaded_snapshot = self._current_snapshot()
             self._refresh_list(saved.id)
-            self.status_label.setText(f"SAVED · {saved.name}")
+            self._set_status(f"SAVED · {saved.name}")
             return True
         except (ValueError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, "Persona not saved", str(exc))
@@ -752,7 +768,7 @@ class PersonaLibraryDialog(QDialog):
             delete_saved_persona(self._persona_id)
             self._persona_id = None
             self._refresh_list()
-            self.status_label.setText("PERSONA DELETED · Assistant and avatar data unchanged.")
+            self._set_status("PERSONA DELETED · Assistant and avatar data unchanged.")
         except (ValueError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, "Persona not deleted", str(exc))
 
