@@ -11,7 +11,7 @@ on:
       - ".github/workflows/p208-5-library-storage-quota.yml"
   pull_request:
     branches:
-      - qa/p208-5-library-storage-quota
+      - qa/p208-4-transactional-profile-delete-v2
     paths:
       - "app/core/storage_quota.py"
       - "tests/test_p208_5_storage_quota.py"
