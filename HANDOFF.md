@@ -6,8 +6,8 @@
 - P172 / PR #184 merged as `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
 
 ## Active sequence
-- P173: `qa/p173-provider-panel-accessibility-clean`, based directly on main; provider settings controls and status accessibility. See `handoff/P173.md`.
-- P174: audio device, live test, routing status, volume and apply/close accessibility. See `handoff/P174.md`.
+- P173 / PR #188: provider mode cards, selectors, dynamic fields, actions and status accessibility. See `handoff/P173.md`.
+- P174: microphone/speaker device, live test, routing status, volume and apply/close accessibility. See `handoff/P174.md`.
 - Merge in order P173 → P174. Retarget P174 to main after P173 merges.
 
 ## Project-wide scope and acceptance
