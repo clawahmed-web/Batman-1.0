@@ -11,6 +11,9 @@ permissions:
   contents: read
 jobs:
   permission-revoke-feedback:
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: "1"
     strategy:
       fail-fast: false
       matrix:
