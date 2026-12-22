@@ -140,9 +140,8 @@ class StorageMigrationService:
                 raise StorageMigrationError(
                     "Original source changed after the interrupted migration; activation is blocked"
                 )
-            digest = self._digest(path)
-            after = path.stat()
-            if after.st_size != size or after.st_mtime_ns != mtime or digest != item["sha256"]:
+            digest = self._digest_recovery_source_file(path, size, mtime)
+            if digest != item["sha256"]:
                 raise StorageMigrationError(
                     "Original source changed while recovery was being verified; activation is blocked"
                 )
@@ -677,6 +676,48 @@ class StorageMigrationService:
         finally:
             if descriptor is not None:
                 os.close(descriptor)
+
+    @staticmethod
+    def _digest_recovery_source_file(path: Path, expected_size: int, expected_mtime_ns: int) -> str:
+        """Hash one recovery source without following a file replaced by a symlink."""
+        try:
+            before = path.lstat()
+            if not stat.S_ISREG(before.st_mode):
+                raise StorageMigrationError("Original source file is no longer a regular file")
+            flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+            descriptor = os.open(path, flags)
+            try:
+                opened = os.fstat(descriptor)
+                identity = (before.st_dev, before.st_ino)
+                opened_identity = (opened.st_dev, opened.st_ino)
+                if not stat.S_ISREG(opened.st_mode) or identity != opened_identity or opened.st_size != expected_size or opened.st_mtime_ns != expected_mtime_ns:
+                    raise StorageMigrationError("Original source file changed during recovery verification")
+                digest = hashlib.sha256()
+                while True:
+                    chunk = os.read(descriptor, 1024 * 1024)
+                    if not chunk:
+                        break
+                    digest.update(chunk)
+                after_fd = os.fstat(descriptor)
+                after_path = path.lstat()
+                if (
+                    not stat.S_ISREG(after_fd.st_mode)
+                    or not stat.S_ISREG(after_path.st_mode)
+                    or (after_fd.st_dev, after_fd.st_ino) != opened_identity
+                    or (after_path.st_dev, after_path.st_ino) != opened_identity
+                    or after_fd.st_size != expected_size
+                    or after_path.st_size != expected_size
+                    or after_fd.st_mtime_ns != expected_mtime_ns
+                    or after_path.st_mtime_ns != expected_mtime_ns
+                ):
+                    raise StorageMigrationError("Original source file changed during recovery verification")
+                return digest.hexdigest()
+            finally:
+                os.close(descriptor)
+        except StorageMigrationError:
+            raise
+        except OSError as exc:
+            raise StorageMigrationError("Original source file became unavailable or unsafe during recovery verification") from exc
 
     @staticmethod
     def _digest(path: Path) -> str:
