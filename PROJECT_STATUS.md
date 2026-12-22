@@ -1,3 +1,9 @@
+## P208.5 — legacy recovery backup migration (22 December 2026)
+- Startup now copies old same-folder .json.bak snapshots into the user-selected Backups root, verifies content and identity, and retains originals.
+- The operation is idempotent, quota-gated, rejects conflicting destinations, and skips deleted/clearing profiles so stale backups cannot be reintroduced.
+- Migration failures warn the user without silently deleting legacy copies or blocking readable primary conversation files.
+- Current matrix: 135 test methods per pass, three passes on each of Ubuntu and Windows (810 total method executions). Exact-head CI remains pending.
+
 ## P208.5 — recovery-backup root integration (22 December 2026)
 - Recovery .bak snapshots are now stored in the configured Backups root, separate from live conversation files.
 - Independent live/backup quota reservations prevent a failed backup write from committing a new live snapshot or leaving mutated in-memory session state.
