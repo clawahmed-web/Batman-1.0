@@ -2,13 +2,13 @@
 - StorageReviewDialog lists active conversations and external recovery backup files separately. Backup rows identify the assistant and file size.
 - Selecting any backup disables Archive & Delete. Recovery backup removal is available only through the explicitly confirmed no-backup action and warns that the last local fallback is being removed.
 - Deletion validates the configured root, expected profile-hash path, regular-file status and quota-manager scan before unlinking.
-- Matrix: 142 methods per pass, 426 per OS, 834 across both OS jobs. Exact-head Actions is pending.
+- Matrix: 142 methods per pass, 426 per OS, 852 across both OS jobs. Exact-head Actions is pending.
 
 ## P208.5 — latest recovery safety details (22 December 2026)
 - SessionStore checks live and backup quota roots before writes and profile deletion. Load checks the deletion/clear marker first so privacy barriers remain authoritative even if backup storage is unavailable.
 - Legacy backup migration validates both source and destination. If a different valid backup already exists, it preserves both and does not replace the destination.
 - Added tests for external backup-root symlink replacement and preservation of conflicting valid recovery copies.
-- Test matrix: 142 methods per pass, 426 per OS, 834 total across Ubuntu and Windows. Exact-head CI is still queued.
+- Test matrix: 142 methods per pass, 426 per OS, 852 total across Ubuntu and Windows. Exact-head CI is still queued.
 
 ## P208.5 — legacy backup migration handoff (22 December 2026)
 - AssistantSessionStore.migrate_legacy_backups() copies valid legacy .json.bak files from the live conversation root into the selected external backup root. It preserves source copies and accepts an identical destination on retry.
