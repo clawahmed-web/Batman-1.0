@@ -1,25 +1,12 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
-## Current ordered stack
-- Integrated mainline: P173 / PR #188, merge 3897e717cb3512d610367d952af8e246619622f3.
-- P174–P199 remain an ordered, unmerged PR stack. Latest links and branch names are retained in the historical ledger below.
-- P200: PR #220, branch qa/p200-independent-assistant-sessions, stacked on P199 v3 / PR #219.
+## Current continuation — 22 December 2026
+- Mainline: P173 / PR #188; P174–P199 remain an ordered unmerged stack.
+- P200: PR #220, qa/p200-independent-assistant-sessions, stacked on P199 v3 / PR #219.
+- P200 adds a bounded, thread-safe, profile-scoped in-memory session registry, eight focused tests, and an Ubuntu/Windows CI workflow. UI/provider integration remains outstanding.
+- P190–P199 exact-head CI was queued/pending at last check; P200 exact-head CI is pending. No green claim is made.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance; P200 is not the engine.
 
-## P200 — independent interactive session foundation
-- Adds a bounded, thread-safe in-memory session registry with a unique ID and isolated message history per conversation.
-- Requires the owning assistant profile ID for reads, listing, writes, close and delete; cross-profile access is rejected.
-- Accepts only user/assistant messages and enforces session, message-count, title and content limits.
-- Eight focused tests and a dedicated Ubuntu/Windows workflow are included.
-- Backend foundation only: UI/provider wiring and simultaneous desktop acceptance remain future work.
-
-## Verification
-- P190–P199 exact-head workflow reruns were queued/pending at the last check; no green exact-head claim is made.
-- P200 exact-head CI is pending. Physical Windows GUI/screen-reader, audio, Android pairing and browser/WebGL/VRM acceptance remain separate.
-- The 200-patch plan covers the entire product. Autonomous Self-Development Engine remains deferred until the interface is complete and user-accepted; P200 is not the engine.
-
----
-
-# BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Integrated mainline
 - Latest merged patch: P173 / PR #188, merge commit `3897e717cb3512d610367d952af8e246619622f3`.
