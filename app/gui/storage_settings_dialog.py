@@ -35,7 +35,15 @@ class StorageSettingsDialog(QDialog):
         initial = current or defaults
         if current is None and defaults is not None and self._allow_location_change:
             try:
-                legacy_data_exists = directory_has_entries(defaults.conversation_root)
+                legacy_data_exists = any(
+                    directory_has_entries(path)
+                    for path in (
+                        defaults.conversation_root,
+                        defaults.archive_root,
+                        defaults.backup_root,
+                    )
+                    if path
+                )
             except ValueError:
                 legacy_data_exists = True
             if legacy_data_exists:
@@ -253,11 +261,28 @@ class StorageSettingsDialog(QDialog):
                         )
                         settings = self._store.load()
                     else:
-                        # Adding a previously unused category has no source data to migrate.
+                        # A new category may use only an empty/nonexistent folder;
+                        # never silently adopt unrelated files as BATMAN data.
+                        if new_path and directory_has_entries(new_path):
+                            raise ValueError(
+                                "Choose an empty folder for a new storage category; "
+                                "existing files will not be adopted or overwritten."
+                            )
                         self._store.save(settings)
                 else:
                     self._store.save(settings)
             else:
+                # First-run path changes are allowed only for empty destinations.
+                for field_name in (
+                    "conversation_root", "archive_root", "backup_root"
+                ):
+                    old_path = getattr(self._settings, field_name)
+                    new_path = getattr(settings, field_name)
+                    if new_path and new_path != old_path and directory_has_entries(new_path):
+                        raise ValueError(
+                            "Choose an empty folder for new storage; existing files "
+                            "will not be adopted or overwritten."
+                        )
                 self._store.save(settings)
         except (OSError, ValueError, RuntimeError) as exc:
             QMessageBox.warning(self, "Storage settings not saved", str(exc))
