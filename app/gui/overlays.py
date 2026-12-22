@@ -2994,7 +2994,10 @@ class RemoteKeyOverlay(QWidget):
         # cannot be reached and does not explain why is the single most
         # frustrating failure this app has.
         if bind_error:
-            lay.addWidget(_lbl("⚠  " + bind_error, 8, color="#f4b942"))
+            bind_warning = _lbl("⚠  " + bind_error, 8, color="#f4b942")
+            bind_warning.setAccessibleName("Remote pairing connection error")
+            bind_warning.setAccessibleDescription(f"Remote pairing could not start: {bind_error}")
+            lay.addWidget(bind_warning)
 
         try:
             from dashboard.server import blocking_firewall_rules
@@ -3009,6 +3012,10 @@ class RemoteKeyOverlay(QWidget):
                 + ", ".join(sorted({n for n, _ in _blocked}))
                 + " under Windows Defender Firewall → Inbound Rules.",
                 8, color="#f4b942")
+            warn.setAccessibleName("Windows firewall blocking remote pairing")
+            warn.setAccessibleDescription(
+                "Incoming phone connections are blocked by Windows Firewall. Review the named inbound rules or restart and approve the Windows access prompt."
+            )
             lay.addWidget(warn)
 
         sep2 = QFrame(); sep2.setFrameShape(QFrame.Shape.HLine)
