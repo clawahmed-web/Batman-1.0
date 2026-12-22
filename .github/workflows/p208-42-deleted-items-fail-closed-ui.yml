@@ -1,0 +1,32 @@
+name: P208.42 Deleted Items fail-closed UI
+
+on:
+  pull_request:
+    paths:
+      - "app/gui/task_storage_review_dialog.py"
+      - "app/core/task_bundle_delete.py"
+      - "tests/test_p208_42_deleted_items_ui_fail_closed.py"
+      - "tests/test_p208_41_task_history_pagination.py"
+      - "tests/test_p208_40_no_silent_task_retention.py"
+      - "tests/test_p208_39_task_bundle_delete.py"
+      - ".github/workflows/p208-42-deleted-items-fail-closed-ui.yml"
+
+jobs:
+  deleted-items-fail-closed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile application and tests
+        run: python -m compileall -q app/core app/gui tests
+      - name: Run storage lifecycle regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest discover -s ../tests -p 'test_p208_42_deleted_items_ui_fail_closed.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_41_task_history_pagination.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_40_no_silent_task_retention.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_39_task_bundle_delete.py' -v
