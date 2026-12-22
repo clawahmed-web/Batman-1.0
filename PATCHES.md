@@ -2039,3 +2039,13 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Preserves explicit user-invoked retention/delete/clear methods; adds a confirmation dialog before bulk age-based retention in AgentTaskPanel.
 - Adds seven behavioral/source-wiring tests and Ubuntu CI. Quota admission and full paginated history review remain future work.
 - Also disables AgentTaskBoard stale-history cleanup from the 500 ms UI refresh loop; the legacy cleanup_stale method is now a no-op. The in-memory ticket cache may still evict old transient result objects, but persistent history rows are preserved.
+
+
+## P208.41 — complete paginated task-history review (23 December 2026)
+- Branch: `qa/p208-41-task-history-pagination`, stacked on P208.40 / PR #276.
+- Added deterministic offset pagination and an independent total-count query to the metadata-only SQLite task history. Search, sender and status filters are applied identically to page retrieval and total counts; ordering includes a stable task-ID tie-breaker.
+- Exposed paginated history through AgentTaskBoard and replaced the desktop panel's implicit newest-100 history view with explicit NEWER/OLDER controls and a visible record range/total. Page size is bounded at 100; navigating older pages does not require loading all records into memory.
+- Live in-session task results remain available when their metadata row is on the selected page. Older persisted rows remain reviewable even after the transient in-memory ticket cache has rolled over.
+- Added focused tests for full multi-page coverage without duplicates, filtered count/page consistency, strict offset validation, board forwarding and UI navigation wiring. Added Ubuntu CI including P208.39/P208.40 lifecycle regressions.
+- Exact-head CI and Windows/owner-device GUI acceptance are pending until workflow execution. Export-history currently remains a separate bounded export path and is not yet a paginated full-history export.
+- Next: extend pagination to result-share audit history and full metadata export; harden Deleted Items error visibility; then add explicit permanent-purge policy and quota admission that rejects writes without deleting user data.
