@@ -2264,3 +2264,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Documentation-only. No retention or writer behavior changed. Next patch should implement a task-bundle inventory and explicit export/delete, then remove silent pruning/truncation and integrate quota admission after root ownership is registered.
 - Cloud/server paths and Windows acceptance remain outstanding.
 
+# BATMAN 1.0 — P208.36 task bundle inventory handoff
+
+- Branch: `qa/p208-36-task-bundle-inventory`, stacked on P208.35 / PR #269.
+- Added `app/core/task_bundle_review.py` with read-only per-task artifact grouping for task JSON, checkpoints, task workdir and generated report under the configured reports root.
+- Each bundle exposes task identity, assistant attribution, status/timestamps, measured bytes, file count, artifact roles and review issues. Active task statuses are flagged for later destructive-action protection.
+- Symlinks are not followed; malformed IDs/records, external reports and duplicate IDs are rejected or surfaced for review.
+- Added seven focused tests and `.github/workflows/p208-36-task-bundle-inventory.yml`.
+- No UI wiring, export/delete/move, quota admission, retention change or automatic cleanup. Cloud/server roots and Windows/owner-device acceptance remain outstanding.
+

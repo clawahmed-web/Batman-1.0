@@ -1996,3 +1996,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Existing task-history export is metadata-only; it does not export task payloads, checkpoints, workdirs or generated reports.
 - Defines follow-up order for per-task review/export/delete, disabling silent pruning/truncation and adding quota admission only after writer ownership is registered.
 - Documentation-only; no runtime behavior changed and no universal quota enforcement claimed.
+
+
+## P208.36 — read-only per-task bundle inventory (candidate)
+- Branch: `qa/p208-36-task-bundle-inventory`, stacked on P208.35 / PR #269.
+- Adds `TaskBundleReviewService` to group each task record, matching checkpoints, workdir files and safely-contained generated report into a per-task bundle.
+- Exposes task ID/title/assistant/status/timestamps, measured bytes, file count, artifact roles, active-state protection marker and review issues.
+- Rejects unsafe IDs, filename mismatches, symlink traversal, external report paths, corrupt records and duplicate IDs.
+- Read-only only; no export/delete/move, quota admission or retention changes. GUI selection and Windows acceptance remain follow-ups.
