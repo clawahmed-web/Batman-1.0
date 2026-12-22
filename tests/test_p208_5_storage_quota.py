@@ -354,6 +354,9 @@ class ConversationArchiveUiTests(unittest.TestCase):
         self.assertIn("Delete without archive", source)
         self.assertIn("Archive failed", source)
         self.assertIn("Do you explicitly want to delete it without a backup?", source)
+        self.assertIn("Archive then clear", source)
+        self.assertIn("Clear without archive", source)
+        self.assertIn("Do you explicitly want to clear it without a backup?", source)
 
     def test_archive_browser_supports_search_restore_export_and_permanent_delete(self):
         root = Path(__file__).resolve().parents[1]
