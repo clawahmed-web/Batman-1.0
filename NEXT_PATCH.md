@@ -7,12 +7,13 @@
 
 ## Active sequence
 - P173 / PR #188: provider settings accessibility.
-- P174 / PR #189: audio device panel accessibility; its regression now verifies the metadata is attached to AudioDeviceOverlay, not PluginManagerOverlay.
+- P174 / PR #189: audio device panel accessibility, including correct AudioDeviceOverlay metadata ownership.
 - P175 / PR #190: Persona Library and Create Assistant Profile dialog accessibility.
 - P176 / PR #191: Customize Assistant accessibility and keyboard hue-wheel controls.
 - P177 / PR #192: Plugin Manager accessibility and state-aware toggle descriptions.
-- P178: permission prompts, sensitive-action confirmation and persistent grant manager accessibility.
-- Preserve merge order P173 → P174 → P175 → P176 → P177 → P178. Retarget each stacked branch to main after its prerequisite merges and rerun exact-head validation.
+- P178 / PR #193: sensitive-action confirmation, assistant data-sharing approval and persistent grant manager.
+- P179: profile-scoped memory viewer accessibility and fact-specific removal descriptions.
+- Preserve merge order P173 → P174 → P175 → P176 → P177 → P178 → P179. Retarget each stacked branch to main after its prerequisite merges and rerun exact-head validation.
 - P001–P200 cover the entire BATMAN product, not only the interface. Continue through the complete project-wide roadmap after these UI patches.
 
 ## Acceptance boundaries
