@@ -33,7 +33,7 @@ class CustomizeValidationRecoveryTests(unittest.TestCase):
         end = source.index("\n\nclass PluginManagerOverlay", start)
         method = source[start:end]
         self.assertIn("if not self._save_error:", method)
-        self.assertRegex(method, r"if not self\._save_error:\\s+self\\.hide\\(\\)")
+        self.assertGreater(method.index("self.hide()"), method.index("if not self._save_error:"))
 
 
 if __name__ == "__main__":
