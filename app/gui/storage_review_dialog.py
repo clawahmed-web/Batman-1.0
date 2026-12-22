@@ -106,29 +106,37 @@ class StorageReviewDialog(QDialog):
             ("Archive", self._settings.archive_root, self._settings.archive_quota_bytes),
             ("Backups", self._settings.backup_root, self._settings.backup_quota_bytes),
         ):
-            if not root or quota is None:
+            if not root:
                 rows.append(label + ": not configured")
                 continue
+            effective_quota = quota or self._settings.conversation_quota_bytes
             try:
-                usage = StorageQuotaManager(
-                    root, quota, warning_ratio=self._settings.warning_ratio
-                ).snapshot()
+                manager = StorageQuotaManager(
+                    root, effective_quota, warning_ratio=self._settings.warning_ratio
+                )
+                # Usage and category details must describe the same filesystem
+                # scan. Two independent scans can disagree while files are being
+                # written, producing a misleading quota breakdown.
+                audit = manager.audit()
+                usage = audit.usage
                 state = " · FULL" if usage.full else " · WARNING" if usage.warning else ""
-                breakdown = StorageQuotaManager(
-                    root, quota, warning_ratio=self._settings.warning_ratio
-                ).usage_by_category()
                 detail = ", ".join(
                     f"{name} {size / (1024 ** 2):.1f} MB"
-                    for name, size in list(breakdown.items())[:4]
+                    for name, size in audit.category_bytes[:4]
+                )
+                reserved = (
+                    f" · {usage.reserved_bytes / (1024 ** 2):.1f} MB reserved"
+                    if usage.reserved_bytes else ""
                 )
                 rows.append(
                     f"{label}: {usage.used_bytes / (1024 ** 3):.2f} / "
                     f"{usage.quota_bytes / (1024 ** 3):.2f} GB · "
-                    f"{usage.remaining_bytes / (1024 ** 3):.2f} GB left{state}"
+                    f"{usage.remaining_bytes / (1024 ** 3):.2f} GB left"
+                    f" · {audit.entry_count} item(s){reserved}{state}"
                     + (f" · By folder: {detail}" if detail else "")
                 )
             except (OSError, ValueError, RuntimeError):
-                rows.append(label + ": usage unavailable")
+                rows.append(label + ": usage unavailable — scan incomplete or path inaccessible")
         self._usage.setText("   |   ".join(rows))
 
     def refresh(self) -> None:
