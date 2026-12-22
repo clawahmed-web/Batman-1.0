@@ -19,6 +19,18 @@ _LOCATION_FIELDS = ("conversation_root", "archive_root", "backup_root")
 def directory_has_entries(directory: str | os.PathLike[str]) -> bool:
     """Return whether a configured folder contains anything; fail closed on unsafe paths."""
     path = Path(directory).expanduser()
+    absolute = Path(os.path.abspath(path))
+    current = Path(absolute.anchor)
+    for part in absolute.parts[1:]:
+        current = current / part
+        try:
+            current.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise ValueError("Existing storage path cannot be inspected") from exc
+        if current.is_symlink():
+            raise ValueError("Existing storage path cannot traverse symbolic links")
     try:
         info = path.lstat()
     except FileNotFoundError:
