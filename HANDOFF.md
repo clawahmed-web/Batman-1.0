@@ -1,3 +1,10 @@
+## P208.5 latest verification and safety note (22 December 2026)
+- Archive copies now validate their profile-folder hash and conversation-ID filename against the embedded snapshot; archive roots reject symlinked path components.
+- Archive records preserve assistant display name as well as profile ID, original conversation ID, title, timestamps and transcript.
+- Migration now accepts a validated settings override so a selected root and quota edits are committed together only after the destination copy is verified. Destination quota is preflighted before copy.
+- Added tests for archive path identity, symlinked archive roots, assistant display-name export, migration override, and source scan failure.
+- The latest PR head must pass the expanded Ubuntu/Windows workflow. Earlier queued/green runs do not certify this latest head.
+
 ## P208.5 archive and migration implementation
 - Single-conversation delete now offers a verified archive copy before deleting the live record. Archive failure does not delete unless the user explicitly chooses the no-backup option.
 - Archive records preserve assistant display name/profile, session ID, title, created/updated/closed times, pin state and messages.
