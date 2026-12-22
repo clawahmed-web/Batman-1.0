@@ -63,7 +63,8 @@ class AssistantSessionRegistryTests(unittest.TestCase):
             self.registry.create("edith")
         with self.assertRaises(RuntimeError):
             self.registry.create("jarvis")
-        self.assertEqual(len(self.registry.list_sessions()), 8)
+        self.assertEqual(len(self.registry.list_sessions(profile_id="jarvis")), 1)
+        self.assertEqual(len(self.registry.list_sessions(profile_id="edith")), 7)
 
     def test_list_is_scoped_and_ordered_by_recent_activity(self):
         jarvis = self.registry.create("jarvis")
@@ -99,7 +100,7 @@ class AssistantSessionRegistryTests(unittest.TestCase):
             thread.join(timeout=5)
         self.assertEqual(failures, [])
         for index, session in enumerate(sessions):
-            contents = [item.content for item in self.registry.get(session.session_id, profile_id="jarvis").messages]
+            contents = [item.content for item in registry.get(session.session_id, profile_id="jarvis").messages]
             self.assertEqual(len(contents), 25)
             self.assertTrue(all(value.startswith(f"session-{index}-") for value in contents))
 
