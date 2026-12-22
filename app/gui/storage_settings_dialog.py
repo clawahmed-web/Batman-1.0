@@ -214,8 +214,9 @@ class StorageSettingsDialog(QDialog):
                     "archive": "archive_root",
                     "backups": "backup_root",
                 }[record["storage_kind"]]
+                base_settings = self._current or self._settings
                 refreshed = replace(
-                    self._current, **{field: record["destination"]}
+                    base_settings, **{field: record["destination"]}
                 )
                 QMessageBox.warning(
                     self, "Storage settings reload delayed",
