@@ -45,6 +45,12 @@ class ConversationUiIntegrationTests(unittest.TestCase):
         self.assertIn("self._sessions_button.clicked.connect(self._open_assistant_conversations)", text)
         self.assertIn("AssistantConversationService.from_config(", text)
 
+    def test_first_user_turn_names_the_conversation_and_refreshes_window_title(self):
+        registry = source("app/core/assistant_sessions.py")
+        window = source("app/gui/assistant_conversations.py")
+        self.assertIn('if row["title"] == "New conversation"', registry)
+        self.assertIn('self.setWindowTitle(f"{self._profile_name} — {session.title}")', window)
+
     def test_closed_or_deleted_sessions_cannot_keep_accepting_messages(self):
         text = source("app/gui/assistant_conversations.py")
         self.assertIn("This conversation was deleted.", text)
