@@ -58,6 +58,8 @@ class HudCanvas(QWidget):
         self.speaking = False
         self.state    = "INITIALISING"
         self._assistant_name = assistant_name
+        self.setAccessibleName("Assistant status visualizer")
+        self._accessible_status_cache = ""
 
         # The holographic head that fills the HUD. If it could not be imported
         # we fall back to the old glowing core so the panel is never empty.
@@ -132,9 +134,25 @@ class HudCanvas(QWidget):
                         rnd.uniform(0.7, 1.9), rnd.uniform(0, 6.3), rnd.random() < 0.3)
                        for _ in range(42)]
 
+        self._refresh_accessible_status()
         self._tmr = QTimer(self)
         self._tmr.timeout.connect(self._step)
         self._tmr.start(16)
+
+    def _refresh_accessible_status(self) -> None:
+        """Expose meaningful state transitions without announcing animation frames."""
+        assistant = str(self._assistant_name or "Assistant").strip() or "Assistant"
+        state = str(self.state or "UNKNOWN").replace("_", " ").lower()
+        mode = str(self.hud_style or "default").replace("_", " ").lower()
+        mute = "enabled" if self.muted else "disabled"
+        speech = "speaking" if self.speaking else "not speaking"
+        description = (
+            f"{assistant} visualizer. Display mode: {mode}. "
+            f"Assistant status: {state}. Audio mute: {mute}. Voice output: {speech}."
+        )
+        if description != self._accessible_status_cache:
+            self.setAccessibleDescription(description)
+            self._accessible_status_cache = description
 
     def glance(self, dx: float, dy: float, hold: float = 1.1) -> None:
         """Ask the avatar to look somewhere for a moment (see HoloAvatar.glance)."""
@@ -298,6 +316,7 @@ class HudCanvas(QWidget):
         return pm
 
     def _step(self):
+        self._refresh_accessible_status()
         self._tick += 1
         now = time.time()
 
