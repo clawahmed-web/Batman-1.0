@@ -1,3 +1,11 @@
+## Current development state
+
+- Latest merged patch: **P164** on `main`.
+- Verified main commit: `2df79340707655737df84f2a38d618a735f716ad`.
+- P164 PR #175 passed all 49 exact-head workflows and is merged.
+- P165 PR #176 is retargeted to `main`; it adds registry-level assistant display-name uniqueness. Focused CI passed on its prior stacked base; retargeted exact-head checks remain pending.
+- P166 is active on `qa/p166-customize-validation-recovery`, stacked on P165. It keeps the Customize form open after rejected profile edits, preserving unsaved Persona/name fields for correction. CI is pending.
+- Required order: P165, then P166. Do not merge either before exact-head checks pass.
 # BATMAN 1.0
 
 Independent, non-commercial Windows extension project based on [FatihMakes/Mark-LVIII](https://github.com/FatihMakes/Mark-LVIII). BATMAN is a separate project; do not modify upstream or mix it with Abshdy AI or other assistant projects.
