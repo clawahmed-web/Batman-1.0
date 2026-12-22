@@ -1,0 +1,34 @@
+name: BATMAN P177 plugin manager accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/overlays.py"
+      - "tests/test_p177_plugin_manager_accessibility.py"
+      - ".github/workflows/batman-p177-plugin-manager-accessibility.yml"
+  push:
+    branches: ["qa/p177-plugin-manager-accessibility"]
+permissions:
+  contents: read
+jobs:
+  plugin-manager:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat plugin accessibility contracts
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p177_plugin_manager_accessibility
+          done
