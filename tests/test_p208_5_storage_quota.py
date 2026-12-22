@@ -305,7 +305,7 @@ class StorageQuotaTests(unittest.TestCase):
 
         sources = sorted(conversation_root.glob("assistant-sessions-*.json.bak"))
         self.assertEqual(len(sources), 2)
-        first_raw = __import__("json").loads(sources[0].read_text(encoding="utf-8"))
+        first_raw = json.loads(sources[0].read_text(encoding="utf-8"))
         conflicting_profile = first_raw["profile_id"]
         migrated_store = AssistantSessionStore(
             conversation_root,
