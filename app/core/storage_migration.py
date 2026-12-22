@@ -51,6 +51,20 @@ class StorageMigrationService:
         self._safety_margin = safety_margin_bytes
 
     @staticmethod
+    def _fsync_directory(directory: Path) -> None:
+        if os.name == "nt":
+            return
+        descriptor = None
+        try:
+            descriptor = os.open(directory, os.O_RDONLY)
+            os.fsync(descriptor)
+        except OSError:
+            pass
+        finally:
+            if descriptor is not None:
+                os.close(descriptor)
+
+    @staticmethod
     def _digest(path: Path) -> str:
         digest = hashlib.sha256()
         with path.open("rb") as handle:
@@ -204,15 +218,29 @@ class StorageMigrationService:
                     raise StorageMigrationError("A source file changed during migration")
                 if destination_file.stat().st_size != original_size:
                     raise StorageMigrationError("A copied file failed its size check")
-                if self._digest(source_file) != self._digest(destination_file):
-                    raise StorageMigrationError("A copied file failed its SHA-256 check")
+                with destination_file.open("rb") as copied_file:
+                    os.fsync(copied_file.fileno())
+                source_digest = self._digest(source_file)
+                destination_digest = self._digest(destination_file)
+                after_hash = source_file.stat()
+                if (
+                    source_digest != destination_digest
+                    or after_hash.st_size != original_size
+                    or after_hash.st_mtime_ns != original_mtime
+                ):
+                    raise StorageMigrationError("A copied file failed its SHA-256/stability check")
                 copied += 1
                 copied_bytes += original_size
 
             if copied != len(files) or copied_bytes != total_bytes:
                 raise StorageMigrationError("Migration inventory did not match copied data")
+            directories = [path for path in staging.rglob("*") if path.is_dir()]
+            for directory in sorted(directories, key=lambda item: len(item.parts), reverse=True):
+                self._fsync_directory(directory)
+            self._fsync_directory(staging)
             os.replace(staging, target)
             staging = None
+            self._fsync_directory(target_parent)
 
             updated = (
                 settings_override
