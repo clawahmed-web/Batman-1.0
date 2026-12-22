@@ -2216,3 +2216,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Each configured root retains its own quota. Missing roots are distinct from unsafe/unreadable roots; unknown measurements make the aggregate incomplete. Overlapping roots are rejected to prevent double counting.
 - No writer changes, automatic cleanup, or universal quota claim. Exact-head Ubuntu CI pending.
 - P208.27's audit false positive was corrected on its branch by checking an exact standalone YAML line rather than substring presence. Preserve the PR stack and validate each exact head in dependency order.
+
+- P208.27 correction validation completed: audit workflow run `51183381798` passed, and all 24 associated workflows completed successfully on corrected head `45438d5be8629ad1657d63a3a7d1525120c82a`. Historical failed/cancelled attempts do not describe the corrected head.
