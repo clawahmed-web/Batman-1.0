@@ -6,10 +6,11 @@
 - P172 / PR #184 merged as `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
 
 ## Active sequence
-- P173 / PR #188: provider settings accessibility, clean branch based directly on main.
-- P174: audio device panel accessibility, stacked on the clean P173 branch.
-- Preserve P173 → P174 order. Merge P173 first, then retarget P174 to main and rerun exact-head validation.
-- P001–P200 cover the entire BATMAN product, not only the interface. Continue through the full project-wide roadmap after these interface patches.
+- P173 / PR #188: provider settings accessibility, clean main-based branch.
+- P174 / PR #189: audio device panel accessibility, stacked on P173.
+- P175: Persona Library and Create Assistant Profile dialog accessibility, stacked on P174.
+- Preserve merge order P173 → P174 → P175. Retarget each stacked branch to main after its prerequisite merges and rerun exact-head validation.
+- P001–P200 cover the entire BATMAN product, not only the interface. Continue through the complete project-wide roadmap after these UI patches.
 
 ## Acceptance boundaries
 - Continue code and automated tests without waiting for physical-device sessions.
