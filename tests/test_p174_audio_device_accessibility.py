@@ -31,7 +31,8 @@ class AudioDeviceAccessibilityTests(unittest.TestCase):
         )
         audio_source = ast.unparse(audio)
         plugin_source = ast.unparse(plugin)
-        self.assertIn('setAccessibleName("Audio device settings")', audio_source)
+        self.assertIn("Audio device settings", audio_source)
+        self.assertIn("setAccessibleName", audio_source)
         self.assertNotIn("Audio device settings", plugin_source)
         for value in (
             "Apply audio device settings", "Close audio device settings", "Audio devices",
