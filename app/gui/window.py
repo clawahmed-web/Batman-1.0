@@ -128,6 +128,8 @@ class MainWindow(QMainWindow):
     _quiz_sig       = pyqtSignal(str, object, object)  # (topic, questions, grader)
     _quiz_hide_sig  = pyqtSignal()
     _review_sig     = pyqtSignal(str, str, object, object)  # document review payload
+    _viseme_push_sig = pyqtSignal(object, float, float, object)
+    _viseme_clear_sig = pyqtSignal(object)
 
     def __init__(self, face_path: str):
         super().__init__()
@@ -443,6 +445,8 @@ class MainWindow(QMainWindow):
 
         self._log_sig.connect(self._log.append_log)
         self._state_sig.connect(self._apply_state)
+        self._viseme_push_sig.connect(self._push_visemes_on_ui_thread)
+        self._viseme_clear_sig.connect(self._clear_visemes_on_ui_thread)
         self._content_sig.connect(self._show_content)
         self._runtime_failure_sig.connect(self._show_runtime_failure)
         self._close_requested_sig.connect(self._request_runtime_close)
@@ -3601,18 +3605,33 @@ class MainWindow(QMainWindow):
             threading.Thread(target=self.on_text_command, args=(txt,), daemon=True).start()
 
     def push_visemes(self, frames, hop: float, at: float, generation=None) -> None:
-        """Keep the classic HUD and full-body VRM aligned to one speech generation."""
+        """Queue speaker-timed mouth frames for delivery on the Qt GUI thread."""
+        try:
+            self._viseme_push_sig.emit(frames, float(hop), float(at), generation)
+        except (TypeError, ValueError, RuntimeError):
+            return
+
+    def _push_visemes_on_ui_thread(self, frames, hop: float, at: float, generation=None) -> None:
+        """Fan out WebEngine and HUD updates only from the owning GUI thread."""
         self.hud.push_visemes(frames, hop, at, generation)
         widget = self._avatar_hud_widget
         if widget is not None:
             widget.push_visemes(frames, hop, at, generation)
 
     def clear_visemes(self, generation=None) -> None:
+        """Queue generation invalidation for both renderers on the Qt GUI thread."""
+        try:
+            self._viseme_clear_sig.emit(generation)
+        except RuntimeError:
+            return
+
+    def _clear_visemes_on_ui_thread(self, generation=None) -> None:
         """Invalidate pending mouth frames on both HUD renderers."""
         self.hud.clear_visemes(generation)
         widget = self._avatar_hud_widget
         if widget is not None:
             widget.clear_visemes(generation)
+
     def _apply_state(self, state: str):
         self.hud.state    = state
         self.hud.speaking = (state == "SPEAKING")

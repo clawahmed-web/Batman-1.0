@@ -15,7 +15,7 @@ JARVIS_UI = next(
 METHODS = [
     node for node in JARVIS_UI.body
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-    and node.name in {"push_visemes", "clear_visemes"}
+    and node.name in {"push_visemes", "_push_visemes_on_ui_thread", "clear_visemes", "_clear_visemes_on_ui_thread"}
 ]
 module = ast.Module(body=METHODS, type_ignores=[])
 namespace = {}
@@ -60,15 +60,23 @@ MAIN_WINDOW = next(
 WINDOW_METHODS = [
     node for node in MAIN_WINDOW.body
     if isinstance(node, ast.FunctionDef)
-    and node.name in {"push_visemes", "clear_visemes"}
+    and node.name in {"push_visemes", "_push_visemes_on_ui_thread", "clear_visemes", "_clear_visemes_on_ui_thread"}
 ]
 window_namespace = {}
 exec(compile(ast.fix_missing_locations(
     ast.Module(body=WINDOW_METHODS, type_ignores=[])
 ), "main_window_viseme_methods.py", "exec"), window_namespace)
 WindowFacade = type("WindowFacade", (), {
-    name: window_namespace[name] for name in ("push_visemes", "clear_visemes")
+    name: window_namespace[name] for name in ("push_visemes", "_push_visemes_on_ui_thread", "clear_visemes", "_clear_visemes_on_ui_thread")
 })
+
+
+class ImmediateSignal:
+    def __init__(self, slot):
+        self.slot = slot
+
+    def emit(self, *args):
+        self.slot(*args)
 
 
 class FullBodyVrMVisemeRoutingTests(unittest.TestCase):
@@ -84,6 +92,8 @@ class FullBodyVrMVisemeRoutingTests(unittest.TestCase):
         self.window = WindowFacade()
         self.window.hud = self.hud
         self.window._avatar_hud_widget = self.avatar_widget
+        self.window._viseme_push_sig = ImmediateSignal(self.window._push_visemes_on_ui_thread)
+        self.window._viseme_clear_sig = ImmediateSignal(self.window._clear_visemes_on_ui_thread)
 
     def test_main_window_fans_frames_out_to_classic_hud_and_vrm(self):
         frames = [(0.9, 0.7, 0.1)]
