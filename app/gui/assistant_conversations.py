@@ -88,7 +88,19 @@ class AssistantConversationWindow(QDialog):
         self._send_button.setEnabled(enabled and not self._busy)
 
     def _send(self):
-        if self._busy or self._session.closed_at:
+        if self._busy:
+            return
+        try:
+            self._session = self._registry.get(
+                self._session.session_id, profile_id=self._session.profile_id
+            )
+        except (KeyError, ValueError):
+            self._status.setText("This conversation was deleted. Create a new session to continue.")
+            self._set_input_enabled(False)
+            return
+        if self._session.closed_at:
+            self._status.setText("This session has ended and is read only.")
+            self._set_input_enabled(False)
             return
         text = self._input.text().strip()
         if not text:
