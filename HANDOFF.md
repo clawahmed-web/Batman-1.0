@@ -2142,10 +2142,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Next: extend reconciliation to normal completed migrations, retaining a durable acceptance record so the user can compare active-root measurements with the verified copy manifest before manually reviewing the retained old source.
 
 
-## P208.20 active continuation
-- Branch `qa/p208-20-completed-migration-manifest-audit` is stacked on P208.19 / PR #252.
-- Adds durable post-activation manifests for successful migrations and a read-only audit of retained source vs active destination. No automatic cleanup.
-- Exact-head CI and manual Windows acceptance pending.
+## P208.21 active continuation
+- Branch `qa/p208-21-recovery-completion-manifest`, PR #254, stacked on P208.20 / PR #253.
+- Adds completed manifests for interrupted migration recovery, retryable journal retention after post-activation manifest failures, idempotent retries, and active-root UI that blocks destructive discard.
+- Cross-platform recovery path validation rejects Windows drive/UNC and traversal paths when auditing on POSIX.
+- Exact-head Ubuntu/Windows CI is queued; manual Windows acceptance remains pending.
 
 
 ## P208.20 no-overwrite hardening
