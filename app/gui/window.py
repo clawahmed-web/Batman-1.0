@@ -3776,23 +3776,19 @@ class MainWindow(QMainWindow):
             window.close()
             window.deleteLater()
 
-    def _open_assistant_conversation(self, session):
-        """Focus an existing session window or create one bound to this session."""
-        from gui.assistant_conversations import AssistantConversationWindow
+    def _get_assistant_conversation_service(self):
+        """Build the text provider only when a conversation sends its first turn."""
         if self._assistant_conversation_service is None:
             from core.assistant_conversations import AssistantConversationService
-            try:
-                self._assistant_conversation_service = AssistantConversationService.from_config(
-                    self._assistant_session_registry,
-                    log=lambda message: self._log.append_log(message),
-                )
-            except Exception as exc:
-                QMessageBox.warning(
-                    self, "Text provider unavailable",
-                    f"Cannot start a conversation ({type(exc).__name__}). "
-                    "Configure a text LLM provider in Engine & Providers.",
-                )
-                return None
+            self._assistant_conversation_service = AssistantConversationService.from_config(
+                self._assistant_session_registry,
+                log=lambda message: self._log.append_log(message),
+            )
+        return self._assistant_conversation_service
+
+    def _open_assistant_conversation(self, session):
+        """Open history without requiring a provider until the first send."""
+        from gui.assistant_conversations import AssistantConversationWindow
         existing = self._assistant_conversation_windows.get(session.session_id)
         if existing is not None:
             existing._session = session
@@ -3814,6 +3810,7 @@ class MainWindow(QMainWindow):
             self._assistant_session_registry,
             session,
             profile.display_name,
+            service_factory=self._get_assistant_conversation_service,
             parent=self,
         )
         self._assistant_conversation_windows[session.session_id] = window
