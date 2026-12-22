@@ -5,10 +5,10 @@
 - Main currently points to `f3d4e08e668efb025b3884c23f9bf7355248a785`; the latest commit removes an accidentally published unmerged P203 handoff. It does not integrate the later PR stack.
 - P174–P199 remain an ordered interface/accessibility stack; P200–P207 are the interactive-conversation stack.
 - P208 / PR #228 is open on its P207-based branch; exact-head Ubuntu/Windows CI is pending.
-- P209 / PR #229 is stacked on P208 and hardens session snapshot validation. Exact-head CI is pending.
+- P208.1 / PR #230 is stacked on P208 and hardens session snapshot validation. Exact-head CI is pending.
 
 ## Acceptance and safety boundaries
-- P208/P209 storage remains opt-in, local and plaintext; no automatic startup restore is enabled.
+- P208/P208.1 storage remains opt-in, local and plaintext; no automatic startup restore is enabled.
 - Windows/Linux GUI, screen-reader, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
 - Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
 
