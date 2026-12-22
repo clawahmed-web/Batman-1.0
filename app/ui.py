@@ -275,12 +275,21 @@ class JarvisUI:
     def on_push_to_talk(self, cb):
         self._win.on_push_to_talk = cb
 
-    def push_visemes(self, frames, hop: float, at: float) -> None:
-        """Thread-safe: post a schedule of (level, openness, width) mouth frames
-        for JARVIS's own speech. `at` is the wall-clock time the batch begins to
-        sound, not the time of the call. See HudCanvas.push_visemes()."""
+    def push_visemes(self, frames, hop: float, at: float, generation=None) -> None:
+        """Thread-safe: post speaker-timed mouth frames to the HUD.
+
+        Preserve the playback generation supplied by the audio loop. The HUD
+        rejects stale generations after interruption/session replacement.
+        """
         try:
-            self._win.hud.push_visemes(frames, hop, at)
+            self._win.hud.push_visemes(frames, hop, at, generation)
+        except Exception:
+            pass
+
+    def clear_visemes(self, generation=None) -> None:
+        """Thread-safe: clear mouth schedules and invalidate older deliveries."""
+        try:
+            self._win.hud.clear_visemes(generation)
         except Exception:
             pass
 
