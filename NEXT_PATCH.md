@@ -1,3 +1,9 @@
+# P208.45 active continuation — complete streamed result-share audit export
+- Branch: `qa/p208-45-streamed-share-audit-export`, stacked on P208.44 / PR #280.
+- Result-share audit now supports complete JSON/CSV export using bounded SQLite batches. CSV formula-like values are sanitized; output is atomically published only after success, preserving an existing destination on failure.
+- Desktop task panel has an explicit EXPORT SHARE AUDIT action with accessible metadata and exported-record count. Six focused tests added; exact-head CI pending.
+- Next: finish a unified inventory of assistant profiles, Personas, avatars, task workdirs, reports and backup roots, then implement quota admission that refuses writes without deleting or overwriting. Permanent purge stays separately confirmed.
+
 # P208.44 active continuation — complete streamed task-history export
 - Branch: `qa/p208-44-streamed-task-history-export`, stacked on P208.43 / PR #279.
 - Task-history metadata export now streams all matching records in bounded batches from one SQLite read snapshot. JSON/CSV output is staged and atomically published only after success; failed exports preserve an existing destination.
