@@ -48,6 +48,10 @@ class SetupOverlay(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setAccessibleName("BATMAN first-run setup")
+        self.setAccessibleDescription(
+            "Initial setup for BATMAN. Choose an operating system and either configure a Gemini API key or continue with a local model."
+        )
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(f"""
             SetupOverlay {{
@@ -75,17 +79,27 @@ class SetupOverlay(QWidget):
             w.setStyleSheet(f"color: {color}; background: transparent;")
             return w
 
-        layout.addWidget(_lbl("◈  INITIALISATION REQUIRED", 13, True))
-        layout.addWidget(_lbl("Configure J.A.R.V.I.S. before first boot.", 9, color=C.PRI_DIM))
+        title = _lbl("◈  INITIALISATION REQUIRED", 13, True)
+        title.setAccessibleName("First-run setup heading")
+        layout.addWidget(title)
+        subtitle = _lbl("Configure BATMAN before first boot.", 9, color=C.PRI_DIM)
+        subtitle.setAccessibleName("First-run setup instructions")
+        layout.addWidget(subtitle)
         layout.addSpacing(6)
 
         sep = QFrame(); sep.setFrameShape(QFrame.Shape.HLine)
         sep.setStyleSheet(f"color: {C.BORDER};"); layout.addWidget(sep)
         layout.addSpacing(4)
 
-        layout.addWidget(_lbl("GEMINI API KEY", 8, color=C.TEXT_DIM,
-                               align=Qt.AlignmentFlag.AlignLeft))
+        key_label = _lbl("GEMINI API KEY", 8, color=C.TEXT_DIM,
+                         align=Qt.AlignmentFlag.AlignLeft)
+        key_label.setAccessibleName("Gemini API key field label")
+        layout.addWidget(key_label)
         self._key_input = QLineEdit()
+        self._key_input.setAccessibleName("Gemini API key")
+        self._key_input.setAccessibleDescription(
+            "Optional cloud-provider credential. The value is hidden while typing. Leave this empty to use the local-model option."
+        )
         self._key_input.setEchoMode(QLineEdit.EchoMode.Password)
         self._key_input.setPlaceholderText("AIza…")
         self._key_input.setFont(hud_font(10))
@@ -104,16 +118,29 @@ class SetupOverlay(QWidget):
         sep2.setStyleSheet(f"color: {C.BORDER};"); layout.addWidget(sep2)
         layout.addSpacing(4)
 
-        layout.addWidget(_lbl("OPERATING SYSTEM", 8, color=C.TEXT_DIM,
-                               align=Qt.AlignmentFlag.AlignLeft))
+        os_label = _lbl("OPERATING SYSTEM", 8, color=C.TEXT_DIM,
+                        align=Qt.AlignmentFlag.AlignLeft)
+        os_label.setAccessibleName("Operating system selection heading")
+        layout.addWidget(os_label)
         det_name = {"windows": "Windows", "mac": "macOS", "linux": "Linux"}[detected]
-        layout.addWidget(_lbl(f"Auto-detected: {det_name}", 8, color=C.ACC2,
-                               align=Qt.AlignmentFlag.AlignLeft))
+        detected_label = _lbl(f"Auto-detected: {det_name}", 8, color=C.ACC2,
+                               align=Qt.AlignmentFlag.AlignLeft)
+        detected_label.setAccessibleName("Detected operating system")
+        detected_label.setAccessibleDescription(
+            "Operating system detected automatically. You can choose a different option below."
+        )
+        layout.addWidget(detected_label)
+        self._detected_label = detected_label
 
         os_row = QHBoxLayout(); os_row.setSpacing(6)
         self._os_btns: dict[str, QPushButton] = {}
         for key, label in [("windows","⊞  Windows"),("mac","  macOS"),("linux","🐧  Linux")]:
             btn = QPushButton(label)
+            btn.setAccessibleName(f"Select {label.strip(' ⊞🐧')}")
+            btn.setAccessibleDescription(
+                f"Choose {label.strip(' ⊞🐧')} as the operating system for this BATMAN installation."
+            )
+            btn.setCheckable(True)
             btn.setFont(hud_font(9, QFont.Weight.Bold))
             btn.setFixedHeight(32)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -125,6 +152,10 @@ class SetupOverlay(QWidget):
         layout.addSpacing(12)
 
         init_btn = QPushButton("▸  INITIALISE SYSTEMS")
+        init_btn.setAccessibleName("Initialize BATMAN")
+        init_btn.setAccessibleDescription(
+            "Save the Gemini API key and operating system selection, then complete first-run setup."
+        )
         init_btn.setFont(hud_font(10, QFont.Weight.Bold))
         init_btn.setFixedHeight(36)
         init_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -143,6 +174,10 @@ class SetupOverlay(QWidget):
         # Gemini is not required. Somebody running a model on their own machine,
         # or out of free quota, has to be able to start without a key.
         local_btn = QPushButton("NO KEY — USE A LOCAL MODEL")
+        local_btn.setAccessibleName("Continue without API key using a local model")
+        local_btn.setAccessibleDescription(
+            "Skip cloud credentials and complete setup with a locally hosted model."
+        )
         local_btn.setFont(hud_font(9, QFont.Weight.Bold))
         local_btn.setFixedHeight(30)
         local_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -160,6 +195,10 @@ class SetupOverlay(QWidget):
         self._sel_os = key
         pal = {"windows":(C.PRI,"#001a22"),"mac":(C.ACC2,"#1a1400"),"linux":(C.GREEN,"#001a0d")}
         for k, btn in self._os_btns.items():
+            btn.setChecked(k == key)
+            btn.setAccessibleDescription(
+                f"{'Selected' if k == key else 'Not selected'}. Choose {k} as the operating system for this BATMAN installation."
+            )
             if k == key:
                 fg, bg = pal[k]
                 btn.setStyleSheet(f"""
