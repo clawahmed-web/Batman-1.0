@@ -224,6 +224,33 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertFalse(backup.exists())
         self.assertEqual(self.store.load("jarvis"), (new_session,))
 
+    def test_tombstone_survives_store_restart_and_blocks_backup_recovery(self):
+        session = self.registry.create("edith")
+        self.store.save("edith", [session])
+        self.store.save("edith", [session])
+        backup = self.store._backup_path("edith")
+        original_unlink = Path.unlink
+
+        def fail_primary_unlink(path, *args, **kwargs):
+            if path == self.store._path("edith"):
+                raise OSError("simulated primary unlink failure")
+            return original_unlink(path, *args, **kwargs)
+
+        with patch.object(Path, "unlink", fail_primary_unlink):
+            with self.assertRaisesRegex(OSError, "primary unlink failure"):
+                self.store.delete("edith")
+
+        self.assertTrue(self.store._path("edith").exists())
+        self.assertTrue(backup.exists())
+        restarted_store = AssistantSessionStore(self.directory)
+        self.assertEqual(restarted_store.load("edith"), ())
+        self.assertEqual(restarted_store.recovered_profiles, ())
+
+    def test_delete_without_existing_snapshots_is_idempotent(self):
+        self.assertFalse(self.store.delete("edith"))
+        self.assertFalse(self.store._deleted_path("edith").exists())
+        self.assertEqual(self.store.load("edith"), ())
+
 
 if __name__ == "__main__":
     unittest.main()
