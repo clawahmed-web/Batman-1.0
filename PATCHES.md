@@ -3,6 +3,7 @@
 - Users must explicitly select backup files and confirm permanent removal. The confirmation warns that deleting a recovery backup removes that profile's last local fallback copy.
 - Archive-and-delete is disabled when a recovery backup file is selected; backup files can only be removed through the explicit no-backup cleanup action.
 - The dialog validates the configured backup root and expected profile-hash filename before unlinking; symlinks and non-regular files are refused.
+- The Conversations hub reports usage/remaining quota for live and recovery storage and pauses new sessions if either required root is full or cannot be measured; MANAGE STORAGE directs the user to explicit cleanup.
 - Test matrix: 142 methods per pass, three passes per OS (426 per OS; 852 total executions across Ubuntu and Windows).
 
 ## P208.5 — recovery migration conflict and path hardening (22 December 2026)
