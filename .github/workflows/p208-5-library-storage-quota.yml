@@ -14,6 +14,9 @@ on:
       - "tests/test_p208_2_automatic_persistence.py"
       - "tests/test_p208_3_session_backup_recovery.py"
       - "tests/test_p206_session_capacity.py"
+      - "PATCHES.md"
+      - "NEXT_PATCH.md"
+      - "PROJECT_STATUS.md"
       - ".github/workflows/p208-5-library-storage-quota.yml"
   pull_request:
     branches:
@@ -28,6 +31,9 @@ on:
       - "tests/test_p208_2_automatic_persistence.py"
       - "tests/test_p208_3_session_backup_recovery.py"
       - "tests/test_p206_session_capacity.py"
+      - "PATCHES.md"
+      - "NEXT_PATCH.md"
+      - "PROJECT_STATUS.md"
       - ".github/workflows/p208-5-library-storage-quota.yml"
 
 permissions:
@@ -47,7 +53,7 @@ jobs:
           python-version: "3.12"
       - name: Compile application and tests
         run: python -m compileall -q app tests
-      - name: Run quota and capacity regression tests three times
+      - name: Run persistence, quota and capacity regression tests three times
         shell: bash
         run: |
           set -e
