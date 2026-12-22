@@ -1,5 +1,25 @@
 # BATMAN 1.0 — next verified continuation (22 December 2026)
 
+## Current state
+- Mainline remains P173 / PR #188.
+- P174–P199 are an ordered unmerged PR stack. P200 is PR #220; P201 is stacked on P200.
+- P200 session registry and P201 session-scoped provider routing are backend foundations. Multiple independent interactive desktop windows are not yet wired.
+- Exact-head CI for P190–P201 is pending; no green claim is made.
+
+## Next work
+1. Verify exact-head CI for P190–P201 and repair regressions before merging in dependency order.
+2. Connect AssistantConversationService to the Qt UI through a worker-thread boundary.
+3. Add session creation, switching, transcript display, send/receive, close and delete controls without sharing histories.
+4. Test multiple simultaneous sessions for one assistant and multiple assistants.
+5. Continue whole-product development and keep device acceptance distinct from automated CI.
+
+## Gate
+The Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and user-accepted. Do not start it early.
+
+---
+
+# BATMAN 1.0 — next verified continuation (22 December 2026)
+
 ## Current continuation — 22 December 2026
 - Mainline: P173 / PR #188. P174–P199 remain an ordered unmerged stack; P200 is PR #220 stacked on P199 v3.
 - P200 implements the session registry foundation only. Interactive chat UI/provider integration and simultaneous desktop acceptance remain future work.
