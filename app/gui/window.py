@@ -3826,8 +3826,10 @@ class MainWindow(QMainWindow):
                         QMessageBox.warning(
                             self,
                             "Some legacy backups were not migrated",
-                            f"{skipped_backups} old recovery backup(s) were invalid, deleted, "
-                            "or conflicted with an existing copy. Original files were retained.",
+                            f"{skipped_backups} legacy recovery backup(s) were not copied because "
+                            "they were invalid, protected by a clear marker, or already superseded. "
+                            "Deletion tombstones trigger cleanup of stale copies; other source files "
+                            "and conflicting valid destinations are retained and never overwritten.",
                         )
                 except (OSError, ValueError, RuntimeError) as exc:
                     QMessageBox.warning(
