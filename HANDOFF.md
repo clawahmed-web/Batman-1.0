@@ -1,3 +1,9 @@
+## P208.5 — latest recovery safety details (22 December 2026)
+- SessionStore checks live and backup quota roots before writes and profile deletion. Load checks the deletion/clear marker first so privacy barriers remain authoritative even if backup storage is unavailable.
+- Legacy backup migration validates both source and destination. If a different valid backup already exists, it preserves both and does not replace the destination.
+- Added tests for external backup-root symlink replacement and preservation of conflicting valid recovery copies.
+- Test matrix: 138 methods per pass, 414 per OS, 828 total across Ubuntu and Windows. Exact-head CI is still queued.
+
 ## P208.5 — legacy backup migration handoff (22 December 2026)
 - AssistantSessionStore.migrate_legacy_backups() copies valid legacy .json.bak files from the live conversation root into the selected external backup root. It preserves source copies and accepts an identical destination on retry.
 - It validates profile-hash filename association, snapshot schema, decoded sessions and destination bytes; it skips deleted/clearing profiles and fails on conflicting copies.
