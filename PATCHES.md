@@ -1,3 +1,11 @@
+# P208.5 extension — persistent storage preferences (22 December 2026)
+
+- Added `LibraryStorageSettings` and `LibraryStorageSettingsStore` for atomic, versioned persistence of the user-selected conversation, archive, and backup directories.
+- Conversation, archive, and backup roots are distinct and non-overlapping; each can have its own byte quota. Archive/backup locations and quotas remain optional until the user chooses them.
+- Corrupt, unknown-version, or malformed settings fail closed rather than silently resetting storage paths.
+- Added tests for round-trip persistence, missing/corrupt settings, overlapping paths, and atomic replacement.
+- Still no Settings UI, folder picker, migration, or archive copy/delete flow.
+
 ## P208.5 integration follow-up (22 December 2026)
 - `AssistantSessionStore` now accepts an optional `StorageQuotaManager`, rejects a store directory outside the managed library, and reserves net growth before atomic snapshot writes.
 - Quota rejection flows through the registry rollback behavior; the new regression verifies the failed exchange is absent from both memory and disk.
