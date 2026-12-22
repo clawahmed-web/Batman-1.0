@@ -4,6 +4,27 @@
 - P170–P173 merged on main. P173 / PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
 
 ## Active ordered interface sequence
+- P174–P181 / PRs #189–#196: audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected; CI queued.
+- P183 / PR #198: lock-screen accessibility.
+- P184 / PR #199: assistant HUD status accessibility.
+- P185: painted HUD widgets accessibility on `qa/p185-painted-widget-accessibility`; MetricBar, RingGauge, DataRow, StateChip, StatusStrip, LogWidget and Sparkline. See `handoff/P185.md`.
+- Preserve dependency order and retarget each child only after its prerequisite merges; rerun exact-head validation.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Complete the interface audit, then continue the whole-product roadmap through P200. P200 is not an automatic completion certificate.
+- Continue code and automated tests without waiting for owner-device sessions. Windows GUI, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate deferred gates.
+- Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+> Historical status snapshots below are retained for traceability.
+
+
+
+## Integrated mainline
+- P170–P173 merged on main. P173 / PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
+
+## Active ordered interface sequence
 - P174 / PR #189: audio device panel accessibility; based on main.
 - P175 / PR #190: Persona Library and profile creation; stacked on P174.
 - P176 / PR #191: Customize Assistant and keyboard hue wheel; stacked on P175.
