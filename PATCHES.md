@@ -3,8 +3,14 @@
 - P170 merged as PR #181; 43/43 exact-head workflows passed.
 - P171 merged as PR #182: `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
 - P172 merged as PR #184: `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
-- P173 active as PR #188 on `qa/p173-provider-panel-accessibility-clean`: provider mode cards, selectors, generated fields, actions and status accessibility.
-- P174 active on `qa/p174-audio-device-panel-accessibility-final`, stacked on P173: device selection, live input/output tests, routing status, volume and apply/close accessibility.
+- P173 merged as PR #188: `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
+- P174 active as PR #189: AudioDeviceOverlay selection, test, routing, volume and apply/close metadata; correct class placement is covered by tests.
+- P175 active as PR #190: Persona Library and assistant-profile creation dialogs.
+- P176 active as PR #191: Customize Assistant labels and keyboard-operated hue wheel.
+- P177 active as PR #192: plugin discovery, built-in/broken states and state-aware enable/disable descriptions.
+- P178 active as PR #193: confirmation, scoped data-sharing approval and persistent grant revocation accessibility.
+- P179 active as PR #194: profile-scoped memory viewer, storage/privacy summary, fact metadata and category-specific removal.
+- P180 active as PR #195: clipboard preview/dismiss controls and Translate/Summarise/Explain/Fix actions.
 - P001–P200 cover the whole BATMAN product, not only the UI.
 - Physical-device acceptance remains deferred and must not block source/test development. Do not claim device acceptance from CI.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
