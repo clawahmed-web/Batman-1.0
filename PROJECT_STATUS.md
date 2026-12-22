@@ -1,3 +1,25 @@
+# BATMAN 1.0 — project status through P208.2
+
+## Integrated and active
+- Latest mainline merge: P173 / PR #188.
+- P174–P199: interface/accessibility stack.
+- P200–P207: interactive conversation sessions.
+- P208 / PR #228: local JSON store adapter.
+- P208.1 / PR #230: strict snapshot validation.
+- P208.2: automatic persistence and restart restoration; branch `qa/p208-2-automatic-session-persistence`, stacked on P208.1. Exact-head CI pending.
+
+## Persistence status
+- The app's conversation hub now constructs the registry with the local store and known profile IDs.
+- Saved sessions are loaded when the hub initializes.
+- All registry mutations persist the owning profile snapshot.
+- Failed writes roll back the in-memory mutation.
+- Local JSON remains plaintext; owner-device restart acceptance is not yet complete.
+
+## Next acceptance
+Exact-head Ubuntu/Windows CI, then manual Windows close/relaunch/reopen/continue acceptance. No claim of completed device testing.
+
+---
+
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Integrated baseline
