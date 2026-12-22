@@ -7,7 +7,6 @@ on:
       - "tests/test_p208_43_result_share_pagination.py"
       - "app/core/agent_task_board.py"
       - "app/gui/agent_tasks.py"
-      - "app/core/agent_task_board.py"
       - "tests/test_p208_44_streamed_task_history_export.py"
       - "tests/test_p208_45_streamed_share_audit_export.py"
       - "app/gui/task_storage_review_dialog.py"
