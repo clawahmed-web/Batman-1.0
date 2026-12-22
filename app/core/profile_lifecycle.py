@@ -95,6 +95,10 @@ class AssistantProfileLifecycle:
             "archived_conversation_count": len(archives),
             "primary_snapshot_present": _entry_exists(primary),
             "recovery_backup_present": _entry_exists(backup),
+            "recovery_backup_path": str(backup) if _entry_exists(backup) else None,
+            "legacy_recovery_backup_path": (
+                str(legacy_backup) if legacy_backup != backup and _entry_exists(legacy_backup) else None
+            ),
             "legacy_recovery_backup_present": (
                 legacy_backup != backup and _entry_exists(legacy_backup)
             ),
@@ -120,7 +124,8 @@ class AssistantProfileLifecycle:
     def remove_custom_profile(self, profile_id: str, *, confirmed: bool,
                               active_profile_id: str,
                               runtime_quiescent: Callable[[str], bool],
-                              tasks_disposed: Callable[[str], bool]) -> dict:
+                              tasks_disposed: Callable[[str], bool],
+                              backups_disposed: Callable[[str, tuple[Path, ...]], bool]) -> dict:
         """Remove a custom profile only after archives and runtime/task guards pass.
 
         runtime_quiescent must confirm there are no open assistant windows,
@@ -132,8 +137,11 @@ class AssistantProfileLifecycle:
             raise ValueError("Invalid assistant profile ID")
         if confirmed is not True:
             raise PermissionError("Assistant profile removal requires explicit confirmation")
-        if not callable(runtime_quiescent) or not callable(tasks_disposed):
-            raise ValueError("Runtime and delegated-task safety guards are required")
+        if (not callable(runtime_quiescent) or not callable(tasks_disposed)
+                or not callable(backups_disposed)):
+            raise ValueError("Runtime, task-history and recovery-backup disposition guards are required")
+        if not isinstance(active_profile_id, str) or not _PROFILE_ID.fullmatch(active_profile_id):
+            raise ValueError("The active assistant identity must be supplied")
         if profile_id == active_profile_id:
             raise ValueError("The active assistant cannot be removed; switch assistants first")
 
@@ -151,6 +159,17 @@ class AssistantProfileLifecycle:
                 raise RuntimeError("Assistant windows or response workers are still active")
             if tasks_disposed(profile_id) is not True:
                 raise RuntimeError("Delegated tasks are active or task history has no approved disposition")
+            backup_paths = tuple(
+                path for path in (
+                    self.session_store._backup_path(profile_id),
+                    self.session_store._legacy_backup_path(profile_id),
+                )
+                if _entry_exists(path)
+            )
+            if backup_paths and backups_disposed(profile_id, backup_paths) is not True:
+                raise RuntimeError(
+                    "Recovery backups were not exported, retained elsewhere, or explicitly approved for deletion"
+                )
 
             sessions = tuple(self.session_registry.list_sessions(profile_id=profile_id))
             archived = []
