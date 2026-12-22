@@ -1,3 +1,9 @@
+## P208.5 integration follow-up
+- The quota manager is now connected optionally to `AssistantSessionStore`; callers that provide it get path-boundary validation and net-growth quota checks for snapshot writes.
+- Rejected writes are covered by a regression asserting registry rollback and unchanged disk snapshot.
+- Exact-head CI after this integration is not yet verified. The previously successful P208.5 run predates this integration.
+- This still does not provide persistent Settings preferences, Settings UI, archive/restore flows, or quota enforcement for all application writers.
+
 # BATMAN 1.0 — project status through P208.5 foundation
 
 ## Active persistence stack
