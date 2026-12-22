@@ -62,7 +62,7 @@ class StorageMigrationService:
 
     def _write_recovery_record(self, storage_kind: str, source: Path, target: Path) -> str:
         directory = self._recovery_directory
-        directory.mkdir(parents=True, exist_ok=True)
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         if directory.is_symlink():
             raise StorageMigrationError("Migration recovery journal directory is unsafe")
         files, total = self._scan(target)
@@ -75,6 +75,10 @@ class StorageMigrationService:
             }
             for path, relative, size, mtime in files
         ]
+        try:
+            os.chmod(directory, 0o700)
+        except OSError:
+            pass
         recovery_id = uuid.uuid4().hex
         record = {
             "schema_version": 1,
@@ -90,6 +94,10 @@ class StorageMigrationService:
         final = directory / (recovery_id + ".json")
         try:
             with temporary.open("x", encoding="utf-8") as handle:
+                try:
+                    os.chmod(temporary, 0o600)
+                except OSError:
+                    pass
                 handle.write(payload)
                 handle.flush()
                 os.fsync(handle.fileno())
@@ -105,8 +113,12 @@ class StorageMigrationService:
     def list_pending_recoveries(self) -> tuple[dict, ...]:
         """List verified-copy recovery records without modifying any managed data."""
         directory = self._recovery_directory
-        if not directory.exists():
+        try:
+            directory.lstat()
+        except FileNotFoundError:
             return ()
+        except OSError as exc:
+            raise StorageMigrationError("Migration recovery journal directory cannot be inspected") from exc
         if directory.is_symlink() or not directory.is_dir():
             raise StorageMigrationError("Migration recovery journal directory is unsafe")
         results = []
@@ -119,9 +131,18 @@ class StorageMigrationService:
                 raise StorageMigrationError("A migration recovery record is unreadable") from exc
             if (
                 not isinstance(record, dict)
+                or set(record) != {
+                    "schema_version", "recovery_id", "storage_kind",
+                    "source", "destination", "files", "total_bytes",
+                }
                 or record.get("schema_version") != 1
                 or record.get("recovery_id") != path.stem
                 or record.get("storage_kind") not in self._FIELDS
+                or not isinstance(record.get("source"), str)
+                or not isinstance(record.get("destination"), str)
+                or not isinstance(record.get("files"), list)
+                or type(record.get("total_bytes")) is not int
+                or record.get("total_bytes") < 0
             ):
                 raise StorageMigrationError("A migration recovery record has an invalid identity")
             results.append({
@@ -149,10 +170,18 @@ class StorageMigrationService:
             raise StorageMigrationError("Migration recovery record is unreadable") from exc
         if (
             not isinstance(record, dict)
+            or set(record) != {
+                "schema_version", "recovery_id", "storage_kind",
+                "source", "destination", "files", "total_bytes",
+            }
             or record.get("schema_version") != 1
             or record.get("recovery_id") != recovery_id
             or record.get("storage_kind") not in self._FIELDS
+            or not isinstance(record.get("source"), str)
+            or not isinstance(record.get("destination"), str)
             or not isinstance(record.get("files"), list)
+            or type(record.get("total_bytes")) is not int
+            or record.get("total_bytes") < 0
         ):
             raise StorageMigrationError("Migration recovery record is invalid")
         return path, record
@@ -169,7 +198,16 @@ class StorageMigrationService:
         actual, total = self._scan(target)
         expected = {}
         for item in record["files"]:
-            if not isinstance(item, dict) or not isinstance(item.get("path"), str):
+            if (
+                not isinstance(item, dict)
+                or set(item) != {"path", "size", "mtime_ns", "sha256"}
+                or not isinstance(item.get("path"), str)
+                or type(item.get("size")) is not int
+                or item.get("size") < 0
+                or type(item.get("mtime_ns")) is not int
+                or not isinstance(item.get("sha256"), str)
+                or not re.fullmatch(r"[a-f0-9]{64}", item["sha256"])
+            ):
                 raise StorageMigrationError("Migration recovery inventory is invalid")
             relative = Path(item["path"])
             if relative.is_absolute() or ".." in relative.parts or not relative.parts:
