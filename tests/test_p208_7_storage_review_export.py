@@ -56,6 +56,15 @@ class StorageReviewExportUiTests(unittest.TestCase):
         self.assertIn("finally:", refresh_body)
         self.assertIn('self._refresh_usage_button.setEnabled(True)', refresh_body)
 
+    def test_failed_refresh_marks_previous_measurement_as_stale(self):
+        refresh_start = self.dialog.index("def refresh(self) -> None:")
+        refresh_end = self.dialog.index("def _refresh_contents(self)", refresh_start)
+        refresh_body = self.dialog[refresh_start:refresh_end]
+        self.assertIn("except (OSError, ValueError, RuntimeError) as exc:", refresh_body)
+        self.assertIn("last completed measurement", refresh_body)
+        self.assertIn("must not be treated as current", refresh_body)
+        self.assertIn('"Storage refresh incomplete"', refresh_body)
+
     def test_storage_review_distinguishes_active_roots_from_retained_migration_sources(self):
         self.assertIn("currently configured active roots are counted", self.dialog)
         self.assertIn("retained old migration sources outside these roots are not included", self.dialog)
