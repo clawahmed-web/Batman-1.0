@@ -171,12 +171,6 @@ class AssistantSessionRegistry:
         copied["messages"] = list(row["messages"])
         return copied
 
-    def _restore_row_after_failed_save(self, session_id: str, previous) -> None:
-        if previous is None:
-            self._sessions.pop(session_id, None)
-        else:
-            self._sessions[session_id] = previous
-
     def create(self, profile_id: str, *, title: str | None = None) -> AssistantSession:
         profile_id = self._require_profile(profile_id)
         title = self._title(title)
