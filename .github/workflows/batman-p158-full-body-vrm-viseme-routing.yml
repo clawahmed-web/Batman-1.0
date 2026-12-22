@@ -1,0 +1,39 @@
+name: BATMAN P158 full-body VRM viseme routing
+on:
+  pull_request:
+    paths:
+      - "app/ui.py"
+      - "app/gui/window.py"
+      - "app/gui/avatar_creator.py"
+      - "tests/test_p157_viseme_ui_generation_bridge.py"
+      - ".github/workflows/batman-p158-full-body-vrm-viseme-routing.yml"
+  push:
+    branches: ["qa/p158-full-body-vrm-viseme-routing"]
+permissions:
+  contents: read
+jobs:
+  viseme-routing:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat UI, VRM fan-out and speech interruption regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p157_viseme_ui_generation_bridge
+            python -m unittest tests.test_p133_viseme_interrupt_epoch
+            python -m unittest tests.test_p127_viseme_interruption_reset
+            python -m unittest tests.test_arabic_visemes
+          done
