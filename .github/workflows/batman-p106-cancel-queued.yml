@@ -1,0 +1,81 @@
+name: BATMAN P106 cancel queued approvals
+on:
+  pull_request:
+    paths:
+      - "app/core/permissions.py"
+      - "app/core/agent_runtime.py"
+      - "app/core/agent_task_board.py"
+      - "app/gui/agent_tasks.py"
+      - "app/gui/window.py"
+      - "tests/test_p030_permissions.py"
+      - "tests/test_p103_agent_runtime_revocation.py"
+      - "tests/test_p034_agent_task_board.py"
+      - "tests/test_p034_agent_tasks_ui.py"
+      - "tests/test_p153_ordinary_close_quiescence.py"
+      - ".github/workflows/batman-p106-cancel-queued.yml"
+      - "NEXT_PATCH.md"
+      - "PATCHES.md"
+      - "HANDOFF.md"
+      - "PROJECT_STATUS.md"
+      - "handoff/P106.md"
+  push:
+    branches: ["qa/p106-cancel-queued-approvals-mainline-v2"]
+  workflow_dispatch:
+concurrency:
+  group: p106-cancel-queued-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m compileall -q app tests
+      - run: |
+          set -e
+          for run in 1 2 3; do
+            echo "P106 queued-only cancellation regression $run"
+            python -m unittest discover -s tests -p "test_p030_permissions.py" -v
+            python -m unittest discover -s tests -p "test_p103_agent_runtime_revocation.py" -v
+            python -m unittest discover -s tests -p "test_p034_agent_task_board.py" -v
+            python -m unittest discover -s tests -p "test_p153_ordinary_close_quiescence.py" -v
+          done
+  windows:
+    runs-on: windows-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: "1"
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r app/requirements.txt
+      - run: python -m compileall -q app tests
+      - shell: pwsh
+        run: |
+          for ($run = 1; $run -le 3; $run++) {
+            Write-Host "P106 runtime, board and Qt UI regression $run"
+            python -m unittest discover -s tests -p "test_p030_permissions.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p103_agent_runtime_revocation.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p034_agent_task_board.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p034_agent_tasks_ui.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m unittest discover -s tests -p "test_p153_ordinary_close_quiescence.py" -v
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

@@ -1,18 +1,22 @@
-# BATMAN 1.0 — verified continuation state (22 December 2026)
+# BATMAN 1.0 — implementation and verification ledger
 
-- Repository: `clawahmed-web/Batman-1.0`; default branch `main`.
-- Verified main head after P160 merge: `13645d3834902ebebfacc862377f8d8f8c43be5b`.
-- P156, P157, P158 and P159 are merged into main (PRs #165–#168); latest completed patch: P159.
-- P159 routes audio visemes through MainWindow to both classic HUD and active full-body VRM, then queues WebEngine updates through Qt signals. CI contract tests pass; real WebEngine timing and owner-device lip-sync remain unverified.
-- P160 PR #169 merged into main as `13645d3834902ebebfacc862377f8d8f8c43be5b`. It changes only a Windows test fixture. Exact-head P027–P030 workflow 50991332232, A02 source Alpha workflow 50991332208, and A03 portable x64 workflow 50991332150 all passed; A03 built the package and completed three fresh clean launches.
-- P161 is open as PR #170 on `qa/p161-qt-queued-viseme-thread-test`, based on main, current head `946362325558b8d9d646ea2d1cc4e7780113f582`. It makes the two P159 signal connections explicitly queued and adds a real Qt Core cross-thread delivery test. Earlier code/test heads `e41f8ec` and `ade0910` passed Ubuntu/Windows CI; the current head awaits its exact-head rerun.
-- `PROJECT_STATUS.md` is not present. The existing top sections of PATCHES.md, NEXT_PATCH.md, HANDOFF.md and README.md contain stale status snapshots; older ledger entries are historical, not authoritative.
-- The approved roadmap retains 200 total patches. The repository does not define a separate fixed count or numbered range for “interface-only patches”; do not invent one. P107–P112 cover visible BATMAN identity/header/default-assistant work, while P117–P161 primarily cover avatar/audio/runtime behavior and related verification.
-- Autonomous Self-Development Engine remains deferred until the complete user-facing interface is finished and accepted.
-- P160 is merged after its exact-head Windows source/portable acceptance passed. Do not merge P161 until its current exact-head Ubuntu/Windows workflow passes. Do not claim owner-device acceptance from CI.
+## Verified continuation state — 22 December 2026
+- Main: `6f0c739597f74b74cd75073974a2a48547e10c89`; latest merged patch: P161.
+- P161 PR #170 merged. Exact final head `14e21272d723d3ee833b6364bf7ea73ca9e0fd91` passed all 47 triggered workflows, including Qt queued delivery, P159 viseme routing, P156 Arabic transcript hints, P027–P030 UI capture, A02 and A03.
+- P160 PR #169 merged before P161. Its Windows test fixture cleanup and A02/A03 portable evidence are retained in the history.
+- P106 is being refreshed on PR #172, branch `qa/p106-cancel-queued-approvals-mainline-v2`, head `8f7fa5ce66c7f9bf9d998aafd90a7931c780fdf5`. It is not merged. PR #110 is stale; PR #171 is superseded. Preserve both for history.
+- P106 implementation: queued-only cancellation with a runtime-scoped batch action, confirmation UI, active-prompt protection and promotion-race protection. First dedicated Ubuntu/Windows P106 runs passed. A P069 Linux regression exposed a P030 test cleanup race; the second granted request now waits for its report callback. The exact-head rerun is pending.
+- Assistant identity, Persona and Avatar remain independent. ALFRED is the default; JARVIS and other profiles remain independently available. Current profile/Persona changes are restart-to-apply.
+- Multi-recipient tasks are independent per recipient with separate consent. No automatic result sharing or shared private context is allowed.
+- UI completion is not yet accepted. Do not invent a fixed number of interface patches; the repository's approved overall roadmap is 200 patches.
+- Autonomous Self-Development Engine is explicitly deferred until user-facing interface completion and acceptance.
+- Keep CI, portable packaging, owner-device installation, real audio/Android pairing and browser/WebGL/VRM quality as separate acceptance states.
 
+## Current next work
+1. Complete exact-head P106 and compatibility CI; fix failures rather than weakening assertions.
+2. Merge P106 only after required checks pass.
+3. Start P162 with a fresh, source-verified interface gap audit and one bounded implementation objective. No self-development engine work before interface acceptance.
 
----
 
 > Historical ledger below: retain for traceability; the dated status snapshots below are superseded by the verified continuation block above.\n\n# BATMAN 1.0 — current status (20 December 2026)
 
