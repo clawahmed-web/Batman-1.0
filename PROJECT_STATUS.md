@@ -1,3 +1,23 @@
+# BATMAN 1.0 — project status through P208.5 foundation
+
+## Active persistence stack
+- P208.4 / PR #236 remains open and unmerged, stacked on P208.3. Its exact-head tests exposed a pre-existing P206 AST-test defect; the test was corrected on the P208.4 branch. Re-run exact-head CI before considering merge.
+- P208.5 / branch `qa/p208-5-library-storage-quota` is stacked on the corrected P208.4 head.
+- P208.5 adds a backend quota manager and non-destructive inventory foundation. It is not yet integrated into Settings or all storage writers.
+- New P208.5 workflow tests quota accounting and P206 capacity feedback on Ubuntu and Windows, three repetitions.
+
+## Storage safety requirements
+- User chooses the library quota and storage location.
+- Show used, total, reserved and remaining space; warn before full.
+- Never auto-delete, overwrite, or silently prune. At quota exhaustion, block cooperating writes and show review actions.
+- User explicitly selects what to delete, export, archive, or move. Pinned/protected items require explicit unprotect/confirmation.
+- Keep active conversations, deleted-conversation archive, and recovery backups as distinct storage categories.
+- Validate destination capacity and verify copies before deleting originals or switching storage roots.
+- Archive copy failure blocks deletion unless user explicitly chooses deletion without a backup.
+
+## Remaining P208.5 work
+Persistent quota settings, Settings UI, store enforcement, category-aware usage, archive/restore integration, safe migration, and explicit cleanup review UI are not complete.
+
 # BATMAN 1.0 — project status through P208.4
 
 ## Integrated and active
