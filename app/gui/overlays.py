@@ -204,6 +204,11 @@ class HueWheel(QWidget):
         super().__init__(parent)
         self.setFixedSize(148, 148)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setAccessibleName("UI hue color wheel")
+        self.setAccessibleDescription(
+            "Choose the interface hue. Use Left/Right or Up/Down to adjust; hold Shift for larger steps; press Enter or Space to preview the selected color."
+        )
         self._hue  = 0.53
         self._drag = False
         self.set_color(initial_hex)
@@ -217,6 +222,35 @@ class HueWheel(QWidget):
         if c.isValid() and c.hsvHueF() >= 0:
             self._hue = c.hsvHueF()
             self.update()
+            self._sync_accessible_description()
+
+    def _sync_accessible_description(self):
+        self.setAccessibleDescription(
+            f"Current color {self.color()}. Use Left/Right or Up/Down to adjust hue; hold Shift for larger steps; press Enter or Space to commit the color."
+        )
+
+    def keyPressEvent(self, event):
+        key = event.key()
+        step = 10.0 / 360.0 if event.modifiers() & Qt.KeyboardModifier.ShiftModifier else 1.0 / 360.0
+        if key in (Qt.Key.Key_Left, Qt.Key.Key_Down):
+            self._hue = (self._hue - step) % 1.0
+        elif key in (Qt.Key.Key_Right, Qt.Key.Key_Up):
+            self._hue = (self._hue + step) % 1.0
+        elif key == Qt.Key.Key_Home:
+            self._hue = 0.0
+        elif key == Qt.Key.Key_End:
+            self._hue = 359.0 / 360.0
+        elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.hue_committed.emit(self.color())
+            event.accept()
+            return
+        else:
+            super().keyPressEvent(event)
+            return
+        self.update()
+        self._sync_accessible_description()
+        self.hue_picked.emit(self.color())
+        event.accept()
 
     # ── geometry helpers ─────────────────────────────────────────────────────
     def _ring_rect(self) -> QRectF:
@@ -268,12 +302,14 @@ class HueWheel(QWidget):
         self._drag = True
         self._hue  = self._hue_from_pos(e.position())
         self.update()
+        self._sync_accessible_description()
         self.hue_picked.emit(self.color())
 
     def mouseMoveEvent(self, e):
         if self._drag:
             self._hue = self._hue_from_pos(e.position())
             self.update()
+            self._sync_accessible_description()
             self.hue_picked.emit(self.color())
 
     def mouseReleaseEvent(self, e):
@@ -890,6 +926,10 @@ class CustomizeOverlay(QWidget):
                  ui_color=DEFAULT_UI_COLOR, voice="", persona="", persona_ref="", parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAccessibleName("Customize assistant")
+        self.setAccessibleDescription(
+            "Edit the active assistant name, user display name, Persona instructions, voice and interface color. Persona and avatar remain separate."
+        )
         self.setStyleSheet(f"""
             CustomizeOverlay {{
                 background: rgba(0, 6, 10, 245);
@@ -920,6 +960,8 @@ class CustomizeOverlay(QWidget):
         lay.addWidget(_lbl("ASSISTANT NAME", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self._name_input = QLineEdit(assistant_name)
+        self._name_input.setAccessibleName("Assistant display name")
+        self._name_input.setAccessibleDescription("Set the display name shown for the active assistant profile.")
         self._name_input.setFont(hud_font(10))
         self._name_input.setFixedHeight(32)
         self._name_input.setStyleSheet(_fs)
@@ -929,6 +971,8 @@ class CustomizeOverlay(QWidget):
         lay.addWidget(_lbl("YOUR NAME  (leave blank for default sir / efendim)", 8,
                             color=C.TEXT_DIM, align=Qt.AlignmentFlag.AlignLeft))
         self._user_input = QLineEdit(user_name)
+        self._user_input.setAccessibleName("User display name")
+        self._user_input.setAccessibleDescription("Optional name BATMAN uses when addressing you. Leave blank for the default form of address.")
         self._user_input.setPlaceholderText("e.g.  Tony   (leave blank for auto)")
         self._user_input.setFont(hud_font(10))
         self._user_input.setFixedHeight(32)
@@ -939,6 +983,8 @@ class CustomizeOverlay(QWidget):
         lay.addWidget(_lbl("PERSONA / CHARACTER STYLE", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self._persona_input = QTextEdit(persona)
+        self._persona_input.setAccessibleName("Assistant Persona instructions")
+        self._persona_input.setAccessibleDescription("Edit the assistant behavior, tone and working style. Persona instructions do not change the avatar, voice, identity or memory.")
         self._persona_input.setPlaceholderText(
             "Describe the assistant's character, tone and working style…"
         )
@@ -955,6 +1001,8 @@ class CustomizeOverlay(QWidget):
         self.selected_persona_id = persona_ref or ""
         self.selected_persona_name = ""
         self._persona_source_label = QLabel("PERSONA SOURCE: CUSTOM TEXT")
+        self._persona_source_label.setAccessibleName("Persona source status")
+        self._persona_source_label.setAccessibleDescription("Shows whether the current instructions are custom text or linked to a saved Persona library entry.")
         self._persona_source_label.setWordWrap(True)
         self._persona_source_label.setStyleSheet(
             f"color: {C.TEXT_DIM}; background: transparent;"
@@ -962,6 +1010,8 @@ class CustomizeOverlay(QWidget):
         lay.addWidget(self._persona_source_label)
         self._persona_input.textChanged.connect(self._mark_persona_custom)
         self._persona_library_btn = QPushButton("OPEN PERSONA LIBRARY")
+        self._persona_library_btn.setAccessibleName("Open Persona library")
+        self._persona_library_btn.setAccessibleDescription("Choose a saved Persona and copy its instructions into the active assistant profile.")
         self._persona_library_btn.setObjectName("openPersonaLibrary")
         self._persona_library_btn.setFixedHeight(26)
         self._persona_library_btn.setFont(hud_font(8))
@@ -972,6 +1022,8 @@ class CustomizeOverlay(QWidget):
         )
         self._persona_library_btn.clicked.connect(self._open_persona_library)
         self._persona_unlink_btn = QPushButton("UNLINK")
+        self._persona_unlink_btn.setAccessibleName("Unlink saved Persona reference")
+        self._persona_unlink_btn.setAccessibleDescription("Detach the saved Persona reference while keeping the current instruction text as a safe editable copy.")
         self._persona_unlink_btn.setObjectName("unlinkPersonaReference")
         self._persona_unlink_btn.setFixedHeight(26)
         self._persona_unlink_btn.setFont(hud_font(8))
@@ -1003,6 +1055,8 @@ class CustomizeOverlay(QWidget):
         voice_row = QHBoxLayout(); voice_row.setSpacing(4)
         for _v in AVAILABLE_VOICES:
             b = QPushButton(_v)
+            b.setAccessibleName(f"Choose assistant voice {_v}")
+            b.setAccessibleDescription(f"Set {_v} as the active assistant voice. Selecting a voice rebuilds the Live session when changes are applied.")
             b.setCheckable(True)
             b.setFixedHeight(28)
             b.setFont(hud_font(8, QFont.Weight.Bold))
@@ -1020,6 +1074,8 @@ class CustomizeOverlay(QWidget):
                                color=C.TEXT_DIM, align=Qt.AlignmentFlag.AlignLeft))
         clr_hdr.addStretch()
         df_btn = QPushButton("DEFAULT")
+        df_btn.setAccessibleName("Reset interface color to default")
+        df_btn.setAccessibleDescription("Restore the default interface accent color.")
         df_btn.setFixedSize(64, 20)
         df_btn.setFont(hud_font(7, QFont.Weight.Bold))
         df_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1047,6 +1103,8 @@ class CustomizeOverlay(QWidget):
         self._wheel.hue_committed.connect(self._on_wheel_commit)
 
         self._hex_input = QLineEdit(self._sel_color)
+        self._hex_input.setAccessibleName("Interface accent color hexadecimal value")
+        self._hex_input.setAccessibleDescription("Enter a six-digit hexadecimal color such as #00d4ff. This field is the keyboard alternative to dragging the hue wheel.")
         self._hex_input.setPlaceholderText("#00d4ff   (custom hex colour)")
         self._hex_input.setFont(hud_font(10))
         self._hex_input.setFixedHeight(28)
@@ -1058,6 +1116,8 @@ class CustomizeOverlay(QWidget):
         btn_row = QHBoxLayout(); btn_row.setSpacing(8)
 
         save_btn = QPushButton("▸  APPLY CHANGES")
+        save_btn.setAccessibleName("Apply assistant customization")
+        save_btn.setAccessibleDescription("Save the assistant name, user display name, Persona instructions, voice and interface color.")
         save_btn.setFixedHeight(34)
         save_btn.setFont(hud_font(9, QFont.Weight.Bold))
         save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1072,6 +1132,8 @@ class CustomizeOverlay(QWidget):
         btn_row.addWidget(save_btn)
 
         cancel_btn = QPushButton("CANCEL")
+        cancel_btn.setAccessibleName("Cancel assistant customization")
+        cancel_btn.setAccessibleDescription("Discard unsaved customization and restore the previous live color preview.")
         cancel_btn.setFixedHeight(34)
         cancel_btn.setFont(hud_font(9))
         cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
