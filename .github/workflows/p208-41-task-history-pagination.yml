@@ -1,0 +1,31 @@
+name: P208.41 Paginated task history
+
+on:
+  pull_request:
+    paths:
+      - "app/core/task_history_store.py"
+      - "app/core/agent_task_board.py"
+      - "app/gui/agent_tasks.py"
+      - "tests/test_p208_41_task_history_pagination.py"
+      - "tests/test_p208_40_no_silent_task_retention.py"
+      - "tests/test_p208_39_task_bundle_delete.py"
+      - ".github/workflows/p208-41-task-history-pagination.yml"
+
+jobs:
+  task-history-pagination:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile application and tests
+        run: python -m compileall -q app/core app/gui tests
+      - name: Run task history pagination and storage lifecycle regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest discover -s ../tests -p 'test_p208_41_task_history_pagination.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_40_no_silent_task_retention.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_39_task_bundle_delete.py' -v
