@@ -26,6 +26,8 @@ class AgentTaskPanel(QDialog):
         self._board = AgentTaskBoard(runtime, sender_profile_id, self._history_store)
         self._history_page = 0
         self._history_page_size = 100
+        self._share_page = 0
+        self._share_page_size = 100
         root = QVBoxLayout(self)
         title = QLabel("ASSISTANT DELEGATION")
         title.setFont(hud_font(12))
@@ -150,10 +152,23 @@ class AgentTaskPanel(QDialog):
         self.share_audit = QListWidget()
         self.share_audit.setObjectName("agentTaskShareAudit")
         self.share_audit.setMaximumHeight(88)
+        share_paging = QHBoxLayout()
+        self.share_previous = QPushButton("← NEWER SHARES")
+        self.share_previous.setObjectName("agentTaskSharePrevious")
+        self.share_previous.clicked.connect(self._previous_share_page)
+        share_paging.addWidget(self.share_previous)
+        self.share_page_label = QLabel("SHARE AUDIT PAGE 1")
+        self.share_page_label.setObjectName("agentTaskSharePageLabel")
+        share_paging.addWidget(self.share_page_label, 1)
+        self.share_next = QPushButton("OLDER SHARES →")
+        self.share_next.setObjectName("agentTaskShareNext")
+        self.share_next.clicked.connect(self._next_share_page)
+        share_paging.addWidget(self.share_next)
+        root.addWidget(self.share_audit)
+        root.addLayout(share_paging)
         self.revoke_share_button = QPushButton("REVOKE PENDING SHARE")
         self.revoke_share_button.setObjectName("agentTaskRevokeShare")
         self.revoke_share_button.clicked.connect(self._revoke_selected_share)
-        root.addWidget(self.share_audit)
         root.addWidget(self.revoke_share_button)
         self._apply_accessibility_metadata()
         self._timer = QTimer(self)
@@ -170,6 +185,9 @@ class AgentTaskPanel(QDialog):
             ("history_previous", "Show newer task history page", "Move to the preceding page of persisted task metadata."),
             ("history_next", "Show older task history page", "Move to the next page of persisted task metadata."),
             ("history_page_label", "Task history page position", "Shows the current page and total matching persisted task records."),
+            ("share_previous", "Show newer result-share audit page", "Move to the preceding page of result-share metadata."),
+            ("share_next", "Show older result-share audit page", "Move to the next page of result-share metadata."),
+            ("share_page_label", "Result-share audit page position", "Shows the current result-share audit page and total records."),
         ):
             widget = getattr(self, name, None)
             if widget is not None:
@@ -582,6 +600,14 @@ class AgentTaskPanel(QDialog):
         self._history_page += 1
         self.refresh()
 
+    def _previous_share_page(self):
+        self._share_page = max(0, self._share_page - 1)
+        self.refresh()
+
+    def _next_share_page(self):
+        self._share_page += 1
+        self.refresh()
+
     def refresh(self):
         selected_task_id = self._selected_task_id()
         selected_share_id = (
@@ -627,6 +653,19 @@ class AgentTaskPanel(QDialog):
             query, status=status, limit=self._history_page_size, offset=offset,
         )
         snapshot_by_id = {item.task_id: item for item in all_snapshots}
+        live_ticket_order = {
+            item.task_id: index for index, item in enumerate(all_snapshots)
+        }
+        # Preserve the live approval FIFO within the visible page. The SQL
+        # order still determines page membership and stable history boundaries.
+        page_records = tuple(sorted(
+            page_records,
+            key=lambda record: (
+                (0, live_ticket_order[record.task_id])
+                if record.task_id in live_ticket_order
+                else (1, -record.created_at, record.task_id)
+            ),
+        ))
         self.tasks.clear()
         for record in page_records:
             live = snapshot_by_id.get(record.task_id)
@@ -671,7 +710,23 @@ class AgentTaskPanel(QDialog):
         )
         self.history_previous.setEnabled(self._history_page > 0)
         self.history_next.setEnabled(self._history_page + 1 < page_count)
-        share_events = self._board.result_share_events()
+        total_shares = self._board.count_result_share_events()
+        share_page_count = max(
+            1, (total_shares + self._share_page_size - 1) // self._share_page_size
+        )
+        self._share_page = min(self._share_page, share_page_count - 1)
+        share_offset = self._share_page * self._share_page_size
+        share_events = self._board.result_share_events(
+            limit=self._share_page_size, offset=share_offset,
+        )
+        share_first = share_offset + 1 if total_shares else 0
+        share_last = min(share_offset + len(share_events), total_shares)
+        self.share_page_label.setText(
+            f"SHARES {share_first}–{share_last} OF {total_shares} · "
+            f"PAGE {self._share_page + 1}/{share_page_count}"
+        )
+        self.share_previous.setEnabled(self._share_page > 0)
+        self.share_next.setEnabled(self._share_page + 1 < share_page_count)
         self.share_audit.clear()
         for event in share_events:
             audit_item = QListWidgetItem(

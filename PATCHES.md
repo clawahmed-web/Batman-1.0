@@ -2059,3 +2059,13 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added four focused UI safety/source-wiring tests and an Ubuntu workflow that runs P208.39–P208.42 plus P034/P170/P190/P191 compatibility regressions. The P208.41 run exposed two compatibility issues (older accessibility test doubles and stale-cleanup expectations); this stack now keeps pagination accessibility optional for legacy adapters and updates the legacy cleanup test to assert the no-auto-delete policy.
 - Exact-head CI and Windows/owner-device GUI acceptance are pending. This does not change the underlying quarantine or purge policy.
 - Next: paginate result-share audit and complete metadata export; implement permanent purge only as a separately confirmed irreversible action; then add quota admission that rejects writes without deleting or overwriting existing data.
+
+
+## P208.43 — paginated result-share audit history (23 December 2026)
+- Branch: `qa/p208-43-result-share-pagination`, stacked on P208.42 / PR #278.
+- Added total-count and bounded offset-page queries for result-share audit metadata, scoped to the current sender profile. Stable creation-time ordering prevents status updates from shifting rows between pages.
+- Exposed paginated result-share listing/count through AgentTaskBoard and added NEWER SHARES / OLDER SHARES navigation with visible range and total in the desktop task panel.
+- The revoke action remains available only for a selected pending share on the visible page and still requires explicit confirmation; paging does not broaden permissions.
+- Added six focused tests for full coverage, stable boundaries, offset validation, board API, UI navigation and live approval FIFO. The P208.41 workflow also runs the Windows-sensitive P034 desktop panel regression; its failure exposed that database recency ordering could reverse the live approval queue, so the panel now preserves the runtime ticket order within each fetched page while keeping stable SQL page membership.
+- Exact-head CI and Windows/owner-device acceptance are pending. Full metadata export remains bounded and is a separate follow-up.
+- Next: implement complete, safely streamed task/share metadata export; add separately confirmed permanent purge; then add quota admission that rejects writes without deleting or overwriting user data.

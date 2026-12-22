@@ -84,6 +84,7 @@ class TaskHistoryStore:
                 )
             """)
             db.execute("CREATE INDEX IF NOT EXISTS idx_task_result_shares_sender ON task_result_shares(sender_profile, updated_at)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_task_result_shares_created ON task_result_shares(sender_profile, created_at, share_id)")
         self.recover_incomplete()
 
     def _connect(self):
@@ -155,19 +156,32 @@ class TaskHistoryStore:
             )
             return cur.rowcount == 1
 
-    def list_result_shares(self, *, sender_profile: str, limit: int | None = None) -> tuple[dict, ...]:
+    def count_result_shares(self, *, sender_profile: str) -> int:
+        sender_profile = self._text(sender_profile, "sender_profile")
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT COUNT(*) FROM task_result_shares WHERE sender_profile=?",
+                (sender_profile,),
+            ).fetchone()
+        return int(row[0])
+
+    def list_result_shares(
+        self, *, sender_profile: str, limit: int | None = None, offset: int = 0,
+    ) -> tuple[dict, ...]:
         sender_profile = self._text(sender_profile, "sender_profile")
         if limit is None:
             limit = min(100, self.max_records)
         if type(limit) is not int or not 1 <= limit <= self.max_records:
             raise ValueError(f"limit must be between 1 and {self.max_records}")
+        if type(offset) is not int or not 0 <= offset <= 2_147_483_647:
+            raise ValueError("offset must be a non-negative integer")
         with self._connect() as db:
             rows = db.execute("""
                 SELECT share_id, source_task_id, share_task_id, sender_profile,
                        recipient_profile, status, created_at, updated_at
                 FROM task_result_shares WHERE sender_profile=?
-                ORDER BY updated_at DESC LIMIT ?
-            """, (sender_profile, limit)).fetchall()
+                ORDER BY created_at DESC, share_id ASC LIMIT ? OFFSET ?
+            """, (sender_profile, limit, offset)).fetchall()
         return tuple(dict(row) for row in rows)
 
     def set_status(self, task_id: str, status: str) -> bool:

@@ -184,7 +184,7 @@ class AgentTaskBoard:
             self._share_tickets.pop(share_id, None)
         return True
 
-    def result_share_events(self):
+    def result_share_events(self, *, limit: int = 100, offset: int = 0):
         if self._history_store is None:
             return ()
         with self._lock:
@@ -197,7 +197,14 @@ class AgentTaskBoard:
             if status in terminal:
                 with self._lock:
                     self._share_tickets.pop(share_id, None)
-        return self._history_store.list_result_shares(sender_profile=self._sender)
+        return self._history_store.list_result_shares(
+            sender_profile=self._sender, limit=limit, offset=offset,
+        )
+
+    def count_result_share_events(self) -> int:
+        if self._history_store is None:
+            return 0
+        return self._history_store.count_result_shares(sender_profile=self._sender)
 
     def cleanup_stale(self, *, max_age_seconds: float = 86400.0) -> int:
         """Deprecated compatibility no-op; persistent task history is user-owned."""
