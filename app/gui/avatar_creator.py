@@ -483,7 +483,70 @@ class AvatarCreatorDialog(QDialog):
         self.delete_button.clicked.connect(self._delete_vrm)
         self.preview_button.clicked.connect(self._preview_model)
         self.use_button.clicked.connect(self._use_as_hud)
+        self._apply_accessibility_metadata()
         self._refresh()
+
+    def _apply_accessibility_metadata(self):
+        """Expose clear spoken labels for Avatar Studio's interactive controls."""
+        controls = (
+            (self.profile, "Assistant profile",
+             "Choose which assistant owns the avatar model and appearance settings."),
+            (self.expression, "Default avatar expression",
+             "Choose the expression used when this assistant's avatar is idle."),
+            (self.body_shape, "Avatar body shape",
+             "Choose the preferred body-shape preset for compatible VRM models."),
+            (self.face_shape, "Avatar face shape",
+             "Choose the preferred face-shape preset for compatible VRM models."),
+            (self.hair_style, "Avatar hair style",
+             "Choose the preferred hair style for compatible avatar assets."),
+            (self.outfit, "Avatar outfit style",
+             "Choose the preferred outfit style for compatible avatar assets."),
+            (self.height_scale, "Avatar height scale",
+             "Adjust the height proportion applied to compatible avatar rigs."),
+            (self.shoulder_scale, "Avatar shoulder scale",
+             "Adjust shoulder width on compatible avatar rigs."),
+            (self.waist_scale, "Avatar waist scale",
+             "Adjust waist width on compatible avatar rigs."),
+            (self.musculature, "Avatar musculature",
+             "Adjust the musculature proportion on compatible avatar rigs."),
+            (self.hair_color, "Avatar hair color",
+             "Enter a hexadecimal hair material color in #RRGGBB format."),
+            (self.eye_color, "Avatar eye color",
+             "Enter a hexadecimal eye material color in #RRGGBB format."),
+            (self.skin_color, "Avatar skin color",
+             "Enter a hexadecimal skin material color in #RRGGBB format."),
+            (self.outfit_color, "Avatar outfit color",
+             "Enter a hexadecimal outfit material color in #RRGGBB format."),
+            (self.save_appearance_button, "Save avatar appearance",
+             "Save appearance preferences only for the selected assistant profile."),
+            (self.install_button, "Install avatar creator",
+             "Download and install the optional local avatar creator pack."),
+            (self.open_button, "Open avatar creator",
+             "Open the locally installed avatar creator in the browser."),
+            (self.import_button, "Import VRM avatar",
+             "Choose a VRM file and import it into the selected assistant profile."),
+            (self.delete_button, "Remove VRM avatar",
+             "Remove the saved VRM model from the selected assistant profile."),
+            (self.preview_button, "Preview VRM avatar",
+             "Open a preview of the selected assistant's saved full-body avatar."),
+            (self.use_button, "Use avatar in main HUD",
+             "Display the selected assistant's saved full-body avatar in the main HUD."),
+        )
+        for widget, name, description in controls:
+            widget.setAccessibleName(name)
+            widget.setAccessibleDescription(description)
+        self.model_status.setAccessibleName("Saved avatar model status")
+        self.model_status.setAccessibleDescription(
+            "Shows whether a VRM model is saved for the selected assistant and its size."
+        )
+        self.status.setAccessibleName("Avatar Studio operation status")
+        self.status.setAccessibleDescription(
+            "Reports creator installation, import, preview and save outcomes."
+        )
+        self.progress.setAccessibleName("Avatar creator installation progress")
+        self.progress.setAccessibleDescription(
+            "Reports progress while the optional creator pack is being installed."
+        )
 
     def _profile_id(self):
         return str(self.profile.currentData())
