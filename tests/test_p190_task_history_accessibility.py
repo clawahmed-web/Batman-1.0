@@ -53,9 +53,20 @@ class TaskHistoryAccessibilityTests(unittest.TestCase):
 
     def test_task_accessibility_metadata_does_not_copy_private_task_or_result_text(self):
         refresh = ast.unparse(method("refresh"))
+        calls = [
+            node for node in ast.walk(method("refresh"))
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "_set_item_accessibility"
+        ]
+        self.assertEqual(len(calls), 3)
+        for call in calls:
+            description = ast.unparse(call.args[2])
+            self.assertNotIn("item.result", description)
+            self.assertNotIn("item.task", description)
+            self.assertNotIn("event['result']", description)
         self.assertIn("Task and result contents are intentionally omitted", refresh)
         self.assertIn("if item.result", refresh)
-        self.assertNotIn("item.result} Task", refresh)
 
     def test_interrupted_task_explains_safe_resubmission_without_claiming_original_text_is_saved(self):
         refresh = ast.unparse(method("refresh"))
