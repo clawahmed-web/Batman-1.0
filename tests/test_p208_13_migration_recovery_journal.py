@@ -357,7 +357,9 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertIn('"ACTIVE ROOT · AUDIT RETRY AVAILABLE"', source)
         self.assertIn('actions = ["Retry completed migration audit", "Cancel"]', source)
         self.assertIn("result.manifest_error", source)
+        self.assertIn("result.journal_error", source)
         self.assertIn("Both folders and the recovery journal have been preserved", source)
+        self.assertIn("without rewriting the existing audit manifest", source)
         self.assertIn("Reopen Storage Settings and retry the completed migration audit", source)
 
     def test_recovery_rejects_windows_path_traversal_in_persisted_inventory(self):
@@ -437,7 +439,7 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
 
     def test_recovery_activation_refreshes_dialog_model_and_accepts_for_runtime_rebind(self):
         source = (self.repo_root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
-        activation = source.index('if result in {"activated", "already-active"}:')
+        activation = source.index('if result.status in {"activated", "already-active"}:')
         refresh = source.index("refreshed = self._store.load()", activation)
         model_update = source.index("self._settings = refreshed", refresh)
         accept = source.index("self.accept()", model_update)

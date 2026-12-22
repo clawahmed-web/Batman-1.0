@@ -305,6 +305,13 @@ class StorageSettingsDialog(QDialog):
                     "journal have been preserved. Reopen Storage Settings and retry the "
                     "completed migration audit.\n\n" + result.manifest_error,
                 )
+            elif result.journal_error:
+                QMessageBox.warning(
+                    self, "Storage active; recovery journal cleanup pending",
+                    "The completed migration audit is saved, but BATMAN could not remove "
+                    "the recovery journal. The journal is preserved and can be retried "
+                    "without rewriting the existing audit manifest.\n\n" + result.journal_error,
+                )
             elif result.manifest_id:
                 QMessageBox.information(
                     self, "Storage recovery completed",

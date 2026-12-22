@@ -36,6 +36,7 @@ class StorageRecoveryResult:
     status: str
     manifest_id: str | None = None
     manifest_error: str | None = None
+    journal_error: str | None = None
 
 
 class StorageMigrationService:
@@ -495,6 +496,16 @@ class StorageMigrationService:
 
     def _write_completed_manifest_from_recovery(self, record: dict, source: Path, target: Path) -> str:
         """Promote a verified interrupted migration into the completed audit history."""
+        # Make retries idempotent if a previous attempt published the manifest
+        # but could not remove the recovery journal.
+        for existing in self.list_completed_migrations():
+            if (
+                existing["storage_kind"] == record["storage_kind"]
+                and Path(existing["source"]).expanduser().absolute() == source.absolute()
+                and Path(existing["destination"]).expanduser().absolute() == target.absolute()
+                and existing["destination_verified"]
+            ):
+                return existing["manifest_id"]
         expected_files = []
         expected_digests = {}
         for entry in record["files"]:
@@ -531,12 +542,16 @@ class StorageMigrationService:
             except (OSError, ValueError, RuntimeError, StorageMigrationError) as exc:
                 manifest_id = None
                 manifest_error = str(exc)
+            journal_error = None
             if manifest_id:
-                journal.unlink()
-                self._fsync_directory(journal.parent)
+                try:
+                    journal.unlink()
+                    self._fsync_directory(journal.parent)
+                except OSError as exc:
+                    journal_error = str(exc)
             return StorageRecoveryResult(
                 "already-active", manifest_id=manifest_id,
-                manifest_error=manifest_error,
+                manifest_error=manifest_error, journal_error=journal_error,
             )
         if configured != source:
             raise StorageMigrationError("Configured storage root changed; recovery requires manual review")
@@ -588,12 +603,16 @@ class StorageMigrationService:
                 # completed manifest can be retried without re-copying data.
                 manifest_id = None
                 manifest_error = str(exc)
+            journal_error = None
             if manifest_id:
-                journal.unlink()
-                self._fsync_directory(journal.parent)
+                try:
+                    journal.unlink()
+                    self._fsync_directory(journal.parent)
+                except OSError as exc:
+                    journal_error = str(exc)
             return StorageRecoveryResult(
                 "activated", manifest_id=manifest_id,
-                manifest_error=manifest_error,
+                manifest_error=manifest_error, journal_error=journal_error,
             )
         else:
             # Only remove a byte-for-byte unchanged copy whose source is still active.
