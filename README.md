@@ -1,5 +1,14 @@
 ## Current development state
 
+- Latest merged patch: **P165** on `main`.
+- Verified main commit: `386a376498ec685f891530a70607a02c93f8bd88`.
+- P164 passed all 49 exact-head workflows and is merged.
+- P165 passed all 25 exact-head workflows and is merged.
+- P166 is active on `qa/p166-customize-validation-recovery`, PR #177. It keeps the Customize form open after rejected profile edits, preserving unsaved Persona/name fields for correction. Focused Ubuntu/Windows tests passed; broader exact-head compatibility checks remain in progress.
+- Manual Windows GUI acceptance for P166 remains outstanding.
+
+## Current development state
+
 - Latest merged patch: **P164** on `main`.
 - Verified main commit: `2df79340707655737df84f2a38d618a735f716ad`.
 - P164 PR #175 passed all 49 exact-head workflows and is merged.
