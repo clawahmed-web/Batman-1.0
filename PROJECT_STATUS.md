@@ -13,6 +13,7 @@
 - Conversations are automatically persisted by the session registry and restored when the hub initializes.
 - Each assistant has a separate local snapshot and last-known-good backup.
 - Valid primary snapshots take precedence; damaged primaries may recover from validated backups with an explicit UI warning.
+- Explicit clear/delete updates both copies, preventing deleted transcript content from being restored; store-level profile deletion removes both files.
 - Both copies invalid: fail closed.
 - Files remain plaintext local JSON; no cloud synchronization or encryption.
 - Manual Windows restart/recovery acceptance is not complete.
