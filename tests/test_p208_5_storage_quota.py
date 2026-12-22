@@ -97,7 +97,7 @@ class StorageQuotaTests(unittest.TestCase):
 
         self.assertEqual(registry.get(session.session_id, profile_id="jarvis").messages, ())
         self.assertEqual(store.load("jarvis"), original)
-        self.assertTrue(manager.snapshot().full)
+        self.assertEqual(manager.snapshot().remaining_bytes, 1)
 
     def test_invalid_quota_and_unsafe_protected_paths_are_rejected(self):
         with self.assertRaises(ValueError):
