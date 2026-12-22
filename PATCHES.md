@@ -1,3 +1,8 @@
+## P208.5 integration follow-up (22 December 2026)
+- `AssistantSessionStore` now accepts an optional `StorageQuotaManager`, rejects a store directory outside the managed library, and reserves net growth before atomic snapshot writes.
+- Quota rejection flows through the registry rollback behavior; the new regression verifies the failed exchange is absent from both memory and disk.
+- The quota CI workflow now includes the existing session, persistence, recovery, and capacity suites on Ubuntu and Windows, three repetitions. The first P208.5 run passed before this integration; exact-head revalidation remains required.
+
 # P208.5 — Library storage quota foundation (22 December 2026)
 
 - Branch: `qa/p208-5-library-storage-quota`, stacked on P208.4 / PR #236.
