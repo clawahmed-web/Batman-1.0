@@ -68,11 +68,18 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertFalse(ran2.is_set())
 
     def test_always_allow_is_scoped_to_recipient_and_permission_category(self):
-        status, ran, _ = self._request(scope='memory', recipient='edith')
+        status, ran, results = self._request(scope='memory', recipient='edith')
         request_id = self.shown[-1][0]
         self.assertEqual(status, 'approval_pending')
         self.assertTrue(permissions.resolve_request(request_id, 'always'))
         self.assertTrue(ran.wait(2))
+        # The operation sets its event before the worker writes the audit row
+        # and invokes the report callback. Wait for that callback so temporary
+        # directory cleanup cannot race the worker's final file I/O.
+        deadline = time.monotonic() + 2
+        while not results and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(results, ["shared"])
         self.assertTrue(permissions.has_grant('jarvis', 'edith', 'memory'))
         self.assertFalse(permissions.has_grant('jarvis', 'edith', 'tasks'))
         self.assertFalse(permissions.has_grant('friday', 'edith', 'memory'))
