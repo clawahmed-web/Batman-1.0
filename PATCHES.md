@@ -1,14 +1,13 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
-- Mainline P169 feature merge: `993acc42cf1cdde5ddc1df7a09c373f406b34f97` (PR #180); latest main commit: `ff3b2a4fdd07849c4e769b5f6fc3fdb2fdb09402`.
-- P169 exact-head validation: 52/52 workflows passed, zero failures and zero pending.
-- P170 active branch: `qa/p170-delegation-input-accessibility`. It rejects whitespace-only task submissions before creating approval requests and adds accessibility metadata to key delegation controls.
-- The 200-patch roadmap covers the whole BATMAN product, not just the UI. Continue feature work beyond interface tasks as the verified roadmap requires.
-- Physical-device acceptance is deferred by the user and must not block source/test development. Do not claim device acceptance from CI.
+- P170 merged as PR #181: `cd7278ee8d7359902d62f941c2c765210561f381`; exact-head validation 43/43 workflows passed after retrying one unrelated flaky P103 cleanup test.
+- P170 blocks empty/whitespace-only task submissions and adds accessibility metadata to all interactive controls in the Assistant Tasks panel.
+- P171 active branch: `qa/p171-avatar-studio-accessibility`. It adds accessible names/descriptions to Avatar Studio controls and status/progress elements.
+- The approved 200-patch roadmap covers the whole BATMAN product, not just the UI.
+- Physical-device acceptance remains deferred and must not block source/test development. Do not claim device acceptance from CI.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
 
 ---
-
 
 # BATMAN 1.0 — current verified patch ledger (22 December 2026)
 
