@@ -1,0 +1,275 @@
+"""Transactional removal of user-created assistant profiles.
+
+The service archives every active conversation before deleting live snapshots,
+keeps shared Persona records untouched, and removes the profile registry entry
+only after the reversible preparation steps have succeeded. Runtime/task guards
+are mandatory so callers cannot silently remove an assistant with live work.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import tempfile
+import uuid
+from pathlib import Path
+from typing import Callable
+
+from core.assistant_profiles import DEFAULTS, load_profiles, save_profiles
+from core.profile_editor import _LOCK
+
+
+_PROFILE_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+
+
+def _entry_exists(path: Path) -> bool:
+    try:
+        path.lstat()
+        return True
+    except FileNotFoundError:
+        return False
+
+
+def _remove_path(path: Path) -> None:
+    if path.is_symlink() or path.is_file():
+        path.unlink()
+    elif path.exists():
+        shutil.rmtree(path)
+
+
+class AssistantProfileLifecycle:
+    """Inventory, archive and remove one custom profile with rollback guards."""
+
+    def __init__(self, *, profiles_path, session_registry, session_store,
+                 archive_store, avatar_store):
+        self.profiles_path = Path(profiles_path).expanduser().absolute()
+        self.session_registry = session_registry
+        self.session_store = session_store
+        self.archive_store = archive_store
+        self.avatar_store = avatar_store
+        if not callable(getattr(session_registry, "list_sessions", None)):
+            raise ValueError("A live assistant session registry is required")
+        if not callable(getattr(session_registry, "delete", None)) or not callable(
+            getattr(session_registry, "restore_archived", None)
+        ):
+            raise ValueError("Session registry must support delete and archive restore")
+        if not callable(getattr(session_store, "delete", None)) or not callable(
+            getattr(session_store, "save", None)
+        ):
+            raise ValueError("A persistent session store is required")
+        if not callable(getattr(archive_store, "archive", None)) or not callable(
+            getattr(archive_store, "list_archives", None)
+        ):
+            raise ValueError("A verified conversation archive store is required")
+        if not callable(getattr(avatar_store, "profile_dir", None)):
+            raise ValueError("A per-assistant avatar store is required")
+
+    def _profiles(self):
+        return load_profiles(self.profiles_path)
+
+    def _journal_path(self, profile_id: str) -> Path:
+        return self.profiles_path.parent / f".profile-removal-{profile_id}.json"
+
+    def inventory(self, profile_id: str) -> dict:
+        """Return measurable data ownership before any destructive operation."""
+        if not isinstance(profile_id, str) or not _PROFILE_ID.fullmatch(profile_id):
+            raise ValueError("Invalid assistant profile ID")
+        profiles = self._profiles()
+        profile = profiles.get(profile_id)
+        if profile is None:
+            raise KeyError("Assistant profile was not found")
+        sessions = self.session_registry.list_sessions(profile_id=profile_id)
+        archives = self.archive_store.list_archives(profile_id=profile_id)
+        primary = self.session_store._path(profile_id)
+        backup = self.session_store._backup_path(profile_id)
+        legacy_backup = self.session_store._legacy_backup_path(profile_id)
+        avatar_dir = self.avatar_store.profile_dir(profile_id)
+        return {
+            "profile_id": profile_id,
+            "display_name": profile.display_name,
+            "built_in": profile_id in DEFAULTS,
+            "persona_ref": profile.persona_ref or None,
+            "active_conversation_count": len(sessions),
+            "archived_conversation_count": len(archives),
+            "primary_snapshot_present": _entry_exists(primary),
+            "recovery_backup_present": _entry_exists(backup),
+            "legacy_recovery_backup_present": (
+                legacy_backup != backup and _entry_exists(legacy_backup)
+            ),
+            "avatar_data_present": _entry_exists(avatar_dir),
+            "avatar_hud_enabled": self.avatar_store.hud_enabled(profile_id),
+            "pending_removal": _entry_exists(self._journal_path(profile_id)),
+        }
+
+    @staticmethod
+    def _write_journal(path: Path, record: dict) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(prefix=".profile-removal-", dir=path.parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                json.dump(record, stream, ensure_ascii=False, sort_keys=True)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+
+    def remove_custom_profile(self, profile_id: str, *, confirmed: bool,
+                              active_profile_id: str,
+                              runtime_quiescent: Callable[[str], bool],
+                              tasks_disposed: Callable[[str], bool]) -> dict:
+        """Remove a custom profile only after archives and runtime/task guards pass.
+
+        runtime_quiescent must confirm there are no open assistant windows,
+        active response workers, or selected runtime bindings. tasks_disposed
+        must confirm delegated work is stopped and any retained task history has
+        been exported or otherwise explicitly retained by the caller.
+        """
+        if not isinstance(profile_id, str) or not _PROFILE_ID.fullmatch(profile_id):
+            raise ValueError("Invalid assistant profile ID")
+        if confirmed is not True:
+            raise PermissionError("Assistant profile removal requires explicit confirmation")
+        if not callable(runtime_quiescent) or not callable(tasks_disposed):
+            raise ValueError("Runtime and delegated-task safety guards are required")
+        if profile_id == active_profile_id:
+            raise ValueError("The active assistant cannot be removed; switch assistants first")
+
+        with _LOCK:
+            profiles = self._profiles()
+            profile = profiles.get(profile_id)
+            if profile is None:
+                raise KeyError("Assistant profile was not found")
+            if profile_id in DEFAULTS:
+                raise PermissionError("Built-in assistant profiles cannot be removed")
+            journal = self._journal_path(profile_id)
+            if _entry_exists(journal):
+                raise RuntimeError("A previous profile-removal operation needs recovery review")
+            if runtime_quiescent(profile_id) is not True:
+                raise RuntimeError("Assistant windows or response workers are still active")
+            if tasks_disposed(profile_id) is not True:
+                raise RuntimeError("Delegated tasks are active or task history has no approved disposition")
+
+            sessions = tuple(self.session_registry.list_sessions(profile_id=profile_id))
+            archived = []
+            for session in sessions:
+                item = self.archive_store.archive(
+                    session, assistant_name=profile.display_name
+                )
+                if item.session != session or item.session.profile_id != profile_id:
+                    raise RuntimeError("Conversation archive verification failed")
+                archived.append(item)
+
+            # Re-open all copies before the first live session is removed.
+            verified = {
+                item.session.session_id: item.session
+                for item in self.archive_store.list_archives(profile_id=profile_id)
+            }
+            for session in sessions:
+                if verified.get(session.session_id) != session:
+                    raise RuntimeError("A live conversation has no verified archive copy")
+
+            avatar_dir = self.avatar_store.profile_dir(profile_id)
+            avatar_existed = _entry_exists(avatar_dir)
+            hud_was_enabled = self.avatar_store.hud_enabled(profile_id)
+            quarantine = None
+            if avatar_existed:
+                quarantine = self.avatar_store.root / (
+                    f".profile-removal-{profile_id}-{uuid.uuid4().hex}.pending"
+                )
+                if _entry_exists(quarantine):
+                    raise FileExistsError("Avatar quarantine destination already exists")
+
+            record = {
+                "schema_version": 1,
+                "profile_id": profile_id,
+                "display_name": profile.display_name,
+                "state": "prepared",
+                "archived_session_ids": [session.session_id for session in sessions],
+                "avatar_quarantine": str(quarantine) if quarantine else None,
+                "avatar_hud_was_enabled": hud_was_enabled,
+            }
+            self._write_journal(journal, record)
+            removed_sessions = []
+            registry_committed = False
+            try:
+                for session in sessions:
+                    if not self.session_registry.delete(
+                        session.session_id, profile_id=profile_id
+                    ):
+                        raise RuntimeError("A conversation changed during profile removal")
+                    removed_sessions.append(session)
+
+                # The store tombstone prevents a surviving recovery snapshot from
+                # resurrecting transcripts after the live registry is cleared.
+                self.session_store.delete(profile_id)
+                record["state"] = "sessions_archived_and_tombstoned"
+                self._write_journal(journal, record)
+
+                if avatar_existed:
+                    os.replace(avatar_dir, quarantine)
+                self.avatar_store.set_hud_enabled(profile_id, False)
+                record["state"] = "profile_data_staged"
+                self._write_journal(journal, record)
+
+                profiles.pop(profile_id)
+                save_profiles(self.profiles_path, profiles)
+                registry_committed = True
+                record["state"] = "registry_removed_cleanup_pending"
+                self._write_journal(journal, record)
+            except Exception:
+                if not registry_committed:
+                    restore_errors = []
+                    for session in removed_sessions:
+                        try:
+                            self.session_registry.restore_archived(session)
+                        except Exception as exc:
+                            restore_errors.append(type(exc).__name__)
+                    try:
+                        current = self.session_registry.list_sessions(profile_id=profile_id)
+                        self.session_store.save(profile_id, current)
+                    except Exception as exc:
+                        restore_errors.append(type(exc).__name__)
+                    try:
+                        if quarantine is not None and _entry_exists(quarantine):
+                            os.replace(quarantine, avatar_dir)
+                        self.avatar_store.set_hud_enabled(profile_id, hud_was_enabled)
+                    except Exception as exc:
+                        restore_errors.append(type(exc).__name__)
+                    if restore_errors:
+                        record["state"] = "rollback_incomplete"
+                        record["rollback_errors"] = restore_errors
+                        self._write_journal(journal, record)
+                        raise RuntimeError(
+                            "Profile removal failed and rollback is incomplete; "
+                            f"recovery journal retained at {journal}"
+                        )
+                    journal.unlink(missing_ok=True)
+                raise
+
+            try:
+                if quarantine is not None:
+                    _remove_path(quarantine)
+                journal.unlink(missing_ok=True)
+                return {
+                    "profile_id": profile_id,
+                    "removed": True,
+                    "archived_conversation_count": len(archived),
+                    "avatar_removed": avatar_existed,
+                    "shared_persona_preserved": bool(profile.persona_ref),
+                    "cleanup_pending": False,
+                }
+            except OSError as exc:
+                record["state"] = "registry_removed_cleanup_pending"
+                record["cleanup_error"] = type(exc).__name__
+                self._write_journal(journal, record)
+                return {
+                    "profile_id": profile_id,
+                    "removed": True,
+                    "archived_conversation_count": len(archived),
+                    "avatar_removed": False,
+                    "shared_persona_preserved": bool(profile.persona_ref),
+                    "cleanup_pending": True,
+                    "recovery_journal": str(journal),
+                }
