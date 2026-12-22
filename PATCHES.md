@@ -1,3 +1,9 @@
+## P208.5 follow-up hardening (22 December 2026)
+- Fixed P206's AST regression test: its class filter referenced the comprehension variable before binding. This was the cause of the P208.4 Ubuntu/Windows CI failure; the correction is committed on both the P208.4 base branch and the P208.5 branch.
+- Protected Library folders now mark every descendant file as protected in inventory, not just the folder entry or an exact file path.
+- Archive retries are idempotent when the exact same conversation and assistant metadata already exist. A different copy under the same conversation ID is never overwritten.
+- P208.5 regression matrix now contains 128 test methods per pass (384 executions across three passes and two OS jobs). Latest exact-head runs are queued; results are not yet green.
+
 ## P208.5 manual storage review and clear-history protection
 - Added a size-aware Manage Storage dialog listing active conversations across assistants, largest estimated size first, with explicit checkboxes.
 - It reports measured usage against independent conversation/archive/backup quotas and supports two explicit actions: Archive & Delete Selected, or Delete Selected Without Backup.
