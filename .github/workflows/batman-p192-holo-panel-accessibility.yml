@@ -1,0 +1,36 @@
+name: BATMAN P192 HoloPanel accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/widgets.py"
+      - "tests/test_p192_holo_panel_accessibility.py"
+      - ".github/workflows/batman-p192-holo-panel-accessibility.yml"
+  push:
+    branches: ["qa/p192-holo-panel-accessibility"]
+permissions:
+  contents: read
+jobs:
+  holo-panel-accessibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat P192 and adjacent painted-widget regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p192_holo_panel_accessibility
+            python -m unittest tests.test_p185_painted_widget_accessibility
+            python -m unittest tests.test_p184_hud_accessibility
+          done
