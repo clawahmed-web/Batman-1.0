@@ -2021,3 +2021,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Lists each task bundle with title, assistant, status, file count and measured bytes; active tasks and bundles with unresolved inventory issues are not selectable for export.
 - Adds refresh and user-selected destination export using P208.37's verified SHA-256 export service; originals remain untouched.
 - Adds focused UI-wiring tests and Ubuntu workflow rerunning P208.36/P208.37 regressions. Per-task deletion/move and retention changes remain follow-ups.
+
+
+## P208.39 — explicit reversible task deletion (candidate)
+- Branch: qa/p208-39-explicit-task-delete-v3, stacked on P208.38 / PR #272.
+- Adds a confirmed per-task move to a hidden Deleted Items quarantine; this is reversible and does not permanently erase task data.
+- Includes task JSON, matching checkpoints, workdir files and a generated report only when it is not shared by another task.
+- Active/non-terminal tasks, live worker threads, unsafe paths, symlinks, corrupt/incomplete bundles and shared reports are protected.
+- Integrates Delete/Restore controls into Background Task Storage. Both operations require explicit confirmation; restore refuses to overwrite any existing file.
+- Adds focused service tests and Ubuntu CI. Permanent purge, quota admission and automatic-retention removal remain separate work.
