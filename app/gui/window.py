@@ -3735,9 +3735,14 @@ class MainWindow(QMainWindow):
             from core.active_profile import get_active_profile
             from gui.assistant_conversations import AssistantConversationHub
 
-            if self._assistant_session_registry is None:
-                self._assistant_session_registry = AssistantSessionRegistry()
             profiles = initialize_profiles()
+            if self._assistant_session_registry is None:
+                from core.assistant_session_store import AssistantSessionStore
+                from core.paths import data
+                self._assistant_session_registry = AssistantSessionRegistry(
+                    store=AssistantSessionStore(data("conversations")),
+                    restore_profiles=tuple(profiles),
+                )
             if self._assistant_conversation_hub is None:
                 self._assistant_conversation_hub = AssistantConversationHub(
                     self._assistant_session_registry,
@@ -3757,7 +3762,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(
                 self, "Conversations unavailable",
                 f"Could not open independent conversations ({type(exc).__name__}). "
-                "Check Engine & Providers and select a text LLM provider.",
+                "Check the local conversations folder permissions and assistant profile configuration.",
             )
 
     def _clear_assistant_conversation_history(self, session):

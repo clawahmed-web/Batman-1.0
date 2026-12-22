@@ -208,6 +208,11 @@ class AssistantConversationHub(QDialog):
 
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("ASSISTANT"))
+        storage_note = QLabel("Conversations are saved automatically on this device. They are not synced to the cloud.")
+        storage_note.setAccessibleName("Local conversation storage information")
+        storage_note.setWordWrap(True)
+        storage_note.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        layout.addWidget(storage_note)
         self._profile = QComboBox()
         self._profile.setAccessibleName("Choose assistant for conversations")
         for profile in profiles.values():
@@ -233,9 +238,9 @@ class AssistantConversationHub(QDialog):
         layout.addWidget(self._capacity_status)
 
         self._list = QListWidget()
-        self._list.setAccessibleName("Saved in-memory conversations")
+        self._list.setAccessibleName("Saved conversations")
         self._list.setAccessibleDescription(
-            "Sessions are listed only for the selected assistant profile."
+            "Locally saved sessions are listed only for the selected assistant profile."
         )
         self._list.itemDoubleClicked.connect(self._open_selected)
         self._list.currentItemChanged.connect(lambda *_: self._sync_pin_button())
@@ -319,9 +324,14 @@ class AssistantConversationHub(QDialog):
         session = self._selected_session()
         if session is None:
             return
-        updated = self._registry.set_pinned(
-            session.session_id, profile_id=session.profile_id, pinned=not session.pinned
-        )
+        try:
+            updated = self._registry.set_pinned(
+                session.session_id, profile_id=session.profile_id, pinned=not session.pinned
+            )
+        except (KeyError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Pin change failed", str(exc))
+            self.refresh()
+            return
         self.refresh()
         for index in range(self._list.count()):
             item = self._list.item(index)
@@ -348,7 +358,7 @@ class AssistantConversationHub(QDialog):
             QMessageBox.warning(
                 self, "Cannot create conversation",
                 f"A new session could not be created ({type(exc).__name__}). "
-                "Close or delete an unused session, then try again.",
+                "Check available storage space, folder permissions and session capacity.",
             )
             self.refresh()
             return
@@ -373,7 +383,7 @@ class AssistantConversationHub(QDialog):
             renamed = self._registry.rename(
                 session.session_id, profile_id=session.profile_id, title=title
             )
-        except (KeyError, ValueError) as exc:
+        except (KeyError, ValueError, RuntimeError) as exc:
             QMessageBox.warning(self, "Rename failed", str(exc))
             return
         self._on_rename(renamed)
@@ -388,7 +398,10 @@ class AssistantConversationHub(QDialog):
         session = self._selected_session()
         if session is None or session.closed_at:
             return
-        self._registry.close(session.session_id, profile_id=session.profile_id)
+        try:
+            self._registry.close(session.session_id, profile_id=session.profile_id)
+        except (KeyError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Cannot end conversation", str(exc))
         self.refresh()
 
     def _clear_selected_history(self):
@@ -469,9 +482,13 @@ class AssistantConversationHub(QDialog):
             QMessageBox.StandardButton.No,
         )
         if answer == QMessageBox.StandardButton.Yes:
-            deleted = self._registry.delete(
-                session.session_id, profile_id=session.profile_id
-            )
+            try:
+                deleted = self._registry.delete(
+                    session.session_id, profile_id=session.profile_id
+                )
+            except (KeyError, ValueError, RuntimeError) as exc:
+                QMessageBox.warning(self, "Delete failed", str(exc))
+                return
             if deleted:
                 self._on_delete(session.session_id)
             self.refresh()

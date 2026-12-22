@@ -1,3 +1,17 @@
+# BATMAN 1.0 — continuation through P208.2
+
+- P173 / PR #188: latest integrated mainline patch.
+- P174–P199: ordered interface/accessibility stack.
+- P200–P207: independent interactive sessions and conversation management.
+- P208 / PR #228: opt-in local JSON persistence adapter.
+- P208.1 / PR #230: strict snapshot validation.
+- P208.2: automatic registry persistence and restart restoration, stacked on P208.1. Exact-head CI pending.
+- P209–P230: post-engine backlog, not started before the Self-Development Engine acceptance gate.
+
+P208.2 persists every registry mutation and restores profile-owned snapshots when the conversation hub initializes. Write failures roll back the in-memory mutation. Storage remains local plaintext and requires manual desktop restart acceptance.
+
+---
+
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Latest patch sequence

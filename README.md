@@ -1,3 +1,11 @@
+## Latest continuation — P208.2 (22 December 2026)
+- P208.2 connects the explicit local JSON session store to the interactive session registry. When the conversation hub initializes, it restores each assistant's saved sessions; every create, completed exchange, rename, pin, clear, close and delete is persisted automatically.
+- Failed writes roll back the in-memory mutation and surface an error. Storage remains local, profile-isolated and plaintext; no silent volatile fallback.
+- P208.2 is open on `qa/p208-2-automatic-session-persistence`, stacked on P208.1 / PR #230. Exact-head Ubuntu/Windows CI is pending.
+- Manual Windows restart acceptance is still required.
+
+---
+
 ## Latest verified continuation — 22 December 2026
 - Integrated mainline: P173 / PR #188, merge `3897e717cb3512d610367d952af8e246619622f3`. The current main ref also contains a follow-up documentation cleanup commit; it does not integrate the later stacked work.
 - P174–P199 remain an ordered interface/accessibility PR stack; P200–P207 build profile-isolated interactive conversations and lifecycle controls.

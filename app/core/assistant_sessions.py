@@ -41,8 +41,8 @@ class AssistantSession:
 class AssistantSessionRegistry:
     """Thread-safe in-memory session registry with strict profile boundaries.
 
-    Session history is intentionally volatile. It is never written to task
-    history, profile memory, logs, or disk by this class.
+    Session history remains separate from task history and profile memory. When an
+    explicit store is supplied, each mutation is atomically persisted per profile.
     """
 
     def __init__(
@@ -51,14 +51,18 @@ class AssistantSessionRegistry:
         *,
         max_sessions: int = 32,
         max_messages_per_session: int = 100,
+        store=None,
+        restore_profiles=None,
     ) -> None:
         if type(max_sessions) is not int or not 1 <= max_sessions <= 256:
             raise ValueError("max_sessions must be between 1 and 256")
         if type(max_messages_per_session) is not int or not 2 <= max_messages_per_session <= 2000:
             raise ValueError("max_messages_per_session must be between 2 and 2000")
+        available_profiles = None
         if profile_exists is None:
             from core.assistant_profiles import initialize_profiles
-            profile_exists = lambda profile_id: profile_id in initialize_profiles()
+            available_profiles = initialize_profiles()
+            profile_exists = lambda profile_id: profile_id in available_profiles
         if not callable(profile_exists):
             raise ValueError("profile_exists must be callable")
         self._profile_exists = profile_exists
@@ -66,6 +70,35 @@ class AssistantSessionRegistry:
         self._max_messages = max_messages_per_session
         self._sessions: dict[str, dict] = {}
         self._lock = threading.RLock()
+        self._store = store
+        if store is not None:
+            if not callable(getattr(store, "load", None)) or not callable(getattr(store, "save", None)):
+                raise ValueError("store must provide load and save operations")
+            if restore_profiles is None:
+                if available_profiles is None:
+                    raise ValueError("restore_profiles is required with a custom profile validator")
+                restore_profiles = tuple(available_profiles)
+            seen_profiles = set()
+            for raw_profile_id in restore_profiles:
+                profile_id = self._require_profile(raw_profile_id)
+                if profile_id in seen_profiles:
+                    continue
+                seen_profiles.add(profile_id)
+                restored = store.load(profile_id)
+                if self.total_sessions + len(restored) > self._max_sessions:
+                    raise RuntimeError("Restored sessions exceed the configured session capacity")
+                for session in restored:
+                    if session.profile_id != profile_id or session.session_id in self._sessions:
+                        raise ValueError("Restored session ownership or identity is invalid")
+                    self._sessions[session.session_id] = {
+                        "profile_id": profile_id,
+                        "title": session.title,
+                        "created_at": session.created_at,
+                        "updated_at": session.updated_at,
+                        "closed_at": session.closed_at,
+                        "messages": list(session.messages),
+                        "pinned": session.pinned,
+                    }
 
     @property
     def capacity(self) -> int:
@@ -121,6 +154,23 @@ class AssistantSessionRegistry:
             pinned=bool(row.get("pinned", False)),
         )
 
+    def _persist_profile(self, profile_id: str) -> None:
+        """Durably replace one profile snapshot when persistence is configured."""
+        if self._store is None:
+            return
+        sessions = [
+            self._snapshot(session_id, row)
+            for session_id, row in self._sessions.items()
+            if row["profile_id"] == profile_id
+        ]
+        self._store.save(profile_id, sessions)
+
+    @staticmethod
+    def _copy_row(row: dict) -> dict:
+        copied = dict(row)
+        copied["messages"] = list(row["messages"])
+        return copied
+
     def create(self, profile_id: str, *, title: str | None = None) -> AssistantSession:
         profile_id = self._require_profile(profile_id)
         title = self._title(title)
@@ -138,6 +188,11 @@ class AssistantSessionRegistry:
                 "messages": [],
                 "pinned": False,
             }
+            try:
+                self._persist_profile(profile_id)
+            except Exception as exc:
+                self._sessions.pop(session_id, None)
+                raise RuntimeError("Conversation could not be saved; no session was created") from exc
             return self._snapshot(session_id, self._sessions[session_id])
 
     def get(self, session_id: str, *, profile_id: str) -> AssistantSession:
@@ -177,8 +232,14 @@ class AssistantSessionRegistry:
                 raise RuntimeError("Interactive session is closed")
             if len(row["messages"]) >= self._max_messages:
                 raise RuntimeError("Interactive session history limit reached")
+            previous = self._copy_row(row)
             row["messages"].append(SessionMessage(role, content, time.time()))
             row["updated_at"] = row["messages"][-1].created_at
+            try:
+                self._persist_profile(profile_id)
+            except Exception as exc:
+                self._sessions[session_id] = previous
+                raise RuntimeError("Conversation could not be saved; message was not accepted") from exc
             return self._snapshot(session_id, row)
 
     def append_exchange(
@@ -202,6 +263,7 @@ class AssistantSessionRegistry:
                 raise RuntimeError("Interactive session is closed")
             if len(row["messages"]) + 2 > self._max_messages:
                 raise RuntimeError("Not enough history capacity for a complete exchange")
+            previous = self._copy_row(row)
             now = time.time()
             row["messages"].extend((
                 SessionMessage("user", user_content, now),
@@ -212,6 +274,11 @@ class AssistantSessionRegistry:
                 if first_line:
                     row["title"] = first_line[:_MAX_SESSION_TITLE]
             row["updated_at"] = now
+            try:
+                self._persist_profile(profile_id)
+            except Exception as exc:
+                self._sessions[session_id] = previous
+                raise RuntimeError("Conversation could not be saved; exchange was not accepted") from exc
             return self._snapshot(session_id, row)
 
     def rename(
@@ -225,8 +292,14 @@ class AssistantSessionRegistry:
             row = self._sessions.get(session_id)
             if row is None or row["profile_id"] != profile_id:
                 raise KeyError("Interactive session was not found for this assistant")
+            previous = self._copy_row(row)
             row["title"] = title
             row["updated_at"] = time.time()
+            try:
+                self._persist_profile(profile_id)
+            except Exception as exc:
+                self._sessions[session_id] = previous
+                raise RuntimeError("Conversation rename could not be saved") from exc
             return self._snapshot(session_id, row)
 
     def set_pinned(
@@ -241,8 +314,14 @@ class AssistantSessionRegistry:
             row = self._sessions.get(session_id)
             if row is None or row["profile_id"] != profile_id:
                 raise KeyError("Interactive session was not found for this assistant")
+            previous = self._copy_row(row)
             row["pinned"] = pinned
             row["updated_at"] = time.time()
+            try:
+                self._persist_profile(profile_id)
+            except Exception as exc:
+                self._sessions[session_id] = previous
+                raise RuntimeError("Conversation pin change could not be saved") from exc
             return self._snapshot(session_id, row)
 
     def clear_history(
@@ -255,8 +334,14 @@ class AssistantSessionRegistry:
             row = self._sessions.get(session_id)
             if row is None or row["profile_id"] != profile_id:
                 raise KeyError("Interactive session was not found for this assistant")
+            previous = self._copy_row(row)
             row["messages"].clear()
             row["updated_at"] = time.time()
+            try:
+                self._persist_profile(profile_id)
+            except Exception as exc:
+                self._sessions[session_id] = previous
+                raise RuntimeError("Conversation history could not be cleared on disk") from exc
             return self._snapshot(session_id, row)
 
     def close(self, session_id: str, *, profile_id: str) -> AssistantSession:
@@ -266,9 +351,15 @@ class AssistantSessionRegistry:
             row = self._sessions.get(session_id)
             if row is None or row["profile_id"] != profile_id:
                 raise KeyError("Interactive session was not found for this assistant")
+            previous = self._copy_row(row)
             if row["closed_at"] is None:
                 row["closed_at"] = time.time()
                 row["updated_at"] = row["closed_at"]
+            try:
+                self._persist_profile(profile_id)
+            except Exception as exc:
+                self._sessions[session_id] = previous
+                raise RuntimeError("Conversation close state could not be saved") from exc
             return self._snapshot(session_id, row)
 
     def delete(self, session_id: str, *, profile_id: str) -> bool:
@@ -279,5 +370,11 @@ class AssistantSessionRegistry:
             row = self._sessions.get(session_id)
             if row is None or row["profile_id"] != profile_id:
                 return False
+            previous = self._copy_row(row)
             del self._sessions[session_id]
+            try:
+                self._persist_profile(profile_id)
+            except Exception as exc:
+                self._sessions[session_id] = previous
+                raise RuntimeError("Conversation deletion could not be saved") from exc
             return True
