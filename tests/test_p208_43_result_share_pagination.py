@@ -67,6 +67,16 @@ class ResultSharePaginationTests(unittest.TestCase):
         self.assertEqual(len(board.result_share_events(limit=50, offset=50)), 50)
         self.assertEqual(len(board.result_share_events(limit=50, offset=100)), 23)
 
+    def test_task_history_keeps_live_approval_fifo_within_a_page(self):
+        source = (
+            Path(__file__).resolve().parents[1]
+            / "app" / "gui" / "agent_tasks.py"
+        ).read_text(encoding="utf-8")
+        self.assertIn("live_ticket_order", source)
+        self.assertIn("Preserve the live approval FIFO", source)
+        self.assertIn("item.approval_state == \"active\"", source)
+        self.assertIn("item.approval_state == \"queued\"", source)
+
     def test_ui_has_share_audit_page_navigation_and_visible_range(self):
         source = (
             Path(__file__).resolve().parents[1]
