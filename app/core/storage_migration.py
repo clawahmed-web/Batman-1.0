@@ -128,9 +128,9 @@ class StorageMigrationService:
 
     def _verify_recovery_source_unchanged(self, record: dict, source: Path) -> None:
         """Refuse activation when the still-active source changed after the copy was made."""
-        source_identity = self._recovery_directory_identity(source)
+        source_identity = self._recovery_directory_tree_identity(source)
         files, total = self._scan(source)
-        self._assert_recovery_directory_identity(source, source_identity)
+        self._assert_recovery_directory_tree_identity(source, source_identity)
         expected = {item["path"]: item for item in record["files"]}
         if len(files) != len(expected) or total != record["total_bytes"]:
             raise StorageMigrationError(
@@ -147,7 +147,7 @@ class StorageMigrationService:
                 raise StorageMigrationError(
                     "Original source changed while recovery was being verified; activation is blocked"
                 )
-        self._assert_recovery_directory_identity(source, source_identity)
+        self._assert_recovery_directory_tree_identity(source, source_identity)
 
     def list_pending_recoveries(self) -> tuple[dict, ...]:
         """List verified-copy recovery records without modifying any managed data."""
@@ -477,11 +477,11 @@ class StorageMigrationService:
             raise StorageMigrationError("Migration recovery paths are invalid or overlapping")
         self._reject_symlink_components(source)
         self._reject_symlink_components(target)
-        source_identity = self._recovery_directory_identity(source)
-        target_identity = self._recovery_directory_identity(target)
+        source_identity = self._recovery_directory_tree_identity(source)
+        target_identity = self._recovery_directory_tree_identity(target)
         actual, total = self._scan(target)
-        self._assert_recovery_directory_identity(source, source_identity)
-        self._assert_recovery_directory_identity(target, target_identity)
+        self._assert_recovery_directory_tree_identity(source, source_identity)
+        self._assert_recovery_directory_tree_identity(target, target_identity)
         expected = {}
         for item in record["files"]:
             if (
@@ -521,8 +521,8 @@ class StorageMigrationService:
                 or item.get("sha256") != self._digest(path)
             ):
                 raise StorageMigrationError("Copied folder changed after the failed migration")
-        self._assert_recovery_directory_identity(source, source_identity)
-        self._assert_recovery_directory_identity(target, target_identity)
+        self._assert_recovery_directory_tree_identity(source, source_identity)
+        self._assert_recovery_directory_tree_identity(target, target_identity)
         return source, target
 
     def _write_completed_manifest_from_recovery(self, record: dict, source: Path, target: Path) -> str:
@@ -756,6 +756,54 @@ class StorageMigrationService:
         if self._recovery_directory_identity(path) != expected:
             raise StorageMigrationError(
                 "A recovery storage folder was replaced during verification; activation is blocked"
+            )
+
+    def _recovery_directory_tree_identity(self, root: Path) -> tuple[tuple[str, int, int], ...]:
+        """Snapshot every real directory in a recovery tree without following links."""
+        self._reject_symlink_components(root)
+        self._recovery_directory_identity(root)
+        identities = []
+
+        def fail_scan(error):
+            raise StorageMigrationError(
+                "Could not inspect every directory in the recovery tree"
+            ) from error
+
+        try:
+            for current, dirs, _names in os.walk(
+                root, topdown=True, followlinks=False, onerror=fail_scan
+            ):
+                current_path = Path(current)
+                info = current_path.lstat()
+                if not stat.S_ISDIR(info.st_mode):
+                    raise StorageMigrationError("A recovery directory changed during verification")
+                relative = current_path.relative_to(root).as_posix()
+                identities.append((relative, info.st_dev, info.st_ino))
+                safe_dirs = []
+                for name in dirs:
+                    child = current_path / name
+                    child_info = child.lstat()
+                    if not stat.S_ISDIR(child_info.st_mode):
+                        raise StorageMigrationError(
+                            "A recovery directory became unsafe during verification"
+                        )
+                    safe_dirs.append(name)
+                dirs[:] = safe_dirs
+        except StorageMigrationError:
+            raise
+        except OSError as exc:
+            raise StorageMigrationError(
+                "Could not verify every recovery directory"
+            ) from exc
+        return tuple(sorted(identities))
+
+    def _assert_recovery_directory_tree_identity(
+        self, root: Path, expected: tuple[tuple[str, int, int], ...]
+    ) -> None:
+        current = self._recovery_directory_tree_identity(root)
+        if current != expected:
+            raise StorageMigrationError(
+                "A recovery directory was added, removed, or replaced during verification; activation is blocked"
             )
 
     @staticmethod

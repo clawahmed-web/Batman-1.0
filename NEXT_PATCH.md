@@ -1,3 +1,9 @@
+# P208.26 active continuation
+- Branch: `qa/p208-26-nested-recovery-directory-identity`, stacked on P208.25 / PR #258.
+- Snapshot and revalidate every nested directory identity across source and copied recovery trees.
+- Detect nested directory addition/removal/replacement while file inventory remains unchanged; fail closed and preserve both trees plus journal.
+- Exact-head CI and manual Windows/external-drive acceptance pending; no test success claimed.
+
 # P208.25 active continuation
 - Branch: `qa/p208-25-recovery-root-directory-identity`, stacked on P208.24 / PR #257.
 - Capture and revalidate source/destination root directory identities around recovery scans and hashing.

@@ -1,3 +1,10 @@
+# BATMAN 1.0 — P208.26 handoff
+
+- Active candidate: `qa/p208-26-nested-recovery-directory-identity`, stacked on P208.25 / PR #258.
+- Recovery checks now snapshot every nested directory's relative path, device and inode in both source and destination trees, then compare the full snapshot after scans and file hashing.
+- Added deterministic tests that replace an empty nested directory during source or destination inventory, proving directory identity changes are not hidden by an unchanged file list.
+- CI and local test execution are not yet verified. Manual Windows/external-drive acceptance remains outstanding.
+
 # BATMAN 1.0 — P208.25 handoff
 
 - Active candidate: `qa/p208-25-recovery-root-directory-identity`, stacked on P208.24 / PR #257.

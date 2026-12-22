@@ -1906,3 +1906,9 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Recovery activation now captures the original and copied root directory identities without following the final path component, then revalidates their identity and symlink-free path components after inventory scans and after file hashing.
 - If either root is renamed/replaced during verification, activation is blocked before settings are switched; the journal and both original directory trees are retained for manual review.
 - Added deterministic source-root and destination-root replacement-during-scan regressions. Exact-head Ubuntu/Windows CI and real Windows external-drive acceptance remain pending.
+
+
+## P208.26 — nested recovery directory identity inventory
+- Recovery verification now snapshots the identity of every directory beneath both source and copied roots, rejecting symlink/non-directory components and rechecking the complete directory tree after scans and file hashing.
+- Detects nested directory additions, removals, and replacements even when the storage root itself remains unchanged and the file inventory appears identical.
+- Added deterministic empty-directory replacement regressions for both source and destination trees. Exact-head Ubuntu/Windows CI and manual Windows/external-drive acceptance remain pending.
