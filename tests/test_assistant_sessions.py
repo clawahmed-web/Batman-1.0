@@ -143,6 +143,14 @@ class AssistantSessionRegistryTests(unittest.TestCase):
         self.assertTrue(all(not item.pinned for item in self.registry.list_sessions(profile_id="jarvis")))
 
 
+    def test_capacity_metrics_track_all_profiles_and_release_on_delete(self):
+        first = self.registry.create("jarvis")
+        self.registry.create("edith")
+        self.assertEqual(self.registry.capacity, 8)
+        self.assertEqual(self.registry.total_sessions, 2)
+        self.registry.delete(first.session_id, profile_id="jarvis")
+        self.assertEqual(self.registry.total_sessions, 1)
+
     def test_unknown_profiles_and_invalid_limits_are_rejected(self):
         with self.assertRaises(KeyError):
             self.registry.create("not-a-profile")
