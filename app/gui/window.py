@@ -3892,8 +3892,9 @@ class MainWindow(QMainWindow):
             hub.refresh()
 
     def _open_assistant_storage_settings(self):
-        """Allow quota changes while keeping live roots fixed until migration is safe."""
+        """Change quotas immediately; migrate one location only after verification."""
         from PyQt6.QtWidgets import QDialog
+        from core.storage_quota import StorageQuotaManager
         from gui.storage_settings_dialog import StorageSettingsDialog
 
         settings = getattr(self, "_assistant_storage_settings", None)
@@ -3904,27 +3905,69 @@ class MainWindow(QMainWindow):
                 "Open Conversations again to initialize the Library settings.",
             )
             return
+        if any(getattr(window, "_busy", False) for window in self._assistant_conversation_windows.values()):
+            QMessageBox.warning(
+                self, "Storage migration unavailable",
+                "Wait for every active assistant response to finish before changing a storage location.",
+            )
+            return
+
         dialog = StorageSettingsDialog(
             settings_store,
             current=settings,
-            allow_location_change=False,
+            allow_location_change=True,
             parent=self,
         )
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
-        self._assistant_storage_settings = dialog.settings
+
+        updated = dialog.settings
+        conversation_changed = updated.conversation_root != settings.conversation_root
+        archive_changed = updated.archive_root != settings.archive_root
+        self._assistant_storage_settings = updated
+
+        if conversation_changed:
+            # All session mutations are persisted synchronously. Close old views
+            # and rebuild the registry from the verified destination on next open.
+            for window in list(self._assistant_conversation_windows.values()):
+                window.close()
+                window.deleteLater()
+            self._assistant_conversation_windows.clear()
+            old_hub = self._assistant_conversation_hub
+            self._assistant_conversation_hub = None
+            if old_hub is not None:
+                old_hub.close()
+                old_hub.deleteLater()
+            self._assistant_session_registry = None
+            self._assistant_conversation_service = None
+            self._assistant_storage_quota_manager = StorageQuotaManager(
+                updated.conversation_root,
+                updated.conversation_quota_bytes,
+                warning_ratio=updated.warning_ratio,
+            )
+            QMessageBox.information(
+                self,
+                "Conversation storage migrated",
+                "The new conversation folder was copied and verified. The previous folder "
+                "was retained. Reopen Conversations to load the verified destination.",
+            )
+            return
+
         self._assistant_storage_quota_manager.set_quota(
-            dialog.settings.conversation_quota_bytes
+            updated.conversation_quota_bytes
         )
         self._assistant_storage_quota_manager.set_warning_ratio(
-            dialog.settings.warning_ratio
+            updated.warning_ratio
         )
-        if self._assistant_archive_quota_manager is not None:
+        if archive_changed:
+            self._assistant_archive_store = None
+            self._assistant_archive_quota_manager = None
+        elif self._assistant_archive_quota_manager is not None:
             self._assistant_archive_quota_manager.set_quota(
-                dialog.settings.archive_quota_bytes or dialog.settings.conversation_quota_bytes
+                updated.archive_quota_bytes or updated.conversation_quota_bytes
             )
             self._assistant_archive_quota_manager.set_warning_ratio(
-                dialog.settings.warning_ratio
+                updated.warning_ratio
             )
         hub = getattr(self, "_assistant_conversation_hub", None)
         if hub is not None:
