@@ -1,3 +1,9 @@
+## P208.5 next verification steps
+- Wait for exact-head P208.4 and P208.5 Ubuntu/Windows runs after the P206 AST test correction; inspect any remaining failures from job logs.
+- Keep P208.5 stacked on P208.4 and merge only in dependency order after exact-head checks pass.
+- Complete assistant-profile removal archival and enforce quota on any additional persistent writers discovered during whole-app audit.
+- Perform owner-device Windows acceptance for storage selection, quota warnings, manual cleanup, archive restore and migration.
+
 ## P208.5 manual cleanup update
 - Added Manage Storage with size-ranked active conversations, checkboxes, pinned markers, and per-root usage summary.
 - User explicitly selects which conversations to remove. Archive-first cleanup skips items whose archive copy fails; no-backup deletion is a separate explicitly confirmed action.
