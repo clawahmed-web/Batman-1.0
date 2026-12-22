@@ -1,3 +1,9 @@
+# P208.44 active continuation — complete streamed task-history export
+- Branch: `qa/p208-44-streamed-task-history-export`, stacked on P208.43 / PR #279.
+- Task-history metadata export now streams all matching records in bounded batches from one SQLite read snapshot. JSON/CSV output is staged and atomically published only after success; failed exports preserve an existing destination.
+- CSV formula-like values are sanitized. Desktop export reports the exact record count. Five focused tests added; exact-head CI pending.
+- Next: stream result-share audit export, then separately confirmed permanent purge and quota admission that rejects writes without deleting or overwriting existing user data.
+
 # P208.43 active continuation — paginated result-share audit
 - Branch: `qa/p208-43-result-share-pagination`, stacked on P208.42 / PR #278.
 - Result-share audit now has bounded 100-row pages, stable ordering, total count and NEWER SHARES / OLDER SHARES navigation. Revoke remains scoped to selected pending shares and still requires confirmation.
