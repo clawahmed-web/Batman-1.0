@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+from datetime import datetime
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
@@ -87,6 +88,12 @@ class StorageReviewDialog(QDialog):
         )
         self._delete_no_backup.clicked.connect(self._delete_without_backup_selected)
         actions.addWidget(self._delete_no_backup)
+        self._refresh_usage_button = QPushButton("REFRESH STORAGE MEASUREMENTS")
+        self._refresh_usage_button.setAccessibleDescription(
+            "Rescan each currently configured active storage root and update measured usage."
+        )
+        self._refresh_usage_button.clicked.connect(self.refresh)
+        actions.addWidget(self._refresh_usage_button)
         self._close = QPushButton("CLOSE")
         self._close.clicked.connect(self.accept)
         actions.addWidget(self._close)
@@ -137,9 +144,16 @@ class StorageReviewDialog(QDialog):
                 )
             except (OSError, ValueError, RuntimeError):
                 rows.append(label + ": usage unavailable — scan incomplete or path inaccessible")
+        measured_at = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
+        rows.append(
+            f"Measured at {measured_at}. Only currently configured active roots are counted; "
+            "retained old migration sources outside these roots are not included."
+        )
         self._usage.setText("   |   ".join(rows))
 
     def refresh(self) -> None:
+        self._refresh_usage_button.setEnabled(False)
+        self._refresh_usage_button.setText("SCANNING STORAGE...")
         self._list.clear()
         self._sessions.clear()
         self._items.clear()
@@ -257,6 +271,8 @@ class StorageReviewDialog(QDialog):
 
         self._refresh_usage()
         self._sync_actions()
+        self._refresh_usage_button.setText("REFRESH STORAGE MEASUREMENTS")
+        self._refresh_usage_button.setEnabled(True)
 
     def _selected(self):
         selected = []
