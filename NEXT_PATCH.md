@@ -3,7 +3,7 @@
 ## Current state
 - Mainline remains P173 / PR #188.
 - P174–P199 remain an ordered unmerged stack. P200 / PR #220, P201 / PR #221, P202 / PR #222 and P203 are stacked in order.
-- P202 integrates independent conversation windows; P203 adds profile-scoped search and rename.
+- P202 integrates independent conversation windows; P203 adds profile-scoped search and rename, plus provider-lazy history browsing.
 - Exact-head CI for P200–P203 is not yet confirmed green.
 
 ## Next work
