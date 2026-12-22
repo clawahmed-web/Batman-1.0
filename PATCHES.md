@@ -1952,3 +1952,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Rejects duplicate IDs and overlapping roots. Unavailable roots remain unknown and make the aggregate incomplete; they are never represented as zero usage.
 - Adds focused unit tests and an Ubuntu compile/regression workflow. Exact-head validation pending; no test pass claimed.
 - Does not combine independent quotas into a single write ceiling, register every app data directory, or change any writer. See `handoff/P208.30.md`.
+
+- Follow-up validation: P208.27 false-positive audit fix passed on exact head `45438d5be8629ad1657d63a3a7d1525120c82a` (run `51183381798`); all 24 associated current-head workflow runs passed. Earlier failures/cancellations are superseded historical runs.
