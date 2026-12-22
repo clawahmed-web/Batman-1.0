@@ -1,3 +1,12 @@
+# P208.5 latest implementation note (22 December 2026)
+
+- Persistent storage choices are consolidated in `app/core/storage_settings.py` (`LibraryStorageSettings`, `LibraryStorageSettingsStore`); no duplicate settings model remains in `storage_quota.py`.
+- Settings separate conversation, archive and backup roots, allow independent quotas, reject overlapping paths, validate schema/version, and use atomic replacement. Config files must remain outside managed data roots; symlink and oversized config files are rejected.
+- Quota manager reports category usage, remaining and reserved bytes, warnings, and protected inventory; it does not perform cleanup.
+- Session store supports optional quota-manager integration and blocks over-quota snapshot growth while preserving registry rollback.
+- The newest P208.5 changes and tests have been pushed to PR #237. Exact-head Ubuntu/Windows CI must be checked again; earlier green runs predate the latest settings and integration changes.
+- UI, archive-before-delete, restore/search/export, all-writer enforcement, and migration remain pending.
+
 # BATMAN 1.0 — P208.5 storage quota continuation (22 December 2026)
 
 ## Branch and PR
