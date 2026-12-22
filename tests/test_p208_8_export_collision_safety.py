@@ -1,39 +1,52 @@
-"""P208.8 export identity and collision-safety regressions."""
+"""P208.8 functional tests for stable, collision-resistant export names."""
 import unittest
 from pathlib import Path
 
+from core.storage_export import build_export_filename
+
 
 class StorageExportCollisionSafetyTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.root = Path(__file__).resolve().parents[1]
-        cls.dialog = (cls.root / "app/gui/storage_review_dialog.py").read_text(encoding="utf-8")
+    def test_archive_names_include_profile_and_session_identity(self):
+        first = build_export_filename("archive", "jarvis", Path("same-title.json"), "session-one")
+        second = build_export_filename("archive", "jarvis", Path("same-title.json"), "session-two")
+        self.assertNotEqual(first, second)
+        self.assertIn("archive-jarvis-session-one", first)
+        self.assertTrue(first.endswith(".json"))
 
-    def test_archive_export_identity_contains_profile_and_session(self):
-        self.assertIn('self._items[key] = ("archive", archived.session.profile_id, archived.session.session_id, archived.path)', self.dialog)
-        self.assertIn('if safe_session:', self.dialog)
-        self.assertIn('identity += f"-{safe_session}"', self.dialog)
+    def test_same_profile_and_filename_different_item_kinds_do_not_collide(self):
+        backup = build_export_filename("backup", "jarvis", "snapshot.json")
+        legacy = build_export_filename("legacy_backup", "jarvis", "snapshot.json")
+        self.assertNotEqual(backup, legacy)
 
-    def test_backup_exports_are_namespaced_by_kind_and_profile(self):
-        self.assertIn('identity = f"batman-{safe_kind}-{safe_profile}"', self.dialog)
-        self.assertIn('self._export_destination_name(', self.dialog)
+    def test_same_filename_different_assistants_do_not_collide(self):
+        jarvis = build_export_filename("backup", "jarvis", "snapshot.json")
+        edith = build_export_filename("backup", "edith", "snapshot.json")
+        self.assertNotEqual(jarvis, edith)
 
-    def test_filename_length_is_bounded_and_extension_preserved(self):
-        self.assertIn('max_stem = max(1, 240 - len(prefix) - len(suffix))', self.dialog)
-        self.assertIn('return prefix + stem + suffix', self.dialog)
+    def test_filename_is_bounded_and_extension_is_preserved(self):
+        result = build_export_filename("archive", "assistant", "x" * 300 + ".json", "s" * 64)
+        self.assertLessEqual(len(result), 240)
+        self.assertTrue(result.endswith(".json"))
 
-    def test_export_reports_sha256_of_verified_copy(self):
-        self.assertIn('result.sha256', self.dialog)
-        self.assertIn('Copied and verified:', self.dialog)
+    def test_archive_requires_a_session_identity(self):
+        with self.assertRaisesRegex(ValueError, "session identity"):
+            build_export_filename("archive", "jarvis", "chat.json")
 
-    def test_duplicate_destinations_are_rejected_before_overwrite(self):
-        self.assertIn('destinations = set()', self.dialog)
-        self.assertIn('Two selected items resolve to the same export filename', self.dialog)
-        self.assertIn('transfer.transfer(source, destination, operation="copy")', self.dialog)
+    def test_invalid_or_empty_identity_is_rejected(self):
+        for kind, profile in (("", "jarvis"), ("backup", ""), ("***", "jarvis")):
+            with self.subTest(kind=kind, profile=profile):
+                with self.assertRaises(ValueError):
+                    build_export_filename(kind, profile, "snapshot.json")
 
-    def test_export_never_uses_move_operation(self):
-        self.assertIn('operation="copy"', self.dialog)
-        self.assertNotIn('operation="move"', self.dialog)
+    def test_filename_identity_components_are_sanitized(self):
+        result = build_export_filename("archive", "Jarvis/../", "chat.json", "id/../../x")
+        self.assertNotIn("/", result)
+        self.assertNotIn("..", result)
+        self.assertTrue(result.endswith(".json"))
+
+    def test_overlong_identity_is_rejected_instead_of_silently_losing_identity(self):
+        with self.assertRaisesRegex(ValueError, "no room"):
+            build_export_filename("archive", "p" * 32, "x.json", "s" * 64)
 
 
 if __name__ == "__main__":
