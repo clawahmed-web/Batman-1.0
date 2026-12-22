@@ -120,6 +120,29 @@ class AssistantSessionRegistryTests(unittest.TestCase):
             self.registry.rename(session.session_id, profile_id="jarvis", title=" ")
 
 
+    def test_pinning_is_profile_scoped_and_pinned_sessions_sort_first(self):
+        first = self.registry.create("jarvis", title="Recent")
+        second = self.registry.create("jarvis", title="Pinned")
+        other = self.registry.create("edith", title="Other profile")
+        pinned = self.registry.set_pinned(
+            second.session_id, profile_id="jarvis", pinned=True
+        )
+        self.assertTrue(pinned.pinned)
+        self.assertEqual(
+            [item.session_id for item in self.registry.list_sessions(profile_id="jarvis")][0],
+            second.session_id,
+        )
+        with self.assertRaises(KeyError):
+            self.registry.set_pinned(other.session_id, profile_id="jarvis", pinned=True)
+        with self.assertRaises(ValueError):
+            self.registry.set_pinned(first.session_id, profile_id="jarvis", pinned=1)
+        unpinned = self.registry.set_pinned(
+            second.session_id, profile_id="jarvis", pinned=False
+        )
+        self.assertFalse(unpinned.pinned)
+        self.assertTrue(all(not item.pinned for item in self.registry.list_sessions(profile_id="jarvis")))
+
+
     def test_unknown_profiles_and_invalid_limits_are_rejected(self):
         with self.assertRaises(KeyError):
             self.registry.create("not-a-profile")
