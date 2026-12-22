@@ -1822,9 +1822,16 @@ class MainWindow(QMainWindow):
                 "The profile was removed, but the open session catalog could not be refreshed. "
                 + str(exc),
             )
+        from PyQt6.QtCore import QSignalBlocker
+        blocker = QSignalBlocker(self._profile_selector)
         index = self._profile_selector.findData(profile_id)
         if index >= 0:
             self._profile_selector.removeItem(index)
+        active_id = get_active_profile().id
+        active_index = self._profile_selector.findData(active_id)
+        if active_index >= 0:
+            self._profile_selector.setCurrentIndex(active_index)
+        del blocker
         self._sync_profile_remove_button()
         self._log.append_log(f"SYS: Custom assistant {profile.display_name} removed after verified data disposition.")
         if result.get("cleanup_pending"):
