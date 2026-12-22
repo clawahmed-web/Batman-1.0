@@ -1,5 +1,5 @@
 ## P208.5 — manual backup cleanup UI
-- StorageReviewDialog lists active conversations and external recovery backup files separately. Backup rows identify the assistant and file size.
+- StorageReviewDialog lists active conversations, external recovery backups and legacy same-folder recovery copies separately. Backup rows identify the assistant and file size.
 - Selecting any backup disables Archive & Delete. Recovery backup removal is available only through the explicitly confirmed no-backup action and warns that the last local fallback is being removed.
 - Deletion validates the configured root, expected profile-hash path, regular-file status and quota-manager scan before unlinking.
 - Matrix: 142 methods per pass, 426 per OS, 852 across both OS jobs. Exact-head Actions is pending.
