@@ -1,0 +1,29 @@
+name: P208.36 Task bundle inventory
+
+on:
+  pull_request:
+    paths:
+      - "app/core/task_bundle_review.py"
+      - "tests/test_p208_36_task_bundle_inventory.py"
+      - ".github/workflows/p208-36-task-bundle-inventory.yml"
+  push:
+    paths:
+      - "app/core/task_bundle_review.py"
+      - "tests/test_p208_36_task_bundle_inventory.py"
+      - ".github/workflows/p208-36-task-bundle-inventory.yml"
+
+jobs:
+  task-bundle-inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile application and tests
+        run: python -m compileall -q app/core tests
+      - name: Run focused task bundle tests
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_36_task_bundle_inventory.py' -v
