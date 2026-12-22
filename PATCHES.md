@@ -1860,3 +1860,15 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Scope boundary: active conversation roots and configured storage locations continue to use the separate transactional migration workflow.
 
 - P208.19 hardening: post-publication source mutation now returns a retained-source transfer result so the UI reports the verified destination and retained source rather than hiding the partial move under a generic failure. Regression added to `test_p208_6_storage_item_transfer.py`.
+
+
+## P208.20 — completed migration manifest audit (22 December 2026)
+- Adds a durable, immutable SHA-256 file manifest after a normal storage-root migration successfully activates its destination.
+- Records category, source/destination, UTC timestamp, relative paths, sizes, mtimes, hashes and total bytes. Manifest creation is post-activation; failure does not roll back a committed migration and is surfaced separately.
+- Storage Settings gains a read-only audit comparing retained source and active destination independently and identifying the active configured destination. Neither folder is automatically modified or deleted.
+- Strict schema, path, duplicate-entry, digest and byte-total validation; tests cover success, source/destination tampering and post-activation manifest failure.
+- Ubuntu/Windows CI compiles and repeats migration/recovery/storage regressions three times. Exact-head CI and owner-device acceptance pending.
+
+- P208.20 hardening: completed-manifest publication now uses atomic no-overwrite hard-link creation (not `os.replace`). A forced manifest-ID collision is covered by a regression proving the original audit record remains byte-for-byte unchanged and temporary files are cleaned up.
+
+- Additional collision hardening: the recovery-journal writer now reports its own recovery-record collision accurately. Regression tests force both completed-manifest and recovery-journal ID collisions and verify that existing records remain byte-for-byte unchanged and pending temporary files are cleaned up.

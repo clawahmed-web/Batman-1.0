@@ -2140,3 +2140,17 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added Ubuntu/Windows CI with compileall and three repeated recovery, quota, archive, transfer and migration regression runs.
 - Exact-head CI and manual Windows/external-drive acceptance remain pending. No local test run is claimed.
 - Next: extend reconciliation to normal completed migrations, retaining a durable acceptance record so the user can compare active-root measurements with the verified copy manifest before manually reviewing the retained old source.
+
+
+## P208.20 active continuation
+- Branch `qa/p208-20-completed-migration-manifest-audit` is stacked on P208.19 / PR #252.
+- Adds durable post-activation manifests for successful migrations and a read-only audit of retained source vs active destination. No automatic cleanup.
+- Exact-head CI and manual Windows acceptance pending.
+
+
+## P208.20 no-overwrite hardening
+- Corrected the completed-manifest writer specifically (the earlier similar change had affected the recovery journal writer instead).
+- Completed manifests now publish via atomic hard-link creation and fail closed on an existing ID; no `os.replace` is used for immutable audit records.
+- Added a forced-ID-collision regression that verifies the original manifest remains byte-for-byte identical and temporary files are cleaned up.
+
+- Additional collision hardening: the recovery-journal writer now reports its own recovery-record collision accurately. Regression tests force both completed-manifest and recovery-journal ID collisions and verify that existing records remain byte-for-byte unchanged and pending temporary files are cleaned up.

@@ -51,6 +51,155 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertEqual(self.settings_store.load().conversation_root, str(target))
         self.assertTrue(nested.exists())
 
+    def test_successful_migration_writes_manifest_and_audits_both_roots_read_only(self):
+        source = self.conversations / "manifested.json"
+        source.write_text("manifest payload", encoding="utf-8")
+        target = self.destination_parent / "manifested-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        result = service.migrate("conversations", target)
+        self.assertTrue(result.switched)
+        self.assertTrue(result.source_retained)
+        self.assertIsNotNone(result.manifest_id)
+        self.assertIsNone(result.manifest_error)
+        records = service.list_completed_migrations()
+        self.assertEqual(len(records), 1)
+        record = records[0]
+        self.assertTrue(record["source_verified"])
+        self.assertTrue(record["destination_verified"])
+        self.assertTrue(record["destination_active"])
+        self.assertEqual(record["files"], 1)
+        self.assertEqual(record["bytes"], len(b"manifest payload"))
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+
+    def test_completed_manifest_audit_flags_changed_source_without_touching_destination(self):
+        source = self.conversations / "changed-source.json"
+        source.write_text("original", encoding="utf-8")
+        target = self.destination_parent / "changed-source-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        result = service.migrate("conversations", target)
+        source.write_text("changed after migration", encoding="utf-8")
+        record = service.list_completed_migrations()[0]
+        self.assertEqual(record["manifest_id"], result.manifest_id)
+        self.assertFalse(record["source_verified"])
+        self.assertTrue(record["destination_verified"])
+        self.assertTrue(source.exists())
+        self.assertEqual((target / source.name).read_text(encoding="utf-8"), "original")
+
+    def test_completed_manifest_audit_flags_modified_destination(self):
+        source = self.conversations / "changed-destination.json"
+        source.write_text("original", encoding="utf-8")
+        target = self.destination_parent / "changed-destination-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        result = service.migrate("conversations", target)
+        (target / source.name).write_text("modified destination", encoding="utf-8")
+        record = service.list_completed_migrations()[0]
+        self.assertEqual(record["manifest_id"], result.manifest_id)
+        self.assertTrue(record["source_verified"])
+        self.assertFalse(record["destination_verified"])
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+
+    def test_manifest_write_failure_does_not_undo_committed_migration(self):
+        source = self.conversations / "manifest-failure.json"
+        source.write_text("still migrated", encoding="utf-8")
+        target = self.destination_parent / "manifest-failure-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        with mock.patch.object(
+            service, "_write_completed_manifest", side_effect=OSError("manifest disk unavailable")
+        ):
+            result = service.migrate("conversations", target)
+        self.assertTrue(result.switched)
+        self.assertIsNone(result.manifest_id)
+        self.assertIn("manifest disk unavailable", result.manifest_error)
+        self.assertEqual(self.settings_store.load().conversation_root, str(target))
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+
+    def test_recovery_record_collision_never_overwrites_existing_journal(self):
+        source = self.conversations / "recovery-collision.json"
+        source.write_text("recovery collision", encoding="utf-8")
+        target = self.destination_parent / "recovery-collision-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        recovery_id = service._write_recovery_record("conversations", source, source)
+        journal_path = service._recovery_directory / (recovery_id + ".json")
+        original_journal = journal_path.read_bytes()
+        with mock.patch(
+            "core.storage_migration.uuid.uuid4",
+            return_value=mock.Mock(hex=recovery_id),
+        ):
+            with self.assertRaisesRegex(StorageMigrationError, "recovery record ID already exists"):
+                service._write_recovery_record("conversations", source, source)
+        self.assertEqual(journal_path.read_bytes(), original_journal)
+        self.assertEqual(
+            list(service._recovery_directory.glob(".pending-*.tmp")), []
+        )
+        self.assertTrue(source.exists())
+
+    def test_completed_manifest_collision_never_overwrites_existing_audit_record(self):
+        source = self.conversations / "manifest-collision.json"
+        source.write_text("manifest collision", encoding="utf-8")
+        target = self.destination_parent / "manifest-collision-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        result = service.migrate("conversations", target)
+        manifest_path = service._completed_manifest_directory / (result.manifest_id + ".json")
+        original_manifest = manifest_path.read_bytes()
+        files, total = service._scan(target)
+        digests = {
+            relative.as_posix(): service._digest(path)
+            for path, relative, _size, _mtime in files
+        }
+        with mock.patch(
+            "core.storage_migration.uuid.uuid4",
+            return_value=mock.Mock(hex=result.manifest_id),
+        ):
+            with self.assertRaisesRegex(StorageMigrationError, "ID already exists"):
+                service._write_completed_manifest(
+                    "conversations", source, target, files, digests, total
+                )
+        self.assertEqual(manifest_path.read_bytes(), original_manifest)
+        self.assertEqual(
+            list(service._completed_manifest_directory.glob(".pending-*.tmp")), []
+        )
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+
+    def test_completed_manifest_rejects_tampered_path_traversal_entries(self):
+        import json
+        source = self.conversations / "tamper-manifest.json"
+        source.write_text("manifest", encoding="utf-8")
+        target = self.destination_parent / "tamper-manifest-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        result = service.migrate("conversations", target)
+        manifest_path = (
+            service._completed_manifest_directory / (result.manifest_id + ".json")
+        )
+        record = json.loads(manifest_path.read_text(encoding="utf-8"))
+        record["files"][0]["path"] = "../outside.json"
+        manifest_path.write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaisesRegex(StorageMigrationError, "unsafe or duplicate path"):
+            service.list_completed_migrations()
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+
+    def test_completed_manifest_rejects_windows_path_traversal_entries(self):
+        import json
+        source = self.conversations / "tamper-windows-manifest.json"
+        source.write_text("manifest", encoding="utf-8")
+        target = self.destination_parent / "tamper-windows-manifest-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        result = service.migrate("conversations", target)
+        manifest_path = (
+            service._completed_manifest_directory / (result.manifest_id + ".json")
+        )
+        record = json.loads(manifest_path.read_text(encoding="utf-8"))
+        record["files"][0]["path"] = "..\\outside.json"
+        manifest_path.write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaisesRegex(StorageMigrationError, "unsafe or duplicate path"):
+            service.list_completed_migrations()
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+
     def test_destination_must_be_new_and_non_overlapping(self):
         (self.destination_parent / "already-there").mkdir()
         service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)

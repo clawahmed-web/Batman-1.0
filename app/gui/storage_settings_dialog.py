@@ -120,6 +120,10 @@ class StorageSettingsDialog(QDialog):
         self._recovery_button.setAccessibleName("Review interrupted storage migrations")
         self._recovery_button.clicked.connect(self._review_pending_migrations)
         layout.addWidget(self._recovery_button)
+        self._completed_migrations_button = QPushButton("Review completed storage migrations…")
+        self._completed_migrations_button.setAccessibleName("Review completed storage migration manifests")
+        self._completed_migrations_button.clicked.connect(self._review_completed_migrations)
+        layout.addWidget(self._completed_migrations_button)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
@@ -134,6 +138,71 @@ class StorageSettingsDialog(QDialog):
         for field in (self._conversation_quota, self._archive_quota, self._backup_quota):
             field.valueChanged.connect(self._refresh_disk_status)
         self._refresh_disk_status()
+
+    def _review_completed_migrations(self) -> None:
+        from core.storage_migration import StorageMigrationService
+
+        try:
+            records = StorageMigrationService(self._store).list_completed_migrations()
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Migration audit unavailable", str(exc))
+            return
+        if not records:
+            QMessageBox.information(
+                self, "No completed migration records",
+                "There are no completed migration manifests to review yet. "
+                "New successful migrations will create a read-only audit record.",
+            )
+            return
+        from PyQt6.QtWidgets import QInputDialog
+        labels = []
+        for item in records:
+            destination_state = (
+                "ACTIVE DESTINATION VERIFIED"
+                if item["destination_active"] and item["destination_verified"]
+                else "DESTINATION VERIFIED" if item["destination_verified"]
+                else "DESTINATION REVIEW REQUIRED"
+            )
+            source_state = "RETAINED SOURCE MATCH" if item["source_verified"] else "SOURCE CHANGED/UNAVAILABLE"
+            labels.append(
+                f"{item['storage_kind']} · {destination_state} · {source_state} · "
+                f"{item['files']} file(s) · {item['bytes'] / _GIB:.2f} GB · {item['created_at']}"
+            )
+        selected, accepted = QInputDialog.getItem(
+            self, "Completed storage migration audit",
+            "Select a migration to inspect. This report never deletes or changes either folder:",
+            labels, 0, False,
+        )
+        if not accepted:
+            return
+        record = records[labels.index(selected)]
+        source_detail = (
+            f"Verified against manifest: {record['source_files']} file(s), "
+            f"{record['source_bytes'] / _GIB:.2f} GB"
+            if record["source_verified"] else f"NOT VERIFIED: {record['source_error']}"
+        )
+        destination_detail = (
+            f"Verified against manifest: {record['destination_files']} file(s), "
+            f"{record['destination_bytes'] / _GIB:.2f} GB"
+            if record["destination_verified"] else f"NOT VERIFIED: {record['destination_error']}"
+        )
+        active_detail = (
+            "This destination is the currently configured active storage root."
+            if record["destination_active"]
+            else "This destination is not the currently configured active root."
+        )
+        QMessageBox.information(
+            self, "Completed migration manifest audit",
+            f"Manifest ID: {record['manifest_id']}\n"
+            f"Category: {record['storage_kind']}\n"
+            f"Created: {record['created_at']}\n"
+            f"Expected: {record['files']} file(s), {record['bytes'] / _GIB:.2f} GB\n\n"
+            f"Original source: {record['source']}\n{source_detail}\n\n"
+            f"Destination: {record['destination']}\n{destination_detail}\n\n"
+            f"{active_detail}\n\n"
+            "Both folders are left untouched. Use this report to decide manually "
+            "whether the retained source should be kept or reviewed further.",
+        )
 
     def _review_pending_migrations(self) -> None:
         from core.storage_migration import StorageMigrationError, StorageMigrationService
@@ -423,4 +492,20 @@ class StorageSettingsDialog(QDialog):
             QMessageBox.warning(self, "Storage settings not saved", str(exc))
             return
         self._settings = settings
+        if self.migration_result is not None:
+            result = self.migration_result
+            message = (
+                f"Storage migration completed. {result.files_copied} file(s), "
+                f"{result.bytes_copied / _GIB:.2f} GB verified.\n"
+                f"New active folder: {result.new_root}\n"
+                f"Original folder retained: {result.old_root}"
+            )
+            if result.manifest_id:
+                message += f"\nAudit manifest: {result.manifest_id}"
+            elif result.manifest_error:
+                message += (
+                    "\nWARNING: the migration succeeded, but its audit manifest could not be saved. "
+                    "Keep both folders and review the error: " + result.manifest_error
+                )
+            QMessageBox.information(self, "Storage migration completed", message)
         self.accept()
