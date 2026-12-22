@@ -169,6 +169,7 @@ class AgentTaskPanel(QDialog):
         for name, label, description in (
             ("history_previous", "Show newer task history page", "Move to the preceding page of persisted task metadata."),
             ("history_next", "Show older task history page", "Move to the next page of persisted task metadata."),
+            ("history_page_label", "Task history page position", "Shows the current page and total matching persisted task records."),
         ):
             widget = getattr(self, name, None)
             if widget is not None:
@@ -201,12 +202,6 @@ class AgentTaskPanel(QDialog):
              "Filter task history by task ID, assistant or batch."),
             (self.history_status, "Filter task history by status",
              "Show all tasks or only tasks in the selected status."),
-            (self.history_previous, "Show newer task history page",
-             "Move to the preceding page of persisted task metadata."),
-            (self.history_next, "Show older task history page",
-             "Move to the next page of persisted task metadata."),
-            (self.history_page_label, "Task history page position",
-             "Shows the current page and total matching persisted task records."),
             (self.export_history_button, "Export task history",
              "Export filtered task metadata as JSON or CSV."),
             (self.share_result_button, "Share selected completed result",
