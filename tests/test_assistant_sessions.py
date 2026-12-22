@@ -19,11 +19,11 @@ class AssistantSessionRegistryTests(unittest.TestCase):
         self.registry.append_message(first.session_id, "jarvis", "user", "First topic")
         self.registry.append_message(second.session_id, "jarvis", "user", "Second topic")
         self.assertEqual(
-            [message.content for message in self.registry.get(first.session_id).messages],
+            [message.content for message in self.registry.get(first.session_id, profile_id="jarvis").messages],
             ["First topic"],
         )
         self.assertEqual(
-            [message.content for message in self.registry.get(second.session_id).messages],
+            [message.content for message in self.registry.get(second.session_id, profile_id="jarvis").messages],
             ["Second topic"],
         )
 
@@ -34,7 +34,7 @@ class AssistantSessionRegistryTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.registry.append_message(session.session_id, "edith", "user", "cross-profile")
         self.assertFalse(self.registry.delete(session.session_id, profile_id="edith"))
-        self.assertEqual(self.registry.get(session.session_id).profile_id, "jarvis")
+        self.assertEqual(self.registry.get(session.session_id, profile_id="jarvis").profile_id, "jarvis")
 
     def test_system_and_tool_roles_are_rejected(self):
         session = self.registry.create("jarvis")
@@ -48,7 +48,7 @@ class AssistantSessionRegistryTests(unittest.TestCase):
         self.registry.append_message(session.session_id, "jarvis", "user", "hello")
         closed = self.registry.close(session.session_id, profile_id="jarvis")
         self.assertIsNotNone(closed.closed_at)
-        self.assertEqual(len(self.registry.get(session.session_id).messages), 1)
+        self.assertEqual(len(self.registry.get(session.session_id, profile_id="jarvis").messages), 1)
         with self.assertRaises(RuntimeError):
             self.registry.append_message(session.session_id, "jarvis", "assistant", "reply")
         self.assertEqual(self.registry.close(session.session_id, profile_id="jarvis"), closed)
@@ -70,10 +70,11 @@ class AssistantSessionRegistryTests(unittest.TestCase):
         edith = self.registry.create("edith")
         self.registry.append_message(jarvis.session_id, "jarvis", "user", "latest")
         self.assertEqual([s.session_id for s in self.registry.list_sessions(profile_id="jarvis")], [jarvis.session_id])
-        self.assertEqual({s.profile_id for s in self.registry.list_sessions()}, {"jarvis", "edith"})
+        self.assertEqual({s.profile_id for s in self.registry.list_sessions(profile_id="edith")}, {"edith"})
 
     def test_concurrent_sessions_do_not_mix_messages(self):
-        sessions = [self.registry.create("jarvis", title=f"Session {i}") for i in range(4)]
+        registry = AssistantSessionRegistry(lambda profile_id: profile_id in {"jarvis", "edith"}, max_sessions=8, max_messages_per_session=100)
+        sessions = [registry.create("jarvis", title=f"Session {i}") for i in range(4)]
         barrier = threading.Barrier(len(sessions))
         failures = []
 
@@ -81,7 +82,7 @@ class AssistantSessionRegistryTests(unittest.TestCase):
             try:
                 barrier.wait(timeout=3)
                 for message_index in range(25):
-                    self.registry.append_message(
+                    registry.append_message(
                         session.session_id, "jarvis", "user",
                         f"session-{index}-message-{message_index}",
                     )
@@ -98,7 +99,7 @@ class AssistantSessionRegistryTests(unittest.TestCase):
             thread.join(timeout=5)
         self.assertEqual(failures, [])
         for index, session in enumerate(sessions):
-            contents = [item.content for item in self.registry.get(session.session_id).messages]
+            contents = [item.content for item in self.registry.get(session.session_id, profile_id="jarvis").messages]
             self.assertEqual(len(contents), 25)
             self.assertTrue(all(value.startswith(f"session-{index}-") for value in contents))
 
