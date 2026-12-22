@@ -1888,3 +1888,9 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Recovery activation verifies the still-active original source against the exact recovery journal inventory (relative paths, sizes, mtimes and SHA-256), not merely the copied destination. If the source changed after the interrupted copy, activation is blocked to prevent silently switching to an older snapshot and losing newer conversations or archive data.
 - Pending recovery review reports source verification independently from destination verification. When the copy is intact but the source has changed, the UI blocks activation and permits only explicitly confirmed deletion of the duplicate destination while keeping the original configured root active.
 - Added regressions for source mutation between interruption and recovery, plus the UI's safe action restriction. Ubuntu/Windows CI repeats recovery, manifest, migration, transfer and quota suites three times. Exact-head CI and manual Windows acceptance pending.
+
+
+## P208.23 — recovery activation race rollback guard
+- Recovery activation re-verifies the original source immediately after the settings switch and before completed-manifest publication. This closes the preflight-to-activation race where a source write could occur after the initial SHA-256 scan but before the destination became active.
+- If the post-switch check detects a changed or unreadable source, BATMAN attempts to restore the original storage settings and leaves both folders plus the recovery journal intact. If settings rollback itself fails, a distinct high-severity error reports that the destination remains configured and both folders/journal were preserved for manual review.
+- Added regressions for a source mutation injected during settings save and for rollback failure. Ubuntu/Windows exact-head CI and manual Windows acceptance pending.

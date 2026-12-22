@@ -1325,13 +1325,13 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Next: extend reconciliation to normal completed migrations, retaining a durable acceptance record so the user can compare active-root measurements with the verified copy manifest before manually reviewing the retained old source.
 
 
-## Active next patch — P208.22
-- Branch: `qa/p208-22-recovery-source-freshness-guard`, stacked on P208.21 / PR #254.
-- Recovery activation verifies the original source against the interrupted-migration journal, including paths, sizes, mtimes and SHA-256. Any source change blocks activation.
-- If the destination copy remains intact but the source changed, the UI offers only explicit duplicate-copy discard while retaining the original configured root.
-- Ubuntu/Windows exact-head CI and manual Windows acceptance pending.
+## Active next patch — P208.23
+- Branch: `qa/p208-23-recovery-activation-rollback-guard`, stacked on P208.22 / PR #255.
+- Recovery re-verifies the original source immediately after switching settings to the destination. A source mutation in that interval restores the original configured root and retains the destination plus recovery journal.
+- If settings rollback fails, both folders and the journal are preserved and an explicit manual-review error is raised.
+- Ubuntu/Windows exact-head CI pending; manual Windows acceptance remains outstanding.
 
-## Next after P208.22
-- Validate P208.22 on Ubuntu and Windows; reconcile the P208.17–P208.22 stacked PR chain and merge only in dependency order after all required checks pass.
+## Next after P208.23
+- Validate the full P208.17–P208.23 stack in dependency order; do not merge until exact-head required checks pass.
 - Complete owner-device Windows GUI/external-drive acceptance for refresh, recovery, migration, export and manual cleanup.
-- Resume the wider product roadmap, including assistant/session management and the P209+ backlog.
+- Resume the wider BATMAN roadmap: assistant/session orchestration, concurrent assistants, permission/approval controls, Personas and Avatar Creator.

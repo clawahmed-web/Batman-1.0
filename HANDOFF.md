@@ -2142,8 +2142,8 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Next: extend reconciliation to normal completed migrations, retaining a durable acceptance record so the user can compare active-root measurements with the verified copy manifest before manually reviewing the retained old source.
 
 
-## P208.22 active continuation
-- Branch `qa/p208-22-recovery-source-freshness-guard`, stacked on P208.21 / PR #254.
-- Blocks recovery activation if the original configured source changed since the interrupted copy was created. The destination must still match the recovery journal.
-- If source is stale but destination copy remains intact, the UI offers only explicit duplicate-copy discard, preserving the original source.
-- Exact-head Ubuntu/Windows CI pending; manual Windows acceptance remains outstanding.
+## P208.23 active continuation
+- Branch `qa/p208-23-recovery-activation-rollback-guard`, stacked on P208.22 / PR #255.
+- Rechecks the original source after settings activation. A race-time source change restores the original configured root and keeps the destination and recovery journal.
+- If settings rollback fails, both data roots and the journal remain preserved; the error explicitly requires manual review.
+- Exact-head Ubuntu/Windows CI pending; manual Windows/external-drive acceptance remains outstanding.

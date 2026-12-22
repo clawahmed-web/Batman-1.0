@@ -620,6 +620,22 @@ class StorageMigrationService:
             updated = replace(settings, **{field: str(target)})
             self._settings_store.save(updated)
             try:
+                # Recheck after the settings switch as well: the source may have
+                # changed between the preflight scan and committing the active root.
+                self._verify_recovery_source_unchanged(record, source)
+            except (OSError, ValueError, RuntimeError, StorageMigrationError) as exc:
+                try:
+                    self._settings_store.save(settings)
+                except Exception as rollback_exc:
+                    raise StorageMigrationError(
+                        "Original source changed during recovery activation and settings rollback failed; "
+                        "both folders and the recovery journal were preserved for manual review"
+                    ) from rollback_exc
+                raise StorageMigrationError(
+                    "Original source changed during recovery activation; original storage root was restored "
+                    "and the copied folder remains pending"
+                ) from exc
+            try:
                 manifest_id = self._write_completed_manifest_from_recovery(
                     record, source, target
                 )
