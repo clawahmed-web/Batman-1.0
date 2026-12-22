@@ -104,6 +104,22 @@ class AssistantSessionRegistryTests(unittest.TestCase):
             self.assertEqual(len(contents), 25)
             self.assertTrue(all(value.startswith(f"session-{index}-") for value in contents))
 
+    def test_rename_is_profile_scoped_and_preserves_history(self):
+        session = self.registry.create("jarvis", title="Original")
+        self.registry.append_message(session.session_id, "jarvis", "user", "keep this")
+        renamed = self.registry.rename(
+            session.session_id, profile_id="jarvis", title="Project notes"
+        )
+        self.assertEqual(renamed.title, "Project notes")
+        self.assertEqual([m.content for m in renamed.messages], ["keep this"])
+        with self.assertRaises(KeyError):
+            self.registry.rename(
+                session.session_id, profile_id="edith", title="Cross profile"
+            )
+        with self.assertRaises(ValueError):
+            self.registry.rename(session.session_id, profile_id="jarvis", title=" ")
+
+
     def test_unknown_profiles_and_invalid_limits_are_rejected(self):
         with self.assertRaises(KeyError):
             self.registry.create("not-a-profile")
