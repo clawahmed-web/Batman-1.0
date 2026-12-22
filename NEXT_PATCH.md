@@ -1,4 +1,4 @@
-# BATMAN 1.0 — verified continuation (P208.3)
+# BATMAN 1.0 — verified continuation (P208.4)
 
 ## Current sequence
 - Mainline integrated baseline: P173.
@@ -7,7 +7,15 @@
 - P208 / PR #228: explicit local JSON store.
 - P208.1 / PR #230: strict snapshot validation.
 - P208.2 / PR #233: automatic registry persistence and restart restoration.
-- P208.3: last-known-good snapshot backup, corruption recovery, and desktop warning; branch `qa/p208-3-session-backup-recovery`, stacked on P208.2.
+- P208.3 / PR #234: last-known-good snapshot backup, corruption recovery, and desktop warning.
+- P208.4 / PR #236: deletion tombstones, privacy-safe clear markers, and active-turn deletion guard; branch `qa/p208-4-transactional-profile-delete-v2`, stacked on P208.3.
+
+## P208.4 behavior
+- Profile deletion writes a durable tombstone before removing primary and backup snapshots; restart never restores stale copies behind a tombstone.
+- Transcript clearing uses a durable clearing marker until both the empty backup and primary are committed; the next explicit save repairs an interrupted clear.
+- Unreadable or dangling privacy-marker entries fail closed.
+- The conversation hub blocks deletion while that session has an active provider request.
+- These markers prevent application-level resurrection; they are not encryption or guaranteed physical disk erasure.
 
 ## P208.3 behavior
 - A validated existing snapshot is atomically copied to a per-assistant backup before replacing the primary.
