@@ -58,12 +58,26 @@ class AgentTaskPanel(QDialog):
             "Describe the task to delegate, or enter replacement text for an interrupted task…"
         )
         self.task_input.setMaximumHeight(110)
+        self.task_input.setAccessibleName("Task instructions")
+        self.task_input.setAccessibleDescription(
+            "Enter the task text that will be sent independently to each selected assistant."
+        )
+        self.recipient.setAccessibleName("Task recipients")
+        self.recipient.setAccessibleDescription(
+            "Select one or more assistants. Each recipient receives a separate approval request."
+        )
         root.addWidget(self.task_input)
         actions = QHBoxLayout()
         self.submit_button = QPushButton("SEND TASK")
         self.submit_button.clicked.connect(self._submit)
         actions.addWidget(self.submit_button)
+        self.submit_button.setAccessibleName("Send task")
+        self.submit_button.setAccessibleDescription(
+            "Submit the task to every checked assistant. Empty task text is not sent."
+        )
         self.status_label = QLabel("READY")
+        self.status_label.setAccessibleName("Task submission status")
+        self.status_label.setAccessibleDescription("Reports whether task requests were created.")
         actions.addWidget(self.status_label, 1)
         root.addLayout(actions)
         controls = QHBoxLayout()
@@ -155,6 +169,10 @@ class AgentTaskPanel(QDialog):
 
     def _submit(self):
         task = self.task_input.toPlainText()
+        if not task.strip():
+            self.status_label.setText("NOT SENT · ENTER TASK TEXT")
+            self.task_input.setFocus()
+            return
         recipients = self._selected_recipients()
         if not recipients:
             self.status_label.setText("NOT SENT · SELECT AT LEAST ONE RECIPIENT")
