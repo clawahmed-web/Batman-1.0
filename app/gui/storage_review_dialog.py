@@ -8,14 +8,14 @@ from pathlib import Path
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMessageBox,
-    QFileDialog, QPushButton, QVBoxLayout,
+    QFileDialog, QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
+    QMessageBox, QPushButton, QVBoxLayout,
 )
 
 from core.assistant_session_store import AssistantSessionStore
-from core.storage_quota import StorageQuotaManager
 from core.conversation_archive import ConversationArchiveStore
 from core.storage_item_transfer import StorageItemTransferService
+from core.storage_quota import StorageQuotaManager
 
 
 class StorageReviewDialog(QDialog):
@@ -254,8 +254,6 @@ class StorageReviewDialog(QDialog):
 
     def _sync_actions(self) -> None:
         selected = self._selected()
-        has_backup = any(entry[0] in ("backup", "legacy_backup") for entry in selected)
-        has_conversation = any(entry[0] == "session" for entry in selected)
         archive_deletable = bool(selected) and all(
             entry[0] == "session" for entry in selected
         )
