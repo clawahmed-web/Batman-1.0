@@ -142,6 +142,10 @@ class MainWindow(QMainWindow):
         self._agent_task_runtime = None
         self._agent_dispatcher = None
         self._agent_task_panel = None
+        self._assistant_session_registry = None
+        self._assistant_conversation_service = None
+        self._assistant_conversation_hub = None
+        self._assistant_conversation_windows = {}
         self._avatar_hud_server = None
         self._avatar_hud_widget = None
         self._avatar_hud_profile_id = None
@@ -1353,6 +1357,18 @@ class MainWindow(QMainWindow):
         permission_btn.setStyleSheet(btn_css("off"))
         permission_btn.clicked.connect(self._open_permission_manager)
         lay.addWidget(permission_btn)
+        self._sessions_button = QPushButton("CONVERSATIONS")
+        self._sessions_button.setObjectName("assistantConversationsButton")
+        self._sessions_button.setAccessibleName("Open independent assistant conversations")
+        self._sessions_button.setAccessibleDescription(
+            "Create, switch, end or delete separate conversations for each assistant profile."
+        )
+        self._sessions_button.setFixedHeight(28)
+        self._sessions_button.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
+        self._sessions_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._sessions_button.setStyleSheet(btn_css("off"))
+        self._sessions_button.clicked.connect(self._open_assistant_conversations)
+        lay.addWidget(self._sessions_button)
         lay.addStretch()
 
         self._state_chip = StateChip()
@@ -1388,6 +1404,7 @@ class MainWindow(QMainWindow):
         self._state_chip.setFixedSize(156 if tight else (184 if compact else 220), 32 if compact else 34)
         self._tasks_button.setText("TASKS" if compact else "ASSISTANT TASKS")
         self._permission_button.setText("ACCESS" if compact else "PERMISSIONS")
+        self._sessions_button.setText("CHATS" if compact else "CONVERSATIONS")
         pending = bool(self._profile_pending.text())
         self._profile_pending.setVisible(pending)
         if pending:
@@ -3710,6 +3727,96 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self._log.append_log(f"ERR: Permission decision failed — {exc}")
 
+    def _open_assistant_conversations(self):
+        """Open the session switcher; initialize the text provider lazily."""
+        try:
+            from core.assistant_sessions import AssistantSessionRegistry
+            from core.assistant_profiles import initialize_profiles
+            from core.active_profile import get_active_profile
+            from core.assistant_conversations import AssistantConversationService
+            from gui.assistant_conversations import AssistantConversationHub
+
+            if self._assistant_session_registry is None:
+                self._assistant_session_registry = AssistantSessionRegistry()
+            profiles = initialize_profiles()
+            if self._assistant_conversation_hub is None:
+                self._assistant_conversation_hub = AssistantConversationHub(
+                    self._assistant_session_registry,
+                    profiles,
+                    self._open_assistant_conversation,
+                    on_delete=self._forget_assistant_conversation,
+                    selected_profile=get_active_profile().id,
+                    parent=self,
+                )
+            self._assistant_conversation_hub.refresh()
+            self._assistant_conversation_hub.show()
+            self._assistant_conversation_hub.raise_()
+            self._assistant_conversation_hub.activateWindow()
+        except Exception as exc:
+            QMessageBox.warning(
+                self, "Conversations unavailable",
+                f"Could not open independent conversations ({type(exc).__name__}). "
+                "Check Engine & Providers and select a text LLM provider.",
+            )
+
+    def _forget_assistant_conversation(self, session_id: str):
+        """Purge every visible copy when the user explicitly deletes a session."""
+        window = self._assistant_conversation_windows.pop(session_id, None)
+        if window is not None:
+            window.purge()
+            window.close()
+            window.deleteLater()
+
+    def _open_assistant_conversation(self, session):
+        """Focus an existing session window or create one bound to this session."""
+        from gui.assistant_conversations import AssistantConversationWindow
+        if self._assistant_conversation_service is None:
+            from core.assistant_conversations import AssistantConversationService
+            try:
+                self._assistant_conversation_service = AssistantConversationService.from_config(
+                    self._assistant_session_registry,
+                    log=lambda message: self._log.append_log(message),
+                )
+            except Exception as exc:
+                QMessageBox.warning(
+                    self, "Text provider unavailable",
+                    f"Cannot start a conversation ({type(exc).__name__}). "
+                    "Configure a text LLM provider in Engine & Providers.",
+                )
+                return None
+        existing = self._assistant_conversation_windows.get(session.session_id)
+        if existing is not None:
+            existing._session = session
+            existing.setWindowTitle(f"{existing._profile_name} — {session.title}")
+            existing._heading.setText(f"{existing._profile_name}  ·  {session.title}")
+            existing._render_history()
+            existing._set_input_enabled(not bool(session.closed_at))
+            existing._status.setText(
+                "Closed session — read only." if session.closed_at else "Ready"
+            )
+            existing.show()
+            existing.raise_()
+            existing.activateWindow()
+            return existing
+        from core.assistant_profiles import initialize_profiles
+        profile = initialize_profiles()[session.profile_id]
+        window = AssistantConversationWindow(
+            self._assistant_conversation_service,
+            self._assistant_session_registry,
+            session,
+            profile.display_name,
+            parent=self,
+        )
+        self._assistant_conversation_windows[session.session_id] = window
+        window.destroyed.connect(
+            lambda *_args, key=session.session_id:
+                self._assistant_conversation_windows.pop(key, None)
+        )
+        window.show()
+        window.raise_()
+        window.activateWindow()
+        return window
+
     def _open_agent_tasks(self):
         """Open the consent-gated multi-assistant task panel."""
         if self._agent_task_runtime is None:
@@ -3767,6 +3874,10 @@ class MainWindow(QMainWindow):
                     self._close_request_pending = True
                     self._close_requested_sig.emit()
                 return
+        # Stop conversation worker callbacks before child dialogs are destroyed.
+        # Provider requests may finish later; they must not emit into deleted Qt objects.
+        for conversation_window in tuple(self._assistant_conversation_windows.values()):
+            conversation_window.prepare_close()
         # Stop periodic UI work only after the shutdown gate permits closing.
         # Timers can otherwise reopen profile-scoped stores during teardown.
         for name in (

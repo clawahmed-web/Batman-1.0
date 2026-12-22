@@ -1,5 +1,14 @@
 ## Current development continuation — 22 December 2026
 - Mainline: P173 / PR #188. P174–P199 remain an ordered, unmerged stack.
+- P200 adds isolated session storage; P201 adds session-scoped provider routing and atomic turn storage.
+- P202 adds a profile-scoped conversation hub and separate modeless Qt conversation windows with worker-thread provider calls.
+- Exact-head CI for P200–P202 is pending. Manual Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
+---
+
+## Current development continuation — 22 December 2026
+- Mainline: P173 / PR #188. P174–P199 remain an ordered, unmerged stack.
 - P200 / PR #220 adds the isolated interactive session registry.
 - P201 adds session-scoped provider routing, per-session serialization, profile-specific persona/memory context, cross-profile rejection and atomic turn storage.
 - P201 is a backend integration step only; independent desktop chat windows and UI wiring remain future work.

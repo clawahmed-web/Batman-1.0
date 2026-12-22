@@ -51,6 +51,21 @@ class AssistantConversationService:
         self._log = log or (lambda _message: None)
         self._locks: dict[str, threading.RLock] = defaultdict(threading.RLock)
 
+    @classmethod
+    def from_config(cls, registry: AssistantSessionRegistry, *, log=None) -> "AssistantConversationService":
+        """Build the selected text provider without exposing credentials to UI code."""
+        from memory.config_manager import get_pipeline, get_provider_config
+        from providers import registry as provider_registry
+
+        selected = str((get_pipeline() or {}).get("llm") or "").strip()
+        if not selected:
+            raise RuntimeError("Choose an LLM provider in Engine & Providers before opening conversations")
+        config = dict(get_provider_config(selected))
+        if log:
+            config["log"] = log
+        provider = provider_registry.build(selected, config)
+        return cls(provider, registry, log=log)
+
     def respond(self, session_id: str, profile_id: str, user_text: str) -> AssistantSession:
         """Synchronously complete one turn; call from a worker thread, not Qt."""
         if not isinstance(user_text, str) or not user_text.strip() or len(user_text) > _MAX_USER_CHARS:

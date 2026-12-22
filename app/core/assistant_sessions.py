@@ -193,6 +193,10 @@ class AssistantSessionRegistry:
                 SessionMessage("user", user_content, now),
                 SessionMessage("assistant", assistant_content, now),
             ))
+            if row["title"] == "New conversation":
+                first_line = user_content.strip().splitlines()[0].strip()
+                if first_line:
+                    row["title"] = first_line[:_MAX_SESSION_TITLE]
             row["updated_at"] = now
             return self._snapshot(session_id, row)
 

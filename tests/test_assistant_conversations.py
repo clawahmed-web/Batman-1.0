@@ -59,6 +59,7 @@ class AssistantConversationServiceTests(unittest.TestCase):
             [("user", "first"), ("assistant", "reply:first"),
              ("user", "second"), ("assistant", "reply:second")],
         )
+        self.assertEqual(updated.title, "first")
         second_call = self.provider.calls[1]
         self.assertEqual([m["content"] for m in second_call[-3:]],
                          ["first", "reply:first", "second"])

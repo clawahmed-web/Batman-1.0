@@ -2,6 +2,26 @@
 
 ## Current state
 - Mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220, P201 / PR #221 and P202 are stacked in order.
+- P202 adds a session hub and separate modeless conversation windows. Provider calls are worker-threaded and session/profile scoped.
+- Exact-head CI for P200–P202 is pending; no green claim is made.
+
+## Next work
+1. Verify exact-head CI for P190–P202 and repair failures before merging in dependency order.
+2. Run real desktop acceptance for multiple simultaneous sessions, including same-profile parallel conversations and cross-profile isolation.
+3. Validate session deletion/end behavior, provider failures, screen-reader labels and compact layout.
+4. Audit remaining product-wide capabilities; do not limit the 200-patch roadmap to UI.
+5. Keep audio, Android pairing, browser/WebGL/VRM and device acceptance separate from automated CI.
+
+## Gate
+The Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and user-accepted.
+
+---
+
+# BATMAN 1.0 — next verified continuation (22 December 2026)
+
+## Current state
+- Mainline remains P173 / PR #188.
 - P174–P199 are an ordered unmerged PR stack. P200 is PR #220; P201 is stacked on P200.
 - P200 session registry and P201 session-scoped provider routing are backend foundations. Multiple independent interactive desktop windows are not yet wired.
 - Exact-head CI for P190–P201 is pending; no green claim is made.
