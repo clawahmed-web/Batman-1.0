@@ -208,6 +208,11 @@ class AssistantConversationHub(QDialog):
 
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("ASSISTANT"))
+        storage_note = QLabel("Conversations are saved automatically on this device. They are not synced to the cloud.")
+        storage_note.setAccessibleName("Local conversation storage information")
+        storage_note.setWordWrap(True)
+        storage_note.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        layout.addWidget(storage_note)
         self._profile = QComboBox()
         self._profile.setAccessibleName("Choose assistant for conversations")
         for profile in profiles.values():
@@ -233,9 +238,9 @@ class AssistantConversationHub(QDialog):
         layout.addWidget(self._capacity_status)
 
         self._list = QListWidget()
-        self._list.setAccessibleName("Saved in-memory conversations")
+        self._list.setAccessibleName("Saved conversations")
         self._list.setAccessibleDescription(
-            "Sessions are listed only for the selected assistant profile."
+            "Locally saved sessions are listed only for the selected assistant profile."
         )
         self._list.itemDoubleClicked.connect(self._open_selected)
         self._list.currentItemChanged.connect(lambda *_: self._sync_pin_button())
