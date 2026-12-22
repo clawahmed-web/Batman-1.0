@@ -2,6 +2,30 @@
 
 ## Ordered development status
 - Integrated mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220, P201 / PR #221, P202 / PR #222, P203 / PR #223 and P204 are stacked in order.
+- P200 provides bounded profile-scoped sessions; P201 adds session-scoped provider routing and atomic exchange storage.
+- P202 adds independent modeless Qt conversation windows.
+- P203 adds profile-scoped search, rename and provider-lazy history browsing.
+- P204 adds profile-scoped pin/unpin and pinned-first conversation ordering.
+
+## P204 — pinned conversations
+- Each session has a validated pin state; new sessions default to unpinned.
+- Pinned sessions sort before unpinned sessions, with recent activity ordering within each group.
+- The hub shows a pin marker and accessible PIN/UNPIN control.
+- Registry tests cover ownership, validation, ordering and unpin; three UI guards added.
+- See handoff/P204.md.
+
+## Verification
+- Exact-head CI for P200–P204 must be checked; no green claim is made until completed.
+- Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## Ordered development status
+- Integrated mainline remains P173 / PR #188.
 - P174–P199 remain an ordered unmerged stack. P200 is PR #220; P201 is PR #221; P202 is PR #222; P203 is this branch, stacked on P202.
 - P200 provides bounded profile-scoped sessions; P201 adds session-scoped provider routing and atomic exchange storage.
 - P202 adds a profile-scoped session hub and separate modeless Qt conversation windows.
