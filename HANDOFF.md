@@ -1,3 +1,23 @@
+# BATMAN 1.0 — handoff update (22 December 2026)
+
+## P208.5 Library quota foundation
+- Active branch: `qa/p208-5-library-storage-quota`; draft PR #237, stacked on P208.4 / PR #236.
+- `app/core/storage_quota.py` implements user-configurable quota bytes, usage snapshots, remaining/reserved capacity, warning/full states, safe inventory, and cooperating-writer reservations.
+- `AssistantSessionStore` accepts an optional quota manager, verifies its storage path is inside the managed library, and reserves only net snapshot growth before atomic primary/backup writes.
+- A failed quota check propagates through the registry's existing rollback path, so an unaccepted exchange does not remain in memory.
+- Inventory is non-destructive. Protected paths are labels only; there is no automatic cleanup.
+- P208.5 CI initially passed on Ubuntu and Windows before session-store integration. The integration and expanded regression workflow have since changed; their exact-head result must be checked again.
+- P208.4's P206 AST test was corrected; latest P208.4 exact-head Ubuntu/Windows run succeeded. PR #236 remains unmerged pending dependency order and any remaining checks.
+
+## Still not implemented
+- Persistent quota settings and Settings UI.
+- UI to choose live storage and archive locations.
+- Archive-before-delete, restore/search/export archive, and permanent archive deletion.
+- Full category accounting across all app files and attachments.
+- Quota enforcement in every writer outside AssistantSessionStore.
+- Manual cleanup review screen, safe move/migration and destination verification.
+- Owner-device Windows acceptance.
+
 # BATMAN 1.0 — developer handoff through P208.4
 
 ## Current stack
