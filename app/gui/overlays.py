@@ -866,7 +866,7 @@ class CreateProfileDialog(QDialog):
         note = label(
             "Create a separate identity, persona and memory. The new assistant "
             "appears in the selector and task panel after restart. Custom profiles "
-            "cannot be deleted in this version.",
+            "can be removed later from the assistant selector after reviewing their stored data.",
             8, color=C.TEXT_DIM, align=Qt.AlignmentFlag.AlignLeft,
         )
         note.setWordWrap(True)
