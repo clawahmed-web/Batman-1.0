@@ -1824,3 +1824,15 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Next: add a refreshable all-roots audit summary after explicit export/delete/restore actions and reconcile measured bytes against each migration manifest without counting retained old roots as active Library usage.
 
 - The P208.15 recovery activation fallback and its regression coverage are included in this stacked branch as well: if settings save succeeded but a follow-up read fails, the dialog still submits the verified new root to the main-window adapter rebuild path.
+
+
+## P208.17 — storage audit freshness and active-root scope (22 December 2026)
+- Branch: `qa/p208-17-storage-audit-freshness`, stacked on P208.16 / PR #248.
+- Added an explicit **REFRESH STORAGE MEASUREMENTS** control to Manage Storage. It rescans the configured Conversations, Archive and Backups roots on demand and updates the usage, remaining quota, reservation, item-count and category figures from the P208.16 single-pass audit.
+- Every refresh displays a local, timezone-aware measurement timestamp. The refresh control is restored in a `finally` path even if inventory refresh raises, avoiding a permanently stuck control.
+- The storage summary now explicitly states its scope: only currently configured active roots are counted. Retained old migration sources outside those roots are not silently added to active Library quota totals.
+- Existing delete/archive flows already refresh the complete inventory after their operation; verified export refreshes measured usage without changing original inventory because export is copy-only. The explicit control lets the user rescan after external filesystem changes as well.
+- Added regression checks for the refresh control, timestamp, active-root scope and error recovery. Ubuntu/Windows CI repeats storage review, quota, migration, archive and recovery suites three times.
+- Exact-head CI and manual GUI acceptance remain pending. No local test run is claimed.
+- Known boundary: external processes can change files at any time; displayed figures are a timestamped complete scan, not a filesystem lock or a live byte counter.
+- Next: build an explicit per-root reconciliation report against migration manifests and show source-retained/destination-active relationships without double-counting either root.
