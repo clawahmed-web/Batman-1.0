@@ -1304,3 +1304,13 @@ Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit A
 - Add conservative Arabic-script letter-to-articulation hints in `app/core/viseme.py`; PCM remains the timing/intensity authority.
 - Add focused tests for Arabic words, diacritics, punctuation, Latin digraph compatibility and unsupported-script fallback.
 - CI and visual/audio acceptance are pending. See `handoff/P156.md`.
+
+
+## P169 — merged verification (22 December 2026)
+- PR #180 merged into `main` as `993acc42cf1cdde5ddc1df7a09c373f406b34f97` from `qa/p169-audio-reconnect-feedback`.
+- Exact-head pull-request workflows: 52/52 completed successfully; 0 failures; 0 pending.
+- The 3 previously pending broad checks (A03 Windows x64 portable Alpha, A02 Windows source Alpha, and P106 queued-approval regressions) all completed successfully.
+- Dedicated P169 audio reconnect feedback workflow passed on Ubuntu and Windows.
+- P169 makes audio-device/provider reconnect feedback truthful and contains callback failures; it does not prove physical microphone/speaker recovery.
+- Remaining acceptance is on the owner's Windows device and physical audio hardware. CI is not a substitute for that check.
+- Autonomous Self-Development Engine remains deferred until the user-facing interface is completed and accepted.
