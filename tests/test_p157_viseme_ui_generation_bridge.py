@@ -60,7 +60,7 @@ MAIN_WINDOW = next(
 WINDOW_METHODS = [
     node for node in MAIN_WINDOW.body
     if isinstance(node, ast.FunctionDef)
-    and node.name in {"push_visemes", "clear_visemes"}
+    and node.name in {"push_visemes", "_push_visemes_on_ui_thread", "clear_visemes", "_clear_visemes_on_ui_thread"}
 ]
 window_namespace = {}
 exec(compile(ast.fix_missing_locations(
