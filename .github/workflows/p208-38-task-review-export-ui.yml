@@ -2,6 +2,7 @@ name: P208.38 Task review and export UI
 
 on:
   pull_request:
+    branches: [qa/p208-39-explicit-task-delete]
     paths:
       - "app/core/task_bundle_review.py"
       - "app/core/task_bundle_export.py"
@@ -10,8 +11,12 @@ on:
       - "tests/test_p208_36_task_bundle_inventory.py"
       - "tests/test_p208_37_task_bundle_export.py"
       - "tests/test_p208_38_task_storage_review_ui.py"
+      - "app/core/task_bundle_delete.py"
+      - "tests/test_p208_39_task_bundle_delete.py"
+      - ".github/workflows/p208-39-explicit-task-delete.yml"
       - ".github/workflows/p208-38-task-review-export-ui.yml"
   push:
+    branches: [qa/p208-39-explicit-task-delete]
     paths:
       - "app/core/task_bundle_review.py"
       - "app/core/task_bundle_export.py"
@@ -37,6 +42,7 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
+          python -m unittest discover -s ../tests -p 'test_p208_39_task_bundle_delete.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_38_task_storage_review_ui.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_37_task_bundle_export.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_36_task_bundle_inventory.py' -v
