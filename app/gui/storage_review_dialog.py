@@ -66,6 +66,13 @@ class StorageReviewDialog(QDialog):
         )
         self._refresh_audit.clicked.connect(self.refresh)
         audit_actions.addWidget(self._refresh_audit)
+        self._review_task_storage = QPushButton("REVIEW BACKGROUND TASKS")
+        self._review_task_storage.setAccessibleDescription(
+            "Open a separate inventory of background task bundles and export selected terminal tasks. "
+            "Active tasks and bundles with unresolved inventory issues are protected."
+        )
+        self._review_task_storage.clicked.connect(self._open_task_storage_review)
+        audit_actions.addWidget(self._review_task_storage)
         self._audit_scope = QLabel("Measurements include configured active roots only; retained old migration sources are not counted.")
         self._audit_scope.setWordWrap(True)
         audit_actions.addWidget(self._audit_scope, 1)
@@ -117,6 +124,13 @@ class StorageReviewDialog(QDialog):
         actions.addWidget(self._close)
         layout.addLayout(actions)
         self.refresh()
+
+    def _open_task_storage_review(self) -> None:
+        from gui.task_storage_review_dialog import TaskStorageReviewDialog
+
+        dialog = TaskStorageReviewDialog(parent=self)
+        dialog.exec()
+        self._refresh_usage()
 
     def _estimated_size(self, session) -> int:
         row = self._encoder._encode(session, session.profile_id)
