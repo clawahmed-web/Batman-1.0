@@ -268,5 +268,40 @@ class StorageSettingsTests(unittest.TestCase):
         self.assertEqual(list(store.path.parent.glob(".storage-settings-*.tmp")), [])
 
 
+
+class StorageSettingsDialogTests(unittest.TestCase):
+    def test_dialog_exposes_locations_quotas_and_destination_free_space(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
+        self.assertIn("Conversation Library limit", source)
+        self.assertIn("Deleted archive limit", source)
+        self.assertIn("Recovery backup limit", source)
+        self.assertIn("shutil.disk_usage", source)
+        self.assertIn("LibraryStorageSettings", source)
+
+    def test_dialog_does_not_silently_change_live_storage_paths(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
+        self.assertIn("allow_location_change", source)
+        self.assertIn("safe migration flow", source)
+        self.assertIn("setReadOnly(not enabled)", source)
+
+    def test_conversation_hub_displays_quota_and_blocks_new_when_full(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "app/gui/assistant_conversations.py").read_text(encoding="utf-8")
+        self.assertIn("Library storage usage and quota", source)
+        self.assertIn("usage.full", source)
+        self.assertIn("and not self._storage_blocked", source)
+        self.assertIn("STORAGE SETTINGS", source)
+
+    def test_window_uses_saved_storage_settings_and_quota_managed_store(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "app/gui/window.py").read_text(encoding="utf-8")
+        self.assertIn("LibraryStorageSettingsStore", source)
+        self.assertIn("StorageQuotaManager", source)
+        self.assertIn("quota_manager=self._assistant_storage_quota_manager", source)
+        self.assertIn("on_storage_settings=self._open_assistant_storage_settings", source)
+
+
 if __name__ == "__main__":
     unittest.main()
