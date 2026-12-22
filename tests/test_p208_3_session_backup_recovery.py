@@ -72,6 +72,34 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertEqual(restored[0].messages, ())
         self.assertEqual(self.store.recovered_profiles, ("jarvis",))
 
+    def test_failed_clear_commit_restores_previous_backup_and_memory(self):
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            store=self.store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis")
+        registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        registry.rename(session.session_id, profile_id="jarvis", title="Before clear")
+        primary = self.store._path("jarvis")
+        backup = self.store._backup_path("jarvis")
+        previous_primary = primary.read_bytes()
+        previous_backup = backup.read_bytes()
+        real_replace = __import__("os").replace
+
+        def fail_primary_replace(source, destination):
+            if Path(destination) == primary:
+                raise OSError("simulated primary commit failure")
+            return real_replace(source, destination)
+
+        with patch("core.assistant_session_store.os.replace", side_effect=fail_primary_replace):
+            with self.assertRaisesRegex(RuntimeError, "could not be cleared"):
+                registry.clear_history(session.session_id, profile_id="jarvis")
+
+        self.assertEqual(primary.read_bytes(), previous_primary)
+        self.assertEqual(backup.read_bytes(), previous_backup)
+        self.assertEqual(len(registry.get(session.session_id, profile_id="jarvis").messages), 2)
+
     def test_delete_updates_backup_so_deleted_session_cannot_return(self):
         registry = AssistantSessionRegistry(
             lambda profile: profile == "jarvis",
