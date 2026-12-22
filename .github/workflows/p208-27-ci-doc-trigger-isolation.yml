@@ -1,33 +1,5 @@
 name: BATMAN P208.27 CI documentation trigger isolation
 on:
-  push:
-    branches: [qa/p208-27-ci-doc-trigger-scope]
-    paths:
-      - ".github/workflows/batman-p133-viseme-interrupt-epoch.yml"
-      - ".github/workflows/batman-p134-interruptible-output.yml"
-      - ".github/workflows/batman-p135-output-stream-identity.yml"
-      - ".github/workflows/batman-p136-audio-device-handover.yml"
-      - ".github/workflows/batman-p137-audio-hotplug-recovery.yml"
-      - ".github/workflows/batman-p138-audio-routing-dashboard.yml"
-      - ".github/workflows/batman-p139-audio-runtime-health.yml"
-      - ".github/workflows/batman-p140-audio-stream-liveness.yml"
-      - ".github/workflows/batman-p141-audio-watchdog-session-lifecycle.yml"
-      - ".github/workflows/batman-p142-reconnect-request-coalescing.yml"
-      - ".github/workflows/batman-p143-reconnect-event-handoff.yml"
-      - ".github/workflows/batman-p144-reconnect-backoff-containment.yml"
-      - ".github/workflows/batman-p145-supervisor-cancellation.yml"
-      - ".github/workflows/batman-p146-failure-classification.yml"
-      - ".github/workflows/batman-p147-supervisor-failure-reporting.yml"
-      - ".github/workflows/batman-p148-safe-runtime-restart.yml"
-      - ".github/workflows/batman-p149-runtime-resource-quiescence.yml"
-      - ".github/workflows/batman-p150-graceful-voice-shutdown.yml"
-      - ".github/workflows/batman-p151-shutdown-coordinator.yml"
-      - ".github/workflows/batman-p152-runtime-unwind-boundary.yml"
-      - ".github/workflows/batman-p153-graceful-window-close.yml"
-      - ".github/workflows/batman-p154-threadsafe-ui-quit.yml"
-      - ".github/workflows/batman-p155-shutdown-contract-alignment.yml"
-      - ".github/workflows/batman-p156-arabic-visemes.yml"
-      - ".github/workflows/p208-27-ci-doc-trigger-isolation.yml"
   pull_request:
     branches: [qa/p208-26-nested-recovery-directory-identity]
     paths:

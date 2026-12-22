@@ -2175,3 +2175,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Rechecks the original source after settings activation. A race-time source change restores the original configured root and keeps the destination and recovery journal.
 - If settings rollback fails, both data roots and the journal remain preserved; the error explicitly requires manual review.
 - Exact-head Ubuntu/Windows CI pending; manual Windows/external-drive acceptance remains outstanding.
+
+- P208.27 removes duplicate push triggers from the focused P208.24–P208.27 workflows. Their PR path filters remain active; exact-head jobs are still queued and must complete before merge.

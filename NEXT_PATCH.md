@@ -1359,3 +1359,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Validate the full P208.17–P208.23 stack in dependency order; do not merge until exact-head required checks pass.
 - Complete owner-device Windows GUI/external-drive acceptance for refresh, recovery, migration, export and manual cleanup.
 - Resume the wider BATMAN roadmap: assistant/session orchestration, concurrent assistants, permission/approval controls, Personas and Avatar Creator.
+
+- P208.24–P208.27 focused workflows now use pull-request validation only, avoiding duplicate push and PR runs for the same patch head.

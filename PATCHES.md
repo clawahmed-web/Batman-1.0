@@ -1918,3 +1918,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Audited the 24 P133–P156 audio/shutdown workflows plus P106 approval cancellation; removed shared documentation triggers from the workflows that contained them that were being launched by unrelated PATCHES.md and NEXT_PATCH.md edits.
 - Those workflows remain scoped to their own runtime source, test, and workflow files, so actual code changes still run their relevant checks while documentation-only patch updates no longer fan out into unrelated suites.
 - Added a focused workflow that audits the 24 workflow definitions. Existing queued runs are not retroactively cancelled; exact-head CI remains pending.
+
+- P208.27 also removes duplicate push-plus-pull_request execution from the four focused P208.24–P208.27 workflows; pull-request CI remains the single validation path for reviewable patch branches.

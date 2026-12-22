@@ -1,14 +1,5 @@
 name: BATMAN P208.26 nested recovery directory identity
 on:
-  push:
-    branches: [qa/p208-26-nested-recovery-directory-identity]
-    paths:
-      - "app/core/storage_migration.py"
-      - "tests/test_p208_13_migration_recovery_journal.py"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
-      - "HANDOFF.md"
-      - ".github/workflows/p208-26-nested-recovery-directory-identity.yml"
   pull_request:
     branches: [qa/p208-25-recovery-root-directory-identity]
     paths:

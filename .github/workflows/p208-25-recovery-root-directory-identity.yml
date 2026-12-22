@@ -1,15 +1,6 @@
 name: BATMAN P208.25 recovery root directory identity
 
 on:
-  push:
-    branches: [qa/p208-25-recovery-root-directory-identity]
-    paths:
-      - "app/core/storage_migration.py"
-      - "tests/test_p208_13_migration_recovery_journal.py"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
-      - "HANDOFF.md"
-      - ".github/workflows/p208-25-recovery-root-directory-identity.yml"
   pull_request:
     branches: [qa/p208-24-no-follow-recovery-source-hashing]
     paths:
