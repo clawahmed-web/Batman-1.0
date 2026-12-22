@@ -194,6 +194,17 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertTrue(target.exists())
         self.assertTrue(source.exists())
 
+    def test_recovery_refuses_destination_that_overlaps_another_managed_root(self):
+        (self.archives / "owned.json").write_text("archive data", encoding="utf-8")
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        recovery_id = service._write_recovery_record(
+            "conversations", self.conversations, self.archives
+        )
+        with self.assertRaisesRegex(StorageMigrationError, "overlaps another managed"):
+            service.resolve_pending_recovery(recovery_id, action="discard")
+        self.assertTrue((self.archives / "owned.json").exists())
+        self.assertEqual(len(service.list_pending_recoveries()), 1)
+
     def test_recovery_rejects_invalid_action_and_identifier(self):
         service, record, target, source = self._create_pending_recovery("recover-invalid")
         with self.assertRaisesRegex(ValueError, "action must be"):
