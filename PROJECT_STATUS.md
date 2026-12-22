@@ -483,3 +483,6 @@ Date: 22 December 2026
 - Added regressions for interrupted backup removal, tombstone precedence, and clean reactivation with fresh data.
 - Dedicated Ubuntu/Windows workflow compiles the application and repeats the P200–P208.3 persistence/conversation suites three times.
 - Exact-head CI and owner-device Windows acceptance are pending. Merge order: P208 → P208.1 → P208.2 → P208.3 → P208.4.
+
+- Privacy-clear hardening: a separate `.json.clearing` marker now hides both snapshots while an explicit history clear commits the empty backup and primary. If the process stops between writes, a fresh store returns an empty history instead of exposing an older transcript. The marker is removed only after both snapshots are committed; failed pre-commit writes attempt rollback and retain the marker if rollback cannot be verified.
+- Added restart/interruption coverage for a clear operation stopped after the backup update, plus assertions that successful clear updates both copies before removing the marker.
