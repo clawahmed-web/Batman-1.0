@@ -1935,3 +1935,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added a focused workflow that audits the 24 workflow definitions. Existing queued runs are not retroactively cancelled; exact-head CI remains pending.
 
 - P208.27 also removes duplicate push-plus-pull_request execution from the four focused P208.24–P208.27 workflows; pull-request CI remains the single validation path for reviewable patch branches.
+
+
+## P208.29 — persistent storage writer and quota coverage audit
+- Added `handoff/P208.29-storage-writer-audit.md` documenting verified quota integration boundaries across archive, session, transfer, migration, profile lifecycle and review/settings UI modules.
+- Confirmed quota enforcement is per configured root and only applies to cooperating writers supplied with a quota manager; migration manifests/journals and profile-removal metadata are outside the three measured content roots by default.
+- Source audit only. No runtime tests or universal quota coverage are claimed. P208.28 exact-head CI remains queued.
+
+- Expanded the inventory to task-history SQLite, task JSON/workdirs, avatar VRM/profile/accessory stores, saved Personas and long-term memory JSON. These stores do not accept quota managers in the inspected implementations; construction-site root ownership remains to be traced.

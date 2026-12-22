@@ -155,3 +155,9 @@ Read [AGENTS.md](AGENTS.md), [HANDOFF.md](HANDOFF.md), [PATCHES.md](PATCHES.md) 
 Keep BATMAN, assistant identities (including ALFRED and JARVIS), Personas and Avatars separate. Sensitive actions require explicit approval. Never claim CI proves owner-device, physical audio, Android or visual VRM acceptance. The Autonomous Self-Development Engine is deferred until the user-facing interface is complete and accepted.
 
 The BATMAN desktop defaults to a Gotham-inspired gold-on-black palette; users can choose another accent in Appearance. The default background includes a quiet Gotham skyline, with grid, hex, stars and plain alternatives.
+
+
+## Current storage audit — P208.29
+The active development audit found that storage quotas are per-root and apply to cooperating writers that receive a quota manager; they are not yet a universal cap over every BATMAN data category. Migration/profile journals and avatar data need a unified read-only inventory before enforcement can safely be centralized. See `handoff/P208.29-storage-writer-audit.md`. This audit is on an unmerged branch and is not part of the verified mainline.
+
+The P208.29 audit also identified task history/workdirs, avatar models/appearance/accessories, saved Personas and long-term memory as additional persistent categories needing ownership and quota review.

@@ -1,3 +1,14 @@
+## P208.29 expanded writer coverage
+- Further source inspection found persistent stores for task-history SQLite, task JSON/turn history/workdirs, avatar VRM/appearance/accessories, saved Personas and profile long-term memory. The inspected store implementations do not accept quota managers.
+- Some storage roots are injected by callers; construction sites remain part of the audit before any central quota implementation.
+- This remains source inspection, not a complete repository-wide proof or runtime test result.
+
+# P208.29 source-audit update
+- Active audit branch: `qa/p208-29-storage-writer-audit`, stacked on P208.28 / PR #261.
+- Source evidence confirms per-root quota reservations are opt-in at writer construction; migration journals/manifests, profile-removal journals and avatar quarantine data are not all included in the current Conversations/Archive/Backups totals.
+- This does not establish a complete repository-wide writer inventory. The audit report identifies the next discovery steps.
+- P208.28 exact-head CI was still queued at run 51170178616 in the latest observation. No P208.29 tests were run; no merge is proposed.
+
 # BATMAN 1.0 — verified branch-aware status (22 December 2026)
 
 ## Integration baseline
