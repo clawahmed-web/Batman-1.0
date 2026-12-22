@@ -1,4 +1,4 @@
-"""P208/P209: explicit local session persistence and strict input validation."""
+"""P208/P208.1: explicit local session persistence and strict input validation."""
 import json
 import tempfile
 import unittest
