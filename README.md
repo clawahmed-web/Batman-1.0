@@ -6,12 +6,13 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 - Latest merged patch: **P172** / PR #184, merge `dc82c57c98f9f36f3f830419c8ced603ed197e20`; exact-head validation **54/54 passed**.
 - P173 / PR #188: provider settings accessibility; exact-head CI pending final portable-build check.
-- P174 / PR #189: audio device panel accessibility; corrected class placement and exact-head checks running.
+- P174 / PR #189: audio device panel accessibility, with corrected class placement and focused test.
 - P175 / PR #190: Persona Library and assistant profile dialog accessibility.
 - P176 / PR #191: Customize Assistant accessibility and keyboard-operated hue wheel.
 - P177 / PR #192: Plugin Manager accessibility and state-aware toggles.
 - P178 / PR #193: permission prompts, sensitive-action confirmation and grant manager accessibility.
-- P179: profile-scoped memory viewer accessibility and fact-specific removal descriptions.
+- P179 / PR #194: profile-scoped memory viewer and fact-specific removal accessibility.
+- P180: clipboard quick actions with accessible transformation descriptions.
 - The approved **200-patch roadmap covers the complete BATMAN 1.0 product**, not only the interface.
 - Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain deferred and distinct from automated CI.
 - The interface remains under development. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
