@@ -2,7 +2,7 @@
 - Session reads, writes, and profile deletion validate both live and backup roots through their quota managers before touching snapshot files; privacy tombstones are checked before backup-root inspection.
 - Legacy backup migration now preserves both copies when a different but valid recovery snapshot already occupies the destination. It never overwrites a valid destination and does not repeatedly report a normal stale legacy copy as a failure.
 - Added regression coverage for a backup root replaced by a symlink and for conflicting valid recovery snapshots.
-- Current test matrix: 139 test methods per pass, three passes per OS (417 per OS; 828 across Ubuntu and Windows).
+- Current test matrix: 139 test methods per pass, three passes per OS (417 per OS; 834 across Ubuntu and Windows).
 
 ## P208.5 — legacy recovery backup migration (22 December 2026)
 - On startup, legacy .json.bak snapshots still located beside live conversation snapshots are copied to the configured Backups root.
@@ -23,7 +23,7 @@
 - Fixed P206's AST regression test: its class filter referenced the comprehension variable before binding. This was the cause of the P208.4 Ubuntu/Windows CI failure; the correction is committed on both the P208.4 base branch and the P208.5 branch.
 - Protected Library folders now mark every descendant file as protected in inventory, not just the folder entry or an exact file path.
 - Archive retries are idempotent when the exact same conversation and assistant metadata already exist. A different copy under the same conversation ID is never overwritten.
-- P208.5 regression matrix now contains 139 test methods per pass (417 test-method executions per OS; 828 across Ubuntu and Windows). Latest exact-head runs are queued; results are not yet green.
+- P208.5 regression matrix now contains 139 test methods per pass (417 test-method executions per OS; 834 across Ubuntu and Windows). Latest exact-head runs are queued; results are not yet green.
 
 ## P208.5 manual storage review and clear-history protection
 - Added a size-aware Manage Storage dialog listing active conversations across assistants, largest estimated size first, with explicit checkboxes.
