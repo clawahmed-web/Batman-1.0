@@ -4,11 +4,17 @@
 - P170 / PR #181 merged; 43/43 exact-head workflows passed.
 - P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
 - P172 / PR #184 merged as `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
+- P173 / PR #188 merged as `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
 
 ## Active sequence
-- P173 / PR #188: provider mode cards, selectors, dynamic fields, actions and status accessibility. See `handoff/P173.md`.
-- P174: microphone/speaker device, live test, routing status, volume and apply/close accessibility. See `handoff/P174.md`.
-- Merge in order P173 → P174. Retarget P174 to main after P173 merges.
+- P174 / PR #189: microphone/speaker selection, live test, routing, volume and apply/close accessibility. See `handoff/P174.md`.
+- P175 / PR #190: Persona Library and Create Assistant Profile dialogs. See `handoff/P175.md`.
+- P176 / PR #191: Customize Assistant controls and keyboard hue-wheel support. See `handoff/P176.md`.
+- P177 / PR #192: Plugin Manager accessibility and state-aware toggles. See `handoff/P177.md`.
+- P178 / PR #193: sensitive-action confirmation, assistant data-sharing approval and persistent grant manager. See `handoff/P178.md`.
+- P179 / PR #194: profile-scoped memory viewer and fact-specific removal. See `handoff/P179.md`.
+- P180 / PR #195: clipboard quick-action labels and transformation descriptions. See `handoff/P180.md`.
+- Merge in order P174 → P175 → P176 → P177 → P178 → P179 → P180; retarget stacked branches after prerequisites merge.
 
 ## Project-wide scope and acceptance
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
