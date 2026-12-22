@@ -1,0 +1,36 @@
+name: BATMAN P188 first-run setup accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/overlays.py"
+      - "tests/test_p188_first_run_accessibility.py"
+      - ".github/workflows/batman-p188-first-run-accessibility.yml"
+  push:
+    branches: ["qa/p188-first-boot-accessibility"]
+permissions:
+  contents: read
+jobs:
+  first-run:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat first-run and adjacent overlay regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p188_first_run_accessibility
+            python -m unittest tests.test_p170_delegation_input_accessibility
+            python -m unittest tests.test_p171_avatar_studio_accessibility
+          done
