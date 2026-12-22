@@ -339,10 +339,13 @@ class AssistantConversationHub(QDialog):
         state = " · WARNING" if usage.warning else ""
         if usage.full:
             state = " · FULL — new conversations paused"
-        self._storage_status.setText(
+        status = (
             f"Conversation Library: {used_gb:.2f} / {quota_gb:.2f} GB · "
             f"{remaining_gb:.2f} GB remaining{state}"
         )
+        if usage.full:
+            status += "\\nOpen MANAGE STORAGE to choose what to remove. Nothing is deleted automatically."
+        self._storage_status.setText(status)
         self._storage_blocked = usage.full
 
     def _open_storage_settings(self):
