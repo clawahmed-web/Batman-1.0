@@ -7,10 +7,11 @@
 - P171 exact-head validation: 52/52 workflows passed.
 
 ## Active development
-- P173 / PR #188: provider panel accessibility; exact-head Ubuntu/Windows checks pending.
-- P174 / PR #189: audio device panel accessibility, stacked on P173.
-- P175 / PR #190: Persona and profile dialog accessibility, stacked on P174.
-- P176: Customize Assistant accessibility and keyboard hue wheel, stacked on P175.
+- P173 / PR #188: provider panel accessibility; exact-head checks pending.
+- P174 / PR #189: audio device panel accessibility; corrected panel identity placement and test coverage.
+- P175 / PR #190: Persona and profile dialog accessibility; CI rerun with missing Qt system/runtime dependencies installed.
+- P176 / PR #191: Customize Assistant accessibility and keyboard hue wheel.
+- P177: Plugin Manager accessibility and state-aware plugin toggles.
 
 ## Whole-product scope
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
