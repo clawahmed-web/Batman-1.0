@@ -1571,12 +1571,12 @@ Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit A
 - Autonomous Self-Development Engine remains deferred until the user-facing interface is completed and accepted.
 
 
-## P208.4 — crash-safe profile deletion (candidate, 22 December 2026)
+## P208.4 — crash-safe profile deletion and transcript clearing (candidate, 22 December 2026)
 - Branch: `qa/p208-4-transactional-profile-delete-v2`, stacked on the latest P208.3 / PR #234 head.
 - Profile-store deletion now commits a per-profile tombstone before removing the primary and backup snapshots. If either unlink fails or the process stops midway, restore checks the tombstone first and cannot resurrect an old transcript from a surviving copy.
 - A future explicit save reactivates the profile only after removing stale primary/backup files; the tombstone is removed before the new snapshot is committed, so interrupted reactivation remains fail-closed rather than reviving deleted data.
 - Added regressions for interrupted backup removal, tombstone precedence, and clean reactivation with fresh data.
-- Dedicated Ubuntu/Windows workflow compiles the application and repeats the P200–P208.3 persistence/conversation suites three times.
+- Dedicated Ubuntu/Windows workflow compiles the application and repeats the P200–P208.4 persistence/conversation suites three times. The P208.3 recovery test module now contains 22 focused test cases, including P208.4 deletion/clear failure and restart scenarios.
 - Exact-head CI and owner-device Windows acceptance are pending. Merge order: P208 → P208.1 → P208.2 → P208.3 → P208.4.
 
 - Privacy-clear hardening: a separate `.json.clearing` marker now hides both snapshots while an explicit history clear commits the empty backup and primary. If the process stops between writes, a fresh store returns an empty history instead of exposing an older transcript. The marker is removed only after both snapshots are committed; failed pre-commit writes attempt rollback and retain the marker if rollback cannot be verified.
