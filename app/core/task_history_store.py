@@ -69,6 +69,7 @@ class TaskHistoryStore:
             if "batch_id" not in columns:
                 db.execute("ALTER TABLE task_history ADD COLUMN batch_id TEXT")
             db.execute("CREATE INDEX IF NOT EXISTS idx_task_history_updated ON task_history(updated_at)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_task_history_created ON task_history(created_at, task_id)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_task_history_batch ON task_history(batch_id)")
             db.execute("""
                 CREATE TABLE IF NOT EXISTS task_result_shares (
@@ -247,7 +248,7 @@ class TaskHistoryStore:
         with self._connect() as db:
             rows = db.execute(
                 """SELECT task_id, sender_profile, recipient_profile, status, created_at, updated_at, batch_id
-                   FROM task_history""" + where + " ORDER BY updated_at DESC, task_id ASC LIMIT ? OFFSET ?", params
+                   FROM task_history""" + where + " ORDER BY created_at DESC, task_id ASC LIMIT ? OFFSET ?", params
             ).fetchall()
         return tuple(TaskHistoryRecord(**dict(row)) for row in rows)
 
