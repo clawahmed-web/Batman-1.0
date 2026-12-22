@@ -640,6 +640,19 @@ class AgentTaskPanel(QDialog):
             query, status=status, limit=self._history_page_size, offset=offset,
         )
         snapshot_by_id = {item.task_id: item for item in all_snapshots}
+        live_ticket_order = {
+            item.task_id: index for index, item in enumerate(all_snapshots)
+        }
+        # Preserve the live approval FIFO within the visible page. The SQL
+        # order still determines page membership and stable history boundaries.
+        page_records = tuple(sorted(
+            page_records,
+            key=lambda record: (
+                (0, live_ticket_order[record.task_id])
+                if record.task_id in live_ticket_order
+                else (1, -record.created_at, record.task_id)
+            ),
+        ))
         self.tasks.clear()
         for record in page_records:
             live = snapshot_by_id.get(record.task_id)
