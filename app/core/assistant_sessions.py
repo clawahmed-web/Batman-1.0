@@ -101,6 +101,18 @@ class AssistantSessionRegistry:
                         "pinned": session.pinned,
                     }
 
+    def refresh_profile_catalog(self, profile_ids) -> None:
+        """Refresh the allowed profile set after a committed custom-profile removal."""
+        allowed = frozenset(self._profile_id(value) for value in profile_ids)
+        with self._lock:
+            orphaned = {
+                row["profile_id"] for row in self._sessions.values()
+                if row["profile_id"] not in allowed
+            }
+            if orphaned:
+                raise RuntimeError("Cannot refresh profiles while removed profiles still own live sessions")
+            self._profile_exists = lambda profile_id: profile_id in allowed
+
     @property
     def capacity(self) -> int:
         """Configured global interactive-session capacity."""

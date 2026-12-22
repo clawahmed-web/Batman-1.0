@@ -261,6 +261,66 @@ class TaskHistoryStore:
                 )
             return cur.rowcount == 1
 
+    def profile_inventory(self, profile_id: str) -> dict:
+        """Count task/share metadata and active work involving a profile as sender or recipient."""
+        profile_id = self._text(profile_id, "profile_id")
+        with self._connect() as db:
+            tasks = db.execute(
+                f"""SELECT status, COUNT(*) AS count FROM task_history
+                    WHERE sender_profile=? OR recipient_profile=?
+                    GROUP BY status""",
+                (profile_id, profile_id),
+            ).fetchall()
+            shares = db.execute(
+                f"""SELECT status, COUNT(*) AS count FROM task_result_shares
+                    WHERE sender_profile=? OR recipient_profile=?
+                    GROUP BY status""",
+                (profile_id, profile_id),
+            ).fetchall()
+        task_counts = {row["status"]: row["count"] for row in tasks}
+        share_counts = {row["status"]: row["count"] for row in shares}
+        active_tasks = sum(task_counts.get(status, 0) for status in ACTIVE_STATUSES)
+        active_shares = sum(share_counts.get(status, 0) for status in ACTIVE_STATUSES)
+        return {
+            "profile_id": profile_id,
+            "task_record_count": sum(task_counts.values()),
+            "active_task_count": active_tasks,
+            "task_status_counts": task_counts,
+            "result_share_count": sum(share_counts.values()),
+            "active_result_share_count": active_shares,
+            "result_share_status_counts": share_counts,
+        }
+
+    def export_profile_metadata(self, profile_id: str) -> str:
+        """Export only opaque metadata for every task/share involving a profile."""
+        profile_id = self._text(profile_id, "profile_id")
+        with self._connect() as db:
+            tasks = db.execute(
+                """SELECT task_id, sender_profile, recipient_profile, status,
+                          created_at, updated_at, batch_id
+                   FROM task_history
+                   WHERE sender_profile=? OR recipient_profile=?
+                   ORDER BY updated_at DESC""",
+                (profile_id, profile_id),
+            ).fetchall()
+            shares = db.execute(
+                """SELECT share_id, source_task_id, share_task_id, sender_profile,
+                          recipient_profile, status, created_at, updated_at
+                   FROM task_result_shares
+                   WHERE sender_profile=? OR recipient_profile=?
+                   ORDER BY updated_at DESC""",
+                (profile_id, profile_id),
+            ).fetchall()
+        import json
+        from datetime import datetime, timezone
+        return json.dumps({
+            "schema": "batman.profile-task-metadata.v1",
+            "profile_id": profile_id,
+            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "tasks": [dict(row) for row in tasks],
+            "result_shares": [dict(row) for row in shares],
+        }, ensure_ascii=False, indent=2) + "\n"
+
     def prune(self, *, retention_days: int = 30) -> int:
         if type(retention_days) is not int or not 1 <= retention_days <= 3650:
             raise ValueError("retention_days must be an integer between 1 and 3650")

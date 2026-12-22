@@ -143,6 +143,7 @@ class MainWindow(QMainWindow):
         self._agent_dispatcher = None
         self._agent_task_panel = None
         self._assistant_session_registry = None
+        self._assistant_session_store = None
         self._assistant_storage_settings = None
         self._assistant_storage_settings_store = None
         self._assistant_storage_quota_manager = None
@@ -1302,6 +1303,7 @@ class MainWindow(QMainWindow):
         selected = get_active_profile().id
         self._profile_selector.setCurrentIndex(self._profile_selector.findData(selected))
         self._profile_selector.currentIndexChanged.connect(self._select_next_profile)
+        self._profile_selector.currentIndexChanged.connect(self._sync_profile_remove_button)
         lay.addWidget(self._profile_selector)
         self._add_profile_btn = QPushButton("+", w)
         self._add_profile_btn.setObjectName("createAssistantProfileButton")
@@ -1313,6 +1315,19 @@ class MainWindow(QMainWindow):
         self._add_profile_btn.setStyleSheet(btn_css("off"))
         self._add_profile_btn.clicked.connect(self._open_create_profile)
         lay.addWidget(self._add_profile_btn)
+        self._remove_profile_btn = QPushButton("−", w)
+        self._remove_profile_btn.setObjectName("removeAssistantProfileButton")
+        self._remove_profile_btn.setAccessibleName("Remove selected custom assistant profile")
+        self._remove_profile_btn.setToolTip(
+            "Remove a custom assistant after its conversations, tasks, backups and avatar are reviewed"
+        )
+        self._remove_profile_btn.setFixedSize(28, 28)
+        self._remove_profile_btn.setFont(px_font(14, QFont.Weight.Bold))
+        self._remove_profile_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._remove_profile_btn.setStyleSheet(btn_css("off"))
+        self._remove_profile_btn.clicked.connect(self._remove_assistant_profile)
+        lay.addWidget(self._remove_profile_btn)
+        self._sync_profile_remove_button()
         profile_pending = self._profile_restart_pending()
         self._profile_pending = QLabel(
             "RESTART TO APPLY" if profile_pending else ""
@@ -1547,6 +1562,286 @@ class MainWindow(QMainWindow):
             f"SYS: Custom assistant {profile.display_name} created. "
             "Restart BATMAN to apply its identity, memory and voice."
         )
+
+    def _sync_profile_remove_button(self, *_args):
+        """Enable removal only for an inactive user-created assistant."""
+        button = getattr(self, "_remove_profile_btn", None)
+        selector = getattr(self, "_profile_selector", None)
+        if button is None or selector is None:
+            return
+        try:
+            from core.assistant_profiles import DEFAULTS
+            from core.active_profile import get_active_profile
+            from core.runtime_identity import runtime_profile
+            builtins = {profile.id for profile in DEFAULTS}
+            profile_id = selector.currentData()
+            active_ids = {get_active_profile().id, runtime_profile().id}
+            button.setEnabled(
+                isinstance(profile_id, str)
+                and profile_id not in builtins
+                and profile_id not in active_ids
+            )
+        except Exception:
+            button.setEnabled(False)
+
+    def _remove_assistant_profile(self):
+        """Review and remove one inactive custom profile with explicit data disposition."""
+        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        from core.assistant_profiles import DEFAULTS, initialize_profiles
+        from core.active_profile import get_active_profile
+        from core.avatar_model_store import AvatarModelStore
+        from core.paths import config_dir
+        from core.profile_lifecycle import AssistantProfileLifecycle
+        from core.runtime_identity import runtime_profile
+        from core.storage_export import build_export_filename
+        from core.storage_item_transfer import StorageItemTransferService
+        from core.task_history_store import TaskHistoryStore
+
+        profile_id = self._profile_selector.currentData()
+        profiles = initialize_profiles()
+        profile = profiles.get(profile_id)
+        if profile is None:
+            QMessageBox.warning(self, "Assistant unavailable", "The selected profile no longer exists.")
+            return
+        if profile_id in {item.id for item in DEFAULTS}:
+            QMessageBox.information(self, "Built-in assistant", "Built-in assistant profiles cannot be removed.")
+            return
+        if profile_id in {get_active_profile().id, runtime_profile().id}:
+            QMessageBox.warning(
+                self, "Switch assistant first",
+                "The selected assistant is active in the saved profile or current runtime. "
+                "Select another assistant, restart BATMAN, then retry removal.",
+            )
+            return
+        if self._assistant_session_registry is None or self._assistant_session_store is None:
+            QMessageBox.information(
+                self, "Open Conversations first",
+                "Open Conversations once so BATMAN can load the Library and its recovery stores before profile removal.",
+            )
+            return
+        settings = self._assistant_storage_settings
+        try:
+            archive_store = self._get_assistant_archive_store()
+            avatar_store = AvatarModelStore(
+                allowed_profiles=initialize_profiles().keys()
+            )
+            lifecycle = AssistantProfileLifecycle(
+                profiles_path=config_dir() / "batman_profiles.json",
+                session_registry=self._assistant_session_registry,
+                session_store=self._assistant_session_store,
+                archive_store=archive_store,
+                avatar_store=avatar_store,
+            )
+            inventory = lifecycle.inventory(profile_id)
+            task_store = TaskHistoryStore()
+            task_inventory = task_store.profile_inventory(profile_id)
+        except Exception as exc:
+            QMessageBox.warning(self, "Assistant inventory unavailable", str(exc))
+            return
+
+        size_mb = lambda value: f"{value / (1024 ** 2):.2f} MB"
+        detail = (
+            f"Assistant: {profile.display_name} ({profile_id})\n\n"
+            f"Active conversations: {inventory['active_conversation_count']}\n"
+            f"Archived conversations: {inventory['archived_conversation_count']} ({size_mb(inventory['archived_conversation_bytes'])})\n"
+            f"Primary snapshot: {size_mb(inventory['primary_snapshot_bytes'])}\n"
+            f"Recovery backup: {size_mb(inventory['recovery_backup_bytes'])}\n"
+            f"Legacy backup: {size_mb(inventory['legacy_recovery_backup_bytes'])}\n"
+            f"Avatar data: {size_mb(inventory['avatar_data_bytes'])}\n"
+            f"Delegated task records: {task_inventory['task_record_count']}\n"
+            f"Active delegated tasks: {task_inventory['active_task_count']}\n"
+            f"Result-share records: {task_inventory['result_share_count']}\n"
+            f"Active result shares: {task_inventory['active_result_share_count']}\n\n"
+            "Conversation history will be archived and verified. Recovery backups require a separate export. "
+            "Task metadata must be exported if present; the original task database is retained. "
+            "The shared Persona library entry is not deleted. This action removes the custom assistant profile and its avatar."
+        )
+        answer = QMessageBox.question(
+            self, "Review custom assistant removal", detail,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+
+        def runtime_quiescent(candidate_id):
+            if candidate_id in {get_active_profile().id, runtime_profile().id}:
+                return False
+            if getattr(self, "_avatar_hud_profile_id", None) == candidate_id:
+                return False
+            for window in tuple(self._assistant_conversation_windows.values()):
+                session = getattr(window, "_session", None)
+                if session is not None and session.profile_id == candidate_id:
+                    return False
+            panel = getattr(self, "_agent_task_panel", None)
+            board = getattr(panel, "_board", None)
+            if board is not None:
+                if getattr(board, "_sender", None) == candidate_id:
+                    if any(not row[1].future.done() for row in board._tickets.values()):
+                        return False
+                for recipient, ticket, *_rest in board._tickets.values():
+                    if recipient == candidate_id and not ticket.future.done():
+                        return False
+            return True
+
+        def tasks_disposed(candidate_id):
+            current = task_store.profile_inventory(candidate_id)
+            if current["active_task_count"] or current["active_result_share_count"]:
+                QMessageBox.warning(
+                    self, "Delegated work still active",
+                    "Wait until every task and result-share request involving this assistant is terminal.",
+                )
+                return False
+            total = current["task_record_count"] + current["result_share_count"]
+            if not total:
+                return True
+            path_value, _ = QFileDialog.getSaveFileName(
+                self, "Export assistant task metadata",
+                f"BATMAN-{candidate_id}-task-history.json",
+                "JSON files (*.json)",
+            )
+            if not path_value:
+                return False
+            destination = Path(path_value).expanduser().absolute()
+            payload = task_store.export_profile_metadata(candidate_id).encode("utf-8")
+            created = False
+            try:
+                with destination.open("xb") as stream:
+                    created = True
+                    stream.write(payload)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                exported = destination.read_bytes()
+                import hashlib
+                import json as json_module
+                parsed = json_module.loads(exported.decode("utf-8"))
+                if (
+                    hashlib.sha256(exported).digest() != hashlib.sha256(payload).digest()
+                    or parsed.get("profile_id") != candidate_id
+                    or len(parsed.get("tasks", [])) + len(parsed.get("result_shares", [])) != total
+                ):
+                    raise ValueError("Task metadata export verification failed")
+                QMessageBox.information(
+                    self, "Task metadata exported",
+                    f"Verified {total} metadata record(s). SHA-256: {hashlib.sha256(exported).hexdigest()}\n"
+                    "The original task database records were retained.",
+                )
+                return True
+            except FileExistsError:
+                QMessageBox.warning(self, "Export file already exists", "Choose a new filename; existing files are never overwritten.")
+                return False
+            except (OSError, ValueError, UnicodeError) as exc:
+                if created:
+                    destination.unlink(missing_ok=True)
+                QMessageBox.warning(self, "Task export failed", str(exc))
+                return False
+
+        def backups_disposed(candidate_id, backup_paths):
+            destination_root = QFileDialog.getExistingDirectory(
+                self, "Export recovery backups before removing assistant", str(Path.home())
+            )
+            if not destination_root:
+                return False
+            roots = [
+                settings.conversation_root,
+                settings.backup_root,
+            ]
+            roots = [root for root in roots if root]
+            destination_path = Path(destination_root).expanduser().resolve()
+            for managed_root in roots:
+                managed_path = Path(managed_root).expanduser().resolve()
+                if destination_path == managed_path or managed_path in destination_path.parents:
+                    QMessageBox.warning(
+                        self, "Choose an external export folder",
+                        "Recovery backups must be copied outside the managed conversation and backup folders.",
+                    )
+                    return False
+            transfer = StorageItemTransferService(roots)
+            copied = []
+            for source in backup_paths:
+                kind = (
+                    "legacy_backup"
+                    if source == self._assistant_session_store._legacy_backup_path(candidate_id)
+                    else "backup"
+                )
+                filename = build_export_filename(kind, candidate_id, source)
+                destination = Path(destination_root) / filename
+                try:
+                    result = transfer.transfer(source, destination, operation="copy")
+                    copied.append(f"{filename} · SHA-256 {result.sha256}")
+                except (OSError, ValueError, RuntimeError) as exc:
+                    QMessageBox.warning(
+                        self, "Recovery backup export incomplete",
+                        f"Could not export {source.name}: {exc}\nNo assistant data has been removed.",
+                    )
+                    return False
+            QMessageBox.information(
+                self, "Recovery backups verified",
+                "Copied and verified:\n" + "\n".join(copied)
+                + "\n\nOriginal recovery backups remain until profile removal commits.",
+            )
+            return True
+
+        try:
+            result = lifecycle.remove_custom_profile(
+                profile_id,
+                confirmed=True,
+                active_profile_id=get_active_profile().id,
+                runtime_quiescent=runtime_quiescent,
+                tasks_disposed=tasks_disposed,
+                backups_disposed=backups_disposed,
+            )
+        except Exception as exc:
+            QMessageBox.warning(self, "Assistant was not removed", str(exc))
+            return
+
+        if self._agent_task_runtime is not None:
+            try:
+                self._agent_task_runtime.hub.unregister(profile_id)
+            except Exception:
+                pass
+        if self._agent_dispatcher is not None:
+            try:
+                self._agent_dispatcher.forget_profile_context(profile_id)
+            except Exception:
+                pass
+        if self._agent_task_panel is not None:
+            self._agent_task_panel.close()
+            self._agent_task_panel.deleteLater()
+            self._agent_task_panel = None
+        if self._assistant_conversation_hub is not None:
+            self._assistant_conversation_hub.close()
+            self._assistant_conversation_hub.deleteLater()
+            self._assistant_conversation_hub = None
+        try:
+            remaining_profiles = initialize_profiles()
+            self._assistant_session_registry.refresh_profile_catalog(remaining_profiles.keys())
+        except Exception as exc:
+            QMessageBox.warning(
+                self, "Assistant removed; refresh required",
+                "The profile was removed, but the open session catalog could not be refreshed. "
+                + str(exc),
+            )
+        from PyQt6.QtCore import QSignalBlocker
+        blocker = QSignalBlocker(self._profile_selector)
+        index = self._profile_selector.findData(profile_id)
+        if index >= 0:
+            self._profile_selector.removeItem(index)
+        active_id = get_active_profile().id
+        active_index = self._profile_selector.findData(active_id)
+        if active_index >= 0:
+            self._profile_selector.setCurrentIndex(active_index)
+        del blocker
+        self._sync_profile_remove_button()
+        self._log.append_log(f"SYS: Custom assistant {profile.display_name} removed after verified data disposition.")
+        if result.get("cleanup_pending"):
+            QMessageBox.warning(
+                self, "Assistant removed; avatar cleanup pending",
+                "The assistant was removed, but its quarantined avatar needs cleanup. "
+                + str(result.get("recovery_journal", "")),
+            )
+        else:
+            QMessageBox.information(self, "Assistant removed", "The custom assistant was removed. Its verified conversations remain in the archive.")
 
     def _tick_clock(self):
         self._clock_lbl.setText(time.strftime("%H:%M:%S"))
@@ -3813,6 +4108,7 @@ class MainWindow(QMainWindow):
                     backup_directory=storage_settings.backup_root,
                     backup_quota_manager=self._assistant_backup_quota_manager,
                 )
+                self._assistant_session_store = session_store
                 try:
                     migrated_backups, skipped_backups = session_store.migrate_legacy_backups()
                     if migrated_backups:
