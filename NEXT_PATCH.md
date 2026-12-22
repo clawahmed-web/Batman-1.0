@@ -1,6 +1,26 @@
 # BATMAN 1.0 — next patch pointer (22 December 2026)
 
 ## Verified state
+- P164 and P165 are merged into main; latest main commit is `386a376498ec685f891530a70607a02c93f8bd88`.
+- P164 passed 49/49 exact-head workflows.
+- P165 passed 25/25 exact-head workflows.
+- P166 PR #177 is active on `qa/p166-customize-validation-recovery`, head `88458bcb5f238727d9f6fa9ffe3e3c7fb001f9c1`, based directly on main.
+- P166 fixes the Customize form closing after a rejected profile save. Focused Ubuntu/Windows workflow passed; broader exact-head checks are still running.
+
+## Current patch
+**P166 — recover from Customize validation errors without losing edits.**
+
+## Required gates
+- Complete relevant P166 exact-head Ubuntu/Windows and compatibility checks.
+- Manual Windows test: duplicate name warning, form retention, correction/save, and Cancel accent rollback.
+- Merge only after required CI passes.
+- Keep owner-device acceptance separate from CI.
+
+---
+
+# BATMAN 1.0 — next patch pointer (22 December 2026)
+
+## Verified state
 - P164 merged into main as `2df79340707655737df84f2a38d618a735f716ad` after 49/49 exact-head workflows passed.
 - P165 PR #176 is retargeted to main; branch head `1a3ba390ddb7f424626c935194fce7416535510c`. Its focused workflow passed on the previous stacked base; retargeted exact-head validation is pending.
 - P166 is active on `qa/p166-customize-validation-recovery`, stacked on P165. It prevents the Customize form from closing after a rejected profile save and preserves unsaved user inputs.
