@@ -1,3 +1,26 @@
+# BATMAN 1.0 — verified project status (22 December 2026)
+
+## Mainline
+- Latest merged patch: P173 / PR #188.
+- Merge commit: `3897e717cb3512d610367d952af8e246619622f3`.
+- Current main ref: `f3d4e08e668efb025b3884c23f9bf7355248a785`; final commit is a documentation cleanup, not a feature patch.
+
+## Active development
+- P174–P199: ordered interface/accessibility stack.
+- P200–P207: interactive conversation/session stack.
+- P208 / PR #228: opt-in local session store; Ubuntu/Windows exact-head runs queued.
+- P208.1 / PR #230: strict snapshot validation follow-up; Ubuntu/Windows exact-head runs queued.
+- PR #231: documentation-only P209–P230 post-engine backlog reconciliation.
+
+## Product and acceptance boundaries
+- The 200-patch plan covers the complete product, not only the UI. Patches beyond P200 extend the roadmap; they do not redefine the original scope.
+- The interface is not declared complete. There is no fixed UI-only patch count in the approved plan; P174–P199 is the current ordered accessibility tranche, not a completion certificate.
+- Windows/Linux GUI, screen-reader, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- P208/P208.1 persistence is opt-in and plaintext; startup restore is not implemented.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Mainline
