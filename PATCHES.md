@@ -9,7 +9,8 @@
 - P176 active as PR #191: Customize Assistant labels and keyboard-operated hue wheel.
 - P177 active as PR #192: plugin discovery, built-in/broken states and state-aware enable/disable descriptions.
 - P178 active as PR #193: confirmation, scoped data-sharing approval and persistent grant revocation accessibility.
-- P179 active on `qa/p179-memory-panel-accessibility`: profile-scoped memory viewer, storage/privacy summary, fact metadata and category-specific removal.
+- P179 active as PR #194: profile-scoped memory viewer, storage/privacy summary, fact metadata and category-specific removal.
+- P180 active on `qa/p180-clipboard-panel-accessibility`: clipboard preview/dismiss controls and Translate/Summarise/Explain/Fix actions.
 - P001–P200 cover the whole BATMAN product, not only the UI.
 - Physical-device acceptance remains deferred and must not block source/test development. Do not claim device acceptance from CI.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
