@@ -2282,6 +2282,10 @@ class MemoryOverlay(_HudOverlay):
                 border-radius: 0px;
             }}
         """)
+        self.setAccessibleName("Assistant memory viewer")
+        self.setAccessibleDescription(
+            "Inspect facts stored for the active assistant profile, review their category and update date, and remove individual saved facts."
+        )
         self.setFixedWidth(self._OW)
 
         self._lay = QVBoxLayout(self)
@@ -2360,6 +2364,8 @@ class MemoryOverlay(_HudOverlay):
         profile = runtime_profile()
 
         hdr = QLabel(f"🧠  WHAT {profile.display_name.upper()} REMEMBERS")
+        hdr.setAccessibleName(f"Memory for {profile.display_name}")
+        hdr.setAccessibleDescription("Shows saved facts for the currently active assistant profile only.")
         hdr.setFont(hud_font(12, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         self._lay.addWidget(hdr)
@@ -2374,6 +2380,8 @@ class MemoryOverlay(_HudOverlay):
         cap = QLabel(f"{len(rows)} stored facts — newest first. "
                      f"Nothing here is sent anywhere; it lives in "
                      f"{store.relative_to(store.parents[2]).as_posix()} on this machine.")
+        cap.setAccessibleName("Memory storage and privacy summary")
+        cap.setAccessibleDescription("Reports the number of saved facts, their sort order and the local storage location for this assistant profile.")
         cap.setWordWrap(True)
         cap.setFont(hud_font(7))
         cap.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
@@ -2381,11 +2389,15 @@ class MemoryOverlay(_HudOverlay):
 
         if not rows:
             empty = QLabel("Nothing stored yet.")
+            empty.setAccessibleName("No saved memory facts")
+            empty.setAccessibleDescription("The active assistant profile has no saved memory facts.")
             empty.setFont(hud_font(9))
             empty.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
             self._lay.addWidget(empty)
         else:
             scroll = QScrollArea()
+            scroll.setAccessibleName("Saved memory facts")
+            scroll.setAccessibleDescription("Scroll through saved facts for the active assistant. Each row includes its category, update date and a control to remove that fact.")
             scroll.setWidgetResizable(True)
             scroll.setFixedHeight(min(420, 34 * len(rows) + 10))
             scroll.setStyleSheet(
@@ -2401,17 +2413,23 @@ class MemoryOverlay(_HudOverlay):
                 line = QHBoxLayout(); line.setSpacing(6)
                 txt = QLabel(f"<b>{r['key'].replace('_', ' ')}</b> "
                              f"<span style='color:{C.TEXT_MED}'>— {r['value']}</span>")
+                txt.setAccessibleName(f"Saved fact: {r['key'].replace('_', ' ')}")
+                txt.setAccessibleDescription(f"Saved memory value: {r['value']}")
                 txt.setWordWrap(True)
                 txt.setFont(hud_font(8))
                 txt.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
                 line.addWidget(txt, 1)
 
                 meta = QLabel(f"{r['category'][:4]} · {r['updated'] or '—'}")
+                meta.setAccessibleName(f"Memory category and update date for {r['key']}")
+                meta.setAccessibleDescription(f"Category: {r['category']}. Last updated: {r['updated'] or 'unknown'}")
                 meta.setFont(hud_font(7))
                 meta.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
                 line.addWidget(meta)
 
                 rm = QPushButton("✕")
+                rm.setAccessibleName(f"Forget saved memory fact {r['key']}")
+                rm.setAccessibleDescription(f"Remove the saved fact {r['key']} from the {r['category']} memory category for this assistant profile.")
                 rm.setFixedSize(20, 20)
                 rm.setFont(hud_font(8, QFont.Weight.Bold))
                 rm.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2434,6 +2452,8 @@ class MemoryOverlay(_HudOverlay):
             self._lay.addWidget(scroll)
 
         close = QPushButton("CLOSE")
+        close.setAccessibleName("Close assistant memory viewer")
+        close.setAccessibleDescription("Close the memory viewer without changing saved facts.")
         close.setFixedHeight(30)
         close.setFont(hud_font(9))
         close.setCursor(Qt.CursorShape.PointingHandCursor)
