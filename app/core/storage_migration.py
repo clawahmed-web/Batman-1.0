@@ -763,9 +763,15 @@ class StorageMigrationService:
         self._reject_symlink_components(root)
         self._recovery_directory_identity(root)
         identities = []
+
+        def fail_scan(error):
+            raise StorageMigrationError(
+                "Could not inspect every directory in the recovery tree"
+            ) from error
+
         try:
             for current, dirs, _names in os.walk(
-                root, topdown=True, followlinks=False
+                root, topdown=True, followlinks=False, onerror=fail_scan
             ):
                 current_path = Path(current)
                 info = current_path.lstat()
