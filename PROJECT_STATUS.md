@@ -1,3 +1,9 @@
+## P208.5 follow-up hardening (22 December 2026)
+- Fixed the P206 AST test defect that caused the latest P208.4 CI failure on both Ubuntu and Windows; the fix is present on the P208.4 base and P208.5 stack.
+- Protected-folder inheritance now covers descendant files in Library inventory.
+- Archive writes support safe idempotent retries after a prior archive succeeded but live deletion did not; conflicting data is never overwritten.
+- P208.5 matrix: 128 test methods per pass, run three times on Ubuntu and Windows. Current exact-head runs remain queued; do not claim pass until completed.
+
 ## P208.5 manual cleanup UI
 - Manage Storage lists active conversations across assistant profiles with approximate per-conversation sizes, pinned markers, and measured folder usage by category.
 - User selects specific conversations; no automatic pruning exists. Cleanup offers archive-first deletion or a separate explicit no-backup deletion action.
