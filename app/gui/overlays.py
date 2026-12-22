@@ -2923,6 +2923,8 @@ class RemoteKeyOverlay(QWidget):
                  bind_error: str = ""):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAccessibleName("Remote phone pairing")
+        self.setAccessibleDescription("Connect a phone to BATMAN using the short-lived QR code or the selectable manual URL and pairing key. The key expires automatically.")
         self.setStyleSheet(f"""
             RemoteKeyOverlay {{
                 background: rgba(0, 4, 12, 0.95);
@@ -2949,13 +2951,17 @@ class RemoteKeyOverlay(QWidget):
             w.setWordWrap(True)
             return w
 
-        lay.addWidget(_lbl("◈  REMOTE ACCESS", 12, True))
+        heading = _lbl("◈  REMOTE ACCESS", 12, True)
+        heading.setAccessibleName("Remote phone access")
+        lay.addWidget(heading)
         sep = QFrame(); sep.setFrameShape(QFrame.Shape.HLine)
         sep.setStyleSheet(f"color: {C.BORDER}; margin: 1px 0;")
         lay.addWidget(sep)
 
         # ── QR code ───────────────────────────────────────────────────────────
         self._qr_label = QLabel()
+        self._qr_label.setAccessibleName("Phone pairing QR code")
+        self._qr_label.setAccessibleDescription("Scan this QR code with the phone camera to open the temporary remote pairing page. Treat the code as private until it expires.")
         self._qr_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._qr_label.setFixedSize(176, 176)
         self._qr_label.setStyleSheet(
@@ -3013,6 +3019,8 @@ class RemoteKeyOverlay(QWidget):
                            align=Qt.AlignmentFlag.AlignLeft))
 
         self._url_lbl = QLabel(self._manual_url)
+        self._url_lbl.setAccessibleName("Manual phone pairing URL")
+        self._url_lbl.setAccessibleDescription("Selectable fallback address to open on the phone when the QR code cannot be scanned.")
         self._url_lbl.setFont(hud_font(8))
         self._url_lbl.setStyleSheet(f"color: {C.PRI_DIM}; background: transparent;")
         self._url_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -3021,6 +3029,8 @@ class RemoteKeyOverlay(QWidget):
         lay.addWidget(self._url_lbl)
 
         self._key_lbl = QLabel(key)
+        self._key_lbl.setAccessibleName("Temporary phone pairing key")
+        self._key_lbl.setAccessibleDescription("Enter this one-time key on the phone pairing page. Keep it private; it expires automatically and can be replaced with New Key.")
         self._key_lbl.setFont(hud_font(28, QFont.Weight.Bold))
         self._key_lbl.setStyleSheet(f"""
             color: {C.ACC};
@@ -3034,6 +3044,8 @@ class RemoteKeyOverlay(QWidget):
         lay.addWidget(self._key_lbl)
 
         self._timer_lbl = QLabel()
+        self._timer_lbl.setAccessibleName("Phone pairing key expiry and connection status")
+        self._timer_lbl.setAccessibleDescription("Shows how long the temporary pairing key remains valid or whether the phone has connected.")
         self._timer_lbl.setFont(hud_font(8))
         self._timer_lbl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
         self._timer_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -3041,6 +3053,8 @@ class RemoteKeyOverlay(QWidget):
 
         btn_row = QHBoxLayout(); btn_row.setSpacing(8)
         new_btn = QPushButton("NEW KEY")
+        new_btn.setAccessibleName("Generate a new phone pairing key")
+        new_btn.setAccessibleDescription("Replace the current temporary key and QR code with a new short-lived pairing credential.")
         new_btn.setFixedHeight(32)
         new_btn.setFont(hud_font(8, QFont.Weight.Bold))
         new_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -3055,6 +3069,8 @@ class RemoteKeyOverlay(QWidget):
         btn_row.addWidget(new_btn)
 
         close_btn = QPushButton("DISMISS")
+        close_btn.setAccessibleName("Dismiss remote phone pairing")
+        close_btn.setAccessibleDescription("Close the pairing panel and stop its visible countdown.")
         close_btn.setFixedHeight(32)
         close_btn.setFont(hud_font(8, QFont.Weight.Bold))
         close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -3117,6 +3133,7 @@ class RemoteKeyOverlay(QWidget):
         remaining = max(0, int(self._expiry - time.time()))
         m, s = divmod(remaining, 60)
         self._timer_lbl.setText(f"Key expires in  {m:02d}:{s:02d}")
+        self._timer_lbl.setAccessibleDescription(f"Temporary phone pairing key expires in {m} minutes and {s} seconds.")
         if remaining == 0:
             self._do_close()
 
@@ -3124,6 +3141,7 @@ class RemoteKeyOverlay(QWidget):
         """Call from any thread when a phone successfully connects."""
         self._ctimer.stop()
         self._key_lbl.setText("CONNECTED")
+        self._key_lbl.setAccessibleDescription("Phone successfully connected. The one-time pairing key is no longer active.")
         self._key_lbl.setStyleSheet(f"""
             color: {C.GREEN};
             background: rgba(34,197,94,0.08);
@@ -3138,6 +3156,7 @@ class RemoteKeyOverlay(QWidget):
             "color: #00ff88; background: #001a0d; border-radius: 10px;"
         )
         self._timer_lbl.setText("Phone connected — JARVIS ready")
+        self._timer_lbl.setAccessibleDescription("Phone connected successfully; the pairing countdown has stopped.")
         self._timer_lbl.setStyleSheet(f"color: {C.GREEN}; background: transparent;")
 
     def _refresh_key(self):
@@ -3151,6 +3170,7 @@ class RemoteKeyOverlay(QWidget):
                 self._manual_url     = manual or url
                 self._url_lbl.setText(self._manual_url)
                 self._key_lbl.setText(key)
+                self._key_lbl.setAccessibleDescription("A new one-time phone pairing key was generated. Keep it private; it expires automatically.")
                 self._auto_login_url = auto
                 self._update_qr(auto or url)
                 self._expiry = time.time() + 600
