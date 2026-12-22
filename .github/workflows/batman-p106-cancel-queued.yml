@@ -16,8 +16,10 @@ on:
       - "NEXT_PATCH.md"
       - "PATCHES.md"
       - "HANDOFF.md"
+      - "PROJECT_STATUS.md"
+      - "handoff/P106.md"
   push:
-    branches: ["qa/p106-cancel-queued-approvals-mainline-refresh"]
+    branches: ["qa/p106-cancel-queued-approvals-mainline-v2"]
   workflow_dispatch:
 concurrency:
   group: p106-cancel-queued-${{ github.ref }}
