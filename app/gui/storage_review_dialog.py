@@ -92,6 +92,14 @@ class StorageReviewDialog(QDialog):
         )
         self._export_selected.clicked.connect(self._export_selected_files)
         actions.addWidget(self._export_selected)
+        self._move_selected = QPushButton("MOVE SELECTED ARCHIVES/BACKUPS TO ANOTHER DRIVE")
+        self._move_selected.setAccessibleDescription(
+            "Move only the selected archived conversations or recovery backups. "
+            "The destination is verified before the original is removed; if removal "
+            "fails, both copies are retained."
+        )
+        self._move_selected.clicked.connect(self._move_selected_files)
+        actions.addWidget(self._move_selected)
         self._delete_no_backup = QPushButton("DELETE SELECTED WITHOUT BACKUP")
         self._delete_no_backup.setAccessibleDescription(
             "Delete selected conversations without an archive and permanently remove "
@@ -298,6 +306,7 @@ class StorageReviewDialog(QDialog):
             for entry in selected
         )
         self._export_selected.setEnabled(transferable)
+        self._move_selected.setEnabled(transferable)
         self._delete_archives.setEnabled(
             bool(selected) and all(entry[0] == "archive" for entry in selected)
         )
@@ -543,6 +552,95 @@ class StorageReviewDialog(QDialog):
             self._status_message(summary)
         except (OSError, ValueError, RuntimeError) as exc:
             QMessageBox.warning(self, "Storage export unavailable", str(exc))
+
+    def _move_selected_files(self) -> None:
+        """Move explicitly selected archive/backup files after verified publication."""
+        selected = self._selected()
+        allowed_kinds = ("backup", "legacy_backup", "archive")
+        if not selected or any(entry[0] not in allowed_kinds for entry in selected):
+            return
+        destination_root = QFileDialog.getExistingDirectory(
+            self, "Choose another-drive destination folder", str(Path.home())
+        )
+        if not destination_root:
+            return
+        target_root = Path(destination_root).expanduser().absolute()
+        roots = [
+            self._settings.conversation_root,
+            self._settings.archive_root,
+            self._settings.backup_root,
+        ]
+        roots = [Path(root).expanduser().absolute() for root in roots if root]
+        for managed_root in roots:
+            if (
+                target_root == managed_root
+                or managed_root in target_root.parents
+                or target_root in managed_root.parents
+            ):
+                QMessageBox.warning(
+                    self, "Invalid move destination",
+                    "Choose a destination folder outside all active BATMAN storage roots. "
+                    "This prevents moving a managed item into another Library category.",
+                )
+                return
+        detail = (
+            f"Move {len(selected)} selected archived/recovery file(s) to:\\n"
+            f"{target_root}\\n\\n"
+            "BATMAN first copies and verifies each destination with SHA-256. "
+            "Only then does it remove that item's original file. If source removal "
+            "fails or the source changes, the original is retained and both copies "
+            "are reported. Active conversations cannot be moved with this action."
+        )
+        if QMessageBox.question(
+            self, "Confirm verified storage move", detail,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        ) != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            transfer = StorageItemTransferService([str(root) for root in roots])
+            moved = []
+            retained = []
+            skipped = []
+            destinations = set()
+            for entry in selected:
+                kind = entry[0]
+                if kind == "archive":
+                    _, profile_id, session_id, source_value = entry
+                else:
+                    _, profile_id, source_value = entry
+                    session_id = ""
+                source = Path(source_value)
+                try:
+                    filename = build_export_filename(kind, profile_id, source, session_id)
+                    destination = target_root / filename
+                    normalized = os.path.normcase(str(destination.absolute()))
+                    if normalized in destinations:
+                        raise ValueError("Two selected items resolve to the same move filename")
+                    destinations.add(normalized)
+                    result = transfer.transfer(source, destination, operation="move")
+                    detail = (
+                        f"{filename} ({result.bytes_copied / (1024 ** 2):.2f} MB, "
+                        f"SHA-256 {result.sha256})"
+                    )
+                    if result.source_retained:
+                        retained.append(detail + " — verified destination created; original retained")
+                    else:
+                        moved.append(detail + " — original removed after verification")
+                except (OSError, ValueError, RuntimeError) as exc:
+                    skipped.append(f"{source.name}: {exc}")
+            summary = f"Moved {len(moved)} of {len(selected)} selected file(s)."
+            if moved:
+                summary += "\\n\\nMoved and verified:\\n" + "\\n".join(moved)
+            if retained:
+                summary += "\\n\\nBoth copies retained for review:\\n" + "\\n".join(retained)
+            if skipped:
+                summary += "\\n\\nNot moved:\\n" + "\\n".join(skipped)
+            QMessageBox.information(self, "Storage move result", summary)
+            self.refresh()
+            self._status_message(summary)
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Storage move unavailable", str(exc))
 
     def _delete_without_backup_selected(self) -> None:
         selected = self._selected()

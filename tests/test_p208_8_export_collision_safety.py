@@ -13,7 +13,9 @@ class StorageExportCollisionSafetyTests(unittest.TestCase):
         self.assertIn("filename = build_export_filename(", dialog)
         self.assertIn("result.sha256", dialog)
         self.assertIn('operation="copy"', dialog)
-        self.assertNotIn('operation="move"', dialog)
+        move = dialog.index("def _move_selected_files")
+        self.assertIn('operation="copy"', dialog[export:move])
+        self.assertIn('operation="move"', dialog[move:])
 
     def test_archive_names_include_profile_and_session_identity(self):
         first = build_export_filename("archive", "jarvis", Path("same-title.json"), "session-one")

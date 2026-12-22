@@ -1847,3 +1847,14 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added Ubuntu/Windows CI with compileall and three repeated recovery, quota, archive, transfer and migration regression runs.
 - Exact-head CI and manual Windows/external-drive acceptance remain pending. No local test run is claimed.
 - Next: extend reconciliation to normal completed migrations, retaining a durable acceptance record so the user can compare active-root measurements with the verified copy manifest before manually reviewing the retained old source.
+
+
+## P208.19 — verified managed-item move from Manage Storage (22 December 2026)
+- Branch: `qa/p208-19-managed-storage-item-move`, stacked on P208.18 / PR #251.
+- Added a separate MOVE SELECTED ARCHIVES/BACKUPS TO ANOTHER DRIVE action. Eligibility is limited to individually selected archived conversations and recovery/legacy backup files; active conversations remain excluded.
+- The destination must be outside every configured active storage root, preventing files from being silently moved into another managed Library category.
+- The move requires explicit confirmation (default No) and reuses the existing verified transfer service: staged copy, SHA-256 verification, atomic no-overwrite publication, then source removal.
+- If source removal fails or the source changes, both copies are retained and reported. Existing export remains copy-only.
+- Refreshes selectable inventory and measured usage after the operation; adds UI contract tests and Ubuntu/Windows CI with three repeated transfer, export, archive and quota regression runs.
+- Exact-head CI and manual Windows/external-drive acceptance are pending. No local test run is claimed.
+- Scope boundary: active conversation roots and configured storage locations continue to use the separate transactional migration workflow.
