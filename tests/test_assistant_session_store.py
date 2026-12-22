@@ -1,10 +1,11 @@
 """P208/P208.1: explicit local session persistence and strict input validation."""
 import json
 import tempfile
+from dataclasses import replace
 import unittest
 from pathlib import Path
 
-from core.assistant_sessions import AssistantSessionRegistry
+from core.assistant_sessions import AssistantSessionRegistry, SessionMessage
 from core.assistant_session_store import AssistantSessionStore
 
 
@@ -99,6 +100,18 @@ class AssistantSessionStoreTests(unittest.TestCase):
             self.store.load("jarvis")
         with self.assertRaises(ValueError):
             self.store.save("jarvis", [self.registry.create("jarvis")] * 2)
+
+    def test_save_rejects_malformed_session_ids_and_message_values(self):
+        session = self.registry.create("jarvis")
+        with self.assertRaises(ValueError):
+            self.store.save("jarvis", [replace(session, session_id=" padded ")])
+        with self.assertRaises(ValueError):
+            self.store.save("jarvis", [replace(session, messages=None)])
+        with self.assertRaises(ValueError):
+            self.store.save(
+                "jarvis",
+                [replace(session, messages=(SessionMessage([], "bad", 1),))],
+            )
 
     def test_oversized_snapshot_is_rejected(self):
         path, _ = self._saved_payload()
