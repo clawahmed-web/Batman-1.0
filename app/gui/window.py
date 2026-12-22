@@ -3768,6 +3768,8 @@ class MainWindow(QMainWindow):
         existing = self._assistant_conversation_windows.get(session.session_id)
         if existing is not None:
             existing._session = session
+            existing.setWindowTitle(f"{existing._profile_name} — {session.title}")
+            existing._heading.setText(f"{existing._profile_name}  ·  {session.title}")
             existing._render_history()
             existing._set_input_enabled(not bool(session.closed_at))
             existing._status.setText(
