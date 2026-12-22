@@ -797,6 +797,10 @@ class MainWindow(QMainWindow):
         out = self._video_sound_out if self._video_split else self._video_audio
         muted = bool(out and out.isMuted())
         self._video_mute_btn.setText("🔇  SOUND OFF" if muted else "🔊  SOUND ON")
+        self._video_mute_btn.setAccessibleDescription(
+            "Video sound is muted. Activate to turn it on."
+            if muted else "Video sound is on. Activate to mute it."
+        )
 
     def _toggle_video_mute(self) -> None:
         out = self._video_sound_out if self._video_split else self._video_audio
@@ -2163,6 +2167,8 @@ class MainWindow(QMainWindow):
         Hidden by default; appears when show_content() is called.
         """
         w = HoloPanel("BRIEFING", "")
+        w.setAccessibleName("Briefing panel")
+        w.setAccessibleDescription("Read-only search results, news, documents and assistant briefings.")
         w.setObjectName("ContentPanel")
         w.hide()
         # The panel paints its own title and time; these stand in for the
@@ -2501,6 +2507,8 @@ class MainWindow(QMainWindow):
 
     def _build_quiz_panel(self) -> QWidget:
         w = HoloPanel("QUIZ", "")
+        w.setAccessibleName("Interactive quiz panel")
+        w.setAccessibleDescription("Question-based quiz. The current question and progress are announced as the quiz advances.")
         w.setObjectName("QuizPanel")
         w.hide()
         self._quiz_title_lbl = PanelText(w, "title")
@@ -2589,8 +2597,7 @@ class MainWindow(QMainWindow):
         q = self._quiz["questions"][self._quiz["i"]]
         n, total = self._quiz["i"] + 1, len(self._quiz["questions"])
         self._quiz_count_lbl.setText(f"{n} / {total}")
-        self._quiz_count_lbl.setAccessibleName("Quiz progress")
-        self._quiz_count_lbl.setAccessibleDescription(f"Question {n} of {total}.")
+        self._quiz_panel.setAccessibleDescription(f"Quiz progress: question {n} of {total}.")
         self._quiz_q_lbl.setText(q.get("question", ""))
         self._quiz_q_lbl.setAccessibleDescription(f"Question {n} of {total}. {q.get('question', '')}")
         self._quiz_note_lbl.hide()
