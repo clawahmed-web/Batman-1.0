@@ -7,7 +7,7 @@
 - P205 adds explicit UTF-8 Markdown export to a user-selected local file.
 - P206 adds session capacity feedback and prevents unhandled capacity errors.
 - P207 adds confirmed transcript clearing while preserving session metadata.
-- Exact-head CI for P200–P207 is pending verification. Manual Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- P200 and P201 exact-head Ubuntu/Windows workflows passed; P202–P207 workflows remain queued. Manual Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
 - The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
 
 ---
