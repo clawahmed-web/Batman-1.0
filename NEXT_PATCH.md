@@ -1396,3 +1396,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Source, focused tests, Ubuntu workflow and handoff are committed. Exact-head CI pending; no success claimed.
 - Inventory is read-only and keeps Conversations, Archive, Backups and any additional registered roots independent. It refuses overlapping roots and reports unmeasurable roots as unavailable, never as zero.
 - Next: validate P208.27's corrected audit and the full P208.27 → P208.28 → P208.29 → P208.30 stack. Then trace all persistent writer construction sites and add root registrations only where ownership is verified. Do not centralize enforcement yet.
+
+- P208.27 follow-up: corrected exact-head audit passed (run `51183381798`); all 24 associated workflows passed on `45438d5be8629ad1657d63a3a7d1525120c82a`. Proceed to downstream validation in dependency order; do not use old failed/cancelled runs as current status.
