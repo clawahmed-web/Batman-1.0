@@ -57,7 +57,9 @@ class TaskActionAvailabilityTests(unittest.TestCase):
     def test_queued_cancellation_count_comes_from_current_approval_state(self):
         sync = ast.unparse(method("_sync_action_availability"))
         self.assertIn("row.approval_state == 'queued'", sync)
-        self.assertIn("queued_count > 0", sync)
+        self.assertIn("self.cancel_queued_button.setEnabled(True)", sync)
+        self.assertNotIn("self.cancel_queued_button.setEnabled(queued_count > 0)", sync)
+        self.assertIn("live queue", sync)
 
     def test_every_action_gets_selection_specific_accessible_guidance(self):
         sync = ast.unparse(method("_sync_action_availability"))
