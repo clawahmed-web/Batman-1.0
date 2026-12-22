@@ -11,8 +11,9 @@
 - P175 / PR #190: Persona Library and Create Assistant Profile dialogs. See `handoff/P175.md`.
 - P176 / PR #191: Customize Assistant controls and keyboard hue-wheel support. See `handoff/P176.md`.
 - P177 / PR #192: Plugin Manager accessibility and state-aware toggles. See `handoff/P177.md`.
-- P178: sensitive-action confirmation, assistant data-sharing approval and persistent grant manager. See `handoff/P178.md`.
-- Merge in order P173 → P174 → P175 → P176 → P177 → P178; retarget stacked branches after prerequisites merge.
+- P178 / PR #193: sensitive-action confirmation, assistant data-sharing approval and persistent grant manager. See `handoff/P178.md`.
+- P179: profile-scoped memory viewer, saved-fact metadata and category-specific remove actions. See `handoff/P179.md`.
+- Merge in order P173 → P174 → P175 → P176 → P177 → P178 → P179; retarget stacked branches after prerequisites merge.
 
 ## Project-wide scope and acceptance
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
