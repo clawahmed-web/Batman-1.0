@@ -25,6 +25,7 @@ class TaskStorageReviewDialog(QDialog):
         self.resize(820, 620)
         self._review = TaskBundleReviewService(tasks_dir(), reports_dir())
         self._export = TaskBundleExportService(tasks_dir(), reports_dir())
+        self._deleted_available = False
 
         layout = QVBoxLayout(self)
         intro = QLabel(
@@ -75,6 +76,10 @@ class TaskStorageReviewDialog(QDialog):
         layout.addLayout(actions)
 
         layout.addWidget(QLabel("DELETED ITEMS — RESTORE ORIGINAL TASK FILES"))
+        self._deleted_status = QLabel("Deleted Items inventory has not been checked.")
+        self._deleted_status.setAccessibleName("Deleted Items inventory status")
+        self._deleted_status.setWordWrap(True)
+        layout.addWidget(self._deleted_status)
         self._deleted_list = QListWidget()
         self._deleted_list.setAccessibleName("Previously deleted task bundles available for restoration")
         self._deleted_list.itemSelectionChanged.connect(self._sync_actions)
@@ -130,8 +135,32 @@ class TaskStorageReviewDialog(QDialog):
 
     def refresh_deleted(self) -> None:
         self._deleted_list.clear()
+        self._deleted_available = False
         service = TaskBundleDeleteService(tasks_dir(), reports_dir())
-        for entry in service.list_deleted():
+        try:
+            entries = service.list_deleted()
+        except Exception as exc:
+            # An unsafe, unreadable or malformed quarantine must never crash
+            # the whole storage-review dialog or look like an empty inventory.
+            item = QListWidgetItem(
+                f"UNAVAILABLE — REVIEW REQUIRED ({type(exc).__name__})"
+            )
+            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEnabled)
+            item.setToolTip(str(exc))
+            self._deleted_list.addItem(item)
+            self._deleted_status.setText(
+                "Deleted Items could not be inspected safely. No restore or purge action is available. "
+                "Preserve the quarantine folder and review the reported issue before changing it."
+            )
+            self._deleted_status.setToolTip(str(exc))
+            self._sync_actions()
+            return
+        self._deleted_available = True
+        self._deleted_status.setText(
+            f"{len(entries)} quarantined task bundle(s) available for review and restore."
+        )
+        self._deleted_status.setToolTip("")
+        for entry in entries:
             task_id = str(entry.get("task_id") or "")
             item = QListWidgetItem(
                 f"{entry.get('title') or task_id} · {entry.get('assistant') or 'Unknown'} · "
@@ -148,7 +177,9 @@ class TaskStorageReviewDialog(QDialog):
         selected = bool(self._selected_task_ids())
         self._export_selected.setEnabled(selected)
         self._delete_selected.setEnabled(selected)
-        self._restore_selected.setEnabled(bool(self._selected_deleted_task_id()))
+        self._restore_selected.setEnabled(
+            self._deleted_available and bool(self._selected_deleted_task_id())
+        )
 
     def delete_selected(self) -> None:
         task_ids = self._selected_task_ids()
