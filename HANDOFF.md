@@ -1,3 +1,11 @@
+# BATMAN 1.0 — P208.29 storage writer audit
+
+- Branch: `qa/p208-29-storage-writer-audit`, stacked on P208.28 / PR #261; parent head `821e4354c8bed7160695569486b83f797e6747a9`.
+- Added `handoff/P208.29-storage-writer-audit.md` with module-by-module evidence and safe implementation order.
+- Confirmed quota managers are optional per writer and scoped to individual roots; migration/profile journals and avatar data are not fully represented in the three-root Storage Review totals.
+- Audit only: no runtime tests executed, no universal enforcement claimed. P208.28 CI run 51170178616 was queued at last observation.
+- Do not merge around P208.27/P208.28 or earlier storage dependencies. Keep recovery evidence durable; never auto-delete or overwrite when full.
+
 # BATMAN 1.0 — P208.28 continuation documentation reconciliation
 
 - Branch: `qa/p208-28-continuation-doc-reconciliation`, based on P208.27 head `7bbd976ace114b069df7f8b5a09bb33e743341c6`.
