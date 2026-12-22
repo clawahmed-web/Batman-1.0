@@ -5,9 +5,10 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 ## Current development state
 
 - Latest merged patch: **P173** / PR #188; exact-head validation **34/34 passed**.
-- P174–P181: PRs #189–#196; P182–P186: PRs #197–#201, all in ordered interface sequence.
-- P187: PR #202, keyboard accessibility for icon actions, routine/task rows and application tiles.
-- P188: first-run setup accessibility, stacked on P187; exact-head CI pending.
+- P174–P181: PRs #189–#196; P182–P186: PRs #197–#201.
+- P187 / PR #202: keyboard accessibility for icon actions, routines, tasks and application tiles.
+- P188 / PR #203: first-run setup accessibility; exact-head CI pending.
+- P189: content, quiz, camera/video and runtime recovery accessibility; stacked on P188.
 - The approved **200-patch roadmap covers the complete BATMAN 1.0 product**, not only the interface.
 - Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain deferred and distinct from CI.
 - The interface remains under development. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
