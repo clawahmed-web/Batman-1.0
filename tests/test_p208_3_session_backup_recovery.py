@@ -304,6 +304,7 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertEqual(self.store.load("jarvis"), (fresh_session,))
 
     def test_delete_supersedes_clear_marker_even_when_both_snapshots_are_absent(self):
+        self.directory.mkdir(parents=True, exist_ok=True)
         clearing = self.store._clearing_path("jarvis")
         self.store._atomic_write(
             clearing,
