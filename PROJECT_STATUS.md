@@ -1,3 +1,10 @@
+## P208.5 storage settings follow-up
+- Canonical persistent preferences live in `app/core/storage_settings.py`; the duplicate preference model in `storage_quota.py` has been removed.
+- Settings support independent conversation/archive/backup paths and quotas, absolute non-overlapping roots, atomic JSON replacement, schema validation, symlink/size checks, and config isolation outside managed data roots.
+- Quota reporting includes per-category totals, in-flight reservations, warning state and protected-item metadata.
+- Session snapshot writes can opt into quota enforcement through `AssistantSessionStore(quota_manager=...)`; all other writers still require integration.
+- Exact-head PR CI after the latest settings hardening remains pending.
+
 # P208.5 storage preferences update (22 December 2026)
 
 - Persistent settings backend now stores conversation, archive, and backup locations and independent quotas.
