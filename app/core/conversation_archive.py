@@ -23,6 +23,7 @@ class ArchivedConversation:
     session: AssistantSession
     archived_at: float
     path: Path
+    assistant_name: str | None = None
 
 
 class ConversationArchiveStore:
@@ -87,6 +88,11 @@ class ConversationArchiveStore:
             or archived_at < 0
         ):
             raise ValueError("Invalid archive timestamp")
+        assistant_name = raw.get("assistant_name")
+        if assistant_name is not None and (
+            not isinstance(assistant_name, str) or not assistant_name.strip()
+        ):
+            raise ValueError("Invalid archived assistant name")
         profile_id = raw["profile_id"]
         snapshot = {
             "schema_version": 1,
@@ -96,17 +102,24 @@ class ConversationArchiveStore:
         sessions = self._validator._decode_snapshot(profile_id, snapshot)
         if len(sessions) != 1:
             raise ValueError("Archive item must contain exactly one conversation")
-        return ArchivedConversation(sessions[0], float(archived_at), path)
+        return ArchivedConversation(sessions[0], float(archived_at), path, assistant_name)
 
-    def archive(self, session: AssistantSession) -> ArchivedConversation:
+    def archive(
+        self, session: AssistantSession, *, assistant_name: str | None = None
+    ) -> ArchivedConversation:
         """Write, reopen and validate a copy; never delete the live conversation."""
         row = self._validator._encode(session, session.profile_id)
+        if assistant_name is not None and (
+            not isinstance(assistant_name, str) or not assistant_name.strip()
+        ):
+            raise ValueError("assistant_name must be non-empty text")
         destination = self._path(session.profile_id, session.session_id)
         payload = json.dumps(
             {
                 "schema_version": _SCHEMA_VERSION,
                 "archived_at": time.time(),
                 "profile_id": session.profile_id,
+                "assistant_name": assistant_name,
                 "session": row,
             },
             ensure_ascii=False,
@@ -236,6 +249,7 @@ class ConversationArchiveStore:
         lines = [
             "# " + session.title,
             "",
+            "- Assistant: " + (item.assistant_name or session.profile_id),
             "- Assistant profile: " + session.profile_id,
             "- Conversation ID: " + session.session_id,
             "- Created: " + str(session.created_at),
