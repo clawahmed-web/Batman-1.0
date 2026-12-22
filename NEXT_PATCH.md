@@ -1,3 +1,9 @@
+# P208.27 active continuation
+- Branch: `qa/p208-27-ci-doc-trigger-scope`, stacked on P208.26 / PR #259.
+- Remove global PATCHES.md/NEXT_PATCH.md triggers from the 24 P133–P156 audio/shutdown workflows that caused unrelated CI fan-out.
+- Keep each workflow triggered by its own runtime/test/workflow files; add a focused audit workflow.
+- Existing queued runs remain queued; verify new PR event fan-out and exact-head CI.
+
 # P208.26 active continuation
 - Branch: `qa/p208-26-nested-recovery-directory-identity`, stacked on P208.25 / PR #258.
 - Snapshot and revalidate every nested directory identity across source and copied recovery trees.

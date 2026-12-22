@@ -1,3 +1,10 @@
+# BATMAN 1.0 — P208.27 handoff
+
+- Active candidate: `qa/p208-27-ci-doc-trigger-scope`, stacked on P208.26 / PR #259.
+- CI audit found that the P133–P156 workflows included global `PATCHES.md` and `NEXT_PATCH.md` path filters. Each storage patch changed these shared files, causing 24 unrelated audio/shutdown workflows to queue.
+- Removed those documentation paths from the 24 workflows while retaining runtime/test/workflow-specific triggers.
+- Added a focused workflow to verify the trigger cleanup. Already queued runs cannot be assumed cancelled; exact-head CI and follow-up fan-out inspection remain pending.
+
 # BATMAN 1.0 — P208.26 handoff
 
 - Active candidate: `qa/p208-26-nested-recovery-directory-identity`, stacked on P208.25 / PR #258.

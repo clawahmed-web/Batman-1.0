@@ -1912,3 +1912,9 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Recovery verification now snapshots the identity of every directory beneath both source and copied roots, rejecting symlink/non-directory components and rechecking the complete directory tree after scans and file hashing.
 - Detects nested directory additions, removals, and replacements even when the storage root itself remains unchanged and the file inventory appears identical.
 - Added deterministic empty-directory replacement regressions for both source and destination trees. Exact-head Ubuntu/Windows CI and manual Windows/external-drive acceptance remain pending.
+
+
+## P208.27 — CI documentation-trigger isolation
+- Removed global patch-document paths from the 24 P133–P156 audio/shutdown workflows that were being launched by unrelated PATCHES.md and NEXT_PATCH.md edits.
+- Those workflows remain scoped to their own runtime source, test, and workflow files, so actual code changes still run their relevant checks while documentation-only patch updates no longer fan out into unrelated suites.
+- Added a focused workflow that audits the 24 workflow definitions. Existing queued runs are not retroactively cancelled; exact-head CI remains pending.

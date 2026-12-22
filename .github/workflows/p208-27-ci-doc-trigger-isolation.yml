@@ -1,0 +1,109 @@
+name: BATMAN P208.27 CI documentation trigger isolation
+on:
+  push:
+    branches: [qa/p208-27-ci-doc-trigger-scope]
+    paths:
+      - ".github/workflows/batman-p133-viseme-interrupt-epoch.yml"
+      - ".github/workflows/batman-p134-interruptible-output.yml"
+      - ".github/workflows/batman-p135-output-stream-identity.yml"
+      - ".github/workflows/batman-p136-audio-device-handover.yml"
+      - ".github/workflows/batman-p137-audio-hotplug-recovery.yml"
+      - ".github/workflows/batman-p138-audio-routing-dashboard.yml"
+      - ".github/workflows/batman-p139-audio-runtime-health.yml"
+      - ".github/workflows/batman-p140-audio-stream-liveness.yml"
+      - ".github/workflows/batman-p141-audio-watchdog-session-lifecycle.yml"
+      - ".github/workflows/batman-p142-reconnect-request-coalescing.yml"
+      - ".github/workflows/batman-p143-reconnect-event-handoff.yml"
+      - ".github/workflows/batman-p144-reconnect-backoff-containment.yml"
+      - ".github/workflows/batman-p145-supervisor-cancellation.yml"
+      - ".github/workflows/batman-p146-failure-classification.yml"
+      - ".github/workflows/batman-p147-supervisor-failure-reporting.yml"
+      - ".github/workflows/batman-p148-safe-runtime-restart.yml"
+      - ".github/workflows/batman-p149-runtime-resource-quiescence.yml"
+      - ".github/workflows/batman-p150-graceful-voice-shutdown.yml"
+      - ".github/workflows/batman-p151-shutdown-coordinator.yml"
+      - ".github/workflows/batman-p152-runtime-unwind-boundary.yml"
+      - ".github/workflows/batman-p153-graceful-window-close.yml"
+      - ".github/workflows/batman-p154-threadsafe-ui-quit.yml"
+      - ".github/workflows/batman-p155-shutdown-contract-alignment.yml"
+      - ".github/workflows/batman-p156-arabic-visemes.yml"
+      - ".github/workflows/p208-27-ci-doc-trigger-isolation.yml"
+  pull_request:
+    branches: [qa/p208-26-nested-recovery-directory-identity]
+    paths:
+      - ".github/workflows/batman-p133-viseme-interrupt-epoch.yml"
+      - ".github/workflows/batman-p134-interruptible-output.yml"
+      - ".github/workflows/batman-p135-output-stream-identity.yml"
+      - ".github/workflows/batman-p136-audio-device-handover.yml"
+      - ".github/workflows/batman-p137-audio-hotplug-recovery.yml"
+      - ".github/workflows/batman-p138-audio-routing-dashboard.yml"
+      - ".github/workflows/batman-p139-audio-runtime-health.yml"
+      - ".github/workflows/batman-p140-audio-stream-liveness.yml"
+      - ".github/workflows/batman-p141-audio-watchdog-session-lifecycle.yml"
+      - ".github/workflows/batman-p142-reconnect-request-coalescing.yml"
+      - ".github/workflows/batman-p143-reconnect-event-handoff.yml"
+      - ".github/workflows/batman-p144-reconnect-backoff-containment.yml"
+      - ".github/workflows/batman-p145-supervisor-cancellation.yml"
+      - ".github/workflows/batman-p146-failure-classification.yml"
+      - ".github/workflows/batman-p147-supervisor-failure-reporting.yml"
+      - ".github/workflows/batman-p148-safe-runtime-restart.yml"
+      - ".github/workflows/batman-p149-runtime-resource-quiescence.yml"
+      - ".github/workflows/batman-p150-graceful-voice-shutdown.yml"
+      - ".github/workflows/batman-p151-shutdown-coordinator.yml"
+      - ".github/workflows/batman-p152-runtime-unwind-boundary.yml"
+      - ".github/workflows/batman-p153-graceful-window-close.yml"
+      - ".github/workflows/batman-p154-threadsafe-ui-quit.yml"
+      - ".github/workflows/batman-p155-shutdown-contract-alignment.yml"
+      - ".github/workflows/batman-p156-arabic-visemes.yml"
+      - ".github/workflows/p208-27-ci-doc-trigger-isolation.yml"
+permissions:
+  contents: read
+jobs:
+  audit-doc-trigger-scope:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ensure unrelated workflows do not watch shared patch documentation
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          names = [
+              "batman-p133-viseme-interrupt-epoch.yml",
+              "batman-p134-interruptible-output.yml",
+              "batman-p135-output-stream-identity.yml",
+              "batman-p136-audio-device-handover.yml",
+              "batman-p137-audio-hotplug-recovery.yml",
+              "batman-p138-audio-routing-dashboard.yml",
+              "batman-p139-audio-runtime-health.yml",
+              "batman-p140-audio-stream-liveness.yml",
+              "batman-p141-audio-watchdog-session-lifecycle.yml",
+              "batman-p142-reconnect-request-coalescing.yml",
+              "batman-p143-reconnect-event-handoff.yml",
+              "batman-p144-reconnect-backoff-containment.yml",
+              "batman-p145-supervisor-cancellation.yml",
+              "batman-p146-failure-classification.yml",
+              "batman-p147-supervisor-failure-reporting.yml",
+              "batman-p148-safe-runtime-restart.yml",
+              "batman-p149-runtime-resource-quiescence.yml",
+              "batman-p150-graceful-voice-shutdown.yml",
+              "batman-p151-shutdown-coordinator.yml",
+              "batman-p152-runtime-unwind-boundary.yml",
+              "batman-p153-graceful-window-close.yml",
+              "batman-p154-threadsafe-ui-quit.yml",
+              "batman-p155-shutdown-contract-alignment.yml",
+              "batman-p156-arabic-visemes.yml",
+          ]
+          forbidden = ('"PATCHES.md"', '"NEXT_PATCH.md"')
+          failures = []
+          for name in names:
+              text = (Path(".github/workflows") / name).read_text(encoding="utf-8")
+              if any(token in text for token in forbidden):
+                  failures.append(name)
+          if failures:
+              raise SystemExit("Shared documentation triggers remain: " + ", ".join(failures))
+          print(f"Verified documentation trigger isolation in {len(names)} workflows.")
+          PY
