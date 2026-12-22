@@ -82,7 +82,7 @@ class QueuedWebEngineVisemeDispatchTests(unittest.TestCase):
     def test_source_connects_signals_to_gui_thread_receivers(self):
         signal_names = {
             node.targets[0].id
-            for node in ast.walk(MAIN_WINDOW)
+            for node in ast.walk(TREE)
             if isinstance(node, ast.Assign)
             and isinstance(node.value, ast.Call)
             and isinstance(node.value.func, ast.Attribute)
