@@ -6,18 +6,18 @@
 - P174–P199 are an ordered, unmerged interface/accessibility stack.
 - P200–P207 are an ordered interactive-conversation stack.
 - P208 / PR #228 is open on `qa/p208-explicit-local-session-store`, head `8278656832d644ba4d6c6c3430e6a787c16a0456`, based on P207 / PR #227.
-- P209 is active on `qa/p209-session-store-validation-hardening`, stacked on P208. Its implementation, tests, workflow and handoff are committed; exact-head CI is pending.
+- P208.1 is active on `qa/p208-1-session-store-validation`, stacked on P208. Its implementation, tests, workflow and handoff are committed; exact-head CI is pending.
 
 ## Current technical focus
 - P208 introduces explicit opt-in JSON persistence, but it is not connected to startup or the in-memory registry.
-- P209 hardens malformed input handling: strict integer schema version, role type validation, overflow-safe timestamps, canonical session IDs and duplicate-ID rejection.
+- P208.1 hardens malformed input handling: strict integer schema version, role type validation, overflow-safe timestamps, canonical session IDs and duplicate-ID rejection.
 - Snapshot data remains plaintext; permission hardening is not encryption.
 - Preserve independent assistant profiles, session histories, Persona references and private memory. Task history remains a separate subsystem.
 
 ## Required continuation
 1. Verify P208 exact-head Ubuntu/Windows CI and the full prerequisite chain.
-2. Verify P209 exact-head CI; repair actual failures before merge.
-3. Preserve P174–P199 → P200–P207 → P208 → P209 dependency order.
+2. Verify P208.1 exact-head CI; repair actual failures before merge.
+3. Preserve P174–P199 → P200–P207 → P208 → P208.1 dependency order.
 4. Do not claim device, screen-reader, physical audio, Android or VRM acceptance from CI.
 5. Keep Autonomous Self-Development Engine deferred until interface completion and user acceptance.
 
