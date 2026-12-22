@@ -302,6 +302,47 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertFalse(marker.exists())
         self.assertEqual(self.store.load("edith"), (session,))
 
+    def test_interrupted_clear_hides_old_primary_and_backup_after_restart(self):
+        old_session = self.registry.create("jarvis", title="Private old transcript")
+        self.store.save("jarvis", [old_session])
+        self.store.save("jarvis", [old_session])
+        marker = self.store._clearing_path("jarvis")
+        backup = self.store._backup_path("jarvis")
+        primary = self.store._path("jarvis")
+        original_write = self.store._atomic_write
+
+        def interrupt_after_backup(destination, payload):
+            if destination == primary:
+                raise OSError("simulated crash before primary clear commit")
+            if destination == backup:
+                original_write(destination, payload)
+                raise OSError("simulated interruption after backup clear commit")
+            if destination == marker:
+                original_write(destination, payload)
+                return
+            original_write(destination, payload)
+
+        with patch.object(self.store, "_atomic_write", side_effect=interrupt_after_backup):
+            with self.assertRaisesRegex(OSError, "interruption after backup"):
+                self.store.save("jarvis", [], preserve_backup=False)
+
+        # Simulate failure to roll the backup back: the marker must remain and
+        # a fresh process must not expose the still-old primary snapshot.
+        self.assertTrue(marker.exists())
+        restarted = AssistantSessionStore(self.directory)
+        self.assertEqual(restarted.load("jarvis"), ())
+        self.assertEqual(restarted.recovered_profiles, ())
+
+    def test_successful_clear_commits_both_snapshots_then_removes_marker(self):
+        old_session = self.registry.create("jarvis", title="Private transcript")
+        self.store.save("jarvis", [old_session])
+        self.store.save("jarvis", [old_session])
+        self.store.save("jarvis", [], preserve_backup=False)
+        self.assertFalse(self.store._clearing_path("jarvis").exists())
+        self.assertEqual(self.store.load("jarvis"), ())
+        self.assertEqual(self.store._read_snapshot(self.store._backup_path("jarvis"), "jarvis"), ())
+        self.assertEqual(self.store._read_snapshot(self.store._path("jarvis"), "jarvis"), ())
+
 
 if __name__ == "__main__":
     unittest.main()
