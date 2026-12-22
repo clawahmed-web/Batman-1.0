@@ -53,7 +53,7 @@ class AudioReconnectFeedbackTests(unittest.TestCase):
             raise RuntimeError("event loop is stopping")
 
         window = self.make_window_stub(fail)
-        result = MainWindow._request_audio_reconnect(window, "Engine settings")
+        result = request_audio_reconnect(window, "Engine settings")
 
         self.assertFalse(result)
         self.assertEqual(len(window._log.messages), 1)
@@ -64,7 +64,7 @@ class AudioReconnectFeedbackTests(unittest.TestCase):
     def test_missing_callback_reports_saved_but_reconnect_unavailable(self):
         window = self.make_window_stub(None)
 
-        result = MainWindow._request_audio_reconnect(window, "Audio devices")
+        result = request_audio_reconnect(window, "Audio devices")
 
         self.assertFalse(result)
         self.assertEqual(
@@ -75,7 +75,7 @@ class AudioReconnectFeedbackTests(unittest.TestCase):
     def test_non_callable_callback_is_treated_as_unavailable(self):
         window = self.make_window_stub("not-a-callback")
 
-        result = MainWindow._request_audio_reconnect(window, "Engine settings")
+        result = request_audio_reconnect(window, "Engine settings")
 
         self.assertFalse(result)
         self.assertIn("reconnect is unavailable", window._log.messages[0])
