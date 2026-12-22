@@ -32,5 +32,5 @@ jobs:
           for attempt in 1 2 3; do
             python -m unittest tests.test_p184_hud_accessibility
             python -m unittest tests.test_p074_avatar_appearance_editor
-            python -m unittest tests.test_p118_hud_additive_motion
+            python -m unittest tests.test_p133_viseme_interrupt_epoch
           done
