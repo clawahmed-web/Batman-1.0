@@ -1277,6 +1277,10 @@ class PluginManagerOverlay(QWidget):
                 border-radius: 0px;
             }}
         """)
+        self.setAccessibleName("Plugin manager")
+        self.setAccessibleDescription(
+            "Review discovered plugins, identify built-in or unavailable entries, and enable or disable valid optional plugins."
+        )
         self.setFixedWidth(self._OW)
 
         lay = QVBoxLayout(self)
@@ -1284,6 +1288,7 @@ class PluginManagerOverlay(QWidget):
         lay.setSpacing(6)
 
         hdr = QLabel("🧩  PLUGIN MANAGER")
+        hdr.setAccessibleName("Plugin manager")
         hdr.setFont(hud_font(12, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         lay.addWidget(hdr)
@@ -1308,6 +1313,8 @@ class PluginManagerOverlay(QWidget):
             rl.addLayout(self._build_row(p))
         rl.addStretch()
         sc = QScrollArea()
+        sc.setAccessibleName("Discovered plugins")
+        sc.setAccessibleDescription("Scroll through available plugins and their current availability or enabled state.")
         sc.setWidget(rows)
         sc.setWidgetResizable(True)
         sc.setFrameShape(QFrame.Shape.NoFrame)
@@ -1320,6 +1327,8 @@ class PluginManagerOverlay(QWidget):
 
         lay.addSpacing(4)
         close_btn = QPushButton("CLOSE")
+        close_btn.setAccessibleName("Close plugin manager")
+        close_btn.setAccessibleDescription("Close the plugin manager without changing plugin states.")
         close_btn.setFixedHeight(30)
         close_btn.setFont(hud_font(9))
         close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1343,6 +1352,8 @@ class PluginManagerOverlay(QWidget):
 
         label_text = p["name"] if p["valid"] else f"{p['name']}  (⚠ {p['file']})"
         lbl = QLabel(label_text)
+        lbl.setAccessibleName(f"Plugin: {p['name']}")
+        lbl.setAccessibleDescription(p.get("description", "") if p["valid"] else p.get("error", "Plugin is unavailable."))
         lbl.setFont(hud_font(8))
         lbl.setStyleSheet(f"color: {C.TEXT if p['valid'] else C.TEXT_DIM}; background: transparent;")
         lbl.setToolTip(p["description"] if p["valid"] else p["error"])
@@ -1354,6 +1365,8 @@ class PluginManagerOverlay(QWidget):
         btn.setFont(hud_font(7, QFont.Weight.Bold))
         if p.get("builtin"):
             btn.setText("BUILT IN")
+            btn.setAccessibleName(f"Built-in plugin {p['name']}")
+            btn.setAccessibleDescription("This plugin is built into BATMAN and cannot be disabled here.")
             btn.setEnabled(False)
             lbl.setText(p["name"])
             btn.setStyleSheet(f"""
@@ -1364,6 +1377,8 @@ class PluginManagerOverlay(QWidget):
             """)
         elif not p["valid"]:
             btn.setText("BROKEN")
+            btn.setAccessibleName(f"Unavailable plugin {p['name']}")
+            btn.setAccessibleDescription(f"Plugin is unavailable: {p.get('error', 'validation failed')}")
             btn.setEnabled(False)
             btn.setStyleSheet(f"""
                 QPushButton {{
@@ -1372,13 +1387,19 @@ class PluginManagerOverlay(QWidget):
                 }}
             """)
         else:
+            btn.setAccessibleName(f"Enable or disable plugin {p['name']}")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            self._style_toggle(btn, p["enabled"])
+            self._style_toggle(btn, p["enabled"], p["name"])
             btn.clicked.connect(lambda _, name=p["name"], b=btn: self._toggle(name, b))
         row.addWidget(btn)
         return row
 
-    def _style_toggle(self, btn: QPushButton, enabled: bool):
+    def _style_toggle(self, btn: QPushButton, enabled: bool, name: str = ""):
+        if name:
+            state = "enabled" if enabled else "disabled"
+            btn.setAccessibleDescription(
+                f"Plugin {name} is currently {state}. Activate to {'disable' if enabled else 'enable'} it."
+            )
         if enabled:
             btn.setText("ON")
             btn.setStyleSheet(f"""
@@ -1402,7 +1423,7 @@ class PluginManagerOverlay(QWidget):
         from memory.config_manager import get_plugin_enabled, save_plugin_enabled
         new_val = not get_plugin_enabled(name)
         save_plugin_enabled(name, new_val)
-        self._style_toggle(btn, new_val)
+        self._style_toggle(btn, new_val, name)
 
 
 class _HudOverlay(QWidget):
