@@ -465,9 +465,18 @@ class StorageMigrationService:
                 or not re.fullmatch(r"[a-f0-9]{64}", item["sha256"])
             ):
                 raise StorageMigrationError("Migration recovery inventory is invalid")
-            relative = Path(item["path"])
-            if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+            relative_posix = PurePosixPath(item["path"])
+            relative_windows = PureWindowsPath(item["path"])
+            if (
+                relative_posix.is_absolute()
+                or relative_windows.is_absolute()
+                or relative_windows.drive
+                or not relative_posix.parts
+                or any(part in ("", ".", "..") for part in relative_posix.parts)
+                or any(part in ("", ".", "..") for part in relative_windows.parts)
+            ):
                 raise StorageMigrationError("Migration recovery inventory contains an unsafe path")
+            relative = Path(*relative_posix.parts)
             if relative.as_posix() in expected:
                 raise StorageMigrationError("Migration recovery inventory contains duplicate paths")
             expected[relative.as_posix()] = item

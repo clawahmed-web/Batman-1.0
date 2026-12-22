@@ -360,6 +360,20 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertIn("Both folders and the recovery journal have been preserved", source)
         self.assertIn("Reopen Storage Settings and retry the completed migration audit", source)
 
+    def test_recovery_rejects_windows_path_traversal_in_persisted_inventory(self):
+        import json
+        service, record, target, source = self._create_pending_recovery("recover-windows-path")
+        journal = service._recovery_directory / (record["recovery_id"] + ".json")
+        payload = json.loads(journal.read_text(encoding="utf-8"))
+        payload["files"][0]["path"] = "..\\outside.json"
+        journal.write_text(json.dumps(payload), encoding="utf-8")
+        pending = service.list_pending_recoveries()
+        self.assertEqual(len(pending), 1)
+        self.assertFalse(pending[0]["destination_verified"])
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+        self.assertTrue(journal.exists())
+
     def test_pending_recovery_can_discard_only_verified_copy_and_keep_original(self):
         service, record, target, source = self._create_pending_recovery("recover-discard")
         result = service.resolve_pending_recovery(record["recovery_id"], action="discard")

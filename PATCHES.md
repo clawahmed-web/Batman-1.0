@@ -1880,3 +1880,4 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Successful retry removes the recovery journal only after the completed manifest is safely published. The retained original source remains untouched.
 - Recovery results now report activation status, manifest ID and manifest error separately; the UI surfaces manifest warnings without falsely reporting that the activation failed.
 - Added regressions for successful recovery manifest creation, failed manifest publication followed by retry, and active-root UI safety. Ubuntu/Windows CI compiles and repeats migration/recovery/storage suites three times. Exact-head CI and owner-device acceptance pending.
+- Recovery inventory validation also rejects Windows drive/UNC and parent-traversal paths when auditing on POSIX, preventing cross-platform journal tampering from being interpreted as an in-root filename.
