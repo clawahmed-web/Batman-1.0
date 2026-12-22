@@ -194,7 +194,7 @@ class AssistantConversationWindow(QDialog):
 class AssistantConversationHub(QDialog):
     """Session switcher; each Open action creates or focuses an isolated window."""
 
-    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, can_delete=None, on_storage_settings=None, storage_quota_manager=None, archive_before_delete=None, on_open_archive=None, selected_profile=None, parent=None):
+    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, can_delete=None, on_storage_settings=None, storage_quota_manager=None, archive_before_delete=None, on_open_archive=None, on_manage_storage=None, selected_profile=None, parent=None):
         super().__init__(parent)
         self._registry = registry
         self._profiles = profiles
@@ -207,6 +207,7 @@ class AssistantConversationHub(QDialog):
         self._storage_quota_manager = storage_quota_manager
         self._archive_before_delete = archive_before_delete
         self._on_open_archive = on_open_archive
+        self._on_manage_storage = on_manage_storage
         self._storage_blocked = False
         self.setWindowTitle("BATMAN — Conversations")
         self.setMinimumSize(430, 360)
@@ -290,6 +291,11 @@ class AssistantConversationHub(QDialog):
         self._archive_button.clicked.connect(self._open_archive)
         self._archive_button.setEnabled(self._on_open_archive is not None)
         buttons.addWidget(self._archive_button)
+        self._manage_storage = QPushButton("MANAGE STORAGE")
+        self._manage_storage.setAccessibleName("Review and manually clean up Library storage")
+        self._manage_storage.clicked.connect(self._manage_storage_clicked)
+        self._manage_storage.setEnabled(self._on_manage_storage is not None)
+        buttons.addWidget(self._manage_storage)
         self._clear_history = QPushButton("CLEAR HISTORY")
         self._clear_history.setAccessibleName("Clear selected conversation history")
         self._clear_history.clicked.connect(self._clear_selected_history)
@@ -302,6 +308,10 @@ class AssistantConversationHub(QDialog):
 
     def _profile_id(self):
         return self._profile.currentData()
+
+    def _manage_storage_clicked(self):
+        if self._on_manage_storage is not None:
+            self._on_manage_storage()
 
     def _open_archive(self):
         if self._on_open_archive is not None:
