@@ -1,11 +1,12 @@
 # BATMAN 1.0 — verified continuation state (22 December 2026)
 
 - Repository: `clawahmed-web/Batman-1.0`; default branch `main`.
-- Verified main head after P160 merge: `13645d3834902ebebfacc862377f8d8f8c43be5b`.
+- Verified main head after P161 merge: `6f0c739597f74b74cd75073974a2a48547e10c89`.
 - P156, P157, P158 and P159 are merged into main (PRs #165–#168); latest completed patch: P159.
 - P159 routes audio visemes through MainWindow to both classic HUD and active full-body VRM, then queues WebEngine updates through Qt signals. CI contract tests pass; real WebEngine timing and owner-device lip-sync remain unverified.
-- P160 PR #169 merged into main as `13645d3834902ebebfacc862377f8d8f8c43be5b`. It changes only a Windows test fixture. Exact-head P027–P030 workflow 50991332232, A02 source Alpha workflow 50991332208, and A03 portable x64 workflow 50991332150 all passed; A03 built the package and completed three fresh clean launches.
-- P161 is open as PR #170 on `qa/p161-qt-queued-viseme-thread-test`, based on main, current head `946362325558b8d9d646ea2d1cc4e7780113f582`. It makes the two P159 signal connections explicitly queued and adds a real Qt Core cross-thread delivery test. Earlier code/test heads `e41f8ec` and `ade0910` passed Ubuntu/Windows CI; the current head awaits its exact-head rerun.
+- P160 PR #169 merged into main as `13645d3834902ebebfacc862377f8d8f8c43be5b`.
+- P106 queued-only approval cancellation is still absent from main. Original PR #110 is retained but stale (84 commits behind). Current refresh branch `qa/p106-cancel-queued-approvals-mainline-v2` is based directly on the post-P161 main head; PR #172 is the authoritative refresh and must pass current exact-head tests before acceptance. It changes only a Windows test fixture. Exact-head P027–P030 workflow 50991332232, A02 source Alpha workflow 50991332208, and A03 portable x64 workflow 50991332150 all passed; A03 built the package and completed three fresh clean launches.
+- P161 PR #170 merged into main as `6f0c739597f74b74cd75073974a2a48547e10c89`. Its exact final head `14e21272d723d3ee833b6364bf7ea73ca9e0fd91` passed all 47 triggered workflows, including A02, A03, P027–P030 actual UI capture, P159, P156, P158 and the dedicated Qt queued-delivery workflow.
 - `PROJECT_STATUS.md` is not present. The existing top sections of PATCHES.md, NEXT_PATCH.md, HANDOFF.md and README.md contain stale status snapshots; older ledger entries are historical, not authoritative.
 - The approved roadmap retains 200 total patches. The repository does not define a separate fixed count or numbered range for “interface-only patches”; do not invent one. P107–P112 cover visible BATMAN identity/header/default-assistant work, while P117–P161 primarily cover avatar/audio/runtime behavior and related verification.
 - Autonomous Self-Development Engine remains deferred until the complete user-facing interface is finished and accepted.
@@ -13,7 +14,7 @@
 
 
 ## Next patch
-P162: after P161 exact-head CI, audit and close remaining end-to-end user-interface gaps. Select its implementation scope only from the verified source/tests and the 200-patch roadmap; do not begin the autonomous self-development engine.
+P106 backfill: refresh queued-only approval cancellation onto the current mainline after P161 acceptance; preserve original PR #110 history and do not merge its stale branch. After P106 is accepted, resume P162 UI completion work. Select its implementation scope only from the verified source/tests and the 200-patch roadmap; do not begin the autonomous self-development engine.
 ---
 
 > Historical ledger below: retain for traceability; the dated status snapshots below are superseded by the verified continuation block above.\n\n# BATMAN 1.0 — current continuation pointer (21 December 2026)
