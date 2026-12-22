@@ -91,14 +91,15 @@ class StorageReviewDialog(QDialog):
         self._list.clear()
         self._sessions.clear()
         decorated = []
-        for session in self._registry.list_sessions():
-            try:
-                size = self._estimated_size(session)
-            except (TypeError, ValueError):
-                size = 0
-            profile = self._profiles.get(session.profile_id)
-            assistant_name = str(getattr(profile, "display_name", session.profile_id))
-            decorated.append((size, assistant_name, session))
+        for profile_id in self._profiles:
+            for session in self._registry.list_sessions(profile_id=profile_id):
+                try:
+                    size = self._estimated_size(session)
+                except (TypeError, ValueError):
+                    size = 0
+                profile = self._profiles.get(session.profile_id)
+                assistant_name = str(getattr(profile, "display_name", session.profile_id))
+                decorated.append((size, assistant_name, session))
         decorated.sort(key=lambda row: (-row[0], row[2].created_at))
         for size, assistant_name, session in decorated:
             pinned = " · PINNED" if session.pinned else ""
