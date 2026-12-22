@@ -2,7 +2,7 @@
 
 ## Verified state
 - Mainline P167: `e0e8c1e260623b41373f64a69795435c21144d09`; 49 successful exact-head workflows, including Windows portable build and three clean GUI launches; one unrelated workflow cancelled, no failures.
-- P168 PR #179 is based directly on main and contains only nine P168 files. It combines partial-save errors into one warning, suppresses success logs for partial outcomes, catches unexpected profile- and voice-store exceptions, and defers accent persistence if voice saving fails. Exact-head checks pending.
+- P168 PR #179 is based directly on main and contains only ten P168 files. It combines partial-save errors into one warning, suppresses success logs for partial outcomes, catches unexpected profile- and voice-store exceptions, and defers accent persistence if voice saving fails. Exact-head checks pending.
 
 ## Current sequence
 1. Complete P168 exact-head Ubuntu/Windows and compatibility checks; merge only after all required checks succeed.
