@@ -9,7 +9,7 @@
 - The dialog shows measured usage and physical free space for each selected volume; warning threshold is configurable.
 - Conversation hub displays current conversation-library usage and remaining quota. New conversations pause when the quota is full or usage cannot be measured safely.
 - Existing roots are read-only in Settings until verified migration is implemented. This prevents silently abandoning existing conversation data.
-- Manual item-by-item cleanup and archive-before-delete remain outstanding; the current UI does not claim those controls exist.
+- Archive-before-delete and archive-before-clear are implemented, as are archive search/restore/export and confirmed permanent archive deletion. Remaining: manual item-by-item Library cleanup UI, assistant-profile removal archival, and all-writer quota enforcement.
 
 ## P208.5 latest scope
 - Added quota accounting and per-category inventory, including symlink-safe scanning and explicit protected-item flags.
