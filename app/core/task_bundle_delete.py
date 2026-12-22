@@ -1,0 +1,205 @@
+"""Reversible, explicitly confirmed deletion of terminal task bundles."""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import stat
+import time
+from pathlib import Path
+
+from core.task_bundle_review import TaskBundleReviewService, _safe_task_id
+
+_TERMINAL = {"done", "failed", "cancelled"}
+
+
+def _safe_root(root: Path) -> None:
+    current = Path(root.anchor)
+    for part in root.parts[1:]:
+        current = current / part
+        info = current.lstat()
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+            raise OSError("storage root contains an unsafe path component")
+
+
+def _safe_relative(value: str) -> Path:
+    path = Path(value)
+    if path.is_absolute() or not path.parts or any(p in {"", ".", ".."} for p in path.parts):
+        raise ValueError("unsafe task artifact path")
+    return path
+
+
+def _safe_file(root: Path, relative: Path) -> Path:
+    current = root
+    for part in relative.parts[:-1]:
+        current = current / part
+        info = current.lstat()
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+            raise OSError("task artifact contains an unsafe directory")
+    target = current / relative.parts[-1]
+    info = target.lstat()
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+        raise OSError("task artifact is not a regular file")
+    return target
+
+
+class TaskBundleDeleteService:
+    """Move a selected terminal task bundle to reversible Deleted Items quarantine."""
+
+    def __init__(self, tasks_root, reports_root, *, task_engine=None):
+        self.tasks_root = Path(os.path.abspath(Path(tasks_root).expanduser()))
+        self.reports_root = Path(os.path.abspath(Path(reports_root).expanduser()))
+        self.task_engine = task_engine
+        self.review = TaskBundleReviewService(self.tasks_root, self.reports_root)
+
+    def _engine_guard(self, task_id: str):
+        engine = self.task_engine
+        if engine is None:
+            return None
+        engine._lock.acquire()
+        store = engine.store
+        store._lock.acquire()
+        worker = engine._workers.get(task_id)
+        if worker is not None and worker.is_alive():
+            store._lock.release()
+            engine._lock.release()
+            raise ValueError("task worker is still active")
+        cached = store._tasks.get(task_id)
+        if cached and cached.get("status") not in _TERMINAL:
+            store._lock.release()
+            engine._lock.release()
+            raise ValueError("task is not in a terminal state")
+        return engine, store
+
+    @staticmethod
+    def _release_guard(guard):
+        if guard is not None:
+            engine, store = guard
+            store._lock.release()
+            engine._lock.release()
+
+    def delete(self, task_id: str, *, confirmed: bool = False) -> Path:
+        if confirmed is not True:
+            raise PermissionError("explicit user confirmation is required")
+        task_id = _safe_task_id(task_id)
+        if task_id is None:
+            raise ValueError("invalid task ID")
+
+        guard = self._engine_guard(task_id)
+        try:
+            inventory = self.review.scan()
+            bundle = next((b for b in inventory.bundles if b.task_id == task_id), None)
+            if bundle is None:
+                raise ValueError("task bundle was not found")
+            if bundle.status not in _TERMINAL or bundle.active:
+                raise ValueError("only terminal tasks can be moved to Deleted Items")
+            if bundle.review_required or not inventory.complete:
+                raise ValueError("task bundle has unresolved inventory issues")
+
+            roots = {"task-workspace": self.tasks_root, "task-reports": self.reports_root}
+            for root in set(roots.values()):
+                _safe_root(root)
+
+            deletion_root = self.tasks_root / ".batman-deleted-tasks" / task_id
+            if deletion_root.exists() or deletion_root.is_symlink():
+                raise FileExistsError("a Deleted Items entry already exists for this task")
+            moved = []
+            manifest_files = []
+            try:
+                for item in bundle.files:
+                    namespace = "task-reports" if item.role == "generated-report" else "task-workspace"
+                    root = roots[namespace]
+                    relative = _safe_relative(item.relative_path)
+                    source = _safe_file(root, relative)
+                    quarantine = root / ".batman-deleted-tasks" / task_id / namespace / relative
+                    quarantine.parent.mkdir(parents=True, exist_ok=True)
+                    if quarantine.exists() or quarantine.is_symlink():
+                        raise FileExistsError("quarantine destination already exists")
+                    os.replace(source, quarantine)
+                    moved.append((source, quarantine))
+                    manifest_files.append({
+                        "storage_root": namespace,
+                        "original_path": relative.as_posix(),
+                        "quarantine_path": quarantine.relative_to(root).as_posix(),
+                        "size_bytes": item.size_bytes,
+                        "role": item.role,
+                    })
+
+                manifest = {
+                    "format": "batman-task-deleted-items-v1",
+                    "task_id": task_id,
+                    "title": bundle.title,
+                    "assistant": bundle.assistant,
+                    "status": bundle.status,
+                    "deleted_at": time.time(),
+                    "files": manifest_files,
+                    "restore_supported": True,
+                }
+                deletion_root.mkdir(parents=True, exist_ok=True)
+                manifest_path = deletion_root / "manifest.json"
+                with manifest_path.open("x", encoding="utf-8") as stream:
+                    json.dump(manifest, stream, ensure_ascii=False, indent=2)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+
+                if guard is not None:
+                    _, store = guard
+                    store._tasks.pop(task_id, None)
+                return deletion_root
+            except Exception:
+                for source, quarantine in reversed(moved):
+                    try:
+                        source.parent.mkdir(parents=True, exist_ok=True)
+                        if quarantine.exists() and not source.exists():
+                            os.replace(quarantine, source)
+                    except OSError:
+                        pass
+                shutil.rmtree(deletion_root, ignore_errors=True)
+                raise
+        finally:
+            self._release_guard(guard)
+
+    def restore(self, task_id: str, *, confirmed: bool = False) -> Path:
+        if confirmed is not True:
+            raise PermissionError("explicit user confirmation is required to restore")
+        task_id = _safe_task_id(task_id)
+        if task_id is None:
+            raise ValueError("invalid task ID")
+        manifest_path = self.tasks_root / ".batman-deleted-tasks" / task_id / "manifest.json"
+        info = manifest_path.lstat()
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+            raise OSError("Deleted Items manifest is not a safe regular file")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("format") != "batman-task-deleted-items-v1" or manifest.get("task_id") != task_id:
+            raise ValueError("invalid Deleted Items manifest")
+
+        roots = {"task-workspace": self.tasks_root, "task-reports": self.reports_root}
+        moved = []
+        try:
+            for item in manifest.get("files", []):
+                namespace = item.get("storage_root")
+                if namespace not in roots:
+                    raise ValueError("unknown storage root in Deleted Items manifest")
+                root = roots[namespace]
+                original = _safe_relative(item["original_path"])
+                quarantine_relative = _safe_relative(item["quarantine_path"])
+                source = _safe_file(root, quarantine_relative)
+                destination = root / original
+                if destination.exists() or destination.is_symlink():
+                    raise FileExistsError(f"restore would overwrite existing file: {original}")
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(source, destination)
+                moved.append((source, destination))
+            shutil.rmtree(self.tasks_root / ".batman-deleted-tasks" / task_id, ignore_errors=True)
+            report_quarantine = self.reports_root / ".batman-deleted-tasks" / task_id
+            shutil.rmtree(report_quarantine, ignore_errors=True)
+            return self.tasks_root
+        except Exception:
+            for source, destination in reversed(moved):
+                try:
+                    source.parent.mkdir(parents=True, exist_ok=True)
+                    if destination.exists() and not source.exists():
+                        os.replace(destination, source)
+                except OSError:
+                    pass
+            raise
