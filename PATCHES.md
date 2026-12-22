@@ -1962,3 +1962,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Identified the unresolved product boundary: task-workspace pruning is automatic lifecycle cleanup, not quota-triggered cleanup, and must not be presented as satisfying the user's no-auto-delete storage requirement.
 - Constructor call sites and concrete task-root ownership remain untraced; no speculative root registration or writer/quota behavior changed. Documentation-only source audit; no tests run.
 - See `handoff/P208.31-task-persistence-ownership-audit.md`.
+
+- Follow-up path trace: production desktop `ensure()` constructs `TaskEngine(tasks_dir(), reports_dir(), ...)`; task files live under `app/memory/tasks`, reports under `app/reports`, and task-history SQLite is a sibling file at `data("memory", "task_history.sqlite3")`. These must be measured separately; registering the whole memory parent would double-count the task root.
