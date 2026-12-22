@@ -9,7 +9,8 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 - P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
 - P183 / PR #198: lock-screen accessibility.
 - P184 / PR #199: assistant HUD status accessibility.
-- P185: accessibility for custom-painted HUD metrics, state, transcript and status widgets.
+- P185 / PR #200: custom-painted HUD metrics and status accessibility.
+- P186: file/folder drop and camera preview accessibility, including keyboard activation.
 - The approved **200-patch roadmap covers the complete BATMAN 1.0 product**, not only the interface.
 - Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain deferred and distinct from CI.
 - The interface remains under development. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
