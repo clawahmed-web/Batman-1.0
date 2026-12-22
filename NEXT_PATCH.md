@@ -5,14 +5,14 @@
 - P174–P199 remain an ordered interface/accessibility stack. P200–P207 add interactive conversation sessions and lifecycle controls.
 - P208 / PR #228 is open on `qa/p208-explicit-local-session-store`, head `8278656832d644ba4d6c6c3430e6a787c16a0456`, based on P207 / PR #227.
 - P208 exact-head Ubuntu/Windows workflow was queued at the last inspection; no green claim is made.
-- P209 is active on `qa/p209-session-store-validation-hardening`, stacked on P208. It adds malformed-snapshot validation and regression tests. Exact-head checks are pending.
+- P208.1 is active on `qa/p208-1-session-store-validation`, stacked on P208. It adds malformed-snapshot validation and regression tests. Exact-head checks are pending.
 - The store remains opt-in and plaintext; no startup restore or automatic persistence is enabled.
 
 ## Next steps
 1. Complete exact-head CI for P208 and its dependency chain; fix failures without weakening assertions.
-2. Complete P209 exact-head Ubuntu/Windows checks, including three-repeat session/conversation regressions.
-3. Preserve merge order: P174–P199 prerequisites, P200–P207, P208, then P209. Retarget each child only after its parent merges.
-4. After P209 acceptance, implement explicit persistence settings, retention controls, restore confirmation and registry integration as separately reviewed work.
+2. Complete P208.1 exact-head Ubuntu/Windows checks, including three-repeat session/conversation regressions.
+3. Preserve merge order: P174–P199 prerequisites, P200–P207, P208, then P208.1. Retarget each child only after its parent merges.
+4. After P208.1 acceptance, implement explicit persistence settings, retention controls, restore confirmation and registry integration as separately reviewed work.
 5. Continue the full product roadmap. Do not start Autonomous Self-Development Engine before interface completion and explicit user acceptance.
 6. Keep owner-device GUI, screen-reader, audio, Android and browser/WebGL/VRM acceptance separate from automated CI.
 
