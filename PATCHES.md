@@ -1,3 +1,10 @@
+## P208.5 manual storage review and clear-history protection
+- Added a size-aware Manage Storage dialog listing active conversations across assistants, largest estimated size first, with explicit checkboxes.
+- It reports measured usage against independent conversation/archive/backup quotas and supports two explicit actions: Archive & Delete Selected, or Delete Selected Without Backup.
+- Pinned conversations are visibly marked and are included only when individually selected; confirmation states when pinned items are included.
+- Archive failure skips that conversation in the Archive & Delete operation; it is never silently deleted without a backup.
+- Clear History now offers Archive then Clear, Clear without archive, or Cancel. Archive failure blocks clearing unless the user explicitly chooses the no-backup path.
+
 ## P208.5 archive and verified migration integration
 - Added a per-conversation archive store separate from active session JSON and assistant memory. Archive entries retain the assistant display name and profile ID, conversation ID, title, timestamps, pin state and full transcript.
 - Archive writes use a temporary file, no-overwrite publication, quota reservation, reopen/validation, and comparison with the source session before success is returned.
