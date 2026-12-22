@@ -1,5 +1,13 @@
 # BATMAN 1.0 — active handoff (22 December 2026)
 
+- Mainline P167 merged as `e0e8c1e260623b41373f64a69795435c21144d09`; 49 exact-head workflows succeeded, including A03 portable package and three clean desktop launches. One unrelated workflow was cancelled; no failures remained.
+- P168 PR #179 is now based directly on main with an eight-file P168-only diff. It combines voice/config persistence failures into one warning, avoids success logs on partial saves, catches unexpected voice exceptions, and defers accent persistence after voice failure to preserve Cancel rollback consistency. Exact-head CI pending.
+- Manual Windows GUI acceptance remains separate from CI. Do not start Autonomous Self-Development Engine before interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — active handoff (22 December 2026)
+
 - Mainline P166 merged as `0a3d46f4620792e64cdca1183226e79181e3eb0`; 58/58 exact-head workflows passed, including Windows portable build and three clean launches.
 - P167 PR #178 is based directly on main. Its last exact-head snapshot showed 15 successful workflows, 11 in progress, 23 queued, one unrelated cancelled and no failures. Focused Ubuntu passed; focused Windows pending. P106 Windows retry passed; Ubuntu retry queued.
 - P168 PR #179 is stacked on P167. It consolidates voice and user-name/UI-colour persistence failures into one warning and one partial-save log, while suppressing success logs for partial outcomes and deferring accent persistence if voice saving fails, preserving Cancel rollback consistency. Exact-head CI pending.
