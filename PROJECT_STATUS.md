@@ -665,3 +665,8 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added task/share inventory/export tests, desktop guard-wiring tests and runtime registry/dispatcher cleanup tests. Ubuntu/Windows CI repeats P208.6–P208.11 regression suites three times.
 - Scope boundary: exact-head CI and actual Windows desktop/manual external-drive acceptance are still pending. No local test run is claimed. Do not treat the UI as accepted until those checks finish.
 - Next: verify exact-head workflows and then continue the broader task-history retention/export integration and the remaining P208 storage root migration work.
+
+### P208.11 review refinement
+- The removal review now includes measured archived-conversation bytes as well as primary/recovery snapshot and avatar sizes.
+- Removing an inactive custom profile is signal-blocked while the selector item is removed; the saved active assistant is then reselected. This prevents the combo-box index change from silently switching BATMAN's configured assistant.
+- Latest UI head includes the selector-state guard and archive-size inventory. Its exact-head Ubuntu/Windows workflow must be rechecked after this commit.
