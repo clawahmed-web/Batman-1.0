@@ -9,7 +9,7 @@
 - It validates profile-hash filename association, snapshot schema, decoded sessions and destination bytes; it skips deleted/clearing profiles and fails on conflicting copies.
 - Window startup runs the migration before constructing AssistantSessionRegistry and reports copied/skipped/incomplete outcomes.
 - Backup quota exhaustion blocks migration without removing the legacy file; readable primary snapshots remain available.
-- Test matrix: 137 methods per pass, 411 per OS, 822 total executions across Ubuntu and Windows. A conflicting destination is reported as skipped without preventing unrelated profiles from migrating. CI still pending.
+- Test matrix: 138 methods per pass, 414 per OS, 828 total executions across Ubuntu and Windows. A conflicting destination is reported as skipped without preventing unrelated profiles from migrating. CI still pending.
 
 ## P208.5 — recovery-backup root handoff (22 December 2026)
 - SessionStore accepts separate backup_directory and backup_quota_manager parameters. Without a separate directory, legacy same-folder .bak behavior remains unchanged for compatibility.
@@ -17,14 +17,14 @@
 - Changing backup_root migrates/validates the folder, closes active conversation windows, and rebuilds the registry/store so it cannot keep writing to the old path.
 - A backup quota rejection leaves the previous primary snapshot intact and rolls back the attempted in-memory session mutation.
 - Profile deletion's tombstone is written in the conversation root before both primary and external backup snapshots are unlinked.
-- Latest test matrix: 132 methods per pass, 396 per OS across three passes, 792 across Ubuntu and Windows. Exact-head CI is queued, not yet green.
+- Latest test matrix: 138 methods per pass, 414 per OS across three passes, 828 across Ubuntu and Windows. Exact-head CI is queued, not yet green.
 
 - First-run storage path inspection now rejects symlinked parent components as well as a symlinked target directory; regression coverage added.
 ## P208.5 latest engineering handoff (22 December 2026)
 - The prior P208.4 workflow failed because P206's AST test comprehension used the wrong class-variable name (node instead of cls). Fixed on both P208.4 and P208.5 branches.
 - Protected folder inventory now propagates protection to descendant files.
 - Conversation archive publication is idempotent for an exact existing copy, supporting retry after archive success/live-delete failure without overwriting a different transcript.
-- P208.5 test matrix now contains 129 test methods per pass (387 test-method executions per OS (774 across Ubuntu and Windows)).
+- P208.5 test matrix now contains 138 test methods per pass (414 test-method executions per OS; 828 across Ubuntu and Windows).
 - Exact-head P208.4 and P208.5 workflows are queued; verify their logs before describing them as passing.
 - Assistant-profile removal archival and complete quota enforcement for all additional persistent writers remain pending.
 
