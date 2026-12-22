@@ -44,6 +44,19 @@ class StorageEntry:
     symbolic_link: bool
 
 
+@dataclass(frozen=True)
+class StorageAudit:
+    """One internally consistent measurement of a quota-managed root."""
+
+    usage: StorageUsage
+    category_bytes: tuple[tuple[str, int], ...]
+    entries: tuple[StorageEntry, ...]
+
+    @property
+    def entry_count(self) -> int:
+        return len(self.entries)
+
+
 class StorageQuotaManager:
     """Measure a library and gate cooperating writes against a user quota.
 
@@ -212,26 +225,23 @@ class StorageQuotaManager:
             raise StorageScanError("Could not scan the complete library") from exc
         return entries
 
-    def inventory(self) -> tuple[StorageEntry, ...]:
-        """Return a complete, largest-first file inventory without mutating it."""
+    def audit(self) -> StorageAudit:
+        """Measure usage, category totals and entries from exactly one safe scan."""
         with self._lock:
-            return tuple(sorted(self._walk(), key=lambda item: (-item.size_bytes, item.relative_path)))
-
-    def usage_by_category(self) -> dict[str, int]:
-        """Return measured bytes grouped by top-level library category."""
-        with self._lock:
-            totals: dict[str, int] = {}
-            for item in self._walk():
-                totals[item.category] = totals.get(item.category, 0) + item.size_bytes
-            return dict(sorted(totals.items(), key=lambda pair: (-pair[1], pair[0])))
-
-    def snapshot(self) -> StorageUsage:
-        with self._lock:
-            entries = self._walk()
+            entries = tuple(sorted(
+                self._walk(),
+                key=lambda item: (-item.size_bytes, item.relative_path),
+            ))
             used = sum(item.size_bytes for item in entries)
             remaining = max(0, self._quota_bytes - used - self._reserved_bytes)
             ratio = (used + self._reserved_bytes) / self._quota_bytes
-            return StorageUsage(
+            totals: dict[str, int] = {}
+            for item in entries:
+                totals[item.category] = totals.get(item.category, 0) + item.size_bytes
+            categories = tuple(sorted(
+                totals.items(), key=lambda pair: (-pair[1], pair[0])
+            ))
+            usage = StorageUsage(
                 used_bytes=used,
                 quota_bytes=self._quota_bytes,
                 reserved_bytes=self._reserved_bytes,
@@ -240,6 +250,22 @@ class StorageQuotaManager:
                 warning=ratio >= self._warning_ratio,
                 full=used + self._reserved_bytes >= self._quota_bytes,
             )
+            return StorageAudit(
+                usage=usage,
+                category_bytes=categories,
+                entries=entries,
+            )
+
+    def inventory(self) -> tuple[StorageEntry, ...]:
+        """Return a complete, largest-first file inventory without mutating it."""
+        return self.audit().entries
+
+    def usage_by_category(self) -> dict[str, int]:
+        """Return measured bytes grouped by top-level library category."""
+        return dict(self.audit().category_bytes)
+
+    def snapshot(self) -> StorageUsage:
+        return self.audit().usage
 
     @contextmanager
     def reserve(self, additional_bytes: int) -> Iterator[None]:

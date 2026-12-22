@@ -29,8 +29,17 @@ class StorageReviewExportUiTests(unittest.TestCase):
         self.assertIn('entry[0] in ("backup", "legacy_backup", "archive")', self.dialog)
 
     def test_storage_usage_includes_measured_folder_breakdown(self):
-        self.assertIn("usage_by_category()", self.dialog)
+        self.assertIn("audit = manager.audit()", self.dialog)
+        self.assertIn("audit.category_bytes[:4]", self.dialog)
         self.assertIn("By folder:", self.dialog)
+        self.assertIn("audit.entry_count", self.dialog)
+
+    def test_storage_usage_and_folder_breakdown_share_one_audit_scan(self):
+        self.assertIn("effective_quota = quota or self._settings.conversation_quota_bytes", self.dialog)
+        self.assertIn("usage = audit.usage", self.dialog)
+        self.assertNotIn("manager.usage_by_category()", self.dialog)
+        self.assertIn("usage.reserved_bytes", self.dialog)
+        self.assertIn("scan incomplete or path inaccessible", self.dialog)
 
     def test_export_is_disabled_for_active_conversation_selection(self):
         self.assertIn('entry[0] not in ("backup", "legacy_backup", "archive")', self.dialog)
