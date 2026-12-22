@@ -110,6 +110,13 @@ class AssistantConversationService:
             self._log(f"Assistant {getattr(profile, 'display_name', profile_id)} replied in an interactive session")
             return updated
 
+    def clear_history(self, session_id: str, profile_id: str) -> AssistantSession:
+        """Serialize transcript clearing against any in-flight response for this session."""
+        with self._locks[session_id]:
+            return self._registry.clear_history(
+                session_id, profile_id=profile_id
+            )
+
     async def _generate(self, messages: list[dict]) -> str:
         chunks: list[str] = []
         async for event in self._llm.chat(messages, tools=None, stream=False):
