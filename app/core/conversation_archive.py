@@ -143,18 +143,39 @@ class ConversationArchiveStore:
         self._ensure_safe_directory(self._directory)
         self._ensure_safe_directory(destination.parent)
 
+        # A prior archive may have succeeded even if the subsequent live
+        # deletion failed. Treat an exact existing copy as an idempotent retry;
+        # never overwrite a different archive for the same conversation ID.
+        if destination.exists() or destination.is_symlink():
+            if destination.is_symlink():
+                raise ValueError("Refusing to reuse a symbolic-link archive entry")
+            existing = self._decode(destination)
+            if existing.session != session or existing.assistant_name != assistant_name:
+                raise FileExistsError("A different archive already exists for this conversation")
+            return existing
+
         reservation = (
             self._quota_manager.reserve(len(payload))
             if self._quota_manager is not None else None
         )
-        if reservation is None:
-            self._write_new(destination, payload)
-        else:
-            with reservation:
+        try:
+            if reservation is None:
                 self._write_new(destination, payload)
+            else:
+                with reservation:
+                    self._write_new(destination, payload)
+        except FileExistsError:
+            # Another process may have published the same item after our
+            # existence check. Re-open and verify it rather than overwriting.
+            if destination.is_symlink():
+                raise ValueError("Refusing to reuse a symbolic-link archive entry")
+            existing = self._decode(destination)
+            if existing.session == session and existing.assistant_name == assistant_name:
+                return existing
+            raise FileExistsError("A different archive already exists for this conversation")
         try:
             archived = self._decode(destination)
-            if archived.session != session:
+            if archived.session != session or archived.assistant_name != assistant_name:
                 raise ValueError("Archive verification did not match the source conversation")
         except Exception:
             destination.unlink(missing_ok=True)
