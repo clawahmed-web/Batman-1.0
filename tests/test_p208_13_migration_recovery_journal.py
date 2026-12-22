@@ -247,6 +247,33 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertIn('field = {\n                    "conversations": "conversation_root"', source)
         self.assertIn('self.accept()', source)
 
+    def test_pending_recovery_reconciles_current_source_and_verified_destination_bytes(self):
+        service, record, target, source = self._create_pending_recovery("recover-reconcile")
+        self.assertTrue(record["destination_verified"])
+        self.assertEqual(record["source_files"], 1)
+        self.assertEqual(record["destination_files"], 1)
+        self.assertEqual(record["source_bytes"], source.stat().st_size)
+        self.assertEqual(record["destination_bytes"], (target / source.name).stat().st_size)
+        self.assertEqual(record["bytes"], record["destination_bytes"])
+        self.assertEqual(record["files"], record["destination_files"])
+
+    def test_pending_recovery_marks_modified_destination_unverified_without_deleting_either_copy(self):
+        service, record, target, source = self._create_pending_recovery("recover-reconcile-tamper")
+        (target / source.name).write_text("tampered", encoding="utf-8")
+        refreshed = service.list_pending_recoveries()[0]
+        self.assertFalse(refreshed["destination_verified"])
+        self.assertIsNotNone(refreshed["verification_error"])
+        self.assertTrue(source.exists())
+        self.assertTrue(target.exists())
+        self.assertEqual(self.settings_store.load().conversation_root, str(self.conversations))
+
+    def test_recovery_review_displays_source_and_destination_measurements_and_blocks_unverified_actions(self):
+        source = (self.repo_root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
+        self.assertIn("source now {item['source_files']} file(s)", source)
+        self.assertIn("verified copy {item['destination_files']} file(s)", source)
+        self.assertIn('if not record.get("destination_verified"):', source)
+        self.assertIn("will not activate or delete this copy automatically", source)
+
     def test_recovery_ui_exposes_review_and_explicit_discard_confirmation(self):
         source = (self.repo_root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
         self.assertIn('Review interrupted storage migrations', source)
