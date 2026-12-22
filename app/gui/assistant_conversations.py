@@ -215,7 +215,10 @@ class AssistantConversationHub(QDialog):
 
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("ASSISTANT"))
-        storage_note = QLabel("Conversations are saved automatically on this device. They are not synced to the cloud.")
+        storage_note = QLabel(
+            "Conversations are saved automatically on this device. They are not synced to the cloud. "
+            "Nothing is deleted automatically. Open MANAGE STORAGE to choose what to remove."
+        )
         storage_note.setAccessibleName("Local conversation storage information")
         storage_note.setWordWrap(True)
         storage_note.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
