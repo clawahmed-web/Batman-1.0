@@ -1,117 +1,31 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
-- P170–P173 merged on main; P173 / PR #188 merge 3897e717cb3512d610367d952af8e246619622f3; 34/34 exact-head workflows passed.
-- P174–P181 open as PRs #189–#196; P182–P186 open as PRs #197–#201.
-- P187 open as PR #202: keyboard accessibility for icon actions, routine/task rows and app tiles.
-- P188 open as PR #203: first-run setup accessibility, optional Gemini credential explanation, checkable OS selection and explicit local-model continuation.
-- P189 active on qa/p189-content-quiz-media-accessibility: accessible content/quiz/media/runtime panels and dynamic progress/mute descriptions.
-- P001–P200 cover the entire BATMAN product, not just the interface.
-- Continue code/automated testing without waiting for physical-device acceptance. Do not claim owner-device acceptance from CI.
-- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+## Integrated mainline
+- Latest merged patch: P173 / PR #188, merge commit `3897e717cb3512d610367d952af8e246619622f3`.
+- `main` remains unchanged by the P174–P199 continuation stack.
 
----
+## Active ordered development
+- P174–P188: PRs #189–#203.
+- P189: PR #204, `qa/p189-content-quiz-media-accessibility`.
+- P190: PR #205, `qa/p190-task-history-accessibility`.
+- P191: PR #207, `qa/p191-task-action-availability-v2`.
+- P192: PR #208, `qa/p192-holo-panel-accessibility`.
+- P193: PR #209, `qa/p193-profile-restart-accessibility`.
+- P194: PR #210, `qa/p194-persona-source-accessibility`.
+- P195: PR #211, `qa/p195-persona-library-row-accessibility`.
+- P196: PR #212, `qa/p196-persona-search-accessibility`.
+- P197: PR #213, `qa/p197-permission-revoke-feedback`.
+- P198: PR #218, `qa/p198-avatar-studio-live-status-v3`.
+- P199: PR #219, `qa/p199-first-run-setup-feedback-v3`.
+- PRs #206, #214–#217 are superseded attempts, closed unmerged. Do not use them as the active patch heads.
 
-# BATMAN 1.0 — verified continuation (22 December 2026)
-
-- P170–P173 merged on main; P173 / PR #188 merge 3897e717cb3512d610367d952af8e246619622f3; 34/34 exact-head workflows passed.
-- P174–P181 open as PRs #189–#196 in dependency order.
-- P182–P186 open as PRs #197–#201 in dependency order.
-- P187 open as PR #202: keyboard accessibility for icon actions, routine/task rows and app tiles.
-- P188 active on qa/p188-first-boot-accessibility: first-run setup accessibility, optional Gemini credential explanation, checkable OS selection and explicit local-model continuation.
-- P001–P200 cover the entire BATMAN product, not just the interface.
-- Continue code/automated testing without waiting for physical-device acceptance. Do not claim owner-device acceptance from CI.
-- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
-
----
-
-# BATMAN 1.0 — verified continuation (22 December 2026)
-
-- P170–P173 merged on main; P173 PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`, 34/34 exact-head workflows passed.
-- P174–P181 are open as PRs #189–#196 in dependency order.
-- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
-- P183 / PR #198: lock-screen accessibility.
-- P184 / PR #199: HUD status accessibility.
-- P185 / PR #200: custom-painted HUD metric/status accessibility.
-- P186 / PR #201: file/folder drop and camera preview accessibility with keyboard activation.
-- P187: keyboard access and spoken state for icon buttons, routines, tasks and app tiles.
-- P001–P200 cover the entire BATMAN product, not just the interface.
-- Continue code/automated testing without waiting for physical-device acceptance. Do not claim owner-device acceptance from CI.
-- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
-
----
-
-
-
-- P170–P173 merged on main; P173 PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`, 34/34 exact-head workflows passed.
-- P174–P181 are open as PRs #189–#196 in dependency order.
-- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
-- P183 / PR #198: lock-screen accessibility.
-- P184 / PR #199: HUD status accessibility.
-- P185 / PR #200: custom-painted HUD metric/status accessibility.
-- P186: file/folder drop and camera preview accessibility with keyboard activation.
-- P001–P200 cover the entire BATMAN product, not just the interface.
-- Continue code/automated testing without waiting for physical-device acceptance. Do not claim owner-device acceptance from CI.
-- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
-
----
-
-
-
-- P170–P173 merged on main; P173 PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`, 34/34 exact-head workflows passed.
-- P174–P181 are open as PRs #189–#196 in dependency order.
-- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
-- P183 / PR #198: lock-screen accessibility.
-- P184 / PR #199: HUD status accessibility.
-- P185: custom-painted HUD metrics and status widgets on `qa/p185-painted-widget-accessibility`.
-- P001–P200 cover the entire BATMAN product, not just the interface.
-- Continue code/automated testing without waiting for physical-device acceptance. Do not claim owner-device acceptance from CI.
-- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
-
----
-
-
-
-- P170–P173 merged on main; P173 PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`, 34/34 exact-head workflows passed.
-- P174–P181 are open as PRs #189–#196 in dependency order: audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
-- P182 / PR #197: remote phone pairing accessibility; corrected malformed test assertion in `88242299fc1d8654fc02f2e2877d19c823429268`.
-- P183 / PR #198: lock-screen accessibility.
-- P184: HUD status accessibility on `qa/p184-hud-status-accessibility`, stacked on P183.
-- P001–P200 cover the entire BATMAN product, not just the interface.
-- Continue code/automated testing without waiting for physical-device acceptance. Do not claim owner-device acceptance from CI.
-- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
-
----
-
-
-
-- P170–P173 merged on main; P173 PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`, 34/34 exact-head workflows passed.
-- P174–P181 are open as PRs #189–#196 in a dependent sequence: audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
-- P182 / PR #197: remote phone pairing accessibility. Corrected malformed private-key assertion in commit `88242299fc1d8654fc02f2e2877d19c823429268`; CI pending.
-- P183: lock-screen accessibility, branch `qa/p183-lock-screen-accessibility`, stacked on P182.
-- P001–P200 cover the entire BATMAN product, not just the interface.
-- Continue code/automated testing without waiting for physical-device acceptance. Do not claim owner-device acceptance from CI.
-- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
-
----
-
- (22 December 2026)
-
-- P170 merged as PR #181; 43/43 exact-head workflows passed.
-- P171 merged as PR #182: `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
-- P172 merged as PR #184: `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
-- P173 merged as PR #188: `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
-- P174 active as PR #189: AudioDeviceOverlay selection, test, routing, volume and apply/close metadata; correct class placement is covered by tests.
-- P175 active as PR #190: Persona Library and assistant-profile creation dialogs.
-- P176 active as PR #191: Customize Assistant labels and keyboard-operated hue wheel.
-- P177 active as PR #192: plugin discovery, built-in/broken states and state-aware enable/disable descriptions.
-- P178 active as PR #193: confirmation, scoped data-sharing approval and persistent grant revocation accessibility.
-- P179 active as PR #194: profile-scoped memory viewer, storage/privacy summary, fact metadata and category-specific removal.
-- P180 active as PR #195: clipboard preview/dismiss controls and Translate/Summarise/Explain/Fix actions.
-- P181 active as PR #196: schema-driven plugin settings fields, toggle states, action controls and status feedback.
-- P182 active on `qa/p182-remote-pairing-accessibility`: remote QR/manual pairing, temporary key, expiry and firewall feedback.
-- P001–P200 cover the whole BATMAN product, not only the UI.
-- Physical-device acceptance remains deferred and must not block source/test development. Do not claim device acceptance from CI.
-- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+## Verification and acceptance
+- Preserve the PR dependency order. Do not retarget or merge child PRs ahead of their parents.
+- Latest branch heads have new CI reruns pending after test and workflow corrections. Earlier failures were identified and corrected; do not count earlier runs as validation of the current heads.
+- Physical Windows GUI/screen-reader, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- P001–P200 cover the whole BATMAN product, not just the interface.
+- Independent interactive desktop sessions are not yet claimed; delegated multi-assistant tasks and per-profile data separation do not by themselves prove multiple simultaneous interactive desktop sessions.
+- Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and accepted. Do not begin it early.
 
 ---
 
