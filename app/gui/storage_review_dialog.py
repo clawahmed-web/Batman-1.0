@@ -256,8 +256,11 @@ class StorageReviewDialog(QDialog):
         selected = self._selected()
         has_backup = any(entry[0] in ("backup", "legacy_backup") for entry in selected)
         has_conversation = any(entry[0] == "session" for entry in selected)
+        archive_deletable = bool(selected) and all(
+            entry[0] == "session" for entry in selected
+        )
         self._archive_delete.setEnabled(
-            has_conversation and not has_backup and self._archive_before_delete is not None
+            archive_deletable and self._archive_before_delete is not None
         )
         deletable = bool(selected) and all(
             entry[0] in ("session", "backup", "legacy_backup")
