@@ -1,5 +1,28 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
+## Integrated baseline
+- Mainline latest merged patch: P173 / PR #188, merge `3897e717cb3512d610367d952af8e246619622f3`.
+- Current main ref: `f3d4e08e668efb025b3884c23f9bf7355248a785`; latest commit removes an accidentally published unmerged P203 handoff.
+- P174–P199 remain an ordered interface/accessibility stack.
+- P200–P207 remain an ordered interactive-conversation stack.
+- P208 / PR #228 is open on `qa/p208-explicit-local-session-store`, head `8278656832d644ba4d6c6c3430e6a787c16a0456`, based on P207 / PR #227.
+- P208.1 / PR #230 is open on `qa/p208-1-session-store-validation`, stacked on P208.
+- P208 and P208.1 exact-head Ubuntu/Windows workflows are queued; no green claim is made.
+- P208 persistence remains opt-in and plaintext; startup restore and automatic transcript writes are not enabled.
+
+## Next steps
+1. Complete exact-head CI for P174–P208 and repair failures before merging in dependency order.
+2. Validate P208.1 on its exact head after P208 prerequisites pass.
+3. Preserve merge order: P174–P199 → P200–P207 → P208 → P208.1.
+4. After P208.1 acceptance, design explicit persistence settings, retention controls, restore confirmation and registry integration as separately reviewed work.
+5. Keep the full-product roadmap active. Do not start Autonomous Self-Development Engine before interface completion and explicit user acceptance.
+6. Keep owner-device Windows/Linux GUI, screen-reader, physical audio, Android and browser/WebGL/VRM acceptance separate from automated CI.
+7. Use PR #231 as the reconciled P209–P230 post-engine backlog; do not execute it before the engine gate.
+
+---
+
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
 ## Mainline
 - P170 / PR #181 merged; 43/43 exact-head workflows passed.
 - P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
