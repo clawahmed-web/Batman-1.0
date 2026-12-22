@@ -632,3 +632,10 @@
 - Run exact-head tests before merge. Do not call this real-device acceptance.
 - Next inspect dashboard-to-preview viseme transport and end-to-end speech interruption/session replacement; then validate Persona/Avatar/profile separation and actual UI flow.
 - Keep the autonomous self-development engine deferred until the user-facing interface is complete and accepted.
+
+
+## Approved future integration stream — Freefall P231–P240
+- Freefall is now an approved BATMAN patch stream, numbered P231–P240 to preserve the already reserved P209–P230 backlog.
+- The sequence is provider contract → MCP lifecycle → Dry-run → BATMAN permission broker → app-scoped Background → task recovery → settings/status UI → multi-assistant conflict control → deferred Windows Drive consent → Windows/Arabic acceptance.
+- Do not start P231 ahead of active P208 dependency reconciliation and interface/permission prerequisites. Drive stays disabled until P239 is implemented and accepted.
+- Full plan: `handoff/FREEFALL-PATCH-ROADMAP.md`.
