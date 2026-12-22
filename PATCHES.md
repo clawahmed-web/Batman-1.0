@@ -1,3 +1,10 @@
+## P208 — explicit local conversation-session persistence (candidate, 22 December 2026)
+- Branch: qa/p208-explicit-local-session-store, stacked on P207 / PR #227.
+- Adds an opt-in versioned JSON store; no automatic startup restore or transcript writes are enabled.
+- Enforces profile ownership, role/timestamp/schema validation, duplicate-ID rejection and bounded session/message/file sizes.
+- Uses same-directory temporary files, fsync and atomic replacement; applies best-effort private filesystem permissions.
+- Plaintext limitation is documented: this is not encryption. Directory must be private to the OS user.
+- Focused Ubuntu/Windows lifecycle CI and P208 handoff added. Exact-head CI pending.
 # BATMAN 1.0 — current continuation (22 December 2026)
 
 ## Ordered development status
