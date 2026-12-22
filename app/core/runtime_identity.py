@@ -9,6 +9,11 @@ def runtime_profile():
     return get_active_profile()
 
 
+def profile_restart_pending():
+    """Whether persisted assistant identity/config differs from this process snapshot."""
+    return get_active_profile() != runtime_profile()
+
+
 def persona_instruction(profile):
     return (
         "[BATMAN PRODUCT IDENTITY]\n"
