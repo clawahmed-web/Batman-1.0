@@ -234,6 +234,30 @@ class StorageSettingsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             store.load()
 
+
+    def test_settings_file_must_remain_outside_managed_data_roots(self):
+        settings = LibraryStorageSettings(
+            str(self.base / "Conversations"), 100,
+            archive_root=str(self.base / "Archive"),
+        )
+        store = LibraryStorageSettingsStore(
+            self.base / "Conversations" / "settings.json"
+        )
+        with self.assertRaises(ValueError):
+            store.save(settings)
+
+    def test_settings_store_rejects_symbolic_link_config_file(self):
+        target = self.base / "real-settings.json"
+        target.write_text("{}", encoding="utf-8")
+        link = self.base / "linked-settings.json"
+        try:
+            link.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is not available")
+        store = LibraryStorageSettingsStore(link)
+        with self.assertRaises(ValueError):
+            store.load()
+
     def test_settings_replace_is_atomic_and_leaves_no_temp_files(self):
         store = LibraryStorageSettingsStore(self.base / "settings" / "storage.json")
         first = LibraryStorageSettings(str(self.base / "Conversations"), 100)
