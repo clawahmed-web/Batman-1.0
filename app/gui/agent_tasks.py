@@ -26,6 +26,8 @@ class AgentTaskPanel(QDialog):
         self._board = AgentTaskBoard(runtime, sender_profile_id, self._history_store)
         self._history_page = 0
         self._history_page_size = 100
+        self._share_page = 0
+        self._share_page_size = 100
         root = QVBoxLayout(self)
         title = QLabel("ASSISTANT DELEGATION")
         title.setFont(hud_font(12))
@@ -170,6 +172,9 @@ class AgentTaskPanel(QDialog):
             ("history_previous", "Show newer task history page", "Move to the preceding page of persisted task metadata."),
             ("history_next", "Show older task history page", "Move to the next page of persisted task metadata."),
             ("history_page_label", "Task history page position", "Shows the current page and total matching persisted task records."),
+            ("share_previous", "Show newer result-share audit page", "Move to the preceding page of result-share metadata."),
+            ("share_next", "Show older result-share audit page", "Move to the next page of result-share metadata."),
+            ("share_page_label", "Result-share audit page position", "Shows the current result-share audit page and total records."),
         ):
             widget = getattr(self, name, None)
             if widget is not None:
@@ -582,6 +587,14 @@ class AgentTaskPanel(QDialog):
         self._history_page += 1
         self.refresh()
 
+    def _previous_share_page(self):
+        self._share_page = max(0, self._share_page - 1)
+        self.refresh()
+
+    def _next_share_page(self):
+        self._share_page += 1
+        self.refresh()
+
     def refresh(self):
         selected_task_id = self._selected_task_id()
         selected_share_id = (
@@ -671,7 +684,23 @@ class AgentTaskPanel(QDialog):
         )
         self.history_previous.setEnabled(self._history_page > 0)
         self.history_next.setEnabled(self._history_page + 1 < page_count)
-        share_events = self._board.result_share_events()
+        total_shares = self._board.count_result_share_events()
+        share_page_count = max(
+            1, (total_shares + self._share_page_size - 1) // self._share_page_size
+        )
+        self._share_page = min(self._share_page, share_page_count - 1)
+        share_offset = self._share_page * self._share_page_size
+        share_events = self._board.result_share_events(
+            limit=self._share_page_size, offset=share_offset,
+        )
+        share_first = share_offset + 1 if total_shares else 0
+        share_last = min(share_offset + len(share_events), total_shares)
+        self.share_page_label.setText(
+            f"SHARES {share_first}–{share_last} OF {total_shares} · "
+            f"PAGE {self._share_page + 1}/{share_page_count}"
+        )
+        self.share_previous.setEnabled(self._share_page > 0)
+        self.share_next.setEnabled(self._share_page + 1 < share_page_count)
         self.share_audit.clear()
         for event in share_events:
             audit_item = QListWidgetItem(
