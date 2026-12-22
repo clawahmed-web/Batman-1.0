@@ -2038,3 +2038,4 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Removes automatic max_records pruning from TaskHistoryStore task records and result-share audit metadata. max_records now limits query page sizes only.
 - Preserves explicit user-invoked retention/delete/clear methods; adds a confirmation dialog before bulk age-based retention in AgentTaskPanel.
 - Adds seven behavioral/source-wiring tests and Ubuntu CI. Quota admission and full paginated history review remain future work.
+- Also disables AgentTaskBoard stale-history cleanup from the 500 ms UI refresh loop; the legacy cleanup_stale method is now a no-op. The in-memory ticket cache may still evict old transient result objects, but persistent history rows are preserved.
