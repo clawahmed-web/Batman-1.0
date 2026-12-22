@@ -502,6 +502,27 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertEqual(backup.read_bytes(), previous_backup)
         self.assertEqual(self.store.load("edith"), (session,))
 
+    def test_unreadable_privacy_marker_fails_closed_instead_of_loading_old_snapshot(self):
+        session = self.registry.create("jarvis", title="Must remain private")
+        self.store.save("jarvis", [session])
+        original_stat = Path.stat
+
+        for marker in (
+            self.store._deleted_path("jarvis"),
+            self.store._clearing_path("jarvis"),
+        ):
+            with self.subTest(marker=marker.suffix):
+                def deny_marker_stat(path, *args, **kwargs):
+                    if path == marker:
+                        raise PermissionError("simulated marker metadata access denial")
+                    return original_stat(path, *args, **kwargs)
+
+                with patch.object(Path, "stat", deny_marker_stat):
+                    with self.assertRaisesRegex(PermissionError, "marker metadata access denial"):
+                        self.store.load("jarvis")
+
+        self.assertEqual(self.store.load("jarvis"), (session,))
+
     def test_interrupted_clear_marker_is_scoped_to_its_profile(self):
         jarvis_session = self.registry.create("jarvis", title="Jarvis history")
         edith_session = self.registry.create("edith", title="Edith history")
