@@ -4,7 +4,7 @@
 - Mainline remains P173 / PR #188.
 - P174–P199 remain an ordered unmerged stack. P200 / PR #220 through P207 are an ordered dependency stack.
 - P202 integrates independent conversation windows; P203 adds search and rename; P204 adds pinning; P205 adds local export; P206 adds capacity feedback; P207 adds confirmed history clearing.
-- Exact-head CI for P200–P207 is pending verification.
+- P200 and P201 exact-head Ubuntu/Windows workflows passed; P202–P207 workflows remain queued.
 
 ## Next work
 1. Verify exact-head CI for P190–P207 and repair failures before merging in dependency order.
