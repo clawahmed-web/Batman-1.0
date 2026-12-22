@@ -1,3 +1,12 @@
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## P208.5 — storage quota foundation
+- Branch: `qa/p208-5-library-storage-quota`, stacked on P208.4 / PR #236.
+- Implemented quota accounting, usage snapshots, low-space warning state, safe file inventory, protected-item markers, and write reservations.
+- No automatic deletion exists. The manager intentionally exposes inventory only; deletion/move/export require a separate explicit UI flow and confirmation.
+- Dedicated cross-platform CI has been added; exact-head result is pending.
+- Still required: persistent settings, UI integration, enforcement in every storage writer, archive/library separation, capacity preflight for archive/migration, and manual review/cleanup UI.
+
 # BATMAN 1.0 — verified continuation (P208.4)
 
 ## Current sequence
