@@ -1037,3 +1037,12 @@ P200 is not an automatic completion certificate. Do not start the Autonomous Sel
 - Keep the autonomous self-development engine deferred until the user-facing interface is complete and accepted.
 
 
+
+
+## P208.4 — crash-safe profile deletion (candidate, 22 December 2026)
+- Branch: `qa/p208-4-transactional-profile-delete`, stacked on P208.3 / PR #234.
+- Profile-store deletion now commits a per-profile tombstone before removing the primary and backup snapshots. If either unlink fails or the process stops midway, restore checks the tombstone first and cannot resurrect an old transcript from a surviving copy.
+- A future explicit save reactivates the profile only after removing stale primary/backup files; the tombstone is removed before the new snapshot is committed, so interrupted reactivation remains fail-closed rather than reviving deleted data.
+- Added regressions for interrupted backup removal, tombstone precedence, and clean reactivation with fresh data.
+- Dedicated Ubuntu/Windows workflow compiles the application and repeats the P200–P208.3 persistence/conversation suites three times.
+- Exact-head CI and owner-device Windows acceptance are pending. Do not merge before P208 → P208.1 → P208.2 → P208.3 → P208.4.
