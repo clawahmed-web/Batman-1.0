@@ -1,13 +1,23 @@
 """P169: Qt-safe and truthful audio reconnect callback outcomes."""
 from pathlib import Path
-import sys
+import ast
 import unittest
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "app"))
-
-from gui.window import MainWindow
+SOURCE = (ROOT / "app" / "gui" / "window.py").read_text(encoding="utf-8")
+TREE = ast.parse(SOURCE)
+METHOD_NODE = next(
+    node for node in TREE.body
+    if isinstance(node, ast.ClassDef) and node.name == "MainWindow"
+    for node in node.body
+    if isinstance(node, ast.FunctionDef) and node.name == "_request_audio_reconnect"
+)
+METHOD_MODULE = ast.Module(body=[METHOD_NODE], type_ignores=[])
+ast.fix_missing_locations(METHOD_MODULE)
+METHOD_NAMESPACE = {}
+exec(compile(METHOD_MODULE, "window.py", "exec"), METHOD_NAMESPACE)
+request_audio_reconnect = METHOD_NAMESPACE["_request_audio_reconnect"]
 
 
 class FakeLog:
@@ -29,7 +39,7 @@ class AudioReconnectFeedbackTests(unittest.TestCase):
         calls = []
         window = self.make_window_stub(lambda: calls.append("called"))
 
-        result = MainWindow._request_audio_reconnect(window, "Audio devices")
+        result = request_audio_reconnect(window, "Audio devices")
 
         self.assertTrue(result)
         self.assertEqual(calls, ["called"])
