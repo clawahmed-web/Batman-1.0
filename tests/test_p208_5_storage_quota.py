@@ -448,6 +448,8 @@ class StorageSettingsDialogTests(unittest.TestCase):
         self.assertIn("usage.full", source)
         self.assertIn("and not self._storage_blocked", source)
         self.assertIn("STORAGE SETTINGS", source)
+        self.assertIn("Open MANAGE STORAGE to choose what to remove", source)
+        self.assertIn("Nothing is deleted automatically", source)
 
     def test_window_uses_saved_storage_settings_and_quota_managed_store(self):
         root = Path(__file__).resolve().parents[1]
