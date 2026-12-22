@@ -1,3 +1,8 @@
+## P208.5 next verification
+- Run and inspect exact-head Ubuntu/Windows workflows for external backup roots, legacy migration, conflict handling and symlink rejection.
+- Complete assistant-profile removal archival when that UX/service exists.
+- Finish the audit of other persistent writers and owner-device Windows acceptance before claiming full Library quota coverage.
+
 ## P208.5 verification and remaining work
 - Verify the 137-method-per-pass legacy backup migration and external recovery suite on exact-head Ubuntu/Windows CI.
 - Complete assistant-profile removal archival when a profile-removal UX/service is introduced.
