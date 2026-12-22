@@ -261,6 +261,19 @@ class StorageSettingsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             directory_has_entries(link)
 
+
+    def test_legacy_directory_detector_rejects_symlinked_parent(self):
+        from core.storage_settings import directory_has_entries
+        external = self.root / "external"
+        external.mkdir()
+        linked = self.root / "linked-parent"
+        try:
+            linked.symlink_to(external, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is not available")
+        with self.assertRaisesRegex(ValueError, "parent|symbolic links"):
+            directory_has_entries(linked / "library")
+
     def test_missing_settings_are_not_fabricated(self):
         store = LibraryStorageSettingsStore(self.base / "missing" / "storage.json")
         self.assertIsNone(store.load())
