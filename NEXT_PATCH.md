@@ -1,3 +1,9 @@
+# P208.43 active continuation — paginated result-share audit
+- Branch: `qa/p208-43-result-share-pagination`, stacked on P208.42 / PR #278.
+- Result-share audit now has bounded 100-row pages, stable ordering, total count and NEWER SHARES / OLDER SHARES navigation. Revoke remains scoped to selected pending shares and still requires confirmation.
+- Five focused tests added; existing P208.41 workflow extended to run P208.43 and P208.39–P208.42 plus P034/P170/P190/P191 regressions. Exact-head CI pending.
+- Next: complete, safely streamed metadata export; separately confirmed permanent purge; quota admission that rejects writes without deleting/overwriting; then broaden storage-root enforcement.
+
 # P208.42 active continuation — fail-closed Deleted Items review
 - Branch: `qa/p208-42-deleted-items-fail-closed-ui`, stacked on P208.41 / PR #277.
 - Unsafe, unreadable or malformed Deleted Items inventory is shown as UNAVAILABLE — REVIEW REQUIRED instead of crashing the storage dialog or appearing empty. Restore is disabled until a successful scan.
