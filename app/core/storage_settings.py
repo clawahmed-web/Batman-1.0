@@ -16,6 +16,24 @@ _SCHEMA_VERSION = 1
 _LOCATION_FIELDS = ("conversation_root", "archive_root", "backup_root")
 
 
+def directory_has_entries(directory: str | os.PathLike[str]) -> bool:
+    """Return whether a configured folder contains anything; fail closed on unsafe paths."""
+    path = Path(directory).expanduser()
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        raise ValueError("Existing storage directory cannot be inspected") from exc
+    if path.is_symlink() or not path.is_dir():
+        raise ValueError("Existing storage path must be a real directory")
+    try:
+        with os.scandir(path) as entries:
+            return next(entries, None) is not None
+    except OSError as exc:
+        raise ValueError("Existing storage directory cannot be read") from exc
+
+
 @dataclass(frozen=True)
 class LibraryStorageSettings:
     conversation_root: str
