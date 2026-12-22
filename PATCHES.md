@@ -5,7 +5,8 @@
 - P172 merged as PR #184: `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
 - P173 active as PR #188: provider mode cards, selectors, generated fields, actions and status accessibility.
 - P174 active as PR #189, stacked on P173: device selection, live tests, routing status, volume and apply/close accessibility.
-- P175 active on `qa/p175-persona-profile-dialog-accessibility`, stacked on P174: Persona Library and assistant-profile creation dialogs.
+- P175 active as PR #190, stacked on P174: Persona Library and assistant-profile creation dialogs.
+- P176 active on `qa/p176-customize-accessibility-keyboard`, stacked on P175: Customize Assistant controls plus keyboard hue-wheel navigation and commit.
 - P001–P200 cover the whole BATMAN product, not only the UI.
 - Physical-device acceptance remains deferred and must not block source/test development. Do not claim device acceptance from CI.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
