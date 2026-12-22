@@ -128,6 +128,13 @@ class StorageQuotaManager:
             else:
                 self._protected.discard(key)
 
+    def _is_protected(self, relative_path: str) -> bool:
+        return any(
+            relative_path == protected
+            or relative_path.startswith(protected.rstrip("/") + "/")
+            for protected in self._protected
+        )
+
     def _walk(self) -> list[StorageEntry]:
         absolute_root = Path(os.path.abspath(self._root))
         current = Path(absolute_root.anchor)
@@ -172,7 +179,7 @@ class StorageQuotaManager:
                                     category=relative.split("/", 1)[0],
                                     size_bytes=max(0, info.st_size),
                                     modified_at=info.st_mtime,
-                                    protected=relative in self._protected,
+                                    protected=self._is_protected(relative),
                                     symbolic_link=True,
                                 )
                             )
