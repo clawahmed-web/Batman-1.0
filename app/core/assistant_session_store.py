@@ -291,10 +291,21 @@ class AssistantSessionStore:
                     if self._backup_quota_manager is not None else None
                 )
                 if reservation is None:
-                    self._atomic_write(destination, payload)
+                    published = self._atomic_write_new(destination, payload)
                 else:
                     with reservation:
-                        self._atomic_write(destination, payload)
+                        published = self._atomic_write_new(destination, payload)
+                if not published:
+                    existing = destination.read_bytes()
+                    try:
+                        self._decode_snapshot(
+                            profile_id, json.loads(existing.decode("utf-8"))
+                        )
+                    except (UnicodeError, json.JSONDecodeError, RecursionError, ValueError) as exc:
+                        raise FileExistsError(
+                            "A conflicting invalid recovery backup occupies the destination"
+                        ) from exc
+                    continue
                 verified = destination.read_bytes()
                 if (
                     hashlib.sha256(verified).digest() != hashlib.sha256(payload).digest()
@@ -312,6 +323,45 @@ class AssistantSessionStore:
             except (UnicodeError, json.JSONDecodeError, RecursionError, ValueError):
                 skipped += 1
         return (copied, skipped)
+
+    @staticmethod
+    def _atomic_write_new(destination: Path, payload: bytes) -> bool:
+        """Publish a new file atomically without replacing a concurrent entry."""
+        temp_name = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="wb", prefix=".sessions-new-", suffix=".tmp",
+                dir=destination.parent, delete=False,
+            ) as handle:
+                temp_name = handle.name
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
+            try:
+                os.chmod(temp_name, 0o600)
+            except OSError:
+                pass
+            try:
+                os.link(temp_name, destination)
+            except FileExistsError:
+                return False
+            if os.name != "nt":
+                descriptor = None
+                try:
+                    descriptor = os.open(destination.parent, os.O_RDONLY)
+                    os.fsync(descriptor)
+                except OSError:
+                    pass
+                finally:
+                    if descriptor is not None:
+                        os.close(descriptor)
+            return True
+        finally:
+            if temp_name is not None:
+                try:
+                    os.unlink(temp_name)
+                except OSError:
+                    pass
 
     def _decode_snapshot(self, profile_id: str, raw: object) -> tuple[AssistantSession, ...]:
         schema_version = raw.get("schema_version") if isinstance(raw, dict) else None
