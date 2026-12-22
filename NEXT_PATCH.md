@@ -1,6 +1,26 @@
 # BATMAN 1.0 — next patch and continuation
 
 ## Verified baseline — 22 December 2026
+- Main: P163 at `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`.
+- P164 is open as PR #175 at `2a6367a42ae6933a59383825216792b7d88577b5`; its dedicated workflow passed, while several broad compatibility workflows were pending at the audit snapshot.
+- P165 is active on `qa/p165-profile-registry-name-invariant`, based on P164. It adds a registry-level guard against duplicate assistant display names and regression tests.
+- P165 exact-head CI is pending. Preserve the P164 → P165 dependency order.
+- The approved roadmap is 200 patches; no fixed interface-only patch count is documented. User-facing interface acceptance is incomplete; Autonomous Self-Development Engine remains deferred.
+
+## Current patch
+**P165 — enforce unique assistant display names at registry persistence.** Prevent direct callers from writing duplicate names even when they bypass the profile editor; reject before touching the registry file.
+
+## Required delivery gates
+- Run P165 and P164/P071/P067/P163 compatibility suites on Ubuntu and Windows three times.
+- Compile all Python sources; inspect exact-head workflow results.
+- Merge only after P164 is integrated and P165 is rebased/retargeted without force-pushing.
+- Keep CI, packaged-build validation and owner-device acceptance separate.
+
+---
+
+# BATMAN 1.0 — next patch and continuation
+
+## Verified baseline — 22 December 2026
 - Main head: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`; latest merged patch: P163.
 - P163 PR #174 merged after all 48 exact-head pull-request workflows passed with zero failures, including P163 Ubuntu/Windows focused tests, A02, A03 and P027–P030 actual UI capture.
 - P163 ensures active assistant profile edits (display name, Persona instructions and saved Persona reference) correctly expose APPLY & RESTART by comparing the full persisted Profile with the process-frozen snapshot.

@@ -6,6 +6,35 @@ Date: 22 December 2026
 - Branch: `main`
 - Commit: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`
 - Latest merged patch: P163
+
+## Active development
+- P164: PR #175, branch `qa/p164-profile-edit-name-uniqueness`, head `2a6367a42ae6933a59383825216792b7d88577b5`. Dedicated P164 workflow passed; broader compatibility workflows were still in progress at audit time.
+- P165: branch `qa/p165-profile-registry-name-invariant`, based on the P164 head. Registry writes now reject case-insensitive duplicate display names before file replacement; three regression tests and an Ubuntu/Windows workflow were added. Exact-head CI pending.
+- Required dependency order: P164 → P165.
+
+## Interface and acceptance
+- Assistant identity, Persona and Avatar remain separate.
+- Profile changes remain restart-to-apply; no live desktop identity switching or multiple independent desktop chat sessions are claimed.
+- Multi-recipient delegation does not imply shared memory, shared conversation or automatic result forwarding.
+- The approved roadmap is 200 patches; no fixed interface-only patch count is verified.
+- End-to-end interface acceptance is incomplete. Owner-device Windows installation, physical audio, Android pairing and browser/WebGL/VRM visual quality remain separate acceptance checks.
+- Autonomous Self-Development Engine remains deferred until the interface is complete and accepted.
+
+## Next
+1. Finish P164 exact-head compatibility checks and merge only after all required workflows pass.
+2. Retarget P165 to the merged P164 mainline and complete Ubuntu/Windows CI.
+3. Continue source/test-backed interface work; preserve device acceptance boundaries.
+
+---
+
+# BATMAN 1.0 — current verified status
+
+Date: 22 December 2026
+
+## Mainline
+- Branch: `main`
+- Commit: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`
+- Latest merged patch: P163
 - P163 PR #174 merged; all 48 exact-head pull-request workflows passed with zero failures, including dedicated Ubuntu/Windows tests, A02 Windows source Alpha, A03 portable Alpha and P027–P030 actual UI capture.
 
 ## Active work
