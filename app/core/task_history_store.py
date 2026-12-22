@@ -39,7 +39,10 @@ class _ClosingConnection(sqlite3.Connection):
 
 
 class TaskHistoryStore:
-    """SQLite metadata store with explicit retention and crash recovery."""
+    """SQLite metadata store that never prunes on writes; cleanup is user-initiated.
+
+    max_records now limits query page sizes only. It is not a persistence cap.
+    """
 
     def __init__(self, path: str | Path | None = None, *, max_records: int = 500) -> None:
         if type(max_records) is not int or not 1 <= max_records <= 10000:
@@ -121,12 +124,6 @@ class TaskHistoryStore:
                     updated_at=excluded.updated_at,
                     batch_id=COALESCE(excluded.batch_id, task_history.batch_id)
             """, (task_id, sender_profile, recipient_profile, status, now, now, batch_id))
-            db.execute("""
-                DELETE FROM task_history WHERE task_id IN (
-                    SELECT task_id FROM task_history
-                    ORDER BY updated_at DESC LIMIT -1 OFFSET ?
-                )
-            """, (self.max_records,))
 
     def record_result_share(self, share_id: str, source_task_id: str, share_task_id: str,
                             sender_profile: str, recipient_profile: str, status: str) -> None:
@@ -146,13 +143,6 @@ class TaskHistoryStore:
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """, (share_id, source_task_id, share_task_id, sender_profile,
                   recipient_profile, status, now, now))
-            db.execute("""
-                DELETE FROM task_result_shares WHERE share_id IN (
-                    SELECT share_id FROM task_result_shares
-                    WHERE sender_profile=?
-                    ORDER BY updated_at DESC LIMIT -1 OFFSET ?
-                )
-            """, (sender_profile, self.max_records))
 
     def update_result_share_status(self, share_id: str, status: str) -> bool:
         share_id = self._text(share_id, "share_id")
