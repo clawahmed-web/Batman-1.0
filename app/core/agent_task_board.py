@@ -352,13 +352,13 @@ class AgentTaskBoard:
                 )
                 if format == "csv":
                     writer = csv.DictWriter(
-                        stream, fieldnames=fields, lineterminator="\\n",
+                        stream, fieldnames=fields, lineterminator="\n",
                     )
                     writer.writeheader()
                     for row in rows:
                         record = {name: getattr(row, name) for name in fields}
                         for key, value in record.items():
-                            if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\\t", "\\r")):
+                            if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")):
                                 record[key] = "'" + value
                         writer.writerow(record)
                         count += 1
@@ -375,7 +375,7 @@ class AgentTaskBoard:
                         json.dump(record, stream, ensure_ascii=False, separators=(",", ":"))
                         first = False
                         count += 1
-                    stream.write("]}\\n")
+                    stream.write("]}\n")
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary, target)
