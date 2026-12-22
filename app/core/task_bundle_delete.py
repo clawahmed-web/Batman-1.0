@@ -159,23 +159,42 @@ class TaskBundleDeleteService:
         finally:
             self._release_guard(guard)
 
+    def list_deleted(self) -> tuple[dict, ...]:
+        root = self.tasks_root / ".batman-deleted-tasks"
+        if not root.exists():
+            return ()
+        _safe_root(root)
+        entries = []
+        for manifest_path in sorted(root.glob("*/manifest.json")):
+            try:
+                info = manifest_path.lstat()
+                if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+                    continue
+                item = json.loads(manifest_path.read_text(encoding="utf-8"))
+                if item.get("format") == "batman-task-deleted-items-v1":
+                    entries.append(item)
+            except (OSError, ValueError, UnicodeError):
+                continue
+        return tuple(sorted(entries, key=lambda item: item.get("deleted_at", 0), reverse=True))
+
     def restore(self, task_id: str, *, confirmed: bool = False) -> Path:
         if confirmed is not True:
             raise PermissionError("explicit user confirmation is required to restore")
         task_id = _safe_task_id(task_id)
         if task_id is None:
             raise ValueError("invalid task ID")
+        guard = self._engine_guard(task_id)
         manifest_path = self.tasks_root / ".batman-deleted-tasks" / task_id / "manifest.json"
-        info = manifest_path.lstat()
-        if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
-            raise OSError("Deleted Items manifest is not a safe regular file")
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if manifest.get("format") != "batman-task-deleted-items-v1" or manifest.get("task_id") != task_id:
-            raise ValueError("invalid Deleted Items manifest")
-
-        roots = {"task-workspace": self.tasks_root, "task-reports": self.reports_root}
         moved = []
         try:
+            info = manifest_path.lstat()
+            if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+                raise OSError("Deleted Items manifest is not a safe regular file")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if manifest.get("format") != "batman-task-deleted-items-v1" or manifest.get("task_id") != task_id:
+                raise ValueError("invalid Deleted Items manifest")
+
+            roots = {"task-workspace": self.tasks_root, "task-reports": self.reports_root}
             for item in manifest.get("files", []):
                 namespace = item.get("storage_root")
                 if namespace not in roots:
@@ -193,6 +212,11 @@ class TaskBundleDeleteService:
             shutil.rmtree(self.tasks_root / ".batman-deleted-tasks" / task_id, ignore_errors=True)
             report_quarantine = self.reports_root / ".batman-deleted-tasks" / task_id
             shutil.rmtree(report_quarantine, ignore_errors=True)
+            if guard is not None:
+                _, store = guard
+                restored = json.loads((self.tasks_root / f"{task_id}.json").read_text(encoding="utf-8"))
+                if isinstance(restored, dict) and restored.get("id") == task_id:
+                    store._tasks[task_id] = restored
             return self.tasks_root
         except Exception:
             for source, destination in reversed(moved):
@@ -203,3 +227,5 @@ class TaskBundleDeleteService:
                 except OSError:
                     pass
             raise
+        finally:
+            self._release_guard(guard)
