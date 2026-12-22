@@ -1408,3 +1408,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Source audit only; no tests run. See `handoff/P208.31-task-persistence-ownership-audit.md`.
 
 - Follow-up path trace found the production desktop roots: `app/memory/tasks` for TaskStore, `app/reports` for generated reports, and sibling SQLite file `data("memory", "task_history.sqlite3")` for task-history metadata. Next patch should add safe single-file inventory support (including SQLite sidecars) before registering that DB; do not register the entire memory parent.
+
+# P208.32 — safe single-file inventory (23 December 2026)
+- Branch: `qa/p208-32-safe-single-file-inventory`, stacked on P208.31 / PR #265.
+- Adds `kind="file"` storage roots to the read-only inventory, including SQLite database plus existing WAL/SHM/journal sidecars. Directory roots remain backward-compatible.
+- Symlinks, non-regular files, unsafe parent components and orphaned sidecars fail closed as unavailable; absent file roots are distinct as not_created.
+- Adds focused regressions and Ubuntu compile/test workflow. Exact-head CI pending; no local or Windows acceptance claimed.
+- Next: validate P208.32, then register only verified task DB/task/report roots in the inventory and ensure no parent-child double counting. See `handoff/P208.32.md`.
+
+- Initial exact-head Ubuntu run `51190200843` passed (compile + focused inventory regressions). The handoff evidence update changed the branch head; rerun and verify the final head before merge.

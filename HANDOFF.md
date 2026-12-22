@@ -2228,3 +2228,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Documentation-only source audit; no tests run. See `handoff/P208.31-task-persistence-ownership-audit.md`.
 
 - Follow-up traced desktop runtime storage: TaskStore root `app/memory/tasks`, generated reports `app/reports`, and TaskHistoryStore SQLite file `data("memory", "task_history.sqlite3")`. Keep the SQLite file distinct from the task directory; add file-level inventory rather than registering the whole memory parent.
+
+## P208.32 — safe single-file inventory
+- Branch: `qa/p208-32-safe-single-file-inventory`, stacked on P208.31 / PR #265.
+- Adds file-level inventory for a regular DB file plus SQLite sidecars, with fail-closed path validation and explicit missing/unavailable states.
+- Focused tests and Ubuntu workflow committed; exact-head CI pending. No Windows/owner-device acceptance claimed.
+- This supports later registration of the task-history SQLite file without registering the overlapping memory parent. See `handoff/P208.32.md`.
+
+- Initial exact-head Ubuntu run `51190200843` passed on the implementation head; a subsequent evidence-only handoff commit requires one final rerun before merge.

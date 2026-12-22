@@ -7,6 +7,7 @@ and must not be treated as a single transferable quota.
 from __future__ import annotations
 
 import os
+import stat
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
@@ -26,6 +27,7 @@ class StorageRootSpec:
     path: str | os.PathLike[str]
     quota_bytes: int | None = None
     warning_ratio: float = 0.85
+    kind: str = "directory"
 
     def __post_init__(self) -> None:
         if not isinstance(self.root_id, str) or not self.root_id.strip():
@@ -46,6 +48,8 @@ class StorageRootSpec:
             raise ValueError("warning_ratio must be greater than 0 and at most 1")
         if not Path(self.path).expanduser().is_absolute():
             raise ValueError("storage roots must be absolute paths")
+        if self.kind not in {"directory", "file"}:
+            raise ValueError("storage root kind must be directory or file")
 
 
 @dataclass(frozen=True)
@@ -103,10 +107,91 @@ class UnifiedStorageInventoryService:
                         f"storage roots {left_id!r} and {right_id!r} overlap"
                     )
 
+    @staticmethod
+    def _scan_file(spec: StorageRootSpec, path: Path) -> StorageRootInventory:
+        """Measure one regular file and SQLite sidecars without following links."""
+        absolute = Path(os.path.abspath(path))
+        current = Path(absolute.anchor)
+        parent_missing = False
+        for part in absolute.parent.parts[1:]:
+            current = current / part
+            try:
+                info = current.lstat()
+            except FileNotFoundError:
+                parent_missing = True
+                break
+            except OSError as exc:
+                raise StorageScanError("Could not inspect file-root parent") from exc
+            if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+                raise StorageScanError("File-root parents must be real directories")
+
+        names = (path.name, path.name + "-wal", path.name + "-shm", path.name + "-journal")
+        found = []
+        if not parent_missing:
+            for name in names:
+                candidate = path.parent / name
+                try:
+                    info = candidate.lstat()
+                except FileNotFoundError:
+                    continue
+                except OSError as exc:
+                    raise StorageScanError("Could not inspect file-root item") from exc
+                if not stat.S_ISREG(info.st_mode):
+                    raise StorageScanError("File roots and SQLite sidecars must be regular files")
+                found.append((candidate, info))
+
+        if not found:
+            used = 0
+            status = "not_created"
+        else:
+            if found[0][0] != path:
+                raise StorageScanError("SQLite sidecar exists without its database file")
+            used = sum(max(0, info.st_size) for _candidate, info in found)
+            status = "measured"
+
+        entries = tuple(
+            StorageEntry(
+                relative_path=candidate.name,
+                category=path.name,
+                size_bytes=max(0, info.st_size),
+                modified_at=info.st_mtime,
+                protected=False,
+                symbolic_link=False,
+            )
+            for candidate, info in found
+        )
+        quota = spec.quota_bytes
+        ratio = used / quota if quota is not None else None
+        return StorageRootInventory(
+            root_id=spec.root_id,
+            label=spec.label,
+            path=str(path),
+            status=status,
+            measured_bytes=used,
+            quota_bytes=quota,
+            remaining_bytes=max(0, quota - used) if quota is not None else None,
+            warning=(ratio >= spec.warning_ratio) if ratio is not None else None,
+            full=(used >= quota) if quota is not None else None,
+            category_bytes=((path.name, used),) if found else (),
+            entries=entries,
+        )
+
     def scan(self) -> UnifiedStorageInventory:
         results = []
         for spec in self._roots:
             path = Path(spec.path).expanduser().absolute()
+            if spec.kind == "file":
+                try:
+                    results.append(self._scan_file(spec, path))
+                except (OSError, ValueError, RuntimeError) as exc:
+                    results.append(StorageRootInventory(
+                        root_id=spec.root_id, label=spec.label, path=str(path),
+                        status="unavailable", measured_bytes=None,
+                        quota_bytes=spec.quota_bytes, remaining_bytes=None,
+                        warning=None, full=None, category_bytes=(), entries=(),
+                        error=type(exc).__name__,
+                    ))
+                continue
             quota = spec.quota_bytes or _UNLIMITED_FOR_SCAN
             try:
                 manager = StorageQuotaManager(

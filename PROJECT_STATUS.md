@@ -837,3 +837,10 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Constructor sites remain untraced. No application code, quota behavior or retention behavior changed. Documentation-only audit; no tests run.
 
 - Follow-up traced the desktop runtime paths: task workspace `app/memory/tasks`, reports `app/reports`, and task-history DB `data("memory", "task_history.sqlite3")`. The DB is a sibling file, so the memory parent must not be registered as a root overlapping the task directory.
+
+## P208.32 — safe file inventory (23 December 2026)
+- Implemented read-only file-root measurement, including SQLite database and WAL/SHM/journal sidecars, with fail-closed symlink/type/parent checks.
+- Added focused tests and Ubuntu workflow; exact-head validation pending. No writer integration, quota admission or automatic cleanup is introduced.
+- See `handoff/P208.32.md`.
+
+- Initial P208.32 exact-head Ubuntu run `51190200843` passed on its implementation head. A subsequent handoff evidence commit requires final-head revalidation; no final-head pass claimed yet.
