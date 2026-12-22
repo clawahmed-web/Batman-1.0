@@ -264,9 +264,9 @@ class StorageSettingsTests(unittest.TestCase):
 
     def test_legacy_directory_detector_rejects_symlinked_parent(self):
         from core.storage_settings import directory_has_entries
-        external = self.root / "external"
+        external = self.base / "external"
         external.mkdir()
-        linked = self.root / "linked-parent"
+        linked = self.base / "linked-parent"
         try:
             linked.symlink_to(external, target_is_directory=True)
         except (OSError, NotImplementedError):
