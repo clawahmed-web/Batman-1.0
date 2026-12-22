@@ -1,3 +1,9 @@
+## P208.5 first-run and live UI
+- First-run Conversations setup now asks the user to confirm/select conversation, archive and recovery-backup roots and set independent size limits.
+- Storage Settings display usage and physical free space per root; the conversation hub shows live Library usage and pauses new sessions at quota exhaustion.
+- Users can change quota and warning threshold from the hub. Location fields remain locked until a verified migration path exists.
+- Manual storage review with individual delete/archive/export selection is not implemented yet. Do not tell the user that full-quota cleanup is already available.
+
 ## P208.5 storage settings follow-up
 - Canonical persistent preferences live in `app/core/storage_settings.py`; the duplicate preference model in `storage_quota.py` has been removed.
 - Settings support independent conversation/archive/backup paths and quotas, absolute non-overlapping roots, atomic JSON replacement, schema validation, symlink/size checks, and config isolation outside managed data roots.
