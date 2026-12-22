@@ -69,6 +69,7 @@ class TaskHistoryStore:
             if "batch_id" not in columns:
                 db.execute("ALTER TABLE task_history ADD COLUMN batch_id TEXT")
             db.execute("CREATE INDEX IF NOT EXISTS idx_task_history_updated ON task_history(updated_at)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_task_history_created ON task_history(created_at, task_id)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_task_history_batch ON task_history(batch_id)")
             db.execute("""
                 CREATE TABLE IF NOT EXISTS task_result_shares (
@@ -202,15 +203,8 @@ class TaskHistoryStore:
             ).fetchone()
         return TaskHistoryRecord(**dict(row)) if row is not None else None
 
-    def list_records(
-        self, *, limit: int | None = None, sender_profile: str | None = None,
-        status: str | None = None, query: str | None = None,
-    ) -> tuple[TaskHistoryRecord, ...]:
-        """Return bounded metadata records, optionally scoped and filtered."""
-        if limit is None:
-            limit = min(100, self.max_records)
-        if type(limit) is not int or not 1 <= limit <= self.max_records:
-            raise ValueError(f"limit must be between 1 and {self.max_records}")
+    def _record_filter_sql(self, *, sender_profile: str | None = None,
+                           status: str | None = None, query: str | None = None):
         clauses = []
         params: list[object] = []
         if sender_profile is not None:
@@ -223,12 +217,38 @@ class TaskHistoryStore:
             needle = f"%{query.strip()}%"
             clauses.append("(task_id LIKE ? OR recipient_profile LIKE ? OR status LIKE ? OR batch_id LIKE ?)")
             params.extend((needle, needle, needle, needle))
-        where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
-        params.append(limit)
+        return ((" WHERE " + " AND ".join(clauses)) if clauses else ""), params
+
+    def count_records(self, *, sender_profile: str | None = None,
+                      status: str | None = None, query: str | None = None) -> int:
+        """Count every matching persisted metadata row, not just the visible page."""
+        where, params = self._record_filter_sql(
+            sender_profile=sender_profile, status=status, query=query,
+        )
+        with self._connect() as db:
+            row = db.execute("SELECT COUNT(*) FROM task_history" + where, params).fetchone()
+        return int(row[0])
+
+    def list_records(
+        self, *, limit: int | None = None, offset: int = 0,
+        sender_profile: str | None = None, status: str | None = None,
+        query: str | None = None,
+    ) -> tuple[TaskHistoryRecord, ...]:
+        """Return one bounded page of metadata, optionally scoped and filtered."""
+        if limit is None:
+            limit = min(100, self.max_records)
+        if type(limit) is not int or not 1 <= limit <= self.max_records:
+            raise ValueError(f"limit must be between 1 and {self.max_records}")
+        if type(offset) is not int or not 0 <= offset <= 2_147_483_647:
+            raise ValueError("offset must be a non-negative integer")
+        where, params = self._record_filter_sql(
+            sender_profile=sender_profile, status=status, query=query,
+        )
+        params.extend((limit, offset))
         with self._connect() as db:
             rows = db.execute(
                 """SELECT task_id, sender_profile, recipient_profile, status, created_at, updated_at, batch_id
-                   FROM task_history""" + where + " ORDER BY updated_at DESC LIMIT ?", params
+                   FROM task_history""" + where + " ORDER BY created_at DESC, task_id ASC LIMIT ? OFFSET ?", params
             ).fetchall()
         return tuple(TaskHistoryRecord(**dict(row)) for row in rows)
 

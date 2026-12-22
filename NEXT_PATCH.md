@@ -1,3 +1,10 @@
+# P208.41 active continuation — paginated task history
+- Branch: `qa/p208-41-task-history-pagination`, stacked on P208.40 / PR #276.
+- Task-history metadata now has bounded 100-row offset pages, consistent search/status filtering, total counts and desktop NEWER/OLDER navigation. Older persisted records are visible even after the transient in-memory ticket cache rolls over.
+- Focused tests and Ubuntu workflow added; exact-head CI and owner-device GUI acceptance pending.
+- Known remaining gaps: result-share audit is still newest-100 only; metadata export remains bounded to its existing 500-row limit; Deleted Items error handling needs a visible fail-closed state; permanent purge and task quota admission are not implemented.
+- Next: paginate result-share audit and make metadata export complete and streamed/bounded; harden Deleted Items unavailable-state handling; then implement a separately confirmed permanent purge and quota admission that refuses new writes without deleting or overwriting existing data.
+
 # P208.40 active continuation — disable silent task retention
 - Branch: qa/p208-40-disable-silent-task-retention, stacked on P208.39 / PR #275.
 - TaskStore no longer deletes old finished task files or truncates event arrays automatically; TaskHistoryStore no longer prunes task/share metadata on writes.

@@ -242,12 +242,22 @@ class AgentTaskBoard:
                     ))
         return tuple(result)
 
-    def search_history(self, query: str = "", *, status: str = "all", limit: int = 100):
-        """Search only this sender profile's persisted metadata."""
+    def search_history(self, query: str = "", *, status: str = "all",
+                       limit: int = 100, offset: int = 0):
+        """Return one page of this sender profile's persisted metadata."""
         if self._history_store is None:
             return ()
         return self._history_store.list_records(
-            sender_profile=self._sender, query=query, status=status, limit=limit,
+            sender_profile=self._sender, query=query, status=status,
+            limit=limit, offset=offset,
+        )
+
+    def count_history(self, query: str = "", *, status: str = "all") -> int:
+        """Count all matching persisted rows, including rows outside the current page."""
+        if self._history_store is None:
+            return 0
+        return self._history_store.count_records(
+            sender_profile=self._sender, query=query, status=status,
         )
 
     def delete_history_record(self, task_id: str) -> bool:
