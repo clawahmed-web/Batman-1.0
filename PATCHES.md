@@ -2,6 +2,33 @@
 
 ## Ordered development status
 - Integrated mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220 through P207 are an ordered dependency stack.
+- P200–P202 establish profile-isolated sessions, provider routing and independent Qt conversation windows.
+- P203 adds search, rename and provider-lazy history browsing.
+- P204 adds pinning and pinned-first ordering.
+- P205 adds explicit local UTF-8 Markdown export.
+- P206 adds capacity metrics and creation-limit feedback.
+- P207 adds confirmed clear-history with profile ownership and per-session service-lock coordination.
+
+## P207 — confirmed history clearing
+- Clear transcript only; preserve session identity, profile, title and pin.
+- Require explicit confirmation; default is No.
+- Refuse to clear while a response worker is active.
+- Refresh open windows and disable the action for empty transcripts.
+- Registry, service and UI tests plus Windows/Ubuntu regression workflow.
+- See handoff/P207.md.
+
+## Verification
+- Exact-head CI for P200–P207 must be checked; no green claim is made until completed.
+- Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## Ordered development status
+- Integrated mainline remains P173 / PR #188.
 - P174–P199 remain an ordered unmerged stack. P200 / PR #220 through P206 are an ordered dependency stack.
 - P200–P202 establish profile-isolated sessions, provider routing and independent Qt conversation windows.
 - P203 adds profile-scoped search, rename and provider-lazy history browsing.
