@@ -2226,3 +2226,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - No runtime changes or root registrations. TaskStore constructor sites still need tracing before adding a storage root; the SQLite database must be counted independently from its parent memory directory.
 - The existing 500/100 record retention bounds are not triggered by quota fullness, but the task artifact deletion policy must be reconciled with user review/export requirements.
 - Documentation-only source audit; no tests run. See `handoff/P208.31-task-persistence-ownership-audit.md`.
+
+- Follow-up traced desktop runtime storage: TaskStore root `app/memory/tasks`, generated reports `app/reports`, and TaskHistoryStore SQLite file `data("memory", "task_history.sqlite3")`. Keep the SQLite file distinct from the task directory; add file-level inventory rather than registering the whole memory parent.
