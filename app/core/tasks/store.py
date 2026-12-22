@@ -15,13 +15,11 @@ from __future__ import annotations
 import json
 import os
 import secrets
-import shutil
 import threading
 import time
 from pathlib import Path
 
-_MAX_EVENTS = 200
-_KEEP_FINISHED = 100
+_MAX_EVENTS = 200  # Legacy compatibility constant; event histories are no longer truncated.
 
 
 def new_id() -> str:
@@ -75,7 +73,6 @@ class TaskStore:
         with self._lock:
             self._tasks[task["id"]] = task
             write_json(self._path(task["id"]), task)
-            self._prune()
             return json.loads(json.dumps(task))
 
     def get(self, tid: str) -> dict | None:
@@ -90,8 +87,6 @@ class TaskStore:
             if t is None:
                 return None
             fn(t)
-            if len(t.get("events") or []) > _MAX_EVENTS:
-                t["events"] = t["events"][-_MAX_EVENTS:]
             write_json(self._path(tid), t)
             return json.loads(json.dumps(t))
 
@@ -115,17 +110,11 @@ class TaskStore:
         write_json(self._turns_path(tid, key), turns)
 
     # ── housekeeping ─────────────────────────────────────────────────────────
-    def _prune(self) -> None:
-        """Keep the newest finished tasks; their reports live on regardless."""
-        finished = sorted((t for t in self._tasks.values()
-                           if t.get("status") in ("done", "failed", "cancelled")),
-                          key=lambda t: t.get("created", 0))
-        for t in finished[:-_KEEP_FINISHED]:
-            tid = t["id"]
-            self._tasks.pop(tid, None)
-            for p in [self._path(tid)] + list(self.root.glob(f"{tid}.*turns.json")):
-                try:
-                    p.unlink()
-                except OSError:
-                    pass
-            shutil.rmtree(self.workdir(tid), ignore_errors=True)
+    def _prune(self) -> int:
+        """Deprecated compatibility no-op.
+
+        Task creation must never delete finished task records, checkpoints or
+        work directories implicitly. Users review and remove selected bundles
+        through the explicit Task Storage Review flow.
+        """
+        return 0
