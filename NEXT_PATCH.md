@@ -1,3 +1,9 @@
+# P208.29 active continuation — persistent storage writer and quota coverage audit
+- Branch: `qa/p208-29-storage-writer-audit`, stacked on P208.28 / PR #261 at `821e4354c8bed7160695569486b83f797e6747a9`.
+- Record source-verified quota boundaries and uncovered metadata/avatar categories in `handoff/P208.29-storage-writer-audit.md`.
+- This is an audit-only patch; no runtime behavior or tests changed. Do not claim universal quota enforcement.
+- Next: P208.30 read-only unified storage inventory; first enumerate all persistent writer construction sites before central enforcement changes.
+
 # P208.28 active continuation — P208.28 continuation documentation reconciliation
 - Branch: `qa/p208-28-continuation-doc-reconciliation`, stacked on P208.27 / PR #260.
 - Reconcile README.md, PATCHES.md, PROJECT_STATUS.md, HANDOFF.md and NEXT_PATCH.md around the verified main baseline and active development head.
