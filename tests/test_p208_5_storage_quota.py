@@ -776,7 +776,7 @@ class StorageSettingsDialogTests(unittest.TestCase):
         self.assertIn("backup_directory=storage_settings.backup_root", source)
         self.assertIn("backup_quota_manager=self._assistant_backup_quota_manager", source)
         self.assertIn(
-            "storage_quota_manager=self._assistant_storage_quota_manager,\\n"
+            "storage_quota_manager=self._assistant_storage_quota_manager,\n"
             "                    backup_quota_manager=self._assistant_backup_quota_manager",
             source,
         )
