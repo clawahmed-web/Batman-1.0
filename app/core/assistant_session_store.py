@@ -246,7 +246,9 @@ class AssistantSessionStore:
         raw = json.loads(source.read_text(encoding="utf-8"))
         return self._decode_snapshot(profile_id, raw)
 
-    def save(self, profile_id: str, sessions: Iterable[AssistantSession]) -> Path:
+    def save(
+        self, profile_id: str, sessions: Iterable[AssistantSession], *, preserve_backup: bool = True
+    ) -> Path:
         profile_id = self._profile(profile_id)
         rows = list(sessions)
         if len(rows) > _MAX_SESSIONS:
@@ -277,17 +279,22 @@ class AssistantSessionStore:
 
         destination = self._path(profile_id)
         backup = self._backup_path(profile_id)
-        # Rotate only a validated primary snapshot; never replace a known-good
-        # backup with corrupt bytes.
-        try:
-            self._read_snapshot(destination, profile_id)
-            previous_bytes = destination.read_bytes()
-        except FileNotFoundError:
-            previous_bytes = None
-        except (OSError, UnicodeError, json.JSONDecodeError, RecursionError, ValueError):
-            previous_bytes = None
-        if previous_bytes is not None:
-            self._atomic_write(backup, previous_bytes)
+        if preserve_backup:
+            # Rotate only a validated primary snapshot; never replace a known-good
+            # backup with corrupt bytes.
+            try:
+                self._read_snapshot(destination, profile_id)
+                previous_bytes = destination.read_bytes()
+            except FileNotFoundError:
+                previous_bytes = None
+            except (OSError, UnicodeError, json.JSONDecodeError, RecursionError, ValueError):
+                previous_bytes = None
+            if previous_bytes is not None:
+                self._atomic_write(backup, previous_bytes)
+        else:
+            # Explicit clear/delete is a privacy boundary: both copies must
+            # reflect the erased state so recovery cannot resurrect old text.
+            self._atomic_write(backup, payload)
 
         self._atomic_write(destination, payload)
         self._recovered_profiles.discard(profile_id)
@@ -317,8 +324,13 @@ class AssistantSessionStore:
             return restored
 
     def delete(self, profile_id: str) -> bool:
-        try:
-            self._path(self._profile(profile_id)).unlink()
-            return True
-        except FileNotFoundError:
-            return False
+        profile_id = self._profile(profile_id)
+        deleted = False
+        for path in (self._path(profile_id), self._backup_path(profile_id)):
+            try:
+                path.unlink()
+                deleted = True
+            except FileNotFoundError:
+                pass
+        self._recovered_profiles.discard(profile_id)
+        return deleted
