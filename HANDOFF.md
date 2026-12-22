@@ -6,7 +6,7 @@
 - P208 / PR #228: local JSON store.
 - P208.1 / PR #230: snapshot validation.
 - P208.2 / PR #233: automatic persistence and restart restore.
-- P208.3: `qa/p208-3-session-backup-recovery`, stacked on P208.2; PR and exact-head CI pending.
+- P208.3 / PR #234: `qa/p208-3-session-backup-recovery`, stacked on P208.2; exact-head CI pending.
 
 ## P208.3 implementation
 - Each profile has a primary snapshot and a `.json.bak` last-known-good snapshot.
