@@ -6,6 +6,7 @@ on:
       - qa/p208-17-refreshable-storage-audit
     paths:
       - "app/gui/storage_review_dialog.py"
+      - "app/core/storage_quota.py"
       - "tests/test_p208_7_storage_review_export.py"
       - ".github/workflows/p208-17-refreshable-storage-audit.yml"
   pull_request:

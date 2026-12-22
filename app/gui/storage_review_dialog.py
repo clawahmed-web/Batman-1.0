@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+from datetime import datetime
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
@@ -53,18 +54,6 @@ class StorageReviewDialog(QDialog):
         self._usage.setAccessibleName("Measured storage usage by category")
         self._usage.setWordWrap(True)
         layout.addWidget(self._usage)
-        audit_actions = QHBoxLayout()
-        self._refresh_audit = QPushButton("REFRESH STORAGE AUDIT")
-        self._refresh_audit.setAccessibleDescription(
-            "Re-scan all configured Conversations, Archive and Backups roots. "
-            "The usage figures and item inventory are refreshed without changing files."
-        )
-        self._refresh_audit.clicked.connect(self.refresh)
-        audit_actions.addWidget(self._refresh_audit)
-        self._audit_scope = QLabel("Measurements include configured active roots only; retained old migration sources are not counted.")
-        self._audit_scope.setWordWrap(True)
-        audit_actions.addWidget(self._audit_scope, 1)
-        layout.addLayout(audit_actions)
         self._list = QListWidget()
         self._list.setAccessibleName("Select conversations and recovery backups for manual cleanup")
         self._list.itemChanged.connect(lambda *_: self._sync_actions())
@@ -99,6 +88,12 @@ class StorageReviewDialog(QDialog):
         )
         self._delete_no_backup.clicked.connect(self._delete_without_backup_selected)
         actions.addWidget(self._delete_no_backup)
+        self._refresh_usage_button = QPushButton("REFRESH STORAGE MEASUREMENTS")
+        self._refresh_usage_button.setAccessibleDescription(
+            "Rescan each currently configured active storage root and update measured usage."
+        )
+        self._refresh_usage_button.clicked.connect(self.refresh)
+        actions.addWidget(self._refresh_usage_button)
         self._close = QPushButton("CLOSE")
         self._close.clicked.connect(self.accept)
         actions.addWidget(self._close)
@@ -149,9 +144,34 @@ class StorageReviewDialog(QDialog):
                 )
             except (OSError, ValueError, RuntimeError):
                 rows.append(label + ": usage unavailable — scan incomplete or path inaccessible")
+        measured_at = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
+        rows.append(
+            f"Measured at {measured_at}. Only currently configured active roots are counted; "
+            "retained old migration sources outside these roots are not included."
+        )
         self._usage.setText("   |   ".join(rows))
 
     def refresh(self) -> None:
+        self._refresh_usage_button.setEnabled(False)
+        self._refresh_usage_button.setText("SCANNING STORAGE...")
+        try:
+            self._refresh_contents()
+        except (OSError, ValueError, RuntimeError) as exc:
+            self._usage.setText(
+                self._usage.text()
+                + "\nRefresh failed; the timestamp above identifies the last completed measurement. "
+                + str(exc)
+            )
+            QMessageBox.warning(
+                self, "Storage refresh incomplete",
+                "The inventory could not be refreshed completely. The previous timestamped "
+                "measurement is retained and must not be treated as current.\n\n" + str(exc),
+            )
+        finally:
+            self._refresh_usage_button.setText("REFRESH STORAGE MEASUREMENTS")
+            self._refresh_usage_button.setEnabled(True)
+
+    def _refresh_contents(self) -> None:
         self._list.clear()
         self._sessions.clear()
         self._items.clear()
@@ -536,9 +556,8 @@ class StorageReviewDialog(QDialog):
             if skipped:
                 summary += "\n\nNot copied:\n" + "\n".join(skipped)
             QMessageBox.information(self, "Storage export result", summary)
-            # Refresh both the measured roots and selectable inventory after
-            # every explicit transfer action. External exports do not reduce
-            # active-root usage because originals are deliberately retained.
+            # Re-enumerate selectable items and remeasure all configured roots.
+            # Export is copy-only, so active-root usage should remain unchanged.
             self.refresh()
             self._status_message(summary)
         except (OSError, ValueError, RuntimeError) as exc:
