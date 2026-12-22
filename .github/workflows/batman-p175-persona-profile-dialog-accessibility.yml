@@ -26,8 +26,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install Linux Qt system libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
       - name: Install Qt test runtime
-        run: python -m pip install PyQt6
+        run: python -m pip install PyQt6 psutil
       - name: Compile application and tests
         run: python -m compileall -q app tests
       - name: Repeat Persona and profile UI regressions
