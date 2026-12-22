@@ -1,3 +1,9 @@
+# P208.34 active continuation — task storage visibility in Manage Storage
+- Branch: `qa/p208-34-task-storage-review-integration`, stacked on P208.33 / PR #267.
+- Storage Review now includes separate usage-only rows for desktop task workspace, reports and task-history SQLite metadata.
+- Missing and unavailable roots remain distinguishable; no task quota or automatic cleanup is introduced.
+- Exact-head CI pending. Next: add explicit task-artifact review/export controls and reconcile current retention pruning with the user's no-auto-delete requirement before writer enforcement.
+
 # P208.33 active continuation — verified desktop task-storage root registry
 - Branch: `qa/p208-33-task-storage-root-registry`, stacked on P208.32 / PR #266.
 - Adds a read-only adapter for three verified desktop roots: task workspace, generated reports and task-history SQLite file.
