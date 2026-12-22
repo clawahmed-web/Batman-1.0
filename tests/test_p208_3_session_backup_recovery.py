@@ -343,6 +343,37 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertEqual(self.store._read_snapshot(self.store._backup_path("jarvis"), "jarvis"), ())
         self.assertEqual(self.store._read_snapshot(self.store._path("jarvis"), "jarvis"), ())
 
+    def test_explicit_save_finishes_interrupted_clear_without_old_transcript(self):
+        old_session = self.registry.create("jarvis", title="Old transcript")
+        self.store.save("jarvis", [old_session])
+        self.store.save("jarvis", [old_session])
+        marker = self.store._clearing_path("jarvis")
+        original_write = self.store._atomic_write
+        primary = self.store._path("jarvis")
+        backup = self.store._backup_path("jarvis")
+
+        def leave_clear_incomplete(destination, payload):
+            if destination == marker:
+                original_write(destination, payload)
+                return
+            if destination == backup:
+                original_write(destination, payload)
+                raise OSError("simulated interrupted clear")
+            original_write(destination, payload)
+
+        with patch.object(self.store, "_atomic_write", side_effect=leave_clear_incomplete):
+            with self.assertRaisesRegex(OSError, "interrupted clear"):
+                self.store.save("jarvis", [], preserve_backup=False)
+
+        self.assertTrue(marker.exists())
+        new_session = self.registry.create("jarvis", title="Fresh session")
+        self.store.save("jarvis", [new_session])
+        self.assertFalse(marker.exists())
+        self.assertEqual(self.store.load("jarvis"), (new_session,))
+        self.assertNotIn(old_session, self.store.load("jarvis"))
+        self.assertEqual(self.store._read_snapshot(backup, "jarvis"), (new_session,))
+        self.assertEqual(self.store._read_snapshot(primary, "jarvis"), (new_session,))
+
 
 if __name__ == "__main__":
     unittest.main()
