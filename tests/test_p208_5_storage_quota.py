@@ -493,6 +493,46 @@ class StorageQuotaTests(unittest.TestCase):
         self.assertFalse(external_store._clearing_path("jarvis").exists())
         self.assertEqual(external_store.load("jarvis"), ())
 
+
+    def test_explicit_reactivation_removes_legacy_backup_before_new_save(self):
+        conversation_root = self.root / "Conversations"
+        backup_root = self.root.parent / "RecoveryBackups"
+        legacy_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+        )
+        legacy_registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=legacy_store,
+            restore_profiles=("jarvis",),
+        )
+        old_session = legacy_registry.create("jarvis", title="Old deleted history")
+        legacy_registry.append_exchange(old_session.session_id, "jarvis", "Old", "Transcript")
+        legacy_backup = legacy_store._backup_path("jarvis")
+        external_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+            backup_directory=backup_root,
+            backup_quota_manager=StorageQuotaManager(backup_root, 8192),
+        )
+        external_store._atomic_write(external_store._deleted_path("jarvis"), b"deleted")
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=external_store,
+            restore_profiles=("jarvis",),
+        )
+        new_session = registry.create("jarvis", title="Fresh conversation")
+        self.assertFalse(legacy_backup.exists())
+        self.assertNotEqual(new_session.session_id, old_session.session_id)
+        self.assertEqual(
+            [item.title for item in external_store.load("jarvis")],
+            ["Fresh conversation"],
+        )
+
     def test_reserved_bytes_are_included_in_warning_ratio(self):
         with self.manager.reserve(85):
             usage = self.manager.snapshot()
