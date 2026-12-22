@@ -133,6 +133,93 @@ class StorageQuotaTests(unittest.TestCase):
         self.assertEqual(manager.snapshot().remaining_bytes, 1)
 
 
+
+    def test_recovery_snapshot_uses_selected_backup_folder_and_restores(self):
+        conversation_root = self.root / "Conversations"
+        backup_root = self.root.parent / "RecoveryBackups"
+        conversation_quota = StorageQuotaManager(conversation_root, 8192)
+        backup_quota = StorageQuotaManager(backup_root, 8192)
+        store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=conversation_quota,
+            backup_directory=backup_root,
+            backup_quota_manager=backup_quota,
+        )
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis", title="External backup")
+        original = store.load("jarvis")
+        registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        backup_path = store._backup_path("jarvis")
+        self.assertTrue(backup_path.is_file())
+        self.assertEqual(backup_path.parent, backup_root)
+        self.assertFalse(store._path("jarvis").with_suffix(".json.bak").exists())
+        store._path("jarvis").write_text("{broken", encoding="utf-8")
+
+        recovered_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=conversation_quota,
+            backup_directory=backup_root,
+            backup_quota_manager=backup_quota,
+        )
+        self.assertEqual(recovered_store.load("jarvis"), original)
+        self.assertIn("jarvis", recovered_store.recovered_profiles)
+
+    def test_separate_backup_quota_blocks_rotation_without_losing_live_snapshot(self):
+        conversation_root = self.root / "Conversations"
+        backup_root = self.root.parent / "RecoveryBackups"
+        conversation_quota = StorageQuotaManager(conversation_root, 8192)
+        backup_quota = StorageQuotaManager(backup_root, 8192)
+        store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=conversation_quota,
+            backup_directory=backup_root,
+            backup_quota_manager=backup_quota,
+        )
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis", title="Backup quota")
+        before = store.load("jarvis")
+        backup_quota.set_quota(1)
+        with self.assertRaises(RuntimeError):
+            registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        self.assertEqual(registry.get(session.session_id, profile_id="jarvis").messages, ())
+        self.assertEqual(store.load("jarvis"), before)
+        self.assertFalse(store._backup_path("jarvis").exists())
+
+    def test_profile_tombstone_prevents_recovery_from_separate_backup_folder(self):
+        conversation_root = self.root / "Conversations"
+        backup_root = self.root.parent / "RecoveryBackups"
+        store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+            backup_directory=backup_root,
+            backup_quota_manager=StorageQuotaManager(backup_root, 8192),
+        )
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis", title="Delete backup")
+        registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        self.assertTrue(store._backup_path("jarvis").exists())
+        self.assertTrue(store.delete("jarvis"))
+        self.assertFalse(store._backup_path("jarvis").exists())
+        self.assertEqual(store.load("jarvis"), ())
+
     def test_reserved_bytes_are_included_in_warning_ratio(self):
         with self.manager.reserve(85):
             usage = self.manager.snapshot()
