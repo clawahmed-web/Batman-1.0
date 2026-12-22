@@ -1,5 +1,34 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
+## Integrated mainline
+- P170 / PR #181 merged; 43/43 exact-head workflows passed.
+- P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
+- P172 / PR #184 merged as `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
+- P173 / PR #188 merged as `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
+
+## Active ordered interface sequence
+- P174 / PR #189: audio device panel accessibility; based on main.
+- P175 / PR #190: Persona Library and profile creation; stacked on P174.
+- P176 / PR #191: Customize Assistant and keyboard hue wheel; stacked on P175.
+- P177 / PR #192: Plugin Manager accessibility; stacked on P176.
+- P178 / PR #193: sensitive-action confirmations and permission grants; stacked on P177.
+- P179 / PR #194: profile-scoped memory viewer; stacked on P178.
+- P180 / PR #195: clipboard quick actions; stacked on P179.
+- P181 / PR #196: schema-driven Plugin Settings; stacked on P180.
+- P182 / PR #197: remote phone pairing accessibility; stacked on P181. Its invalid test assertion was corrected in commit `88242299fc1d8654fc02f2e2877d19c823429268`; dedicated workflow is queued.
+- P183: lock-screen accessibility; branch `qa/p183-lock-screen-accessibility`, stacked on P182. See `handoff/P183.md`.
+- Preserve dependency order. Retarget each stacked branch only after its prerequisite merges, then validate the exact head.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Finish the interface audit, then continue the remaining whole-product roadmap through P200. P200 is not an automatic completion certificate; add patches for verified gaps.
+- Continue code and automated tests without waiting for owner-device sessions. Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual acceptance remain separate deferred gates.
+- Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+> Historical status snapshots below are retained for traceability.
+
+ (22 December 2026)
+
 ## Mainline
 - P170 / PR #181 merged; 43/43 exact-head workflows passed.
 - P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
