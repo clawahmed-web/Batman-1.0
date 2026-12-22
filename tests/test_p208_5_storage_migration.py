@@ -70,6 +70,36 @@ class StorageMigrationTests(unittest.TestCase):
         self.assertFalse(target.exists())
         self.assertEqual(self.store.load(), too_small)
 
+
+    def test_migration_commits_location_and_new_quota_together(self):
+        (self.source / "one.txt").write_text("source", encoding="utf-8")
+        target = self.parent / "new-conversations"
+        override = LibraryStorageSettings(
+            conversation_root=str(target),
+            conversation_quota_bytes=2048,
+            warning_ratio=0.9,
+        )
+        StorageMigrationService(self.store, safety_margin_bytes=0).migrate(
+            "conversations", target, settings_override=override
+        )
+        self.assertEqual(self.store.load(), override)
+
+    def test_migration_rejects_invalid_settings_override_before_copy(self):
+        (self.source / "one.txt").write_text("source", encoding="utf-8")
+        target = self.parent / "new-conversations"
+        override = LibraryStorageSettings(
+            conversation_root=str(target),
+            conversation_quota_bytes=2048,
+            archive_root=str(self.base / "different-archive"),
+            archive_quota_bytes=1000,
+        )
+        with self.assertRaisesRegex(StorageMigrationError, "one storage location"):
+            StorageMigrationService(self.store, safety_margin_bytes=0).migrate(
+                "conversations", target, settings_override=override
+            )
+        self.assertFalse(target.exists())
+        self.assertEqual(self.store.load(), self.settings)
+
     def test_existing_destination_is_never_overwritten(self):
         (self.source / "one.txt").write_text("source", encoding="utf-8")
         target = self.parent / "already-there"
