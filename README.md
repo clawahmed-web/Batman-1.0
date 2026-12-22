@@ -5,8 +5,9 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 ## Current development state
 
 - Latest merged patch: **P171** / PR #182, merge `3fb47aa12937e7dc2643058e70b20694e6b08149`; exact-head validation **52/52 passed**.
-- P172 / PR #184: main-window navigation and quick-control accessibility; clean branch based on main, exact-head broad CI running.
-- P173: provider settings accessibility; stacked on P172. Adds names/descriptions to engine modes, provider selectors, dynamic fields, actions and status feedback.
+- P172 / PR #184: main-window accessibility, clean main-based branch; focused Ubuntu/Windows workflow passed and broad checks are running.
+- P173 / PR #185: provider settings accessibility, stacked on P172; CI pending.
+- P174: audio device panel accessibility, stacked on P173; CI pending.
 - The approved **200-patch roadmap covers the complete BATMAN 1.0 product**, not only the interface.
 - Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain deferred and distinct from automated CI.
 - The interface remains under development. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
