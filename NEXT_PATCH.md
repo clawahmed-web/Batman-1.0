@@ -1267,3 +1267,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added Ubuntu/Windows CI, compileall, and three repeated runs of the P208.5 quota/migration/archive tests plus P208.6–P208.15 migration/recovery regressions.
 - Exact-head CI and manual GUI acceptance are pending. No local test run is claimed.
 - Next: validate storage usage across all configured roots after recovery and ensure the review screen refreshes measurements after each explicit operation.
+
+- Follow-up hardening: if the post-activation settings reload fails transiently after the service has confirmed a successful save, the dialog derives the single activated root from the verified recovery record and still closes as Accepted. This guarantees the main window's existing adapter-rebuild path is invoked instead of leaving stale in-memory roots. The user is warned to re-open settings to verify the other persisted preferences.
