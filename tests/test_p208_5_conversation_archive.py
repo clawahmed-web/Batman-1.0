@@ -28,8 +28,9 @@ class ConversationArchiveTests(unittest.TestCase):
         self.archive = ConversationArchiveStore(self.archive_root)
 
     def test_archive_copy_is_reopened_and_verified_without_deleting_live_session(self):
-        archived = self.archive.archive(self.session)
+        archived = self.archive.archive(self.session, assistant_name="Jarvis")
         self.assertEqual(archived.session, self.session)
+        self.assertEqual(archived.assistant_name, "Jarvis")
         self.assertTrue(archived.path.is_file())
         self.assertEqual(
             self.registry.get(self.session.session_id, profile_id="jarvis"),
@@ -50,9 +51,10 @@ class ConversationArchiveTests(unittest.TestCase):
         self.assertEqual(len(self.archive.search("Research")), 1)
 
     def test_archive_export_preserves_assistant_and_conversation_identity(self):
-        archived = self.archive.archive(self.session)
+        archived = self.archive.archive(self.session, assistant_name="Jarvis")
         markdown = self.archive.to_markdown(archived)
         self.assertIn(self.session.session_id, markdown)
+        self.assertIn("Jarvis", markdown)
         self.assertIn("jarvis", markdown)
         self.assertIn("Research notes", markdown)
         self.assertIn("The key result is preserved", markdown)
