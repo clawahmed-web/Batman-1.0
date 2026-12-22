@@ -1,3 +1,21 @@
+# BATMAN 1.0 — next patch pointer (22 December 2026)
+
+## Verified state
+- P164 merged into main as `2df79340707655737df84f2a38d618a735f716ad` after 49/49 exact-head workflows passed.
+- P165 PR #176 is retargeted to main; branch head `1a3ba390ddb7f424626c935194fce7416535510c`. Its focused workflow passed on the previous stacked base; retargeted exact-head validation is pending.
+- P166 is active on `qa/p166-customize-validation-recovery`, stacked on P165. It prevents the Customize form from closing after a rejected profile save and preserves unsaved user inputs.
+
+## Current patch
+**P166 — recover from Customize validation errors without losing edits.**
+
+## Required gates
+- P165 exact-head Ubuntu/Windows CI and profile/Persona/restart compatibility.
+- P166 exact-head Ubuntu/Windows CI; repeat relevant regressions three times and compile sources.
+- Manual Windows test: duplicate name warning, form retention, correction/save, and Cancel accent rollback.
+- Preserve P165 → P166 order. No force-push.
+
+---
+
 # BATMAN 1.0 — next patch and continuation
 
 ## Verified baseline — 22 December 2026
