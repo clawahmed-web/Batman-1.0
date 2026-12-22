@@ -3,7 +3,7 @@
 - It validates profile-hash filename association, snapshot schema, decoded sessions and destination bytes; it skips deleted/clearing profiles and fails on conflicting copies.
 - Window startup runs the migration before constructing AssistantSessionRegistry and reports copied/skipped/incomplete outcomes.
 - Backup quota exhaustion blocks migration without removing the legacy file; readable primary snapshots remain available.
-- Test matrix: 135 methods per pass, 405 per OS, 810 total executions across Ubuntu and Windows. CI still pending.
+- Test matrix: 137 methods per pass, 411 per OS, 822 total executions across Ubuntu and Windows. A conflicting destination is reported as skipped without preventing unrelated profiles from migrating. CI still pending.
 
 ## P208.5 — recovery-backup root handoff (22 December 2026)
 - SessionStore accepts separate backup_directory and backup_quota_manager parameters. Without a separate directory, legacy same-folder .bak behavior remains unchanged for compatibility.
