@@ -1882,3 +1882,9 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added regressions for successful recovery manifest creation, failed manifest publication followed by retry, and active-root UI safety. Ubuntu/Windows CI compiles and repeats migration/recovery/storage suites three times. Exact-head CI and owner-device acceptance pending.
 - Recovery inventory validation also rejects Windows drive/UNC and parent-traversal paths when auditing on POSIX, preventing cross-platform journal tampering from being interpreted as an in-root filename.
 - Manifest retries are idempotent: if a manifest was published but journal cleanup failed, the next retry reuses the verified existing manifest instead of creating duplicate audit history. Journal-cleanup errors are surfaced separately from manifest errors.
+
+
+## P208.22 — recovery source freshness guard
+- Recovery activation verifies the still-active original source against the exact recovery journal inventory (relative paths, sizes, mtimes and SHA-256), not merely the copied destination. If the source changed after the interrupted copy, activation is blocked to prevent silently switching to an older snapshot and losing newer conversations or archive data.
+- Pending recovery review reports source verification independently from destination verification. When the copy is intact but the source has changed, the UI blocks activation and permits only explicitly confirmed deletion of the duplicate destination while keeping the original configured root active.
+- Added regressions for source mutation between interruption and recovery, plus the UI's safe action restriction. Ubuntu/Windows CI repeats recovery, manifest, migration, transfer and quota suites three times. Exact-head CI and manual Windows acceptance pending.

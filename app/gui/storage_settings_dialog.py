@@ -234,7 +234,11 @@ class StorageSettingsDialog(QDialog):
                 state = (
                     "ACTIVE ROOT · AUDIT RETRY AVAILABLE"
                     if item.get("destination_active")
-                    else "MANIFEST MATCH"
+                    else (
+                        "SOURCE CHANGED · ACTIVATION BLOCKED"
+                        if not item.get("source_verified")
+                        else "SOURCE + COPY VERIFIED"
+                    )
                 )
             else:
                 source_detail = "source measurement unavailable"
@@ -264,6 +268,8 @@ class StorageSettingsDialog(QDialog):
             return
         if record.get("destination_active"):
             actions = ["Retry completed migration audit", "Cancel"]
+        elif not record.get("source_verified"):
+            actions = ["Discard copied folder (original remains active)", "Cancel"]
         else:
             actions = [
                 "Keep and activate copied folder",
@@ -277,7 +283,11 @@ class StorageSettingsDialog(QDialog):
         )
         if not accepted or action == actions[-1]:
             return
-        operation = "activate" if action == actions[0] else "discard"
+        operation = (
+            "activate"
+            if action in {"Keep and activate copied folder", "Retry completed migration audit"}
+            else "discard"
+        )
         if operation == "discard":
             confirmation = QMessageBox.warning(
                 self, "Permanently discard copied folder?",
