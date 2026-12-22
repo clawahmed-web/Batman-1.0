@@ -1244,3 +1244,13 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Recovery journal directories/files are created with restrictive POSIX permissions where supported (directory 0700, record 0600); journal identity and every inventory entry now require an exact schema and valid SHA-256 format.
 - Recovery resolution refuses destinations overlapping another configured storage category or the application settings location.
 - The destructive confirmation names the exact destination path before the user approves discard.
+
+
+## P208.14 — complete source inventory consistency before migration publish (22 December 2026)
+- Branch: `qa/p208-14-source-inventory-consistency`, stacked on P208.13 / PR #245.
+- Fixed a race in verified storage migration: a new source file created after the initial inventory could previously be omitted even though all files in the original inventory passed SHA-256 checks.
+- The migration now records each verified source digest, rescans the entire source tree after copying and before publishing, and compares the complete relative-path/size/mtime inventory. It rehashes the final source files against the digests verified during copy.
+- New files, removed files, renamed paths, late symlink directories/files, and changed file contents abort before destination publication; the staging folder is cleaned and settings remain on the original root.
+- Added tests for a late-arriving file, a file removed during copy, and a stable inventory that still migrates successfully. Ubuntu/Windows CI repeats P208.6–P208.14 regressions three times.
+- Exact-head CI and manual external-drive acceptance remain pending. No local test run is claimed.
+- Known boundary: without locking the source filesystem, an external process can still mutate the source after the final scan. The patch narrows the race window and rejects all changes observed before publication; stronger cross-process write coordination remains a future enhancement.
