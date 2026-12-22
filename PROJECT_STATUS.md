@@ -1,3 +1,28 @@
+# BATMAN 1.0 — verified status (22 December 2026)
+
+## Mainline
+- Latest merged patch: P164
+- Main commit: `2df79340707655737df84f2a38d618a735f716ad`
+- P164 passed 49/49 exact-head GitHub Actions workflows before merge.
+
+## Active work
+- P165 PR #176: branch `qa/p165-profile-registry-name-invariant`, head `1a3ba390ddb7f424626c935194fce7416535510c`, now based on main. Implements registry-boundary duplicate-name prevention. Focused CI passed on prior base; retargeted exact-head CI pending.
+- P166: branch `qa/p166-customize-validation-recovery`, stacked on P165. Retains Customize fields after rejected profile saves; adds source-level UI regression tests and Ubuntu/Windows workflow. CI pending.
+
+## Interface acceptance
+- Persona, Avatar and assistant identity remain independent.
+- Profile edits remain restart-to-apply.
+- Multiple independent desktop conversations/live identity switching are not claimed.
+- User-facing end-to-end acceptance remains incomplete. Windows owner-device, Android pairing, physical audio and browser/WebGL/VRM acceptance remain separate.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+## Next
+1. Complete P165 exact-head checks and merge.
+2. Retarget P166 onto main and complete exact-head checks.
+3. Continue interface work from verified source/test gaps.
+
+---
+
 # BATMAN 1.0 — current verified status
 
 Date: 22 December 2026
