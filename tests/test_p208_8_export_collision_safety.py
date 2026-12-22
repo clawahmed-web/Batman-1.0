@@ -6,6 +6,15 @@ from core.storage_export import build_export_filename
 
 
 class StorageExportCollisionSafetyTests(unittest.TestCase):
+    def test_manage_storage_uses_the_core_filename_helper(self):
+        root = Path(__file__).resolve().parents[1]
+        dialog = (root / "app/gui/storage_review_dialog.py").read_text(encoding="utf-8")
+        self.assertIn("from core.storage_export import build_export_filename", dialog)
+        self.assertIn("filename = build_export_filename(", dialog)
+        self.assertIn("result.sha256", dialog)
+        self.assertIn('operation="copy"', dialog)
+        self.assertNotIn('operation="move"', dialog)
+
     def test_archive_names_include_profile_and_session_identity(self):
         first = build_export_filename("archive", "jarvis", Path("same-title.json"), "session-one")
         second = build_export_filename("archive", "jarvis", Path("same-title.json"), "session-two")
