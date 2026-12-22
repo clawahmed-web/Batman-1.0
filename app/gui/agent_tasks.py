@@ -555,7 +555,6 @@ class AgentTaskPanel(QDialog):
             self.batch_overview.currentItem().data(Qt.ItemDataRole.UserRole)
             if self.batch_overview.currentItem() is not None else None
         )
-        self._board.cleanup_stale()
         all_snapshots = self._board.snapshots()
         self.batch_overview.clear()
         groups = {}
