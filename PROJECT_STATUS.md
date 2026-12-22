@@ -738,3 +738,14 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Next: add a refreshable all-roots audit summary after explicit export/delete/restore actions and reconcile measured bytes against each migration manifest without counting retained old roots as active Library usage.
 
 - The P208.15 recovery activation fallback and its regression coverage are included in this stacked branch as well: if settings save succeeded but a follow-up read fails, the dialog still submits the verified new root to the main-window adapter rebuild path.
+
+
+## P208.17 — refreshable all-root storage audit (22 December 2026)
+- Branch: `qa/p208-17-refreshable-storage-audit`, stacked on P208.16 / PR #248.
+- Added an explicit REFRESH STORAGE AUDIT action to Manage Storage. It re-enumerates the selectable inventory and re-runs the single-pass audit for each configured Conversations, Archive and Backups root.
+- The UI clarifies that measured totals cover configured active roots only. Retained old source folders from a successful migration are intentionally excluded from active Library quota totals; they remain untouched and can be reviewed separately at their old location.
+- Confirmed deletion already refreshes the full inventory and all-root usage after the operation. Export now refreshes both the inventory and measured usage after the user-selected copy operation and preserves a visible operation summary.
+- Added source regression checks for refresh control wiring, refresh after export and refresh after confirmed cleanup.
+- Added Ubuntu/Windows CI with compileall and three repeated runs of quota, storage review, archive, migration, transfer, and recovery regressions.
+- Exact-head CI and manual GUI acceptance remain pending. No local test run is claimed.
+- Next: add explicit per-root manifest reconciliation for migration/recovery, showing verified copied bytes separately from active-root usage and retained-source bytes without double counting or deleting either copy.
