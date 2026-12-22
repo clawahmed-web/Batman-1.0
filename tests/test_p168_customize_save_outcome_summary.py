@@ -17,6 +17,9 @@ class CustomizeSaveOutcomeSummaryTests(unittest.TestCase):
     def test_voice_and_config_failures_are_accumulated(self):
         method = self.method
         self.assertIn("save_failures = []", method)
+        profile_start = method.index("edit_profile(")
+        profile_handler = method.index("except Exception as exc:", profile_start)
+        self.assertGreater(profile_handler, profile_start)
         self.assertIn("voice_failed = False", method)
         self.assertIn("voice_failed = True", method)
         self.assertIn('save_failures.append(f"Voice: {exc}")', method)
