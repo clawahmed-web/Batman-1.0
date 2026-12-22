@@ -232,7 +232,7 @@ class StorageReviewDialog(QDialog):
                     item.setCheckState(Qt.CheckState.Unchecked)
                     key = f"archive:{archived.session.profile_id}:{archived.session.session_id}"
                     item.setData(Qt.ItemDataRole.UserRole, key)
-                    self._items[key] = ("archive", archived.path)
+                    self._items[key] = ("archive", archived.session.profile_id, archived.session.session_id, archived.path)
                     self._list.addItem(item)
             except (OSError, ValueError, RuntimeError):
                 # Usage summary remains available; unsafe or unreadable archive
@@ -413,6 +413,24 @@ class StorageReviewDialog(QDialog):
         ):
             self._apply_delete(selected, archive_first=True)
 
+    @staticmethod
+    def _export_destination_name(kind: str, profile_id: str, source: Path, session_id: str = "") -> str:
+        """Namespace exports by owner and item identity to avoid basename collisions."""
+        safe_kind = "".join(char for char in kind.lower() if char.isalnum() or char in "-_")
+        safe_profile = "".join(char for char in profile_id.lower() if char.isalnum() or char in "-_")
+        safe_session = "".join(char for char in session_id.lower() if char.isalnum() or char in "-_")
+        if not safe_kind or not safe_profile or (kind == "archive" and not safe_session):
+            raise ValueError("Selected storage item has invalid export identity")
+        identity = f"batman-{safe_kind}-{safe_profile}"
+        if safe_session:
+            identity += f"-{safe_session}"
+        suffix = source.suffix
+        stem = source.stem
+        prefix = identity + "-"
+        max_stem = max(1, 240 - len(prefix) - len(suffix))
+        stem = stem[:max_stem]
+        return prefix + stem + suffix
+
     def _export_selected_files(self) -> None:
         """Copy explicitly selected archive/backup files to a user-chosen drive."""
         selected = self._selected()
@@ -436,20 +454,34 @@ class StorageReviewDialog(QDialog):
             transfer = StorageItemTransferService(roots)
             completed = []
             skipped = []
+            destinations = set()
             for entry in selected:
                 kind = entry[0]
-                source = Path(entry[1] if kind == "archive" else entry[2])
-                destination = Path(destination_root) / source.name
+                if kind == "archive":
+                    _, profile_id, session_id, source_value = entry
+                else:
+                    _, profile_id, source_value = entry
+                    session_id = ""
+                source = Path(source_value)
                 try:
+                    filename = self._export_destination_name(
+                        kind, profile_id, source, session_id
+                    )
+                    destination = Path(destination_root) / filename
+                    normalized = os.path.normcase(str(destination.absolute()))
+                    if normalized in destinations:
+                        raise ValueError("Two selected items resolve to the same export filename")
+                    destinations.add(normalized)
                     result = transfer.transfer(source, destination, operation="copy")
                     completed.append(
-                        f"{source.name} ({result.bytes_copied / (1024 ** 2):.2f} MB)"
+                        f"{filename} ({result.bytes_copied / (1024 ** 2):.2f} MB, "
+                        f"SHA-256 {result.sha256})"
                     )
                 except (OSError, ValueError, RuntimeError) as exc:
                     skipped.append(f"{source.name}: {exc}")
             summary = f"Exported {len(completed)} of {len(selected)} selected file(s)."
             if completed:
-                summary += "\n\nCopied:\n" + "\n".join(completed)
+                summary += "\n\nCopied and verified:\n" + "\n".join(completed)
             if skipped:
                 summary += "\n\nNot copied:\n" + "\n".join(skipped)
             QMessageBox.information(self, "Storage export result", summary)
