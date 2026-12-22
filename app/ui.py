@@ -282,14 +282,14 @@ class JarvisUI:
         rejects stale generations after interruption/session replacement.
         """
         try:
-            self._win.hud.push_visemes(frames, hop, at, generation)
+            self._win.push_visemes(frames, hop, at, generation)
         except Exception:
             pass
 
     def clear_visemes(self, generation=None) -> None:
         """Thread-safe: clear mouth schedules and invalidate older deliveries."""
         try:
-            self._win.hud.clear_visemes(generation)
+            self._win.clear_visemes(generation)
         except Exception:
             pass
 
