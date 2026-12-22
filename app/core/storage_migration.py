@@ -151,6 +151,15 @@ class StorageMigrationService:
             other = Path(other_value).expanduser().resolve(strict=False)
             if target == other or self._is_within(target, other) or self._is_within(other, target):
                 raise StorageMigrationError("Destination overlaps another managed storage category")
+        if settings_override is not None:
+            if type(settings_override) is not type(settings):
+                raise StorageMigrationError("Replacement settings have an invalid type")
+            for other_field in self._FIELDS.values():
+                if other_field != field and getattr(settings_override, other_field) != getattr(settings, other_field):
+                    raise StorageMigrationError("Migrate only one storage location at a time")
+            override_path = Path(getattr(settings_override, field)).expanduser()
+            if override_path != target:
+                raise StorageMigrationError("Replacement settings do not match the verified destination")
         if target.exists() or target.is_symlink():
             raise StorageMigrationError("Destination already exists; choose a new empty path")
         if not target_parent.exists() or not target_parent.is_dir():
@@ -164,7 +173,8 @@ class StorageMigrationService:
             "archive": "archive_quota_bytes",
             "backups": "backup_quota_bytes",
         }[storage_kind]
-        destination_quota = getattr(settings, quota_field)
+        quota_settings = settings_override if settings_override is not None else settings
+        destination_quota = getattr(quota_settings, quota_field)
         if destination_quota is not None and total_bytes > destination_quota:
             raise StorageMigrationError(
                 f"Destination quota is too small: need {total_bytes} bytes, "
@@ -204,17 +214,11 @@ class StorageMigrationService:
             os.replace(staging, target)
             staging = None
 
-            updated = replace(settings, **{field: str(target)})
-            if settings_override is not None:
-                if type(settings_override) is not type(settings):
-                    raise StorageMigrationError("Replacement settings have an invalid type")
-                for other_field in self._FIELDS.values():
-                    if other_field != field and getattr(settings_override, other_field) != getattr(settings, other_field):
-                        raise StorageMigrationError("Migrate only one storage location at a time")
-                override_path = Path(getattr(settings_override, field)).expanduser()
-                if override_path != target:
-                    raise StorageMigrationError("Replacement settings do not match the verified destination")
-                updated = settings_override
+            updated = (
+                settings_override
+                if settings_override is not None
+                else replace(settings, **{field: str(target)})
+            )
             try:
                 self._settings_store.save(updated)
             except Exception as exc:
