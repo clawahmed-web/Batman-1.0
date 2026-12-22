@@ -31,6 +31,11 @@ class ProfileRemovalUiIntegrationTests(unittest.TestCase):
         self.assertIn('operation="copy"', self.window)
         self.assertIn('Recovery backups must be copied outside the managed conversation and backup folders.', self.window)
 
+    def test_review_inventory_displays_archive_storage_size(self):
+        self.assertIn("archived_conversation_bytes", self.window)
+        self.assertIn("recovery_backup_bytes", self.window)
+        self.assertIn("avatar_data_bytes", self.window)
+
     def test_task_metadata_is_exported_and_original_database_retained(self):
         self.assertIn('task_store.export_profile_metadata(candidate_id)', self.window)
         self.assertIn('The original task database records were retained.', self.window)
