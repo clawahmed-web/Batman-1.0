@@ -5,6 +5,19 @@
 - P203 adds profile-scoped search, rename and provider-lazy history browsing.
 - P204 adds profile-scoped pinning and pinned-first ordering.
 - P205 adds explicit UTF-8 Markdown export to a user-selected local file.
+- P206 adds session capacity feedback and prevents unhandled capacity errors.
+- Exact-head CI for P200–P206 is pending verification. Manual Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
+---
+
+## Current development continuation — 22 December 2026
+- Mainline: P173 / PR #188. P174–P199 remain an ordered, unmerged stack.
+- P200 adds isolated session storage; P201 adds session-scoped provider routing.
+- P202 adds independent modeless Qt conversation windows.
+- P203 adds profile-scoped search, rename and provider-lazy history browsing.
+- P204 adds profile-scoped pinning and pinned-first ordering.
+- P205 adds explicit UTF-8 Markdown export to a user-selected local file.
 - Exact-head CI for P200–P205 is pending verification. Manual Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
 - The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
 
