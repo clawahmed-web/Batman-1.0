@@ -303,6 +303,10 @@ class FileDropZone(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setAcceptDrops(True)
+        self.setAccessibleName("Attach a file or project folder")
+        self.setAccessibleDescription(
+            "Drop a file or folder here, or activate this control to browse. The selected item is sent only when the connected assistant action is invoked."
+        )
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFixedHeight(46)
         self._current_file: str | None = None
@@ -317,6 +321,8 @@ class FileDropZone(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         self._canvas = _DropCanvas(self)
+        self._canvas.setAccessibleName("File drop target")
+        self._canvas.setAccessibleDescription("Drop a file or project folder here, or click to browse.")
         layout.addWidget(self._canvas)
 
     def _animate(self):
@@ -332,10 +338,14 @@ class FileDropZone(QWidget):
     def dragEnterEvent(self, e: QDragEnterEvent):
         if e.mimeData().hasUrls():
             e.acceptProposedAction()
-            self._drag_over = True; self._canvas.update()
+            self._drag_over = True
+            self.setAccessibleDescription("A file is over the drop target. Release to select it.")
+            self._canvas.update()
 
     def dragLeaveEvent(self, e):
-        self._drag_over = False; self._canvas.update()
+        self._drag_over = False
+        self.setAccessibleDescription("File drag cancelled. Drop a file or folder here, or activate to browse.")
+        self._canvas.update()
 
     def dropEvent(self, e: QDropEvent):
         self._drag_over = False
@@ -360,7 +370,10 @@ class FileDropZone(QWidget):
         return self._current_file
 
     def clear_file(self):
-        self._current_file = None; self._canvas.update()
+        self._current_file = None
+        self.setAccessibleDescription("No file or folder selected. Drop one here or activate to browse.")
+        self._canvas.setAccessibleDescription("No file or folder selected. Drop one here or click to browse.")
+        self._canvas.update()
 
     def _browse(self):
         # Qt has no single dialog that picks "a file or a folder", so the click
@@ -398,7 +411,15 @@ class FileDropZone(QWidget):
 
     def _set_file(self, path: str):
         self._current_file = path
-        self._folder_files = _count_files(Path(path)) if Path(path).is_dir() else 0
+        selected = Path(path)
+        is_folder = selected.is_dir()
+        self._folder_files = _count_files(selected) if is_folder else 0
+        if is_folder:
+            summary = f"Folder selected: {selected.name}, {self._folder_files} files."
+        else:
+            summary = f"File selected: {selected.name}."
+        self.setAccessibleDescription(summary + " Activate the control to replace the selection.")
+        self._canvas.setAccessibleDescription(summary + " Use the clear area at the right to remove the selection.")
         self._canvas.update()
         self.file_selected.emit(path)
 
@@ -506,6 +527,8 @@ class _CameraPreview(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setAccessibleName("Camera capture preview")
+        self.setAccessibleDescription("A temporary preview of the latest camera frame. It closes automatically after six seconds.")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(f"""
             _CameraPreview {{
@@ -522,11 +545,14 @@ class _CameraPreview(QWidget):
 
         hdr = QHBoxLayout()
         title = QLabel("◈  VISUAL INPUT")
+        title.setAccessibleName("Visual input preview heading")
         title.setFont(hud_font(7, QFont.Weight.Bold))
         title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         hdr.addWidget(title)
         hdr.addStretch()
         close_btn = QPushButton("✕")
+        close_btn.setAccessibleName("Close camera capture preview")
+        close_btn.setAccessibleDescription("Dismiss the temporary camera image preview.")
         close_btn.setFixedSize(16, 16)
         close_btn.setFont(hud_font(8))
         close_btn.setStyleSheet(
@@ -538,6 +564,8 @@ class _CameraPreview(QWidget):
         lay.addLayout(hdr)
 
         self._img_lbl = QLabel()
+        self._img_lbl.setAccessibleName("Captured camera image")
+        self._img_lbl.setAccessibleDescription("The latest captured camera frame is displayed here.")
         self._img_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._img_lbl.setStyleSheet("background: transparent;")
         lay.addWidget(self._img_lbl)
@@ -559,6 +587,9 @@ class _CameraPreview(QWidget):
                 Qt.TransformationMode.SmoothTransformation,
             )
             self._img_lbl.setPixmap(scaled)
+            self._img_lbl.setAccessibleDescription(
+                f"Captured camera frame, {px.width()} by {px.height()} pixels."
+            )
             self._img_lbl.setFixedSize(scaled.width(), scaled.height())
             self.adjustSize()
         self.show()
