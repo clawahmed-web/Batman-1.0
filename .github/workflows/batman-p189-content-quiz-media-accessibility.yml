@@ -1,0 +1,36 @@
+name: BATMAN P189 content quiz media accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/window.py"
+      - "tests/test_p189_content_quiz_media_accessibility.py"
+      - ".github/workflows/batman-p189-content-quiz-media-accessibility.yml"
+  push:
+    branches: ["qa/p189-content-quiz-media-accessibility"]
+permissions:
+  contents: read
+jobs:
+  content-quiz-media:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat P189 and adjacent UI regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p189_content_quiz_media_accessibility
+            python -m unittest tests.test_p188_first_run_accessibility
+            python -m unittest tests.test_p187_keyboard_action_task_rows
+          done
