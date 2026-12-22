@@ -22,7 +22,7 @@ def method(name):
 class FirstRunSetupFeedbackTests(unittest.TestCase):
     def test_validation_status_label_has_a_stable_accessible_name(self):
         init = ast.unparse(method("__init__"))
-        self.assertIn('setAccessibleName("First-run setup validation status")', init)
+        self.assertIn("setAccessibleName('First-run setup validation status')", init)
         self.assertIn("No setup validation message", init)
         self.assertIn("self._status_label.setWordWrap(True)", init)
 
