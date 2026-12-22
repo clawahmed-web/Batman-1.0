@@ -819,3 +819,10 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Adds a second source SHA-256/inventory verification immediately after the storage-settings switch. Race-time source changes trigger rollback to the original root.
 - If rollback cannot be persisted, the system retains both folders and the recovery journal and raises an explicit manual-review error.
 - Exact-head Ubuntu/Windows CI pending. Manual Windows GUI/external-drive acceptance remains outstanding. No test success claimed.
+
+
+# P208.30 active implementation — 23 December 2026
+- Branch `qa/p208-30-unified-storage-inventory`, stacked on P208.29 / PR #262 at `f645562f8bc537540a790171756574336c4f7c86`.
+- Read-only cross-root aggregation is implemented in `app/core/unified_storage_inventory.py` with explicit incomplete/unavailable reporting and no mutation.
+- Focused tests and Ubuntu workflow are committed; exact-head CI pending. Do not claim validation until the workflow completes.
+- P208.27's failed trigger audit was traced to a false positive: its substring test matched the literal `  push:` inside its own Python check. The check now matches only a standalone top-level YAML line on the P208.27 branch; the dependent stack still needs exact-head validation.
