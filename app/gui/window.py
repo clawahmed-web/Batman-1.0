@@ -231,11 +231,15 @@ class MainWindow(QMainWindow):
         _cam_hdr = QHBoxLayout()
         _cam_hdr.setContentsMargins(8, 5, 8, 5)
         _cam_title = QLabel("◈  CAMERA FEED")
+        _cam_title.setAccessibleName("Live camera feed heading")
+        _cam_title.setAccessibleDescription("The live camera preview is currently displayed in the main HUD.")
         _cam_title.setFont(hud_font(8, QFont.Weight.Bold))
         _cam_title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         _cam_hdr.addWidget(_cam_title)
         _cam_hdr.addStretch()
         _cam_x = QPushButton("✕  CLOSE")
+        _cam_x.setAccessibleName("Close live camera feed")
+        _cam_x.setAccessibleDescription("Stop the camera stream and return the main HUD to its previous view.")
         _cam_x.setFont(hud_font(8, QFont.Weight.Bold))
         _cam_x.setCursor(Qt.CursorShape.PointingHandCursor)
         _cam_x.setStyleSheet(f"""
@@ -249,6 +253,8 @@ class MainWindow(QMainWindow):
         _cam_hdr.addWidget(_cam_x)
         _cam_v.addLayout(_cam_hdr)
         self._cam_live_lbl = QLabel()
+        self._cam_live_lbl.setAccessibleName("Live camera preview")
+        self._cam_live_lbl.setAccessibleDescription("Visual preview from the active camera stream.")
         self._cam_live_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._cam_live_lbl.setStyleSheet("background: transparent;")
         self._cam_live_lbl.setSizePolicy(
@@ -276,6 +282,8 @@ class MainWindow(QMainWindow):
 
         _vid_hdr = QHBoxLayout()
         self._video_title = QLabel("▶  VIDEO")
+        self._video_title.setAccessibleName("Video playback heading")
+        self._video_title.setAccessibleDescription("A video is displayed in the main HUD.")
         self._video_title.setFont(hud_font(9, QFont.Weight.Bold))
         self._video_title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         _vid_hdr.addWidget(self._video_title)
@@ -283,6 +291,12 @@ class MainWindow(QMainWindow):
 
         def _vid_btn(text: str) -> QPushButton:
             b = QPushButton(text)
+            if "SOUND" in text:
+                b.setAccessibleName("Toggle video sound")
+                b.setAccessibleDescription("Video sound starts muted. Activate to change the soundtrack mute state.")
+            else:
+                b.setAccessibleName("Close video playback")
+                b.setAccessibleDescription("Stop the video and return the main HUD to its previous view.")
             b.setFont(hud_font(8, QFont.Weight.Bold))
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setStyleSheet(f"""
@@ -1662,6 +1676,8 @@ class MainWindow(QMainWindow):
         self._tasks_panel.body.addWidget(self._tasks_stack)
 
         self._panel_switch = QPushButton("ROUTINES")
+        self._panel_switch.setAccessibleName("Switch between tasks and routines")
+        self._panel_switch.setAccessibleDescription("Show scheduled routines. The task list is currently displayed.")
         self._panel_switch.setFixedSize(76, 20)
         self._panel_switch.setFont(px_font(9, QFont.Weight.DemiBold))
         self._panel_switch.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1681,6 +1697,11 @@ class MainWindow(QMainWindow):
         self._tasks_stack.setCurrentIndex(1 if to_routines else 0)
         self._tasks_panel.set_title("ROUTINES" if to_routines else "TASKS")
         self._panel_switch.setText("TASKS" if to_routines else "ROUTINES")
+        self._panel_switch.setAccessibleDescription(
+            "Show background tasks. Scheduled routines are currently displayed."
+            if to_routines else
+            "Show scheduled routines. The task list is currently displayed."
+        )
         self._refresh_tasks()
 
     def _refresh_routines(self) -> None:
@@ -2150,11 +2171,15 @@ class MainWindow(QMainWindow):
         self._content_ts_lbl = PanelText(w, "code")
 
         dismiss = IconButton("close", 22)
+        dismiss.setAccessibleName("Dismiss briefing panel")
+        dismiss.setAccessibleDescription("Close the current briefing and return to the main HUD.")
         dismiss.setToolTip("Dismiss")
         dismiss.clicked.connect(w.hide)
         w.add_header_widget(dismiss)
 
         self._content_display = QTextEdit()
+        self._content_display.setAccessibleName("Briefing content")
+        self._content_display.setAccessibleDescription("Read-only search results, news, documents and assistant briefings.")
         self._content_display.setReadOnly(True)
         self._content_display.setFont(px_font(13))
         self._content_display.setMinimumHeight(60)
@@ -2173,6 +2198,8 @@ class MainWindow(QMainWindow):
         w.body.addWidget(self._content_display)
 
         self._runtime_restart_btn = QPushButton("↻  RESTART BATMAN")
+        self._runtime_restart_btn.setAccessibleName("Restart BATMAN after runtime cleanup")
+        self._runtime_restart_btn.setAccessibleDescription("Start a fresh BATMAN process after the stopped runtime has been cleaned up.")
         self._runtime_restart_btn.setFixedHeight(34)
         self._runtime_restart_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._runtime_restart_btn.setStyleSheet(f"""
@@ -2192,6 +2219,8 @@ class MainWindow(QMainWindow):
         w.body.addWidget(self._runtime_restart_btn)
 
         self._runtime_shutdown_retry_btn = QPushButton("↻  RETRY SHUTDOWN")
+        self._runtime_shutdown_retry_btn.setAccessibleName("Retry BATMAN shutdown")
+        self._runtime_shutdown_retry_btn.setAccessibleDescription("Retry cleanup after a background task or routine has stopped.")
         self._runtime_shutdown_retry_btn.setFixedHeight(34)
         self._runtime_shutdown_retry_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._runtime_shutdown_retry_btn.setStyleSheet(self._runtime_restart_btn.styleSheet())
@@ -2461,6 +2490,8 @@ class MainWindow(QMainWindow):
 
     def _quiz_btn(self, text: str, primary: bool = False) -> QPushButton:
         b = QPushButton(text)
+        b.setAccessibleName(text.strip())
+        b.setAccessibleDescription("Activate this primary quiz action." if primary else "Select this quiz answer option.")
         b.setFont(px_font(12, QFont.Weight.DemiBold if primary else QFont.Weight.Normal,
                           spacing=1.0 if primary else 0.0))
         b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2476,6 +2507,8 @@ class MainWindow(QMainWindow):
         self._quiz_count_lbl = PanelText(w, "code")
 
         quit_btn = IconButton("close", 22)
+        quit_btn.setAccessibleName("Close quiz panel")
+        quit_btn.setAccessibleDescription("Close the quiz and return to the main HUD.")
         quit_btn.setToolTip("Dismiss")
         quit_btn.clicked.connect(self._hide_quiz)
         w.add_header_widget(quit_btn)
@@ -2484,12 +2517,16 @@ class MainWindow(QMainWindow):
         lay.setSpacing(8)
 
         self._quiz_q_lbl = QLabel("")
+        self._quiz_q_lbl.setAccessibleName("Current quiz question")
+        self._quiz_q_lbl.setAccessibleDescription("The question currently awaiting an answer.")
         self._quiz_q_lbl.setWordWrap(True)
         self._quiz_q_lbl.setFont(px_font(15))
         self._quiz_q_lbl.setStyleSheet(f"color: {C.WHITE}; background: transparent;")
         lay.addWidget(self._quiz_q_lbl)
 
         self._quiz_answers = QWidget()
+        self._quiz_answers.setAccessibleName("Quiz answer choices")
+        self._quiz_answers.setAccessibleDescription("Choose one of the available answers or enter a free-text response.")
         self._quiz_answers.setStyleSheet("background: transparent;")
         self._quiz_answers_lay = QVBoxLayout(self._quiz_answers)
         self._quiz_answers_lay.setContentsMargins(0, 2, 0, 0)
@@ -2497,6 +2534,8 @@ class MainWindow(QMainWindow):
         lay.addWidget(self._quiz_answers)
 
         self._quiz_note_lbl = QLabel("")
+        self._quiz_note_lbl.setAccessibleName("Quiz feedback")
+        self._quiz_note_lbl.setAccessibleDescription("Feedback about the submitted quiz answer.")
         self._quiz_note_lbl.setWordWrap(True)
         self._quiz_note_lbl.setFont(px_font(12))
         self._quiz_note_lbl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
@@ -2506,6 +2545,8 @@ class MainWindow(QMainWindow):
         foot = QHBoxLayout()
         foot.addStretch()
         self._quiz_next_btn = self._quiz_btn("NEXT  →", primary=True)
+        self._quiz_next_btn.setAccessibleName("Next quiz question")
+        self._quiz_next_btn.setAccessibleDescription("Move to the next quiz question after reviewing the current feedback.")
         self._quiz_next_btn.setFixedWidth(120)
         self._quiz_next_btn.clicked.connect(self._quiz_next)
         self._quiz_next_btn.hide()
@@ -2548,7 +2589,10 @@ class MainWindow(QMainWindow):
         q = self._quiz["questions"][self._quiz["i"]]
         n, total = self._quiz["i"] + 1, len(self._quiz["questions"])
         self._quiz_count_lbl.setText(f"{n} / {total}")
+        self._quiz_count_lbl.setAccessibleName("Quiz progress")
+        self._quiz_count_lbl.setAccessibleDescription(f"Question {n} of {total}.")
         self._quiz_q_lbl.setText(q.get("question", ""))
+        self._quiz_q_lbl.setAccessibleDescription(f"Question {n} of {total}. {q.get('question', '')}")
         self._quiz_note_lbl.hide()
         self._quiz_next_btn.hide()
         self._quiz["answered"] = False
@@ -2564,6 +2608,8 @@ class MainWindow(QMainWindow):
             row = QWidget(); row.setStyleSheet("background: transparent;")
             h = QHBoxLayout(row); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(6)
             field = QLineEdit()
+            field.setAccessibleName("Your quiz answer")
+            field.setAccessibleDescription("Enter a free-text answer, then press Enter or activate Answer.")
             field.setFont(hud_font(9))
             field.setPlaceholderText("your answer")
             field.setStyleSheet(f"""
@@ -2574,6 +2620,8 @@ class MainWindow(QMainWindow):
                 QLineEdit:focus {{ border-color: {C.PRI_DIM}; }}
             """)
             send = self._quiz_btn("ANSWER", primary=True)
+            send.setAccessibleName("Submit quiz answer")
+            send.setAccessibleDescription("Submit the text entered in the quiz answer field.")
             send.setFixedWidth(90)
             field.returnPressed.connect(lambda: self._quiz_submit(field.text()))
             send.clicked.connect(lambda: self._quiz_submit(field.text()))
