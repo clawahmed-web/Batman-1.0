@@ -1,3 +1,22 @@
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
+## Latest patch sequence
+- P173 / PR #188 is the latest integrated patch on main.
+- P174–P199 remain an ordered interface/accessibility stack.
+- P200–P207 add isolated sessions, provider routing, independent conversation windows, search/rename, pinning, export, capacity feedback and confirmed history clearing.
+- P208 / PR #228: opt-in local JSON persistence. Branch `qa/p208-explicit-local-session-store`; exact-head CI pending.
+- P209: strict snapshot validation hardening. Branch `qa/p209-session-store-validation-hardening`; stacked on P208; exact-head CI pending.
+- P209 fixes Boolean schema-version acceptance, unhashable role validation, oversized numeric timestamp conversion and malformed session metadata; adds duplicate-ID and malformed-input regression coverage.
+- Neither P208 nor P209 enables automatic persistence or startup restore. Plaintext privacy limitations remain.
+
+## Merge and acceptance gates
+- Preserve dependency order; do not merge a child ahead of its parent.
+- Do not mark any pending exact-head workflow as passed.
+- Owner-device Windows/Linux GUI, screen-reader, physical audio, Android and browser/WebGL/VRM acceptance remain separate.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
 ## P208 — explicit local conversation-session persistence (candidate, 22 December 2026)
 - Branch: qa/p208-explicit-local-session-store, stacked on P207 / PR #227.
 - Adds an opt-in versioned JSON store; no automatic startup restore or transcript writes are enabled.
