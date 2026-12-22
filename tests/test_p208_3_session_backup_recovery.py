@@ -322,6 +322,25 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertFalse(self.store._deleted_path("jarvis").exists())
         self.assertEqual(self.store.load("jarvis"), (fresh_session,))
 
+    def test_deleted_profile_tombstone_does_not_hide_another_profile(self):
+        jarvis = self.registry.create("jarvis", title="Jarvis retained")
+        edith = self.registry.create("edith", title="Edith removed")
+        self.store.save("jarvis", [jarvis])
+        self.store.save("jarvis", [jarvis])
+        self.store.save("edith", [edith])
+        self.store.save("edith", [edith])
+
+        self.assertTrue(self.store.delete("edith"))
+        restarted = AssistantSessionStore(self.directory)
+        self.assertEqual(restarted.load("edith"), ())
+        self.assertEqual(restarted.load("jarvis"), (jarvis,))
+        self.assertEqual(restarted.recovered_profiles, ())
+
+        replacement = self.registry.create("edith", title="Edith fresh")
+        restarted.save("edith", [replacement])
+        self.assertEqual(restarted.load("edith"), (replacement,))
+        self.assertEqual(restarted.load("jarvis"), (jarvis,))
+
     def test_delete_without_existing_snapshots_is_idempotent(self):
         self.assertFalse(self.store.delete("edith"))
         self.assertFalse(self.store._deleted_path("edith").exists())
