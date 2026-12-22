@@ -367,6 +367,64 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertTrue((target / source.name).exists())
         self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
 
+    def test_recovery_nested_source_directory_replacement_during_scan_is_rejected(self):
+        service, record, target, source = self._create_pending_recovery("recover-nested-source-race")
+        nested = source.parent / "empty-nested"
+        nested.mkdir()
+        (target / nested.name).mkdir()
+        original_scan = service._scan
+        moved = self.root / "original-nested-source-directory"
+        replaced = {"value": False}
+
+        def scan_then_replace(path):
+            result = original_scan(path)
+            if Path(path) == source.parent and not replaced["value"]:
+                replaced["value"] = True
+                nested.rename(moved)
+                nested.mkdir()
+            return result
+
+        with mock.patch.object(service, "_scan", side_effect=scan_then_replace):
+            with self.assertRaisesRegex(StorageMigrationError, "recovery directory"):
+                service.resolve_pending_recovery(record["recovery_id"], action="activate")
+
+        self.assertTrue(replaced["value"])
+        self.assertTrue(moved.is_dir())
+        self.assertTrue(nested.is_dir())
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+        self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
+        self.assertEqual(len(service.list_pending_recoveries()), 1)
+
+    def test_recovery_nested_destination_directory_replacement_during_scan_is_rejected(self):
+        service, record, target, source = self._create_pending_recovery("recover-nested-destination-race")
+        nested = target / "empty-nested"
+        nested.mkdir()
+        (source.parent / nested.name).mkdir()
+        original_scan = service._scan
+        moved = self.root / "original-nested-destination-directory"
+        replaced = {"value": False}
+
+        def scan_then_replace(path):
+            result = original_scan(path)
+            if Path(path) == target and not replaced["value"]:
+                replaced["value"] = True
+                nested.rename(moved)
+                nested.mkdir()
+            return result
+
+        with mock.patch.object(service, "_scan", side_effect=scan_then_replace):
+            with self.assertRaisesRegex(StorageMigrationError, "recovery directory"):
+                service.resolve_pending_recovery(record["recovery_id"], action="activate")
+
+        self.assertTrue(replaced["value"])
+        self.assertTrue(moved.is_dir())
+        self.assertTrue(nested.is_dir())
+        self.assertTrue(source.exists())
+        self.assertTrue((moved.parent / target.name / source.name).exists())
+        self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
+        self.assertEqual(len(service.list_pending_recoveries()), 1)
+
     def test_recovery_source_root_replacement_during_scan_is_rejected(self):
         service, record, target, source = self._create_pending_recovery("recover-source-root-race")
         original_scan = service._scan
