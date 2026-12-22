@@ -11,7 +11,7 @@ import json
 import math
 import os
 import tempfile
-from contextlib import ExitStack, nullcontext
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Iterable
 
@@ -43,9 +43,9 @@ class AssistantSessionStore:
     ) -> None:
         if directory is None:
             raise ValueError("A caller-selected storage directory is required")
-        self._directory = Path(directory).expanduser()
+        self._directory = Path(directory).expanduser().absolute()
         self._backup_directory = (
-            Path(backup_directory).expanduser()
+            Path(backup_directory).expanduser().absolute()
             if backup_directory is not None else self._directory
         )
         self._quota_manager = quota_manager
@@ -59,6 +59,12 @@ class AssistantSessionStore:
             storage_directory = self._directory.resolve()
             if storage_directory != library_root and library_root not in storage_directory.parents:
                 raise ValueError("Session storage must be inside the quota-managed library")
+        if (
+            self._backup_directory.resolve() != self._directory.resolve()
+            and quota_manager is not None
+            and backup_quota_manager is None
+        ):
+            raise ValueError("A separate backup directory requires its own quota manager")
         if backup_quota_manager is not None:
             reserve_backup = getattr(backup_quota_manager, "reserve", None)
             backup_root = getattr(backup_quota_manager, "root", None)
