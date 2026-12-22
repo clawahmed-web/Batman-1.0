@@ -1810,3 +1810,15 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Next: validate storage usage across all configured roots after recovery and ensure the review screen refreshes measurements after each explicit operation.
 
 - Follow-up hardening: if the post-activation settings reload fails transiently after the service has confirmed a successful save, the dialog derives the single activated root from the verified recovery record and still closes as Accepted. This guarantees the main window's existing adapter-rebuild path is invoked instead of leaving stale in-memory roots. The user is warned to re-open settings to verify the other persisted preferences.
+
+
+## P208.16 — single-pass storage quota audit (22 December 2026)
+- Branch: `qa/p208-16-single-pass-storage-audit`, stacked on P208.15 / PR #247.
+- Added immutable `StorageAudit`, combining measured quota usage, reserved bytes, category totals, sorted item inventory and item count from one filesystem scan.
+- Existing `snapshot()`, `inventory()`, and `usage_by_category()` remain compatible and delegate to the unified audit result.
+- Updated Manage Storage so each configured root is scanned once per refresh. Usage, remaining quota, reserved bytes, item count and top-level folder breakdown now come from the same measurement instead of two independent scans that could disagree during writes.
+- A configured archive/backup root with a legacy null quota now uses the same effective fallback as the runtime stores (conversation quota) instead of being mislabeled as not configured.
+- An incomplete/unreadable scan is explicitly shown as unavailable; the UI does not present partial measurements as authoritative.
+- Added tests for one-scan accounting, category totals matching measured usage, reservation accounting, fail-closed scans, and the review UI's unified audit usage. Ubuntu/Windows CI repeats quota/migration/archive/export/recovery suites three times.
+- Exact-head CI and manual GUI acceptance remain pending. No local test run is claimed.
+- Next: add a refreshable all-roots audit summary after explicit export/delete/restore actions and reconcile measured bytes against each migration manifest without counting retained old roots as active Library usage.
