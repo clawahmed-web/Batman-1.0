@@ -29,7 +29,7 @@ jobs:
       - name: Run task root and unified inventory regressions
         working-directory: app
         env:
-          PYTHONPATH: app
+          PYTHONPATH: .
         run: |
           python -m unittest discover -s ../tests -p 'test_p208_33_task_storage_roots.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_30_unified_storage_inventory.py' -v
