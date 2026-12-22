@@ -1625,7 +1625,7 @@ class AudioDeviceOverlay(_HudOverlay):
             box = QComboBox()
             box.setAccessibleName("Microphone device" if kind == "input" else "Speaker device")
             box.setAccessibleDescription(
-                "Choose the microphone BATMAN listens to." if kind == "input"
+                "Choose the microphone BATMAN listens to." if kind == "input" else
                 "Choose the output device BATMAN speaks through.")
             box.setFont(hud_font(9))
             box.setFixedHeight(30)
@@ -1661,7 +1661,7 @@ class AudioDeviceOverlay(_HudOverlay):
             test = QPushButton("TEST")
             test.setAccessibleName("Test microphone input" if kind == "input" else "Test speaker output")
             test.setAccessibleDescription(
-                "Record a short microphone sample and report whether live input is detected." if kind == "input"
+                "Record a short microphone sample and report whether live input is detected." if kind == "input" else
                 "Play a short speaker test and report whether output is working.")
             test.setFixedSize(64, 30)
             test.setFont(hud_font(8, QFont.Weight.Bold))
@@ -1677,7 +1677,7 @@ class AudioDeviceOverlay(_HudOverlay):
             meter = QProgressBar()
             meter.setAccessibleName("Microphone input level" if kind == "input" else "Speaker test progress")
             meter.setAccessibleDescription(
-                "Shows the live microphone signal level during the input test." if kind == "input"
+                "Shows the live microphone signal level during the input test." if kind == "input" else
                 "Shows progress while the speaker output test is running.")
             meter.setRange(0, 100)
             meter.setValue(0)
