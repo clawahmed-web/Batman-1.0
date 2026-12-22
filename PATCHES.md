@@ -1,3 +1,13 @@
+# P208.5 — Library storage quota foundation (22 December 2026)
+
+- Branch: `qa/p208-5-library-storage-quota`, stacked on P208.4 / PR #236.
+- Adds `StorageQuotaManager` with user-set byte quota, usage/remaining/reserved metrics, configurable warning threshold, and atomic reservations for cooperating writers.
+- Adds largest-first, category-aware inventory. Symlinks are not followed; symlink entries are counted by their own metadata.
+- Protected paths are surfaced in inventory for review workflows. This layer does not delete, move, or overwrite anything.
+- Adds a dedicated Ubuntu/Windows workflow with three-repeat focused tests.
+- This is a backend foundation only: Settings UI, persistent preference storage, full library categories, archive UX, and wiring into the session store are still pending.
+- Exact-head CI and implementation acceptance are not yet verified.
+
 # BATMAN 1.0 — continuation through P208.4
 
 - P173 / PR #188: latest integrated mainline patch.
