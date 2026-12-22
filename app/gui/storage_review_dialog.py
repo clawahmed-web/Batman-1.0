@@ -152,8 +152,14 @@ class StorageReviewDialog(QDialog):
         self._usage.setText("   |   ".join(rows))
 
     def refresh(self) -> None:
-        self._refresh_usage_button.setEnabled(False)
         self._refresh_usage_button.setText("SCANNING STORAGE...")
+        try:
+            self._refresh_contents()
+        finally:
+            self._refresh_usage_button.setText("REFRESH STORAGE MEASUREMENTS")
+            self._refresh_usage_button.setEnabled(True)
+
+    def _refresh_contents(self) -> None:
         self._list.clear()
         self._sessions.clear()
         self._items.clear()
@@ -271,8 +277,6 @@ class StorageReviewDialog(QDialog):
 
         self._refresh_usage()
         self._sync_actions()
-        self._refresh_usage_button.setText("REFRESH STORAGE MEASUREMENTS")
-        self._refresh_usage_button.setEnabled(True)
 
     def _selected(self):
         selected = []
