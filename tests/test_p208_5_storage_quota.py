@@ -324,7 +324,8 @@ class StorageSettingsDialogTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         source = (root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
         self.assertIn("allow_location_change", source)
-        self.assertIn("safe migration flow", source)
+        self.assertIn("verifies every file", source)
+        self.assertIn("StorageMigrationService", source)
         self.assertIn("setReadOnly(not enabled)", source)
 
     def test_conversation_hub_displays_quota_and_blocks_new_when_full(self):
