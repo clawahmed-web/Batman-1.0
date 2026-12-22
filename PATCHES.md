@@ -1569,3 +1569,12 @@ Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit A
 - P169 makes audio-device/provider reconnect feedback truthful and contains callback failures; it does not prove physical microphone/speaker recovery.
 - Remaining acceptance is on the owner's Windows device and physical audio hardware. CI is not a substitute for that check.
 - Autonomous Self-Development Engine remains deferred until the user-facing interface is completed and accepted.
+
+
+## P208.4 — crash-safe profile deletion (candidate, 22 December 2026)
+- Branch: `qa/p208-4-transactional-profile-delete-v2`, stacked on the latest P208.3 / PR #234 head.
+- Profile-store deletion now commits a per-profile tombstone before removing the primary and backup snapshots. If either unlink fails or the process stops midway, restore checks the tombstone first and cannot resurrect an old transcript from a surviving copy.
+- A future explicit save reactivates the profile only after removing stale primary/backup files; the tombstone is removed before the new snapshot is committed, so interrupted reactivation remains fail-closed rather than reviving deleted data.
+- Added regressions for interrupted backup removal, tombstone precedence, and clean reactivation with fresh data.
+- Dedicated Ubuntu/Windows workflow compiles the application and repeats the P200–P208.3 persistence/conversation suites three times.
+- Exact-head CI and owner-device Windows acceptance are pending. Merge order: P208 → P208.1 → P208.2 → P208.3 → P208.4.
