@@ -271,6 +271,38 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertEqual(self.store.load("jarvis"), (fresh_session,))
         self.assertNotIn(old_session, self.store.load("jarvis"))
 
+    def test_delete_tombstone_blocks_load_if_clear_marker_cleanup_fails(self):
+        old_session = self.registry.create("jarvis", title="Old transcript")
+        self.store.save("jarvis", [old_session])
+        self.store.save("jarvis", [old_session])
+        clearing = self.store._clearing_path("jarvis")
+        self.store._atomic_write(
+            clearing,
+            b'{"schema_version":1,"profile_id":"jarvis"}',
+        )
+        original_unlink = Path.unlink
+
+        def fail_clearing_marker_removal(path, *args, **kwargs):
+            if path == clearing:
+                raise OSError("simulated clearing marker removal failure")
+            return original_unlink(path, *args, **kwargs)
+
+        with patch.object(Path, "unlink", fail_clearing_marker_removal):
+            with self.assertRaisesRegex(OSError, "clearing marker removal failure"):
+                self.store.delete("jarvis")
+
+        self.assertTrue(self.store._deleted_path("jarvis").exists())
+        self.assertTrue(clearing.exists())
+        self.assertFalse(self.store._path("jarvis").exists())
+        self.assertFalse(self.store._backup_path("jarvis").exists())
+        self.assertEqual(AssistantSessionStore(self.directory).load("jarvis"), ())
+
+        fresh_session = self.registry.create("jarvis", title="Fresh after deletion")
+        self.store.save("jarvis", [fresh_session])
+        self.assertFalse(self.store._deleted_path("jarvis").exists())
+        self.assertFalse(clearing.exists())
+        self.assertEqual(self.store.load("jarvis"), (fresh_session,))
+
     def test_delete_supersedes_clear_marker_even_when_both_snapshots_are_absent(self):
         clearing = self.store._clearing_path("jarvis")
         self.store._atomic_write(
