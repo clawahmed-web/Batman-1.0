@@ -79,7 +79,7 @@ class ConversationArchiveDialog(QDialog):
                 "%Y-%m-%d %H:%M"
             )
             item = QListWidgetItem(
-                f"{session.title}  ·  {session.profile_id}  ·  "
+                f"{session.title}  ·  {entry.assistant_name or session.profile_id}  ·  "
                 f"{len(session.messages)} messages  ·  archived {archived}"
             )
             key = str(entry.path)
