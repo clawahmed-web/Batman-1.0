@@ -9,6 +9,29 @@ P170–P173 are merged on main. P173 merge: `3897e717cb3512d610367d952af8e246619
 - P183 / PR #198: lock-screen accessibility.
 - P184 / PR #199: HUD status accessibility.
 - P185 / PR #200: painted HUD metric/status accessibility.
+- P186 / PR #201: file-drop and camera-preview accessibility with keyboard activation.
+- P187: keyboard accessibility for icon actions, routine/task rows and application tiles on `qa/p187-keyboard-action-task-rows`. See `handoff/P187.md`.
+- Merge P174 → P175 → … → P187 in order, retargeting each child to main after its parent merges and rerunning exact-head CI.
+
+## Whole-product scope and acceptance
+- The 200-patch plan covers the entire BATMAN 1.0 product, not only the interface.
+- Continue source development and automated checks while owner-device sessions are deferred.
+- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance are separate gates and must not be claimed from CI.
+- Do not declare the interface complete until its code-level requirements are audited and implemented. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+---
+
+
+
+## Integrated
+P170–P173 are merged on main. P173 merge: `3897e717cb3512d610367d952af8e246619622f3` (34/34 exact-head workflows passed).
+
+## Active ordered stack
+- P174–P181: PRs #189–#196, covering audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
+- P183 / PR #198: lock-screen accessibility.
+- P184 / PR #199: HUD status accessibility.
+- P185 / PR #200: painted HUD metric/status accessibility.
 - P186: file-drop and camera-preview accessibility, including keyboard activation, on `qa/p186-file-drop-camera-accessibility`. See `handoff/P186.md`.
 - Merge P174 → P175 → … → P186 in order, retargeting each child to main after its parent merges and rerunning exact-head CI.
 
