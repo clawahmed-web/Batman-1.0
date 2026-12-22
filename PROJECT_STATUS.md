@@ -2,27 +2,27 @@
 - Live and backup roots are checked before snapshot writes/deletion; load honors deletion/clear markers before touching backup storage.
 - Legacy migration never overwrites a different valid backup. It keeps both files and treats the existing valid destination as authoritative for the active recovery path.
 - Added symlinked backup-root and conflicting-valid-backup regression tests.
-- Matrix: 138 test methods per pass, 414 per OS across three passes, 828 across Ubuntu and Windows. Exact-head runs remain queued.
+- Matrix: 139 test methods per pass, 417 per OS across three passes, 828 across Ubuntu and Windows. Exact-head runs remain queued.
 
 ## P208.5 — legacy recovery backup migration (22 December 2026)
 - Startup now copies old same-folder .json.bak snapshots into the user-selected Backups root, verifies content and identity, and retains originals.
 - The operation is idempotent, quota-gated, rejects conflicting destinations, and skips deleted/clearing profiles so stale backups cannot be reintroduced.
 - Migration failures warn the user without silently deleting legacy copies or blocking readable primary conversation files.
-- Current matrix: 138 test methods per pass, three passes on each of Ubuntu and Windows (828 total method executions). A per-profile destination conflict is isolated; other valid assistant backups still migrate. Exact-head CI remains pending.
+- Current matrix: 139 test methods per pass, three passes on each of Ubuntu and Windows (834 total method executions). A per-profile destination conflict is isolated; other valid assistant backups still migrate. Exact-head CI remains pending.
 
 ## P208.5 — recovery-backup root integration (22 December 2026)
 - Recovery .bak snapshots are now stored in the configured Backups root, separate from live conversation files.
 - Independent live/backup quota reservations prevent a failed backup write from committing a new live snapshot or leaving mutated in-memory session state.
 - Load recovers from the selected backup root; profile tombstones prevent stale external backups from resurrecting deleted profiles.
 - Backup-root migration is wired into Settings and causes the live session adapter to be rebuilt after the verified copy.
-- Current P208.5 test matrix: 138 methods per pass, three passes on each of Ubuntu and Windows (828 total executions). Exact-head CI is pending.
+- Current P208.5 test matrix: 139 methods per pass, three passes on each of Ubuntu and Windows (834 total executions). Exact-head CI is pending.
 
 - First-run storage path inspection now rejects symlinked parent components as well as a symlinked target directory; regression coverage added.
 ## P208.5 follow-up hardening (22 December 2026)
 - Fixed the P206 AST test defect that caused the latest P208.4 CI failure on both Ubuntu and Windows; the fix is present on the P208.4 base and P208.5 stack.
 - Protected-folder inheritance now covers descendant files in Library inventory.
 - Archive writes support safe idempotent retries after a prior archive succeeded but live deletion did not; conflicting data is never overwritten.
-- P208.5 matrix: 138 test methods per pass, run three times on Ubuntu and Windows. Current exact-head runs remain queued; do not claim pass until completed.
+- P208.5 matrix: 139 test methods per pass, run three times on Ubuntu and Windows. Current exact-head runs remain queued; do not claim pass until completed.
 
 ## P208.5 manual cleanup UI
 - Manage Storage lists active conversations across assistant profiles with approximate per-conversation sizes, pinned markers, and measured folder usage by category.
