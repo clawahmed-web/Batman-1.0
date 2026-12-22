@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from core.agent_task_board import AgentTaskBoard
 from core.task_history_store import TaskHistoryStore
 from core.tasks.store import TaskStore
 
@@ -86,6 +87,21 @@ class TaskHistoryStoreNoSilentRetentionTests(unittest.TestCase):
         self.assertEqual(self._counts()[0], 0)
 
 
+class AgentTaskBoardNoSilentCleanupTests(unittest.TestCase):
+    def test_stale_cleanup_is_a_noop_and_keeps_persistent_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = TaskHistoryStore(Path(temp) / "board.sqlite3")
+            store.record("older-task", "assistant-a", "assistant-b", "completed")
+
+            class Runtime:
+                def submit(self, *args, **kwargs):
+                    raise AssertionError("submit must not be called")
+
+            board = AgentTaskBoard(Runtime(), "assistant-a", store)
+            self.assertEqual(board.cleanup_stale(max_age_seconds=1), 0)
+            self.assertIsNotNone(store.get_record("older-task"))
+
+
 class TaskHistoryRetentionUiTests(unittest.TestCase):
     def test_bulk_retention_requires_confirmation(self):
         source = (
@@ -98,6 +114,16 @@ class TaskHistoryRetentionUiTests(unittest.TestCase):
         self.assertIn("QMessageBox.question", method)
         self.assertIn("if answer != QMessageBox.StandardButton.Yes", method)
         self.assertIn("self._board.prune_history", method)
+
+    def test_periodic_panel_refresh_does_not_call_stale_cleanup(self):
+        source = (
+            Path(__file__).resolve().parents[1]
+            / "app" / "gui" / "agent_tasks.py"
+        ).read_text(encoding="utf-8")
+        refresh = source.split("    def refresh(self):", 1)[1].split(
+            "    def _select_batch", 1
+        )[0]
+        self.assertNotIn("cleanup_stale", refresh)
 
 
 if __name__ == "__main__":
