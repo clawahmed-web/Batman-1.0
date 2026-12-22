@@ -3285,7 +3285,7 @@ class MainWindow(QMainWindow):
                 persona=new_persona,
                 persona_ref=persona_ref,
             )
-        except (ValueError, OSError, RuntimeError) as exc:
+        except Exception as exc:
             self._log.append_log(f"ERR: Profile save failed — {exc}")
             # CustomizeOverlay._save() emits synchronously. Keep its inputs
             # and live preview so the user can correct the rejected field.
@@ -3311,51 +3311,66 @@ class MainWindow(QMainWindow):
         # Voice change → persist and, if it actually changed, rebuild the Live
         # session so the new voice takes effect (it's fixed at connect time).
         voice_changed = False
+        voice_failed = False
+        save_failures = []
+        deferred_settings = []
         if voice:
             from memory.config_manager import get_voice, save_voice
             try:
                 if voice != get_voice():
                     save_voice(voice)
                     voice_changed = True
-            except (ValueError, OSError, RuntimeError) as exc:
-                self._log.append_log(f"ERR: Profile voice save failed — {exc}")
+            except Exception as exc:
+                voice_failed = True
+                save_failures.append(f"Voice: {exc}")
                 # The profile may already be persisted, but keep the form open
-                # so the user can retry the voice change without re-entering it.
+                # so the user can retry without re-entering the other fields.
                 overlay = getattr(self, "_customize_overlay", None)
                 if overlay is not None:
                     overlay._save_error = True
-                QMessageBox.warning(
-                    self, "Voice change not saved",
-                    f"Assistant profile changes may be saved, but the voice was not saved: {exc}",
-                )
 
+        config_saved = False
         try:
             from memory.config_manager import update_config
             fields = {"user_name": user_name.strip()}
-            if ui_color:
+            if ui_color and not voice_failed:
                 fields["ui_color"] = ui_color.strip().lower()
+            elif ui_color and voice_failed:
+                # Do not persist a colour whose live preview will be rolled
+                # back if the user cancels this still-open recovery form.
+                deferred_settings.append("UI colour deferred until voice save succeeds")
             update_config(**fields)
+            config_saved = True
+        except Exception as e:
+            save_failures.append(f"User name / UI colour: {e}")
+            # Preserve the current form and live preview for a safe retry.
+            overlay = getattr(self, "_customize_overlay", None)
+            if overlay is not None:
+                overlay._save_error = True
+
+        if save_failures or deferred_settings:
+            reported_items = save_failures + deferred_settings
+            details = "\n".join(f"• {item}" for item in reported_items)
+            self._log.append_log(
+                "ERR: Customize partially saved — " + "; ".join(reported_items)
+            )
+            QMessageBox.warning(
+                self, "Some changes not saved",
+                "Assistant profile changes may already be saved. "
+                "Review the failed or deferred settings below, correct them, and retry:\n\n"
+                + details,
+            )
+        else:
             if profile_changed:
                 self._log.append_log(
                     f"SYS: Assistant profile saved; restart BATMAN to apply — {new_name}"
                 )
             else:
                 self._log.append_log(f"SYS: Profile unchanged — {display}")
-            if color_changed:
+            if color_changed and config_saved:
                 self._log.append_log(f"SYS: UI colour applied — {ui_color}")
             if voice_changed:
                 self._log.append_log(f"SYS: Voice set — {voice}")
-        except Exception as e:
-            self._log.append_log(f"ERR: Config save failed — {e}")
-            # User name/accent persistence failed after the profile save.
-            # Preserve the current form and live preview for a safe retry.
-            overlay = getattr(self, "_customize_overlay", None)
-            if overlay is not None:
-                overlay._save_error = True
-            QMessageBox.warning(
-                self, "Some changes not saved",
-                f"Assistant profile changes may be saved, but the user name or UI colour was not saved: {e}",
-            )
 
         self._refresh_identity_rows()
 

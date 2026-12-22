@@ -1,5 +1,23 @@
 # BATMAN 1.0 — current verified patch ledger (22 December 2026)
 
+- Mainline: P167 merged as `e0e8c1e260623b41373f64a69795435c21144d09`. Exact-head validation had 49 successful workflows, including focused Ubuntu/Windows tests and A03 Windows x64 portable package plus three clean desktop launches; one unrelated workflow was cancelled and no failures remained.
+- P168: PR #179, branch `qa/p168-customize-save-outcome-summary`, now based directly on main. It aggregates voice/config persistence failures into one warning and one partial-save log, suppresses success logs for partial outcomes, catches unexpected profile- and voice-store exceptions, and defers accent persistence on voice failure so Cancel does not leave a hidden saved colour. Ten-file P168-only diff. Focused and broad exact-head checks are pending.
+- Manual Windows GUI acceptance remains separate. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — current verified patch ledger (22 December 2026)
+
+- Mainline: P166 merged as `0a3d46f4620792e64cdca1183226e79181e3eb0`; 58/58 exact-head workflows passed, including Windows x64 portable package and three clean desktop launches.
+- P167: PR #178, branch `qa/p167-customize-partial-save-recovery`, directly based on main. On exact head `cc285e9c76dba93194439d743ed24555350e06ff`, 15 associated workflows succeeded, 11 were in progress, 23 queued, one unrelated workflow cancelled, and no failures were reported at last check. Focused P167 Ubuntu passed; Windows was queued. A P106 Windows retry passed; its Ubuntu retry remained queued.
+- P168: PR #179, branch `qa/p168-customize-save-outcome-summary`, stacked on P167. It aggregates voice and general-config persistence errors into one warning and one partial-save log, avoids success logs for partial outcomes, and keeps the form open. If voice saving fails, it defers accent persistence so Cancel cannot roll back the live preview while leaving the new colour stored. Dedicated Ubuntu/Windows workflow and regression tests added; exact-head CI pending.
+- Merge order: P167 first, then rebase/retarget P168 to main and rerun its exact-head checks.
+- Manual Windows GUI acceptance remains separate. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — current verified patch ledger (22 December 2026)
+
 - Mainline: P166 merged as `0a3d46f4620792e64cdca1183226e79181e3eb0`; all 58/58 exact-head workflows passed. A03 built the Windows x64 portable package and its clean-launch job opened `BATMAN.exe` three times successfully.
 - P167: PR #178, branch `qa/p167-customize-partial-save-recovery`, rebased directly onto main. It retains Customize after voice or user-name/UI-accent persistence failures and displays explicit partial-save warnings. Its focused workflow passed on the earlier identical code tree on Ubuntu and Windows; checks for the new main-based exact head are pending.
 - A P106 compatibility workflow exposed a flaky `test_p030_permissions` temporary-directory cleanup race after daemon work. This is unrelated to P167 product code; investigate/rerun rather than treating it as a P167 regression.

@@ -13,16 +13,17 @@ class CustomizePartialSaveRecoveryTests(unittest.TestCase):
         end = source.index("    def _centre_overlay(", start)
         cls.method = source[start:end]
 
-    def test_voice_persistence_failure_keeps_customize_open_before_warning(self):
+    def test_voice_persistence_failure_keeps_customize_open_until_aggregate_warning(self):
         method = self.method
-        start = method.index("except (ValueError, OSError, RuntimeError) as exc:", method.index("voice_changed = False"))
-        end = method.index("        try:", start)
-        handler = method[start:end]
-        self.assertIn('overlay = getattr(self, "_customize_overlay", None)', handler)
-        self.assertIn("overlay._save_error = True", handler)
-        self.assertIn('QMessageBox.warning(', handler)
-        self.assertIn('"Voice change not saved"', handler)
-        self.assertLess(handler.index("overlay._save_error = True"), handler.index("QMessageBox.warning("))
+        voice_block = method[method.index("        if voice:"):method.index("        config_saved = False")]
+        self.assertIn("except Exception as exc:", voice_block)
+        self.assertIn('save_failures.append(f"Voice: {exc}")', voice_block)
+        self.assertIn("overlay._save_error = True", voice_block)
+        self.assertNotIn("QMessageBox.warning(", voice_block)
+        config_attempt = method.index("update_config(**fields)")
+        warning = method.index('self, "Some changes not saved"')
+        self.assertLess(config_attempt, warning)
+        self.assertEqual(method.count("QMessageBox.warning("), 2)
 
     def test_user_name_or_accent_persistence_failure_keeps_customize_open(self):
         method = self.method

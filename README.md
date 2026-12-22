@@ -4,13 +4,14 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 ## Current development state
 
-- Latest merged patch: **P165** on `main`.
-- Verified main commit: `386a376498ec685f891530a70607a02c93f8bd88`.
-- P164 passed all 49 exact-head workflows and is merged.
-- P165 passed all 25 exact-head workflows and is merged.
-- P166 is active on `qa/p166-customize-validation-recovery`, [PR #177](https://github.com/clawahmed-web/Batman-1.0/pull/177). It keeps the Customize form open after rejected profile edits, preserving unsaved Persona/name fields for correction.
-- Focused P166 Ubuntu/Windows workflow passed on the earlier source head; the latest documentation-only head is running its own exact-head compatibility checks.
-- Manual Windows GUI acceptance for P166 remains outstanding.
+- Latest merged patch: **P167** on `main`.
+- Verified main commit: `e0e8c1e260623b41373f64a69795435c21144d09`.
+- P164 and P165 enforce unique assistant display names at both edit and registry-persistence boundaries.
+- P166 keeps the Customize form open after rejected profile edits, preserving unsaved fields for correction.
+- P167 keeps Customize open after voice or general-settings persistence failures and reports partial saves. It passed 49 exact-head GitHub Actions workflows, including the Windows x64 portable package and three clean `BATMAN.exe` launches; one unrelated workflow was cancelled and no failures remained.
+- P168 is active on `qa/p168-customize-save-outcome-summary`, [PR #179](https://github.com/clawahmed-web/Batman-1.0/pull/179). It consolidates partial-save warnings, suppresses success logs on partial outcomes, catches unexpected profile/voice persistence exceptions, and defers accent persistence after voice failure to preserve Cancel rollback.
+- P168 exact-head Ubuntu/Windows and compatibility workflows are queued; do not treat them as passed until they complete.
+- Manual Windows GUI acceptance for P166–P168 remains outstanding.
 
 ## Windows Alpha
 
