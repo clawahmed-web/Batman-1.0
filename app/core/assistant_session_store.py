@@ -134,6 +134,15 @@ class AssistantSessionStore:
         """Durable marker hiding snapshots while a clear operation commits."""
         return self._path(profile_id).with_suffix(".json.clearing")
 
+    @staticmethod
+    def _path_exists(path: Path) -> bool:
+        """Return False only for a missing path; propagate access and I/O errors."""
+        try:
+            path.stat()
+            return True
+        except FileNotFoundError:
+            return False
+
     @property
     def recovered_profiles(self) -> tuple[str, ...]:
         """Profiles whose last readable snapshot came from a recovery backup."""
@@ -289,7 +298,7 @@ class AssistantSessionStore:
         backup = self._backup_path(profile_id)
         deleted_marker = self._deleted_path(profile_id)
         clearing_marker = self._clearing_path(profile_id)
-        if deleted_marker.exists():
+        if self._path_exists(deleted_marker):
             # A prior profile deletion may have been interrupted after its
             # tombstone was committed. Remove every old copy before allowing
             # this profile to become active again.
@@ -297,7 +306,7 @@ class AssistantSessionStore:
             backup.unlink(missing_ok=True)
             clearing_marker.unlink(missing_ok=True)
             deleted_marker.unlink()
-        if not preserve_backup or clearing_marker.exists():
+        if not preserve_backup or self._path_exists(clearing_marker):
             # Capture the previous backup before placing the privacy barrier.
             try:
                 previous_backup = backup.read_bytes()
@@ -360,7 +369,7 @@ class AssistantSessionStore:
         backup = self._backup_path(profile_id)
         # The marker is authoritative even if a crash or filesystem error left
         # one of the old snapshots behind. Never resurrect deleted transcripts.
-        if self._deleted_path(profile_id).exists() or self._clearing_path(profile_id).exists():
+        if self._path_exists(self._deleted_path(profile_id)) or self._path_exists(self._clearing_path(profile_id)):
             self._recovered_profiles.discard(profile_id)
             return ()
         try:
@@ -394,8 +403,9 @@ class AssistantSessionStore:
         backup = self._backup_path(profile_id)
         marker = self._deleted_path(profile_id)
         clearing_marker = self._clearing_path(profile_id)
-        deleted = primary.exists() or backup.exists() or clearing_marker.exists()
-        if not deleted and not marker.exists():
+        deleted = (self._path_exists(primary) or self._path_exists(backup)
+                   or self._path_exists(clearing_marker))
+        if not deleted and not self._path_exists(marker):
             self._recovered_profiles.discard(profile_id)
             return False
         self._directory.mkdir(parents=True, exist_ok=True, mode=0o700)
