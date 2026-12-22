@@ -1,0 +1,260 @@
+"""P208.12 verified storage migration and runtime rebind regressions."""
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+from unittest import mock
+
+from core.storage_migration import StorageMigrationError, StorageMigrationService
+from core.storage_settings import LibraryStorageSettings, LibraryStorageSettingsStore
+
+
+class StorageMigrationRuntimeTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.repo_root = Path(__file__).resolve().parents[1]
+        self.conversations = self.root / "managed" / "conversations"
+        self.archives = self.root / "managed" / "archives"
+        self.backups = self.root / "managed" / "backups"
+        self.conversations.mkdir(parents=True)
+        self.archives.mkdir(parents=True)
+        self.backups.mkdir(parents=True)
+        self.destination_parent = self.root / "destination"
+        self.destination_parent.mkdir()
+        self.settings_store = LibraryStorageSettingsStore(self.root / "config" / "storage.json")
+        self.settings = LibraryStorageSettings(
+            conversation_root=str(self.conversations),
+            conversation_quota_bytes=1024 * 1024,
+            archive_root=str(self.archives),
+            archive_quota_bytes=1024 * 1024,
+            backup_root=str(self.backups),
+            backup_quota_bytes=1024 * 1024,
+        )
+        self.settings_store.save(self.settings)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_migration_verifies_copy_then_switches_settings_and_retains_source(self):
+        nested = self.conversations / "profile" / "conversation.json"
+        nested.parent.mkdir()
+        nested.write_text('{"messages":["kept"]}', encoding="utf-8")
+        target = self.destination_parent / "conversations-v2"
+        override = replace(self.settings, conversation_root=str(target))
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        result = service.migrate("conversations", target, settings_override=override)
+        self.assertTrue(result.switched)
+        self.assertTrue(result.source_retained)
+        self.assertEqual(result.files_copied, 1)
+        self.assertEqual((target / "profile" / "conversation.json").read_bytes(), nested.read_bytes())
+        self.assertEqual(self.settings_store.load().conversation_root, str(target))
+        self.assertTrue(nested.exists())
+
+    def test_destination_must_be_new_and_non_overlapping(self):
+        (self.destination_parent / "already-there").mkdir()
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        with self.assertRaisesRegex(StorageMigrationError, "already exists"):
+            service.migrate("conversations", self.destination_parent / "already-there")
+        with self.assertRaisesRegex(StorageMigrationError, "separate, non-overlapping"):
+            service.migrate("conversations", self.conversations / "nested")
+
+    def test_destination_cannot_overlap_another_managed_category(self):
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        with self.assertRaisesRegex(StorageMigrationError, "overlaps another managed storage category"):
+            service.migrate("conversations", self.archives / "nested")
+
+    def test_destination_quota_is_checked_before_copy_or_settings_switch(self):
+        source = self.conversations / "larger.json"
+        source.write_text("x" * 2048, encoding="utf-8")
+        target = self.destination_parent / "too-small"
+        override = replace(
+            self.settings, conversation_root=str(target), conversation_quota_bytes=1024
+        )
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        with self.assertRaisesRegex(StorageMigrationError, "Destination quota is too small"):
+            service.migrate("conversations", target, settings_override=override)
+        self.assertFalse(target.exists())
+        self.assertEqual(self.settings_store.load().conversation_root, str(self.conversations))
+
+    def test_source_symlink_file_is_rejected_without_switch(self):
+        target = self.destination_parent / "symlink-target"
+        outside = self.root / "outside.txt"
+        outside.write_text("outside", encoding="utf-8")
+        link = self.conversations / "linked.txt"
+        try:
+            link.symlink_to(outside)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is unavailable on this runner")
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        with self.assertRaisesRegex(StorageMigrationError, "regular files"):
+            service.migrate("conversations", target)
+        self.assertFalse(target.exists())
+        self.assertEqual(self.settings_store.load().conversation_root, str(self.conversations))
+
+    def test_source_mutation_during_copy_aborts_and_removes_staging(self):
+        source = self.conversations / "mutable.json"
+        source.write_text("before", encoding="utf-8")
+        target = self.destination_parent / "mutated-target"
+        original_copy = __import__("shutil").copy2
+
+        def copy_then_mutate(src, dst):
+            result = original_copy(src, dst)
+            Path(src).write_text("after mutation", encoding="utf-8")
+            return result
+
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        with mock.patch("core.storage_migration.shutil.copy2", side_effect=copy_then_mutate):
+            with self.assertRaisesRegex(StorageMigrationError, "changed during migration"):
+                service.migrate("conversations", target)
+        self.assertFalse(target.exists())
+        self.assertEqual(self.settings_store.load().conversation_root, str(self.conversations))
+
+    def test_settings_activation_failure_reports_verified_destination_and_keeps_old_root(self):
+        source = self.conversations / "keep.txt"
+        source.write_text("safe copy", encoding="utf-8")
+        target = self.destination_parent / "activation-failure"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        with mock.patch.object(self.settings_store, "save", side_effect=OSError("settings disk unavailable")):
+            with self.assertRaises(StorageMigrationError) as caught:
+                service.migrate("conversations", target)
+        self.assertIn(str(target), str(caught.exception))
+        self.assertTrue((target / "keep.txt").exists())
+        self.assertEqual(self.settings_store.load().conversation_root, str(self.conversations))
+        self.assertTrue(source.exists())
+
+    def test_archive_and_backup_roots_use_the_same_verified_migration_contract(self):
+        for kind, old_root, field in (
+            ("archive", self.archives, "archive_root"),
+            ("backups", self.backups, "backup_root"),
+        ):
+            with self.subTest(kind=kind):
+                (old_root / "owned.json").write_text(kind, encoding="utf-8")
+                target = self.destination_parent / (kind + "-v2")
+                override = replace(self.settings, **{field: str(target)})
+                result = StorageMigrationService(
+                    self.settings_store, safety_margin_bytes=0
+                ).migrate(kind, target, settings_override=override)
+                self.assertTrue(result.switched)
+                self.assertTrue(result.source_retained)
+                self.assertEqual((target / "owned.json").read_text(encoding="utf-8"), kind)
+                self.settings = self.settings_store.load()
+
+    def _create_pending_recovery(self, target_name):
+        source_file = self.conversations / "recover-me.json"
+        source_file.write_text('{"safe":true}', encoding="utf-8")
+        target = self.destination_parent / target_name
+        override = replace(self.settings, conversation_root=str(target))
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        with mock.patch.object(
+            self.settings_store, "save", side_effect=OSError("settings disk unavailable")
+        ):
+            with self.assertRaisesRegex(StorageMigrationError, "Recovery ID:"):
+                service.migrate("conversations", target, settings_override=override)
+        records = service.list_pending_recoveries()
+        self.assertEqual(len(records), 1)
+        return service, records[0], target, source_file
+
+    def test_pending_recovery_can_activate_verified_copy_without_deleting_source(self):
+        service, record, target, source = self._create_pending_recovery("recover-activate")
+        self.assertEqual(record["files"], 1)
+        self.assertGreater(record["bytes"], 0)
+        result = service.resolve_pending_recovery(record["recovery_id"], action="activate")
+        self.assertEqual(result, "activated")
+        self.assertEqual(Path(self.settings_store.load().conversation_root), target)
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+        self.assertEqual(service.list_pending_recoveries(), ())
+
+    def test_pending_recovery_can_discard_only_verified_copy_and_keep_original(self):
+        service, record, target, source = self._create_pending_recovery("recover-discard")
+        result = service.resolve_pending_recovery(record["recovery_id"], action="discard")
+        self.assertEqual(result, "discarded")
+        self.assertFalse(target.exists())
+        self.assertTrue(source.exists())
+        self.assertEqual(self.settings_store.load().conversation_root, str(self.conversations))
+        self.assertEqual(service.list_pending_recoveries(), ())
+
+    def test_recovery_refuses_modified_copy_and_preserves_both_folders_and_journal(self):
+        service, record, target, source = self._create_pending_recovery("recover-tamper")
+        (target / source.name).write_text("modified after migration", encoding="utf-8")
+        with self.assertRaisesRegex(StorageMigrationError, "no longer matches"):
+            service.resolve_pending_recovery(record["recovery_id"], action="discard")
+        self.assertTrue(target.exists())
+        self.assertTrue(source.exists())
+        self.assertEqual(len(service.list_pending_recoveries()), 1)
+
+    def test_recovery_refuses_if_configured_source_root_changed(self):
+        service, record, target, source = self._create_pending_recovery("recover-stale")
+        alternate = self.root / "managed" / "alternate"
+        alternate.mkdir()
+        self.settings_store.save(replace(self.settings_store.load(), conversation_root=str(alternate)))
+        with self.assertRaisesRegex(StorageMigrationError, "requires manual review"):
+            service.resolve_pending_recovery(record["recovery_id"], action="activate")
+        self.assertTrue(target.exists())
+        self.assertTrue(source.exists())
+
+    def test_recovery_refuses_destination_that_overlaps_another_managed_root(self):
+        (self.archives / "owned.json").write_text("archive data", encoding="utf-8")
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        recovery_id = service._write_recovery_record(
+            "conversations", self.conversations, self.archives
+        )
+        with self.assertRaisesRegex(StorageMigrationError, "overlaps another managed"):
+            service.resolve_pending_recovery(recovery_id, action="discard")
+        self.assertTrue((self.archives / "owned.json").exists())
+        self.assertEqual(len(service.list_pending_recoveries()), 1)
+
+    def test_recovery_refuses_nested_destination_inside_original_source(self):
+        nested = self.conversations / "nested-destination"
+        nested.mkdir()
+        (nested / "owned.json").write_text("original data", encoding="utf-8")
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        recovery_id = service._write_recovery_record(
+            "conversations", self.conversations, nested
+        )
+        with self.assertRaisesRegex(StorageMigrationError, "paths are invalid or overlapping"):
+            service.resolve_pending_recovery(recovery_id, action="discard")
+        self.assertTrue((nested / "owned.json").exists())
+        self.assertEqual(self.settings_store.load().conversation_root, str(self.conversations))
+
+    def test_recovery_rejects_invalid_action_and_identifier(self):
+        service, record, target, source = self._create_pending_recovery("recover-invalid")
+        with self.assertRaisesRegex(ValueError, "action must be"):
+            service.resolve_pending_recovery(record["recovery_id"], action="delete")
+        with self.assertRaisesRegex(ValueError, "Invalid migration recovery ID"):
+            service.resolve_pending_recovery("../escape", action="discard")
+        self.assertTrue(target.exists())
+        self.assertTrue(source.exists())
+
+    def test_recovery_ui_exposes_review_and_explicit_discard_confirmation(self):
+        source = (self.repo_root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
+        self.assertIn('Review interrupted storage migrations', source)
+        self.assertIn('service.list_pending_recoveries()', source)
+        self.assertIn('action=operation', source)
+        self.assertIn('Permanently discard copied folder?', source)
+        self.assertIn('QMessageBox.StandardButton.No', source)
+
+    def test_runtime_rebind_discards_stale_session_store_and_reports_migration(self):
+        source = (self.repo_root / "app/gui/window.py").read_text(encoding="utf-8")
+        self.assertIn("self._assistant_session_registry = None", source)
+        self.assertIn("self._assistant_session_store = None", source)
+        self.assertIn("migration = dialog.migration_result", source)
+        self.assertIn("migration.files_copied", source)
+        self.assertIn("migration.new_root", source)
+        self.assertIn("migration.old_root", source)
+
+    def test_archive_only_migration_reports_verified_copy_details(self):
+        source = (self.repo_root / "app/gui/window.py").read_text(encoding="utf-8")
+        self.assertIn("if archive_changed and dialog.migration_result is not None:", source)
+        self.assertIn('"Archive storage updated"', source)
+        self.assertIn("migration.files_copied", source)
+
+    def test_activation_error_names_the_orphaned_verified_copy(self):
+        source = (self.repo_root / "app/core/storage_migration.py").read_text(encoding="utf-8")
+        self.assertIn('"Verified copy exists at " + str(target)', source)
+        self.assertIn("source folder was retained", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

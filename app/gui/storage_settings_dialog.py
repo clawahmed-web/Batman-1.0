@@ -115,6 +115,11 @@ class StorageSettingsDialog(QDialog):
             )
         layout.addWidget(self._note)
 
+        self._recovery_button = QPushButton("Review interrupted storage migrations…")
+        self._recovery_button.setAccessibleName("Review interrupted storage migrations")
+        self._recovery_button.clicked.connect(self._review_pending_migrations)
+        layout.addWidget(self._recovery_button)
+
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
         )
@@ -128,6 +133,76 @@ class StorageSettingsDialog(QDialog):
         for field in (self._conversation_quota, self._archive_quota, self._backup_quota):
             field.valueChanged.connect(self._refresh_disk_status)
         self._refresh_disk_status()
+
+    def _review_pending_migrations(self) -> None:
+        from core.storage_migration import StorageMigrationError, StorageMigrationService
+
+        try:
+            service = StorageMigrationService(self._store)
+            pending = service.list_pending_recoveries()
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Recovery review unavailable", str(exc))
+            return
+        if not pending:
+            QMessageBox.information(
+                self, "No interrupted migrations",
+                "There are no pending verified storage copies to review.",
+            )
+            return
+        from PyQt6.QtWidgets import QInputDialog
+        labels = [
+            f"{item['storage_kind']} · {item['files']} file(s) · "
+            f"{item['bytes'] / _GIB:.2f} GB · {item['destination']}"
+            for item in pending
+        ]
+        selected, accepted = QInputDialog.getItem(
+            self, "Interrupted storage migrations",
+            "Select a verified copy. The original folder is retained:",
+            labels, 0, False,
+        )
+        if not accepted:
+            return
+        index = labels.index(selected)
+        record = pending[index]
+        actions = [
+            "Keep and activate copied folder",
+            "Discard copied folder (original remains active)",
+            "Cancel",
+        ]
+        action, accepted = QInputDialog.getItem(
+            self, "Resolve interrupted migration",
+            "Choose what BATMAN should do with this verified copy:",
+            actions, 0, False,
+        )
+        if not accepted or action == actions[2]:
+            return
+        operation = "activate" if action == actions[0] else "discard"
+        if operation == "discard":
+            confirmation = QMessageBox.warning(
+                self, "Permanently discard copied folder?",
+                f"This permanently removes the verified destination copy at:\n{record['destination']}\n\n"
+                "The original configured folder remains active and is not deleted. "
+                "Continue?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if confirmation != QMessageBox.StandardButton.Yes:
+                return
+        try:
+            result = service.resolve_pending_recovery(
+                record["recovery_id"], action=operation
+            )
+        except (OSError, ValueError, RuntimeError, StorageMigrationError) as exc:
+            QMessageBox.warning(self, "Recovery not completed", str(exc))
+            return
+        message = (
+            "The copied folder is now the configured storage location."
+            if result == "activated"
+            else "The verified duplicate copy was discarded. The original remains active."
+            if result == "discarded"
+            else "The copied folder was already the configured storage location."
+        )
+        QMessageBox.information(self, "Storage recovery complete", message)
 
     @staticmethod
     def _quota_field(value: int):
