@@ -24,6 +24,8 @@ class AgentTaskPanel(QDialog):
         self.setModal(False)
         self._history_store = TaskHistoryStore()
         self._board = AgentTaskBoard(runtime, sender_profile_id, self._history_store)
+        self._history_page = 0
+        self._history_page_size = 100
         root = QVBoxLayout(self)
         title = QLabel("ASSISTANT DELEGATION")
         title.setFont(hud_font(12))
@@ -99,7 +101,7 @@ class AgentTaskPanel(QDialog):
         self.history_search = QLineEdit()
         self.history_search.setPlaceholderText("SEARCH TASK ID, ASSISTANT OR BATCH")
         self.history_search.setObjectName("agentTaskHistorySearch")
-        self.history_search.textChanged.connect(self.refresh)
+        self.history_search.textChanged.connect(self._history_filter_changed)
         history_filters.addWidget(self.history_search, 1)
         self.history_status = QComboBox()
         self.history_status.setObjectName("agentTaskHistoryStatus")
@@ -109,7 +111,7 @@ class AgentTaskPanel(QDialog):
             "failed", "denied", "cancelled", "interrupted", "resubmitted",
         ):
             self.history_status.addItem(status.upper(), status)
-        self.history_status.currentIndexChanged.connect(self.refresh)
+        self.history_status.currentIndexChanged.connect(self._history_filter_changed)
         history_filters.addWidget(self.history_status)
         self.export_history_button = QPushButton("EXPORT HISTORY")
         self.export_history_button.clicked.connect(self._export_history)
@@ -122,6 +124,19 @@ class AgentTaskPanel(QDialog):
         self.delete_record_button.clicked.connect(self._delete_selected_record)
         history_filters.addWidget(self.delete_record_button)
         root.addLayout(history_filters)
+        history_paging = QHBoxLayout()
+        self.history_previous = QPushButton("← NEWER")
+        self.history_previous.setObjectName("agentTaskHistoryPrevious")
+        self.history_previous.clicked.connect(self._previous_history_page)
+        history_paging.addWidget(self.history_previous)
+        self.history_page_label = QLabel("HISTORY PAGE 1")
+        self.history_page_label.setObjectName("agentTaskHistoryPageLabel")
+        history_paging.addWidget(self.history_page_label, 1)
+        self.history_next = QPushButton("OLDER →")
+        self.history_next.setObjectName("agentTaskHistoryNext")
+        self.history_next.clicked.connect(self._next_history_page)
+        history_paging.addWidget(self.history_next)
+        root.addLayout(history_paging)
         root.addWidget(QLabel("BATCH OVERVIEW · SELECT A GROUP TO FILTER ITS RECIPIENT TASKS"))
         self.batch_overview = QListWidget()
         self.batch_overview.setObjectName("agentTaskBatchOverview")
@@ -177,6 +192,12 @@ class AgentTaskPanel(QDialog):
              "Filter task history by task ID, assistant or batch."),
             (self.history_status, "Filter task history by status",
              "Show all tasks or only tasks in the selected status."),
+            (self.history_previous, "Show newer task history page",
+             "Move to the preceding page of persisted task metadata."),
+            (self.history_next, "Show older task history page",
+             "Move to the next page of persisted task metadata."),
+            (self.history_page_label, "Task history page position",
+             "Shows the current page and total matching persisted task records."),
             (self.export_history_button, "Export task history",
              "Export filtered task metadata as JSON or CSV."),
             (self.share_result_button, "Share selected completed result",
@@ -545,6 +566,18 @@ class AgentTaskPanel(QDialog):
             if queued_count else "No queued requests are visible in task history. Activate to check the live queue; active approvals are not affected."
         )
 
+    def _history_filter_changed(self, *_args):
+        self._history_page = 0
+        self.refresh()
+
+    def _previous_history_page(self):
+        self._history_page = max(0, self._history_page - 1)
+        self.refresh()
+
+    def _next_history_page(self):
+        self._history_page += 1
+        self.refresh()
+
     def refresh(self):
         selected_task_id = self._selected_task_id()
         selected_share_id = (
@@ -580,45 +613,57 @@ class AgentTaskPanel(QDialog):
             self.batch_overview.addItem(group_item)
             if batch_id == selected_batch_id:
                 self.batch_overview.setCurrentItem(group_item)
-        query = self.history_search.text().strip().casefold()
+        query = self.history_search.text().strip()
         status = self.history_status.currentData()
-        snapshots = tuple(
-            item for item in all_snapshots
-            if (status == "all" or item.status == status)
-            and (not query or query in item.task_id.casefold()
-                 or query in item.recipient.casefold()
-                 or query in item.status.casefold()
-                 or (item.batch_id is not None and query in item.batch_id.casefold()))
+        total_records = self._board.count_history(query, status=status)
+        page_count = max(1, (total_records + self._history_page_size - 1) // self._history_page_size)
+        self._history_page = min(self._history_page, page_count - 1)
+        offset = self._history_page * self._history_page_size
+        page_records = self._board.search_history(
+            query, status=status, limit=self._history_page_size, offset=offset,
         )
+        snapshot_by_id = {item.task_id: item for item in all_snapshots}
         self.tasks.clear()
-        for item in snapshots:
-            batch_label = f"BATCH {item.batch_id[:8]} · " if item.batch_id else ""
-            line = f"{batch_label}{item.recipient.upper()} · {item.status.upper()} · {item.task_id[:8]}"
-            if item.approval_state == "active":
+        for record in page_records:
+            live = snapshot_by_id.get(record.task_id)
+            recipient = record.recipient_profile
+            batch_id = record.batch_id
+            task_status = record.status
+            approval_state = live.approval_state if live is not None else ""
+            result_text = live.result if live is not None else ""
+            batch_label = f"BATCH {batch_id[:8]} · " if batch_id else ""
+            line = f"{batch_label}{recipient.upper()} · {task_status.upper()} · {record.task_id[:8]}"
+            if approval_state == "active":
                 line += " · APPROVAL SHOWN"
-            elif item.approval_state == "queued":
+            elif approval_state == "queued":
                 line += " · QUEUED FOR APPROVAL"
-            if item.status == "interrupted":
-                line += f"\nOriginal task text not saved · enter replacement text above"
-            if item.result:
-                line += f"\n{item.result}"
+            if task_status == "interrupted":
+                line += "\\nOriginal task text not saved · enter replacement text above"
+            if result_text:
+                line += f"\\n{result_text}"
             row = QListWidgetItem(line)
-            row.setData(Qt.ItemDataRole.UserRole, item.task_id)
-            approval = item.approval_state or "not applicable"
-            batch_context = f", batch {item.batch_id[:8]}" if item.batch_id else ""
-            result_context = " A result is available." if item.result else ""
+            row.setData(Qt.ItemDataRole.UserRole, record.task_id)
+            batch_context = f", batch {batch_id[:8]}" if batch_id else ""
+            result_context = " A result is available." if result_text else ""
             interrupted_context = (
                 " Original task text was not retained; enter replacement text to resubmit."
-                if item.status == "interrupted" else ""
+                if task_status == "interrupted" else ""
             )
             self._set_item_accessibility(
                 row,
-                f"{item.recipient.upper()} task {item.task_id[:8]} — {item.status.upper()}",
-                f"Assistant: {item.recipient}. Status: {item.status}. Approval: {approval}{batch_context}.{result_context}{interrupted_context} Task and result contents are intentionally omitted from accessibility metadata.",
+                f"{recipient.upper()} task {record.task_id[:8]} — {task_status.upper()}",
+                f"Assistant: {recipient}. Status: {task_status}. Approval: {approval_state or 'not applicable'}{batch_context}.{result_context}{interrupted_context} Task and result contents are intentionally omitted from accessibility metadata.",
             )
             self.tasks.addItem(row)
-            if item.task_id == selected_task_id:
+            if record.task_id == selected_task_id:
                 self.tasks.setCurrentItem(row)
+        first = offset + 1 if total_records else 0
+        last = min(offset + len(page_records), total_records)
+        self.history_page_label.setText(
+            f"HISTORY {first}–{last} OF {total_records} · PAGE {self._history_page + 1}/{page_count}"
+        )
+        self.history_previous.setEnabled(self._history_page > 0)
+        self.history_next.setEnabled(self._history_page + 1 < page_count)
         share_events = self._board.result_share_events()
         self.share_audit.clear()
         for event in share_events:
