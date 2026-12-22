@@ -8,6 +8,11 @@ on:
       - "tests/test_p208_30_unified_storage_inventory.py"
       - ".github/workflows/p208-30-unified-storage-inventory.yml"
       - "handoff/P208.30.md"
+      - "README.md"
+      - "PATCHES.md"
+      - "PROJECT_STATUS.md"
+      - "HANDOFF.md"
+      - "NEXT_PATCH.md"
 permissions:
   contents: read
 jobs:
