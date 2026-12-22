@@ -41,6 +41,19 @@ class StorageReviewExportUiTests(unittest.TestCase):
         self.assertIn("usage.reserved_bytes", self.dialog)
         self.assertIn("scan incomplete or path inaccessible", self.dialog)
 
+    def test_storage_review_exposes_explicit_refresh_and_measurement_timestamp(self):
+        self.assertIn('QPushButton("REFRESH STORAGE MEASUREMENTS")', self.dialog)
+        self.assertIn('self._refresh_usage_button.clicked.connect(self.refresh)', self.dialog)
+        self.assertIn('datetime.now().astimezone()', self.dialog)
+        self.assertIn("Measured at", self.dialog)
+
+    def test_storage_review_distinguishes_active_roots_from_retained_migration_sources(self):
+        self.assertIn("currently configured active roots are counted", self.dialog)
+        self.assertIn("retained old migration sources outside these roots are not included", self.dialog)
+        self.assertIn("self._settings.conversation_root", self.dialog)
+        self.assertIn("self._settings.archive_root", self.dialog)
+        self.assertIn("self._settings.backup_root", self.dialog)
+
     def test_export_is_disabled_for_active_conversation_selection(self):
         self.assertIn('entry[0] not in ("backup", "legacy_backup", "archive")', self.dialog)
         self.assertIn('self._export_selected.setEnabled(transferable)', self.dialog)
