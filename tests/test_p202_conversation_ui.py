@@ -38,6 +38,11 @@ class ConversationUiIntegrationTests(unittest.TestCase):
         self.assertIn("delete(session.session_id, profile_id=session.profile_id)", text)
         self.assertIn("QMessageBox.StandardButton.Yes", text)
 
+    def test_conversation_hub_uses_profile_isolated_disk_store_and_restores_sessions(self):
+        text = source("app/gui/window.py")
+        self.assertIn('AssistantSessionStore(data("conversations"))', text)
+        self.assertIn("restore_profiles=tuple(profiles)", text)
+
     def test_main_window_exposes_accessible_conversation_entry_point(self):
         text = source("app/gui/window.py")
         self.assertIn('setObjectName("assistantConversationsButton")', text)
