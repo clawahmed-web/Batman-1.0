@@ -96,9 +96,11 @@ class StorageReviewDialog(QDialog):
                 usage = StorageQuotaManager(
                     root, quota, warning_ratio=self._settings.warning_ratio
                 ).snapshot()
+                state = " · FULL" if usage.full else " · WARNING" if usage.warning else ""
                 rows.append(
                     f"{label}: {usage.used_bytes / (1024 ** 3):.2f} / "
-                    f"{usage.quota_bytes / (1024 ** 3):.2f} GB"
+                    f"{usage.quota_bytes / (1024 ** 3):.2f} GB · "
+                    f"{usage.remaining_bytes / (1024 ** 3):.2f} GB left{state}"
                 )
             except (OSError, ValueError):
                 rows.append(label + ": usage unavailable")
