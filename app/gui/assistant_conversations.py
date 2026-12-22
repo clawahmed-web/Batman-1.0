@@ -371,11 +371,11 @@ class AssistantConversationHub(QDialog):
             char if char.isalnum() or char in "-_" else "-"
             for char in session.title
         ).strip("-_") or "conversation"
-        path, selected_filter = QFileDialog.getSaveFileName(
+        path, _ = QFileDialog.getSaveFileName(
             self,
             "Export conversation",
             f"{safe_title}.md",
-            "Markdown (*.md);;Plain text (*.txt)",
+            "Markdown (*.md)",
         )
         if not path:
             return
