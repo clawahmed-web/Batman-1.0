@@ -200,6 +200,21 @@ class AssistantSessionRegistry:
             row["updated_at"] = now
             return self._snapshot(session_id, row)
 
+    def rename(
+        self, session_id: str, *, profile_id: str, title: str
+    ) -> AssistantSession:
+        """Rename one session without changing its owner or message history."""
+        session_id = self._session_id(session_id)
+        profile_id = self._require_profile(profile_id)
+        title = self._title(title)
+        with self._lock:
+            row = self._sessions.get(session_id)
+            if row is None or row["profile_id"] != profile_id:
+                raise KeyError("Interactive session was not found for this assistant")
+            row["title"] = title
+            row["updated_at"] = time.time()
+            return self._snapshot(session_id, row)
+
     def close(self, session_id: str, *, profile_id: str) -> AssistantSession:
         session_id = self._session_id(session_id)
         profile_id = self._require_profile(profile_id)
