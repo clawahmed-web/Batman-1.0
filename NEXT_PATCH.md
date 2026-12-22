@@ -1,3 +1,8 @@
+## P208.29 expanded findings
+- Additional writers identified: task-history SQLite, task JSON/turn files and workdirs, VRM/avatar appearance/accessory stores, saved Persona JSON, and profile long-term memory JSON.
+- These inspected stores do not accept quota managers. TaskStore and several avatar/catalog roots are caller-selected; trace construction sites before deciding which quota owns them.
+- See `handoff/P208.29-storage-writer-audit.md` for source paths and safe sequencing.
+
 # P208.29 active continuation — persistent storage writer and quota coverage audit
 - Branch: `qa/p208-29-storage-writer-audit`, stacked on P208.28 / PR #261 at `821e4354c8bed7160695569486b83f797e6747a9`.
 - Record source-verified quota boundaries and uncovered metadata/avatar categories in `handoff/P208.29-storage-writer-audit.md`.
