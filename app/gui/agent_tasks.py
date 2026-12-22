@@ -478,17 +478,19 @@ class AgentTaskPanel(QDialog):
         if not path.lower().endswith((".csv", ".json")):
             path += "." + export_format
         try:
-            payload = self._board.export_history(
+            exported = self._board.write_history_export(
+                path,
                 format=export_format,
                 query=self.history_search.text().strip(),
                 status=selected_filter,
             )
-            from pathlib import Path
-            Path(path).write_text(payload, encoding="utf-8", newline="")
         except Exception as exc:
             self.status_label.setText(f"EXPORT FAILED · {exc}")
             return
-        self.status_label.setText(f"METADATA EXPORTED · {Path(path).name}")
+        from pathlib import Path
+        self.status_label.setText(
+            f"METADATA EXPORTED · {exported} RECORDS · {Path(path).name}"
+        )
 
     def _delete_selected_record(self):
         task_id = self._selected_task_id()
