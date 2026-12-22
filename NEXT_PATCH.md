@@ -4,6 +4,26 @@
 - P170–P173 merged on main; P173 / PR #188 merge 3897e717cb3512d610367d952af8e246619622f3; 34/34 exact-head workflows passed.
 
 ## Active ordered interface sequence
+- P174–P181 / PRs #189–#196; P182–P186 / PRs #197–#201.
+- P187 / PR #202: keyboard accessibility for IconButton, routine/task rows and app tiles.
+- P188 / PR #203: first-run setup accessibility, optional cloud credential explanation and selected OS state.
+- P189: content, quiz, camera/video and runtime recovery accessibility; branch qa/p189-content-quiz-media-accessibility, stacked on P188. See handoff/P189.md.
+- Preserve dependency order; retarget each child to main only after its prerequisite merges and exact-head checks pass.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Complete the interface audit, then continue the whole-product roadmap through P200. P200 is not an automatic completion certificate.
+- Continue source and automated tests without waiting for owner-device sessions. Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain deferred.
+- Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+> Historical status snapshots follow.
+
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
+## Integrated mainline
+- P170–P173 merged on main; P173 / PR #188 merge 3897e717cb3512d610367d952af8e246619622f3; 34/34 exact-head workflows passed.
+
+## Active ordered interface sequence
 - P174–P181 / PRs #189–#196: audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
 - P182–P186 / PRs #197–#201: remote pairing, lock screen, HUD status, painted HUD metrics, file drop and camera preview.
 - P187 / PR #202: keyboard accessibility for IconButton, routine/task rows and app tiles; branch qa/p187-keyboard-action-task-rows.
