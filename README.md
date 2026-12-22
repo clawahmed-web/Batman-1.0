@@ -4,14 +4,12 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 ## Current development state
 
-- Latest merged patch: **P169** on `main`.
-- Verified merge commit: `993acc42cf1cdde5ddc1df7a09c373f406b34f97`.
-- P169 adds guarded audio-device/provider reconnect handling and truthful UI feedback when the runtime reconnect callback is missing, invalid or raises.
-- Exact-head PR validation: **52/52 workflows passed**, zero failures and zero pending, including A02 Windows source, A03 Windows x64 portable packaging/clean-launch and P106 regressions.
-- Dedicated P169 Ubuntu/Windows workflow passed.
-- Physical microphone/speaker recovery, owner-device GUI acceptance, Android pairing and browser/WebGL VRM quality remain separate acceptance gates; CI does not prove them.
-- Continue the approved 200-patch roadmap through A06, selecting each next patch from a verified source/test gap. There is no fixed, verified interface-only patch count.
-- The Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and accepted.
+- Latest merged feature patch on `main`: **P169**.
+- P169 merge: `993acc42cf1cdde5ddc1df7a09c373f406b34f97`; exact-head validation: **52/52 workflows passed**.
+- P170 is active on `qa/p170-delegation-input-accessibility`: blank delegation requests are rejected before submission, and key task-panel controls receive accessibility metadata.
+- The approved **200-patch roadmap covers the complete BATMAN 1.0 product**, not only its interface.
+- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance are deferred and remain distinct from automated CI.
+- The interface is still under development. The Autonomous Self-Development Engine remains deferred until the interface is complete and accepted.
 
 ## Windows Alpha
 
