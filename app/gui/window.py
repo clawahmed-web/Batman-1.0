@@ -146,6 +146,8 @@ class MainWindow(QMainWindow):
         self._assistant_storage_settings = None
         self._assistant_storage_settings_store = None
         self._assistant_storage_quota_manager = None
+        self._assistant_archive_quota_manager = None
+        self._assistant_archive_store = None
         self._assistant_conversation_service = None
         self._assistant_conversation_hub = None
         self._assistant_conversation_windows = {}
@@ -3825,6 +3827,7 @@ class MainWindow(QMainWindow):
                     can_delete=self._can_delete_assistant_conversation,
                     on_storage_settings=self._open_assistant_storage_settings,
                     storage_quota_manager=self._assistant_storage_quota_manager,
+                    archive_before_delete=self._archive_assistant_conversation,
                     selected_profile=get_active_profile().id,
                     parent=self,
                 )
@@ -3838,6 +3841,27 @@ class MainWindow(QMainWindow):
                 f"Could not open independent conversations ({type(exc).__name__}). "
                 "Check the local conversations folder permissions and assistant profile configuration.",
             )
+
+    def _archive_assistant_conversation(self, session):
+        """Create and verify an archive copy before the hub deletes a live session."""
+        settings = getattr(self, "_assistant_storage_settings", None)
+        if settings is None or not settings.archive_root:
+            raise RuntimeError("Choose a deleted-conversation archive folder in Storage Settings.")
+        from core.conversation_archive import ConversationArchiveStore
+        from core.storage_quota import StorageQuotaManager
+
+        if self._assistant_archive_quota_manager is None:
+            self._assistant_archive_quota_manager = StorageQuotaManager(
+                settings.archive_root,
+                settings.archive_quota_bytes or settings.conversation_quota_bytes,
+                warning_ratio=settings.warning_ratio,
+            )
+        if self._assistant_archive_store is None:
+            self._assistant_archive_store = ConversationArchiveStore(
+                settings.archive_root,
+                quota_manager=self._assistant_archive_quota_manager,
+            )
+        return self._assistant_archive_store.archive(session)
 
     def _open_assistant_storage_settings(self):
         """Allow quota changes while keeping live roots fixed until migration is safe."""
@@ -3867,6 +3891,13 @@ class MainWindow(QMainWindow):
         self._assistant_storage_quota_manager.set_warning_ratio(
             dialog.settings.warning_ratio
         )
+        if self._assistant_archive_quota_manager is not None:
+            self._assistant_archive_quota_manager.set_quota(
+                dialog.settings.archive_quota_bytes or dialog.settings.conversation_quota_bytes
+            )
+            self._assistant_archive_quota_manager.set_warning_ratio(
+                dialog.settings.warning_ratio
+            )
         hub = getattr(self, "_assistant_conversation_hub", None)
         if hub is not None:
             hub.refresh()
