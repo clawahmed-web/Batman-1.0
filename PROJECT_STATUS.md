@@ -1,24 +1,22 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Mainline
-- Latest merged feature patch: P169.
-- P169 feature merge: `993acc42cf1cdde5ddc1df7a09c373f406b34f97` (PR #180).
-- Latest main commit: `ff3b2a4fdd07849c4e769b5f6fc3fdb2fdb09402`.
-- P169 exact-head PR validation: 52/52 workflows passed.
+- Latest merged patch: P170 / PR #181.
+- Merge commit: `cd7278ee8d7359902d62f941c2c765210561f381`.
+- Exact-head PR checks: 43/43 passed. One unrelated P103 Ubuntu cleanup-race failure was rerun successfully.
 
 ## Active development
-- P170: `qa/p170-delegation-input-accessibility`.
-- Scope: block empty/whitespace-only delegation text before task creation; preserve the draft and focus the editor; add accessible names/descriptions to primary delegation controls.
-- Exact-head CI is required before merge; do not report P170 as complete until it passes.
+- P171: `qa/p171-avatar-studio-accessibility`.
+- Adds accessibility metadata to all Avatar Studio interactive controls and status/progress elements.
+- Exact-head Ubuntu/Windows CI required before merge.
 
-## Whole-product scope and acceptance
-- P001–P200 are for the complete BATMAN 1.0 product, not an interface-only roadmap.
+## Whole-product scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
 - Continue source and automated-test development without waiting for owner-device sessions.
-- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual checks are deferred and remain separate from CI.
+- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual checks remain deferred and separate from CI.
 - The interface is not yet declared complete. Autonomous Self-Development Engine remains deferred until the interface is complete and user-accepted.
 
 ---
-
 
 # BATMAN 1.0 — current verified status (22 December 2026)
 
