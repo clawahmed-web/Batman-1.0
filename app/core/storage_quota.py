@@ -129,6 +129,18 @@ class StorageQuotaManager:
                 self._protected.discard(key)
 
     def _walk(self) -> list[StorageEntry]:
+        absolute_root = Path(os.path.abspath(self._root))
+        current = Path(absolute_root.anchor)
+        for part in absolute_root.parts[1:]:
+            current = current / part
+            try:
+                current.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError as exc:
+                raise StorageScanError("Could not inspect a library path component") from exc
+            if current.is_symlink():
+                raise StorageScanError("Library paths cannot traverse symbolic links")
         try:
             self._root.lstat()
         except FileNotFoundError:
