@@ -11,7 +11,7 @@ import json
 import math
 import os
 import tempfile
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from pathlib import Path
 from typing import Iterable
 
@@ -38,11 +38,18 @@ class AssistantSessionStore:
         directory: str | os.PathLike[str],
         *,
         quota_manager=None,
+        backup_directory: str | os.PathLike[str] | None = None,
+        backup_quota_manager=None,
     ) -> None:
         if directory is None:
             raise ValueError("A caller-selected storage directory is required")
         self._directory = Path(directory).expanduser()
+        self._backup_directory = (
+            Path(backup_directory).expanduser()
+            if backup_directory is not None else self._directory
+        )
         self._quota_manager = quota_manager
+        self._backup_quota_manager = backup_quota_manager
         if quota_manager is not None:
             reserve = getattr(quota_manager, "reserve", None)
             root = getattr(quota_manager, "root", None)
@@ -52,6 +59,13 @@ class AssistantSessionStore:
             storage_directory = self._directory.resolve()
             if storage_directory != library_root and library_root not in storage_directory.parents:
                 raise ValueError("Session storage must be inside the quota-managed library")
+        if backup_quota_manager is not None:
+            reserve_backup = getattr(backup_quota_manager, "reserve", None)
+            backup_root = getattr(backup_quota_manager, "root", None)
+            if not callable(reserve_backup) or backup_root is None:
+                raise ValueError("backup_quota_manager must provide root and reserve")
+            if Path(backup_root).expanduser().resolve() != self._backup_directory.resolve():
+                raise ValueError("Backup quota root must match the backup directory")
         self._recovered_profiles: set[str] = set()
 
     @staticmethod
@@ -147,7 +161,8 @@ class AssistantSessionStore:
             return 0
 
     def _backup_path(self, profile_id: str) -> Path:
-        return self._path(profile_id).with_suffix(".json.bak")
+        digest = hashlib.sha256(profile_id.encode("utf-8")).hexdigest()
+        return self._backup_directory / ("assistant-sessions-" + digest + ".json.bak")
 
     def _deleted_path(self, profile_id: str) -> Path:
         """Durable tombstone preventing recovery of intentionally deleted data."""
@@ -178,7 +193,7 @@ class AssistantSessionStore:
                 mode="wb",
                 prefix=".sessions-",
                 suffix=".tmp",
-                dir=self._directory,
+                dir=destination.parent,
                 delete=False,
             ) as handle:
                 temp_name = handle.name
@@ -195,7 +210,7 @@ class AssistantSessionStore:
             if os.name != "nt":
                 directory_fd = None
                 try:
-                    directory_fd = os.open(self._directory, os.O_RDONLY)
+                    directory_fd = os.open(destination.parent, os.O_RDONLY)
                     os.fsync(directory_fd)
                 except OSError:
                     pass
@@ -312,10 +327,12 @@ class AssistantSessionStore:
             raise ValueError("Session snapshot exceeds size limit")
 
         self._directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-        try:
-            os.chmod(self._directory, 0o700)
-        except OSError:
-            pass
+        self._backup_directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        for storage_directory in {self._directory, self._backup_directory}:
+            try:
+                os.chmod(storage_directory, 0o700)
+            except OSError:
+                pass
 
         destination = self._path(profile_id)
         backup = self._backup_path(profile_id)
@@ -344,15 +361,31 @@ class AssistantSessionStore:
             )
             primary_committed = False
             try:
-                reservation = (
-                    self._quota_manager.reserve(
-                        max(0, len(payload) * 2
-                            - self._existing_size(backup)
-                            - self._existing_size(destination))
-                    )
-                    if self._quota_manager is not None else nullcontext()
-                )
-                with reservation:
+                if self._backup_directory == self._directory:
+                    reservations = [
+                        self._quota_manager.reserve(
+                            max(0, len(payload) * 2
+                                - self._existing_size(backup)
+                                - self._existing_size(destination))
+                        )
+                    ] if self._quota_manager is not None else []
+                else:
+                    reservations = []
+                    if self._backup_quota_manager is not None:
+                        reservations.append(
+                            self._backup_quota_manager.reserve(
+                                max(0, len(payload) - self._existing_size(backup))
+                            )
+                        )
+                    if self._quota_manager is not None:
+                        reservations.append(
+                            self._quota_manager.reserve(
+                                max(0, len(payload) - self._existing_size(destination))
+                            )
+                        )
+                with ExitStack() as stack:
+                    for reservation in reservations:
+                        stack.enter_context(reservation)
                     self._atomic_write(backup, payload)
                     self._atomic_write(destination, payload)
                 primary_committed = True
@@ -395,11 +428,27 @@ class AssistantSessionStore:
             if previous_bytes is not None:
                 reserve_bytes -= self._existing_size(backup)
             reserve_bytes = max(0, reserve_bytes)
-            reservation = (
-                self._quota_manager.reserve(reserve_bytes)
-                if self._quota_manager is not None else nullcontext()
-            )
-            with reservation:
+            if self._backup_directory == self._directory:
+                reservations = [
+                    self._quota_manager.reserve(reserve_bytes)
+                ] if self._quota_manager is not None else []
+            else:
+                reservations = []
+                if previous_bytes is not None and self._backup_quota_manager is not None:
+                    reservations.append(
+                        self._backup_quota_manager.reserve(
+                            max(0, len(previous_bytes) - self._existing_size(backup))
+                        )
+                    )
+                if self._quota_manager is not None:
+                    reservations.append(
+                        self._quota_manager.reserve(
+                            max(0, len(payload) - self._existing_size(destination))
+                        )
+                    )
+            with ExitStack() as stack:
+                for reservation in reservations:
+                    stack.enter_context(reservation)
                 if previous_bytes is not None:
                     self._atomic_write(backup, previous_bytes)
                 self._atomic_write(destination, payload)
