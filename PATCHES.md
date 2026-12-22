@@ -1,3 +1,10 @@
+## P208.5 first-run UI wiring
+- Added a first-run Library Storage dialog for conversation, deleted-archive and recovery-backup folders, each with a configurable quota.
+- The dialog displays measured usage and physical free space for each selected volume; quota warning threshold is configurable.
+- Conversation hub now shows current conversation-library usage and remaining quota. New conversations pause when the quota is full or usage cannot be measured safely; quota can be raised from Storage Settings.
+- Existing storage roots are read-only in the settings dialog until verified migration is implemented. This prevents changing the configured path while the live registry still writes to the old directory.
+- Manual item-by-item cleanup and archive-before-delete remain outstanding; the current UI does not claim those controls exist.
+
 ## P208.5 persistent storage settings and quota hardening (22 December 2026)
 - Canonical location/quota settings are in `app/core/storage_settings.py`: conversation, archive and recovery-backup roots; independent optional quotas; warning ratio; strict schema versioning; atomic replacement.
 - The settings store rejects malformed/unknown schemas, symlink config files, oversized settings, and a config file located inside any managed data root.
