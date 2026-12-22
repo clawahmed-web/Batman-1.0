@@ -3769,6 +3769,10 @@ class MainWindow(QMainWindow):
         if existing is not None:
             existing._session = session
             existing._render_history()
+            existing._set_input_enabled(not bool(session.closed_at))
+            existing._status.setText(
+                "Closed session — read only." if session.closed_at else "Ready"
+            )
             existing.show()
             existing.raise_()
             existing.activateWindow()
