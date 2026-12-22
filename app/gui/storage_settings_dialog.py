@@ -151,11 +151,26 @@ class StorageSettingsDialog(QDialog):
             )
             return
         from PyQt6.QtWidgets import QInputDialog
-        labels = [
-            f"{item['storage_kind']} · {item['files']} file(s) · "
-            f"{item['bytes'] / _GIB:.2f} GB · {item['destination']}"
-            for item in pending
-        ]
+        labels = []
+        for item in pending:
+            if item.get("destination_verified"):
+                source_detail = (
+                    f"source now {item['source_files']} file(s), "
+                    f"{item['source_bytes'] / _GIB:.2f} GB"
+                )
+                destination_detail = (
+                    f"verified copy {item['destination_files']} file(s), "
+                    f"{item['destination_bytes'] / _GIB:.2f} GB"
+                )
+                state = "MANIFEST MATCH"
+            else:
+                source_detail = "source measurement unavailable"
+                destination_detail = "destination not verified"
+                state = "REVIEW REQUIRED"
+            labels.append(
+                f"{item['storage_kind']} · {state} · {source_detail} · "
+                f"{destination_detail} · {item['destination']}"
+            )
         selected, accepted = QInputDialog.getItem(
             self, "Interrupted storage migrations",
             "Select a verified copy. The original folder is retained:",
@@ -165,6 +180,15 @@ class StorageSettingsDialog(QDialog):
             return
         index = labels.index(selected)
         record = pending[index]
+        if not record.get("destination_verified"):
+            QMessageBox.warning(
+                self, "Recovery copy requires manual review",
+                "The retained source and/or copied destination no longer matches "
+                "the recovery inventory. BATMAN will not activate or delete this "
+                "copy automatically. Preserve both folders and inspect the paths "
+                "shown in the recovery report.",
+            )
+            return
         actions = [
             "Keep and activate copied folder",
             "Discard copied folder (original remains active)",
