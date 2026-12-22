@@ -130,6 +130,10 @@ class AssistantSessionStore:
         """Durable tombstone preventing recovery of intentionally deleted data."""
         return self._path(profile_id).with_suffix(".json.deleted")
 
+    def _clearing_path(self, profile_id: str) -> Path:
+        """Durable marker hiding snapshots while a clear operation commits."""
+        return self._path(profile_id).with_suffix(".json.clearing")
+
     @property
     def recovered_profiles(self) -> tuple[str, ...]:
         """Profiles whose last readable snapshot came from a recovery backup."""
@@ -284,13 +288,39 @@ class AssistantSessionStore:
         destination = self._path(profile_id)
         backup = self._backup_path(profile_id)
         deleted_marker = self._deleted_path(profile_id)
+        clearing_marker = self._clearing_path(profile_id)
         if deleted_marker.exists():
             # A prior profile deletion may have been interrupted after its
             # tombstone was committed. Remove every old copy before allowing
             # this profile to become active again.
             destination.unlink(missing_ok=True)
             backup.unlink(missing_ok=True)
+            clearing_marker.unlink(missing_ok=True)
             deleted_marker.unlink()
+        if not preserve_backup or clearing_marker.exists():
+            # Hide all snapshots while a privacy-sensitive dual-file commit is
+            # in progress. A crash cannot expose the older primary or backup.
+            self._atomic_write(
+                clearing_marker,
+                json.dumps({"schema_version": _SCHEMA_VERSION, "profile_id": profile_id},
+                           separators=(",", ":")).encode("utf-8"),
+            )
+            try:
+                self._atomic_write(backup, payload)
+                self._atomic_write(destination, payload)
+                clearing_marker.unlink()
+            except Exception:
+                # Roll back the backup when possible. If rollback itself fails,
+                # keep the marker so load() fails closed instead of exposing
+                # either half of the pair.
+                try:
+                    if clearing_marker.exists():
+                        clearing_marker.unlink()
+                except OSError:
+                    pass
+                raise
+            self._recovered_profiles.discard(profile_id)
+            return destination
         if preserve_backup:
             # Rotate only a validated primary snapshot; never replace a known-good
             # backup with corrupt bytes.
@@ -337,7 +367,7 @@ class AssistantSessionStore:
         backup = self._backup_path(profile_id)
         # The marker is authoritative even if a crash or filesystem error left
         # one of the old snapshots behind. Never resurrect deleted transcripts.
-        if self._deleted_path(profile_id).exists():
+        if self._deleted_path(profile_id).exists() or self._clearing_path(profile_id).exists():
             self._recovered_profiles.discard(profile_id)
             return ()
         try:
