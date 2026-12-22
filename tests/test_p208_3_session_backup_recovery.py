@@ -524,7 +524,7 @@ class SessionBackupRecoveryTests(unittest.TestCase):
     def test_unreadable_privacy_marker_fails_closed_instead_of_loading_old_snapshot(self):
         session = self.registry.create("jarvis", title="Must remain private")
         self.store.save("jarvis", [session])
-        original_stat = Path.stat
+        original_stat = Path.lstat
 
         for marker in (
             self.store._deleted_path("jarvis"),
@@ -536,7 +536,7 @@ class SessionBackupRecoveryTests(unittest.TestCase):
                         raise PermissionError("simulated marker metadata access denial")
                     return original_stat(path, *args, **kwargs)
 
-                with patch.object(Path, "stat", deny_marker_stat):
+                with patch.object(Path, "lstat", deny_marker_stat):
                     with self.assertRaisesRegex(PermissionError, "marker metadata access denial"):
                         self.store.load("jarvis")
 
@@ -552,11 +552,25 @@ class SessionBackupRecoveryTests(unittest.TestCase):
                 raise PermissionError("simulated tombstone metadata access denial")
             return original_stat(path, *args, **kwargs)
 
-        with patch.object(Path, "stat", deny_deleted_marker_stat):
+        with patch.object(Path, "lstat", deny_deleted_marker_stat):
             with self.assertRaisesRegex(PermissionError, "tombstone metadata access denial"):
                 self.store.save("jarvis", [replacement])
         self.assertEqual(primary.read_bytes(), previous_primary)
         self.assertEqual(self.store.load("jarvis"), (session,))
+
+    def test_dangling_privacy_marker_symlink_still_blocks_snapshot_recovery(self):
+        session = self.registry.create("jarvis", title="Must not reappear")
+        self.store.save("jarvis", [session])
+        marker = self.store._deleted_path("jarvis")
+        try:
+            marker.symlink_to(self.directory / "missing-marker-target")
+        except (NotImplementedError, OSError) as exc:
+            self.skipTest("symbolic links are unavailable: " + str(exc))
+
+        restarted = AssistantSessionStore(self.directory)
+        self.assertEqual(restarted.load("jarvis"), ())
+        marker.unlink()
+        self.assertEqual(restarted.load("jarvis"), (session,))
 
     def test_interrupted_clear_marker_is_scoped_to_its_profile(self):
         jarvis_session = self.registry.create("jarvis", title="Jarvis history")
