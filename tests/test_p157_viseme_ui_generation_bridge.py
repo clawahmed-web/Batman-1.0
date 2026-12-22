@@ -17,10 +17,13 @@ METHODS = [
     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
     and node.name in {"push_visemes", "clear_visemes"}
 ]
-Facade = type("Facade", (), {})
 module = ast.Module(body=METHODS, type_ignores=[])
+namespace = {}
 exec(compile(ast.fix_missing_locations(module), "ui_viseme_facade.py", "exec"),
-     Facade.__dict__ if False else globals())
+     namespace)
+Facade = type("Facade", (), {
+    name: namespace[name] for name in ("push_visemes", "clear_visemes")
+})
 
 
 class VisemeUiGenerationBridgeTests(unittest.TestCase):
