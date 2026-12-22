@@ -27,7 +27,7 @@ from PyQt6.QtGui import (
     QPen, QPixmap, QRadialGradient, QShortcut,
 )
 from PyQt6.QtWidgets import (
-    QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
+    QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
     QMainWindow, QPushButton, QScrollArea, QSizePolicy, QSplitter,
     QGraphicsScene, QGraphicsView, QGraphicsPixmapItem,
     QStackedWidget, QTextEdit, QVBoxLayout, QWidget, QProgressBar, QSlider,
@@ -105,6 +105,7 @@ class MainWindow(QMainWindow):
     _state_sig      = pyqtSignal(str)
     _content_sig    = pyqtSignal(str, str)   # (title, text) — thread-safe content display
     _runtime_failure_sig = pyqtSignal(str)  # safe error type only; adds restart action
+    _profile_restart_enabled_sig = pyqtSignal(bool)  # marshal restart-button state onto Qt thread
     _close_requested_sig = pyqtSignal()  # defer window close until runtime cleanup completes
     _codejob_sig    = pyqtSignal(object)     # dev_agent job state — live coding panel
     _reconfig_sig   = pyqtSignal()           # trigger setup overlay from any thread
@@ -171,6 +172,7 @@ class MainWindow(QMainWindow):
         )
 
         self.on_runtime_restart = None  # callable only after the previous runtime has stopped
+        self.on_profile_restart = None  # graceful restart after applying a pending assistant profile
         self.on_runtime_close = None  # callable from the Qt thread; requests async runtime shutdown
         self._runtime_close_allowed = False
         self._close_request_pending = False
@@ -1285,6 +1287,19 @@ class MainWindow(QMainWindow):
         )
         self._profile_pending.setStyleSheet(f"color: {C.AMB}; background: transparent;")
         lay.addWidget(self._profile_pending)
+        self._profile_apply_btn = QPushButton("APPLY & RESTART", w)
+        self._profile_restart_enabled_sig.connect(self._profile_apply_btn.setEnabled)
+        self._profile_apply_btn.setObjectName("applyAssistantProfileButton")
+        self._profile_apply_btn.setAccessibleName("Apply selected assistant and restart BATMAN")
+        self._profile_apply_btn.setToolTip(
+            "Gracefully stop the current session, then restart BATMAN with the selected assistant"
+        )
+        self._profile_apply_btn.setFixedHeight(26)
+        self._profile_apply_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._profile_apply_btn.setStyleSheet(btn_css("on"))
+        self._profile_apply_btn.clicked.connect(self._request_profile_restart)
+        self._profile_apply_btn.setVisible(selected != runtime_profile().id)
+        lay.addWidget(self._profile_apply_btn)
         agents_btn = QPushButton("ASSISTANT TASKS")
         self._tasks_button = agents_btn
         agents_btn.setObjectName("assistantTasksButton")
@@ -1342,6 +1357,8 @@ class MainWindow(QMainWindow):
         self._profile_pending.setVisible(pending)
         if pending:
             self._profile_pending.setText("!" if tight else ("RESTART" if compact else "RESTART TO APPLY"))
+        self._profile_apply_btn.setVisible(pending)
+        self._profile_apply_btn.setText("APPLY" if compact else "APPLY & RESTART")
         self._date_lbl.setVisible(not tight)
         self._clock_lbl.setFont(px_font(18 if tight else (20 if compact else 22),
                                         QFont.Weight.Light, mono=True, spacing=1))
@@ -1364,6 +1381,7 @@ class MainWindow(QMainWindow):
             return
         pending = selected.id != runtime_profile().id
         self._profile_pending.setText("RESTART TO APPLY" if pending else "")
+        self._profile_apply_btn.setEnabled(True)
         self._apply_header_density()
         self._log.append_log(
             f"SYS: {selected.display_name} selected for next launch. "
@@ -1371,6 +1389,37 @@ class MainWindow(QMainWindow):
             if pending else "SYS: Current assistant selected."
         )
 
+
+    def _request_profile_restart(self):
+        """Apply the persisted profile through a confirmed graceful process handoff."""
+        from core.active_profile import get_active_profile
+        if get_active_profile().id == runtime_profile().id:
+            self._profile_pending.setText("")
+            self._apply_header_density()
+            return
+        answer = QMessageBox.question(
+            self,
+            "Apply assistant and restart?",
+            "BATMAN will gracefully stop the current session and restart with the selected assistant. "
+            "The current conversation will end; each assistant keeps its own memory. Continue?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        callback = getattr(self, "on_profile_restart", None)
+        if not callable(callback):
+            self._log.append_log("ERR: Profile restart is unavailable because the runtime controller is not ready.")
+            return
+        self._profile_apply_btn.setEnabled(False)
+        try:
+            accepted = callback()
+        except Exception as exc:
+            self._profile_apply_btn.setEnabled(True)
+            self._log.append_log(f"ERR: Could not start profile restart — {type(exc).__name__}")
+            return
+        if accepted is False:
+            self._profile_apply_btn.setEnabled(True)
 
     def _open_create_profile(self):
         from PyQt6.QtWidgets import QDialog, QMessageBox

@@ -306,6 +306,14 @@ class JarvisUI:
         """Install the main-thread restart request handler."""
         self._win.on_runtime_restart = callback
 
+    def set_profile_restart_handler(self, callback) -> None:
+        """Install the graceful profile-apply restart handler."""
+        self._win.on_profile_restart = callback
+
+    def set_profile_restart_enabled(self, enabled: bool) -> None:
+        """Restore the profile-apply action after a failed shutdown/handoff."""
+        self._win._profile_restart_enabled_sig.emit(bool(enabled))
+
     def set_runtime_close_handler(self, callback) -> None:
         """Install the close handler; MainWindow invokes it on the Qt thread."""
         self._win.on_runtime_close = callback
