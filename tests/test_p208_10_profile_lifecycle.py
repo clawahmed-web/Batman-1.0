@@ -93,6 +93,10 @@ class ProfileLifecycleTests(unittest.TestCase):
         self.assertTrue(inventory["avatar_data_present"])
         self.assertTrue(inventory["avatar_hud_enabled"])
         self.assertEqual(inventory["persona_ref"], "shared_persona")
+        self.assertEqual(len(inventory["active_conversation_ids"]), 1)
+        self.assertGreater(inventory["primary_snapshot_bytes"], 0)
+        self.assertGreater(inventory["recovery_backup_bytes"], 0)
+        self.assertEqual(inventory["avatar_data_bytes"], 5)
 
     def test_builtin_profiles_are_never_removable(self):
         with self.assertRaises(PermissionError):
@@ -106,7 +110,7 @@ class ProfileLifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "active assistant"):
             self._remove(active_profile_id="custom_one")
 
-    def test_confirmation_and_both_safety_guards_are_mandatory(self):
+    def test_confirmation_and_all_safety_guards_are_mandatory(self):
         with self.assertRaises(PermissionError):
             self._remove(confirmed=False)
         with self.assertRaisesRegex(RuntimeError, "windows or response workers"):
