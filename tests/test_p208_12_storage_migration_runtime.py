@@ -59,6 +59,24 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         with self.assertRaisesRegex(StorageMigrationError, "separate, non-overlapping"):
             service.migrate("conversations", self.conversations / "nested")
 
+    def test_destination_cannot_overlap_another_managed_category(self):
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        with self.assertRaisesRegex(StorageMigrationError, "overlaps another managed storage category"):
+            service.migrate("conversations", self.archives / "nested")
+
+    def test_destination_quota_is_checked_before_copy_or_settings_switch(self):
+        source = self.conversations / "larger.json"
+        source.write_text("x" * 2048, encoding="utf-8")
+        target = self.destination_parent / "too-small"
+        override = replace(
+            self.settings, conversation_root=str(target), conversation_quota_bytes=1024
+        )
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        with self.assertRaisesRegex(StorageMigrationError, "Destination quota is too small"):
+            service.migrate("conversations", target, settings_override=override)
+        self.assertFalse(target.exists())
+        self.assertEqual(self.settings_store.load().conversation_root, str(self.conversations))
+
     def test_source_symlink_file_is_rejected_without_switch(self):
         target = self.destination_parent / "symlink-target"
         outside = self.root / "outside.txt"
