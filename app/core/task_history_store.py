@@ -266,6 +266,37 @@ class TaskHistoryStore:
             ).fetchall()
         return tuple(TaskHistoryRecord(**dict(row)) for row in rows)
 
+    def iter_records(
+        self, *, sender_profile: str | None = None, status: str | None = None,
+        query: str | None = None, batch_size: int = 500,
+    ):
+        """Stream every matching metadata record from one stable SQLite read snapshot."""
+        if type(batch_size) is not int or not 1 <= batch_size <= 5000:
+            raise ValueError("batch_size must be between 1 and 5000")
+        where, params = self._record_filter_sql(
+            sender_profile=sender_profile, status=status, query=query,
+        )
+        db = self._connect()
+        cursor = None
+        try:
+            cursor = db.execute(
+                """SELECT task_id, sender_profile, recipient_profile, status,
+                          created_at, updated_at, batch_id
+                   FROM task_history""" + where
+                + " ORDER BY created_at DESC, task_id ASC",
+                params,
+            )
+            while True:
+                batch = cursor.fetchmany(batch_size)
+                if not batch:
+                    break
+                for row in batch:
+                    yield TaskHistoryRecord(**dict(row))
+        finally:
+            if cursor is not None:
+                cursor.close()
+            db.close()
+
     def delete_for_profile(self, task_id: str, sender_profile: str) -> bool:
         """Delete one terminal metadata record owned by the given sender."""
         task_id = self._text(task_id, "task_id")
