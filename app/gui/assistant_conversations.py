@@ -315,7 +315,7 @@ class AssistantConversationHub(QDialog):
         remaining_gb = usage.remaining_bytes / (1024 ** 3)
         state = " · WARNING" if usage.warning else ""
         if usage.full:
-            state = " · FULL — review storage to continue"
+            state = " · FULL — new conversations paused"
         self._storage_status.setText(
             f"Conversation Library: {used_gb:.2f} / {quota_gb:.2f} GB · "
             f"{remaining_gb:.2f} GB remaining{state}"
