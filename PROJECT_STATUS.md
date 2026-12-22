@@ -828,3 +828,10 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - P208.27's failed trigger audit was traced to a false positive: its substring test matched the literal `  push:` inside its own Python check. The check now matches only a standalone top-level YAML line on the P208.27 branch; the dependent stack still needs exact-head validation.
 
 - P208.27 corrected exact-head audit now passes (run `51183381798`); all 24 associated P106/P133–P156/P208.27 workflow runs completed successfully on the corrected SHA. Earlier failed/cancelled attempts are historical.
+
+
+## P208.31 — task persistence audit (23 December 2026)
+- Added a source-backed audit of TaskHistoryStore and TaskStore persistence, default retention and inventory boundaries.
+- Task history SQLite is metadata-only; TaskStore stores task JSON, turns and workdirs beneath a caller-provided root. Their paths must be registered separately and without double counting.
+- Existing automatic retention (500 task-history records by default; 100 finished TaskStore records) is not quota-triggered cleanup, but needs explicit product-policy review before claiming task artifacts are fully user-controlled.
+- Constructor sites remain untraced. No application code, quota behavior or retention behavior changed. Documentation-only audit; no tests run.
