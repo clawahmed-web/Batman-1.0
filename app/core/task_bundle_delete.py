@@ -29,6 +29,21 @@ def _safe_relative(value: str) -> Path:
     return path
 
 
+def _ensure_safe_dirs(root: Path, relative: Path) -> Path:
+    """Create missing directories one component at a time without following links."""
+    current = root
+    for part in relative.parts:
+        current = current / part
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            current.mkdir()
+            info = current.lstat()
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+            raise OSError("directory path contains an unsafe component")
+    return current
+
+
 def _safe_file(root: Path, relative: Path) -> Path:
     current = root
     for part in relative.parts[:-1]:
@@ -128,7 +143,7 @@ class TaskBundleDeleteService:
                     relative = _safe_relative(item.relative_path)
                     source = _safe_file(root, relative)
                     quarantine = root / ".batman-deleted-tasks" / task_id / namespace / relative
-                    quarantine.parent.mkdir(parents=True, exist_ok=True)
+                    _ensure_safe_dirs(root, quarantine.relative_to(root).parent)
                     if quarantine.exists() or quarantine.is_symlink():
                         raise FileExistsError("quarantine destination already exists")
                     os.replace(source, quarantine)
@@ -181,17 +196,23 @@ class TaskBundleDeleteService:
 
     def list_deleted(self) -> tuple[dict, ...]:
         root = self.tasks_root / ".batman-deleted-tasks"
+        if root.is_symlink():
+            raise OSError("Deleted Items root is a symbolic link")
         if not root.exists():
             return ()
         _safe_root(root)
         entries = []
-        for manifest_path in sorted(root.glob("*/manifest.json")):
+        for entry_dir in sorted(root.iterdir()):
             try:
+                entry_info = entry_dir.lstat()
+                if stat.S_ISLNK(entry_info.st_mode) or not stat.S_ISDIR(entry_info.st_mode):
+                    continue
+                manifest_path = entry_dir / "manifest.json"
                 info = manifest_path.lstat()
                 if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
                     continue
                 item = json.loads(manifest_path.read_text(encoding="utf-8"))
-                if item.get("format") == "batman-task-deleted-items-v1":
+                if item.get("format") == "batman-task-deleted-items-v1" and item.get("task_id") == entry_dir.name:
                     entries.append(item)
             except (OSError, ValueError, UnicodeError):
                 continue
@@ -204,9 +225,10 @@ class TaskBundleDeleteService:
         if task_id is None:
             raise ValueError("invalid task ID")
         guard = self._engine_guard(task_id)
-        manifest_path = self.tasks_root / ".batman-deleted-tasks" / task_id / "manifest.json"
+        manifest_relative = Path(".batman-deleted-tasks") / task_id / "manifest.json"
         moved = []
         try:
+            manifest_path = _safe_file(self.tasks_root, manifest_relative)
             info = manifest_path.lstat()
             if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
                 raise OSError("Deleted Items manifest is not a safe regular file")
@@ -222,11 +244,29 @@ class TaskBundleDeleteService:
                 root = roots[namespace]
                 original = _safe_relative(item["original_path"])
                 quarantine_relative = _safe_relative(item["quarantine_path"])
+                role = item.get("role")
+                expected_namespace = "task-reports" if role == "generated-report" else "task-workspace"
+                if namespace != expected_namespace:
+                    raise ValueError("Deleted Items manifest role/root mismatch")
+                if role == "task-record" and original.as_posix() != f"{task_id}.json":
+                    raise ValueError("Deleted Items task-record path mismatch")
+                if role == "checkpoint" and not (
+                    original.name == f"{task_id}.turns.json"
+                    or (original.name.startswith(f"{task_id}.") and original.name.endswith(".turns.json"))
+                ):
+                    raise ValueError("Deleted Items checkpoint path mismatch")
+                if role == "work-file" and (not original.parts or original.parts[0] != task_id):
+                    raise ValueError("Deleted Items work-file path mismatch")
+                if role == "generated-report" and not original.parts:
+                    raise ValueError("Deleted Items report path is invalid")
+                expected_quarantine = Path(".batman-deleted-tasks") / task_id / namespace / original
+                if quarantine_relative != expected_quarantine:
+                    raise ValueError("Deleted Items quarantine path mismatch")
                 source = _safe_file(root, quarantine_relative)
                 destination = root / original
                 if destination.exists() or destination.is_symlink():
                     raise FileExistsError(f"restore would overwrite existing file: {original}")
-                destination.parent.mkdir(parents=True, exist_ok=True)
+                _ensure_safe_dirs(root, original.parent)
                 os.replace(source, destination)
                 moved.append((source, destination))
             shutil.rmtree(self.tasks_root / ".batman-deleted-tasks" / task_id, ignore_errors=True)
