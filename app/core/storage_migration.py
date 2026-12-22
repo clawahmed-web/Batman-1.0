@@ -145,13 +145,33 @@ class StorageMigrationService:
                 or record.get("total_bytes") < 0
             ):
                 raise StorageMigrationError("A migration recovery record has an invalid identity")
+            destination_verified = False
+            verification_error = None
+            source_files = None
+            source_bytes = None
+            destination_files = len(record.get("files", []))
+            destination_bytes = record.get("total_bytes", 0)
+            try:
+                source_root, destination_root = self._verify_recovery_destination(record)
+                source_inventory, source_total = self._scan(source_root)
+                source_files = len(source_inventory)
+                source_bytes = source_total
+                destination_verified = True
+            except (OSError, ValueError, RuntimeError, StorageMigrationError) as exc:
+                verification_error = str(exc)
             results.append({
                 "recovery_id": path.stem,
                 "storage_kind": record["storage_kind"],
                 "source": record.get("source"),
                 "destination": record.get("destination"),
-                "files": len(record.get("files", [])),
-                "bytes": record.get("total_bytes", 0),
+                "files": destination_files,
+                "bytes": destination_bytes,
+                "source_files": source_files,
+                "source_bytes": source_bytes,
+                "destination_files": destination_files,
+                "destination_bytes": destination_bytes,
+                "destination_verified": destination_verified,
+                "verification_error": verification_error,
             })
         return tuple(results)
 
