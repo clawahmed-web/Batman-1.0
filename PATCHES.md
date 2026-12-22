@@ -3,34 +3,34 @@
 - Users must explicitly select backup files and confirm permanent removal. The confirmation warns that deleting a recovery backup removes that profile's last local fallback copy.
 - Archive-and-delete is disabled when a recovery backup file is selected; backup files can only be removed through the explicit no-backup cleanup action.
 - The dialog validates the configured backup root and expected profile-hash filename before unlinking; symlinks and non-regular files are refused.
-- Test matrix: 139 methods per pass, three passes per OS (417 per OS; 834 total executions across Ubuntu and Windows).
+- Test matrix: 142 methods per pass, three passes per OS (426 per OS; 852 total executions across Ubuntu and Windows).
 
 ## P208.5 — recovery migration conflict and path hardening (22 December 2026)
 - Session reads, writes, and profile deletion validate both live and backup roots through their quota managers before touching snapshot files; privacy tombstones are checked before backup-root inspection.
 - Legacy backup migration now preserves both copies when a different but valid recovery snapshot already occupies the destination. It never overwrites a valid destination and does not repeatedly report a normal stale legacy copy as a failure.
 - Added regression coverage for a backup root replaced by a symlink and for conflicting valid recovery snapshots.
-- Current test matrix: 139 test methods per pass, three passes per OS (417 per OS; 834 across Ubuntu and Windows).
+- Current test matrix: 142 test methods per pass, three passes per OS (426 per OS; 852 across Ubuntu and Windows).
 
 ## P208.5 — legacy recovery backup migration (22 December 2026)
 - On startup, legacy .json.bak snapshots still located beside live conversation snapshots are copied to the configured Backups root.
 - Each candidate is checked for regular-file status, profile identity, snapshot schema and decoded content; destination bytes and decoded sessions are verified after copy.
 - Migration is idempotent, refuses conflicting destinations, respects the Backups quota, skips profiles protected by deletion/clear markers, and never deletes the original legacy copy.
 - If migration is blocked by quota, permissions or a conflict, startup warns the user while retaining source copies and allowing readable primary conversations to open.
-- P208.5 regression matrix now has 139 test methods per pass, repeated three times on Ubuntu and Windows (417 per OS; 834 total executions). A conflicting destination for one assistant is counted as skipped and does not block migration of other profiles.
+- P208.5 regression matrix now has 142 test methods per pass, repeated three times on Ubuntu and Windows (426 per OS; 852 total executions). A conflicting destination for one assistant is counted as skipped and does not block migration of other profiles.
 
 ## P208.5 — separate recovery-backup root (22 December 2026)
 - Recovery snapshots now use the user-selected Backups folder rather than placing .bak files beside live conversation snapshots. The default adapter remains backward-compatible when no separate backup root is supplied.
 - The live conversation root and recovery-backup root have independent quota managers. Snapshot rotation reserves both before writing; if backup capacity is insufficient, the live snapshot and in-memory session remain unchanged.
 - Recovery loads from the separate backup root when the primary snapshot is corrupt or missing. Profile deletion commits the live-root tombstone first, then removes both primary and external backup copies, preventing recovery resurrection.
 - Changing the recovery-backup folder triggers a verified migration and rebuilds the session store against the new root; the old folder is retained.
-- P208.5 matrix: 139 test methods per pass, repeated three times on Ubuntu and Windows (417 per OS; 834 total method executions).
+- P208.5 matrix: 142 test methods per pass, repeated three times on Ubuntu and Windows (426 per OS; 852 total method executions).
 
 - First-run storage path inspection now rejects symlinked parent components as well as a symlinked target directory; regression coverage added.
 ## P208.5 follow-up hardening (22 December 2026)
 - Fixed P206's AST regression test: its class filter referenced the comprehension variable before binding. This was the cause of the P208.4 Ubuntu/Windows CI failure; the correction is committed on both the P208.4 base branch and the P208.5 branch.
 - Protected Library folders now mark every descendant file as protected in inventory, not just the folder entry or an exact file path.
 - Archive retries are idempotent when the exact same conversation and assistant metadata already exist. A different copy under the same conversation ID is never overwritten.
-- P208.5 regression matrix now contains 139 test methods per pass (417 test-method executions per OS; 834 across Ubuntu and Windows). Latest exact-head runs are queued; results are not yet green.
+- P208.5 regression matrix now contains 142 test methods per pass (426 test-method executions per OS; 852 across Ubuntu and Windows). Latest exact-head runs are queued; results are not yet green.
 
 ## P208.5 manual storage review and clear-history protection
 - Added a size-aware Manage Storage dialog listing active conversations across assistants, largest estimated size first, with explicit checkboxes.
