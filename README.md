@@ -168,3 +168,5 @@ The P208.29 audit also identified task history/workdirs, avatar models/appearanc
 - Adds a read-only aggregation layer for separately configured roots, explicit `measured` / `not_created` / `unavailable` states, per-root quota semantics and top-level category totals. It refuses overlapping roots to prevent double counting.
 - Focused Ubuntu compile/test workflow is committed; exact-head CI is pending. No runtime UI integration or universal quota enforcement is claimed.
 - P208.27's audit failure was traced to a substring check matching its own embedded test expression; the audit was corrected to inspect exact top-level YAML lines on its branch. The parent stack still needs exact-head validation.
+
+- Follow-up validation: corrected P208.27 exact-head audit passed on `45438d5be8629ad1657d63a3a7d1525120c82a` (run `51183381798`); all 24 associated current-head workflows completed successfully. Earlier failed/cancelled runs are historical.
