@@ -1,19 +1,20 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Mainline
-- P170 / PR #181 merged as `cd7278ee8d7359902d62f941c2c765210561f381`; exact-head validation 43/43 passed.
+- P170 / PR #181 merged; exact-head validation 43/43 passed.
 - P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; exact-head validation 52/52 passed.
 
 ## Active sequence
-- P172 / PR #184: `qa/p172-main-window-accessibility-clean`, based directly on main. Adds accessibility metadata for main navigation, command entry/send, audio/interruption, setup drawer and daily controls.
-- P173: `qa/p173-provider-panel-accessibility`, stacked on P172. Adds accessible names/descriptions to engine modes, provider selectors, dynamic provider fields, provider actions and status output.
-- Preserve P172 → P173 order. Merge P172 first, then retarget P173 to main and rerun exact-head validation.
-- After P173, continue auditing remaining interface workflows and the complete product requirements; the 200-patch plan is project-wide.
+- P172 / PR #184: main-window navigation and quick-control accessibility; clean branch based directly on main.
+- P173 / PR #185: Engine & Providers panel accessibility; stacked on P172.
+- P174: Audio Device panel accessibility; stacked on P173.
+- Preserve merge order P172 → P173 → P174. Each branch must be retargeted to main and revalidated on its exact head after its prerequisite merges.
+- Continue beyond these UI patches with the complete project-wide roadmap. P001–P200 cover the entire BATMAN product, not only the interface.
 
-## Whole-product scope and acceptance
-- P001–P200 cover the entire BATMAN 1.0 product, not just the interface.
-- Continue source-backed feature work without waiting for physical-device sessions. Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual acceptance remain separate deferred gates.
-- Do not call the interface complete until its full code-level requirements are audited and implemented. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+## Acceptance boundaries
+- Continue code and automated tests without waiting for physical-device sessions.
+- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual acceptance remain separate deferred gates.
+- Do not declare the interface complete until its code-level requirements are audited and implemented. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
 - P200 is not an automatic completion certificate; add patches if verified product gaps remain.
 
 > Historical status snapshots below are retained for traceability and superseded by this verified continuation block.
