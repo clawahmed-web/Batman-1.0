@@ -2,7 +2,7 @@
 - Live and backup roots are checked before snapshot writes/deletion; load honors deletion/clear markers before touching backup storage.
 - Legacy migration never overwrites a different valid backup. It keeps both files and treats the existing valid destination as authoritative for the active recovery path.
 - Added symlinked backup-root and conflicting-valid-backup regression tests.
-- Matrix: 139 test methods per pass, 417 per OS across three passes, 828 across Ubuntu and Windows. Exact-head runs remain queued.
+- Matrix: 139 test methods per pass, 417 per OS across three passes, 834 across Ubuntu and Windows. Exact-head runs remain queued.
 
 ## P208.5 — legacy recovery backup migration (22 December 2026)
 - Startup now copies old same-folder .json.bak snapshots into the user-selected Backups root, verifies content and identity, and retains originals.
