@@ -1,6 +1,30 @@
 # BATMAN 1.0 — current continuation (22 December 2026)
 
 ## Ordered development status
+- Integrated mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 is PR #220; P201 is PR #221; P202 is this branch, stacked on P201.
+- P200 provides bounded profile-scoped sessions; P201 adds session-scoped provider routing and atomic exchange storage.
+- P202 adds a profile-scoped session hub and separate modeless Qt conversation windows. Provider requests run in workers and UI updates return via Qt signals.
+- P202 does not include manual device acceptance.
+
+## P202 — independent conversation windows
+- Header entry point: CONVERSATIONS / compact CHATS.
+- Session hub: select assistant, create/open/end/delete sessions.
+- Each session opens in its own window; session history and profile memory are isolated.
+- Failed requests preserve the draft and do not store incomplete turns; ended/deleted sessions are read-only.
+- Six UI integration guards and P200/P201 regression suites run on Ubuntu and Windows.
+- See handoff/P202.md.
+
+## Verification
+- Exact-head CI for P200/P201 is queued/pending at last check; P202 CI is pending.
+- Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- Autonomous Self-Development Engine remains deferred until the interface is complete and user-accepted.
+
+---
+
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## Ordered development status
 - Integrated mainline: P173 / PR #188, merge 3897e717cb3512d610367d952af8e246619622f3.
 - P174–P199 remain an ordered unmerged PR stack. P200 is PR #220; P201 is this branch and is stacked on P200.
 - P200 provides bounded profile-scoped session identity and storage. P201 adds session-scoped provider routing and atomic exchange persistence.
