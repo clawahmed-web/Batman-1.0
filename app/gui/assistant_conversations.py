@@ -194,7 +194,7 @@ class AssistantConversationWindow(QDialog):
 class AssistantConversationHub(QDialog):
     """Session switcher; each Open action creates or focuses an isolated window."""
 
-    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, can_delete=None, selected_profile=None, parent=None):
+    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, can_delete=None, on_storage_settings=None, storage_quota_manager=None, selected_profile=None, parent=None):
         super().__init__(parent)
         self._registry = registry
         self._profiles = profiles
@@ -203,6 +203,9 @@ class AssistantConversationHub(QDialog):
         self._on_rename = on_rename or (lambda _session: None)
         self._on_clear = on_clear or (lambda _session: None)
         self._can_delete = can_delete or (lambda _session: True)
+        self._on_storage_settings = on_storage_settings
+        self._storage_quota_manager = storage_quota_manager
+        self._storage_blocked = False
         self.setWindowTitle("BATMAN — Conversations")
         self.setMinimumSize(430, 360)
         self.resize(500, 440)
@@ -237,6 +240,11 @@ class AssistantConversationHub(QDialog):
             "Shows how many in-memory conversation sessions are in use and the configured limit."
         )
         layout.addWidget(self._capacity_status)
+
+        self._storage_status = QLabel()
+        self._storage_status.setAccessibleName("Library storage usage and quota")
+        self._storage_status.setWordWrap(True)
+        layout.addWidget(self._storage_status)
 
         self._list = QListWidget()
         self._list.setAccessibleName("Saved conversations")
@@ -283,6 +291,36 @@ class AssistantConversationHub(QDialog):
     def _profile_id(self):
         return self._profile.currentData()
 
+    def _refresh_storage_status(self):
+        manager = self._storage_quota_manager
+        if manager is None:
+            self._storage_status.setText("Library quota is not configured.")
+            self._storage_blocked = False
+            return
+        try:
+            usage = manager.snapshot()
+        except (OSError, ValueError, RuntimeError):
+            self._storage_status.setText(
+                "Library usage could not be measured safely. New conversations are disabled."
+            )
+            self._storage_blocked = True
+            return
+        used_gb = usage.used_bytes / (1024 ** 3)
+        quota_gb = usage.quota_bytes / (1024 ** 3)
+        remaining_gb = usage.remaining_bytes / (1024 ** 3)
+        state = " · WARNING" if usage.warning else ""
+        if usage.full:
+            state = " · FULL — review storage to continue"
+        self._storage_status.setText(
+            f"Conversation Library: {used_gb:.2f} / {quota_gb:.2f} GB · "
+            f"{remaining_gb:.2f} GB remaining{state}"
+        )
+        self._storage_blocked = usage.full
+
+    def _open_storage_settings(self):
+        if self._on_storage_settings is not None:
+            self._on_storage_settings()
+
     def refresh(self, *_):
         self._list.clear()
         profile_id = self._profile_id()
@@ -294,7 +332,11 @@ class AssistantConversationHub(QDialog):
             f"{len(sessions)} for this assistant · "
             f"{self._registry.total_sessions}/{self._registry.capacity} total sessions"
         )
-        self._new.setEnabled(self._registry.total_sessions < self._registry.capacity)
+        self._refresh_storage_status()
+        self._new.setEnabled(
+            self._registry.total_sessions < self._registry.capacity
+            and not self._storage_blocked
+        )
         for session in sessions:
             if query and query not in session.title.casefold():
                 continue
