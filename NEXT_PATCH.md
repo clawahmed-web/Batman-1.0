@@ -1389,3 +1389,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Resume the wider BATMAN roadmap: assistant/session orchestration, concurrent assistants, permission/approval controls, Personas and Avatar Creator.
 
 - P208.24–P208.27 focused workflows now use pull-request validation only, avoiding duplicate push and PR runs for the same patch head.
+
+
+# P208.30 active continuation — read-only unified storage inventory
+- Branch: `qa/p208-30-unified-storage-inventory`, stacked on P208.29 / PR #262 at `f645562f8bc537540a790171756574336c4f7c86`.
+- Source, focused tests, Ubuntu workflow and handoff are committed. Exact-head CI pending; no success claimed.
+- Inventory is read-only and keeps Conversations, Archive, Backups and any additional registered roots independent. It refuses overlapping roots and reports unmeasurable roots as unavailable, never as zero.
+- Next: validate P208.27's corrected audit and the full P208.27 → P208.28 → P208.29 → P208.30 stack. Then trace all persistent writer construction sites and add root registrations only where ownership is verified. Do not centralize enforcement yet.
+
+- P208.27 follow-up: corrected exact-head audit passed (run `51183381798`); all 24 associated workflows passed on `45438d5be8629ad1657d63a3a7d1525120c82a`. Proceed to downstream validation in dependency order; do not use old failed/cancelled runs as current status.

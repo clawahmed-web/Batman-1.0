@@ -161,3 +161,12 @@ The BATMAN desktop defaults to a Gotham-inspired gold-on-black palette; users ca
 The active development audit found that storage quotas are per-root and apply to cooperating writers that receive a quota manager; they are not yet a universal cap over every BATMAN data category. Migration/profile journals and avatar data need a unified read-only inventory before enforcement can safely be centralized. See `handoff/P208.29-storage-writer-audit.md`. This audit is on an unmerged branch and is not part of the verified mainline.
 
 The P208.29 audit also identified task history/workdirs, avatar models/appearance/accessories, saved Personas and long-term memory as additional persistent categories needing ownership and quota review.
+
+
+## P208.30 active work (23 December 2026)
+- `qa/p208-30-unified-storage-inventory` is stacked on P208.29 / PR #262 at `f645562f8bc537540a790171756574336c4f7c86`.
+- Adds a read-only aggregation layer for separately configured roots, explicit `measured` / `not_created` / `unavailable` states, per-root quota semantics and top-level category totals. It refuses overlapping roots to prevent double counting.
+- Focused Ubuntu compile/test workflow is committed; exact-head CI is pending. No runtime UI integration or universal quota enforcement is claimed.
+- P208.27's audit failure was traced to a substring check matching its own embedded test expression; the audit was corrected to inspect exact top-level YAML lines on its branch. The parent stack still needs exact-head validation.
+
+- Follow-up validation: corrected P208.27 exact-head audit passed on `45438d5be8629ad1657d63a3a7d1525120c82a` (run `51183381798`); all 24 associated current-head workflows completed successfully. Earlier failed/cancelled runs are historical.

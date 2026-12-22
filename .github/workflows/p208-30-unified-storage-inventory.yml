@@ -1,0 +1,34 @@
+name: BATMAN P208.30 unified storage inventory
+on:
+  pull_request:
+    branches: [qa/p208-29-storage-writer-audit]
+    paths:
+      - "app/core/unified_storage_inventory.py"
+      - "app/core/storage_quota.py"
+      - "tests/test_p208_30_unified_storage_inventory.py"
+      - ".github/workflows/p208-30-unified-storage-inventory.yml"
+      - "handoff/P208.30.md"
+      - "README.md"
+      - "PATCHES.md"
+      - "PROJECT_STATUS.md"
+      - "HANDOFF.md"
+      - "NEXT_PATCH.md"
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: app
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run unified storage inventory regressions
+        run: python -m unittest discover -s tests -p "test_p208_30_unified_storage_inventory.py" -v

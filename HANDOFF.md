@@ -2208,3 +2208,13 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Exact-head Ubuntu/Windows CI pending; manual Windows/external-drive acceptance remains outstanding.
 
 - P208.27 removes duplicate push triggers from the focused P208.24–P208.27 workflows. Their PR path filters remain active; exact-head jobs are still queued and must complete before merge.
+
+
+# BATMAN 1.0 — P208.30 handoff
+- Branch: `qa/p208-30-unified-storage-inventory`, based on P208.29 head `f645562f8bc537540a790171756574336c4f7c86` (PR #262).
+- Added read-only root aggregator `app/core/unified_storage_inventory.py`, focused tests `tests/test_p208_30_unified_storage_inventory.py`, workflow `.github/workflows/p208-30-unified-storage-inventory.yml`, and `handoff/P208.30.md`.
+- Each configured root retains its own quota. Missing roots are distinct from unsafe/unreadable roots; unknown measurements make the aggregate incomplete. Overlapping roots are rejected to prevent double counting.
+- No writer changes, automatic cleanup, or universal quota claim. Exact-head Ubuntu CI pending.
+- P208.27's audit false positive was corrected on its branch by checking an exact standalone YAML line rather than substring presence. Preserve the PR stack and validate each exact head in dependency order.
+
+- P208.27 correction validation completed: audit workflow run `51183381798` passed, and all 24 associated workflows completed successfully on corrected head `45438d5be8629ad1657d63a3a7d1525120c82a`. Historical failed/cancelled attempts do not describe the corrected head.

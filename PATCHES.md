@@ -1943,3 +1943,14 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Source audit only. No runtime tests or universal quota coverage are claimed. P208.28 exact-head CI remains queued.
 
 - Expanded the inventory to task-history SQLite, task JSON/workdirs, avatar VRM/profile/accessory stores, saved Personas and long-term memory JSON. These stores do not accept quota managers in the inspected implementations; construction-site root ownership remains to be traced.
+
+
+# P208.30 — read-only unified storage inventory
+- Branch: `qa/p208-30-unified-storage-inventory`, stacked on P208.29 / PR #262 at `f645562f8bc537540a790171756574336c4f7c86`.
+- Adds `app/core/unified_storage_inventory.py`, a read-only aggregator over independently configured storage roots.
+- Reports per-root status (`measured`, `not_created`, `unavailable`), measured bytes, configured quota/remaining bytes where applicable, category totals and safe inventory entries.
+- Rejects duplicate IDs and overlapping roots. Unavailable roots remain unknown and make the aggregate incomplete; they are never represented as zero usage.
+- Adds focused unit tests and an Ubuntu compile/regression workflow. Exact-head validation pending; no test pass claimed.
+- Does not combine independent quotas into a single write ceiling, register every app data directory, or change any writer. See `handoff/P208.30.md`.
+
+- Follow-up validation: P208.27 false-positive audit fix passed on exact head `45438d5be8629ad1657d63a3a7d1525120c82a` (run `51183381798`); all 24 associated current-head workflow runs passed. Earlier failures/cancellations are superseded historical runs.
