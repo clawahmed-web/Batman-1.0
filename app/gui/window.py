@@ -146,6 +146,7 @@ class MainWindow(QMainWindow):
         self._assistant_storage_settings = None
         self._assistant_storage_settings_store = None
         self._assistant_storage_quota_manager = None
+        self._assistant_backup_quota_manager = None
         self._assistant_archive_quota_manager = None
         self._assistant_archive_store = None
         self._assistant_conversation_service = None
@@ -3790,12 +3791,27 @@ class MainWindow(QMainWindow):
                 self._assistant_storage_quota_manager.set_quota(
                     storage_settings.conversation_quota_bytes
                 )
+            if storage_settings.backup_root:
+                if self._assistant_backup_quota_manager is None:
+                    self._assistant_backup_quota_manager = StorageQuotaManager(
+                        storage_settings.backup_root,
+                        storage_settings.backup_quota_bytes or storage_settings.conversation_quota_bytes,
+                        warning_ratio=storage_settings.warning_ratio,
+                    )
+                else:
+                    self._assistant_backup_quota_manager.set_quota(
+                        storage_settings.backup_quota_bytes or storage_settings.conversation_quota_bytes
+                    )
+            else:
+                self._assistant_backup_quota_manager = None
 
             if self._assistant_session_registry is None:
                 from core.assistant_session_store import AssistantSessionStore
                 session_store = AssistantSessionStore(
                     storage_settings.conversation_root,
                     quota_manager=self._assistant_storage_quota_manager,
+                    backup_directory=storage_settings.backup_root,
+                    backup_quota_manager=self._assistant_backup_quota_manager,
                 )
                 self._assistant_session_registry = AssistantSessionRegistry(
                     store=session_store,
