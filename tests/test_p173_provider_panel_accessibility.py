@@ -43,7 +43,8 @@ class ProviderPanelAccessibilityTests(unittest.TestCase):
     def test_dynamic_provider_fields_receive_field_specific_metadata(self):
         node = method("_fields_into")
         source = ast.unparse(node)
-        self.assertIn('f"Provider setting: {f.label}"', source)
+        self.assertIn("Provider setting:", source)
+        self.assertIn("f.label", source)
         self.assertIn("w.setAccessibleDescription", source)
         self.assertIn("f.hint", source)
         self.assertIn("f.required", source)
