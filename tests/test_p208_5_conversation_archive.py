@@ -44,6 +44,27 @@ class ConversationArchiveTests(unittest.TestCase):
         exported = self.archive.to_markdown(archived)
         self.assertIn("- Assistant: Jarvis", exported)
 
+
+    def test_rearchiving_identical_conversation_is_idempotent(self):
+        first = self.archive.archive(self.session, assistant_name="Jarvis")
+        second = self.archive.archive(self.session, assistant_name="Jarvis")
+        self.assertEqual(first.path, second.path)
+        self.assertEqual(first.session, second.session)
+        self.assertEqual(first.archived_at, second.archived_at)
+
+    def test_rearchiving_same_id_with_different_content_never_overwrites(self):
+        self.archive.archive(self.session, assistant_name="Jarvis")
+        changed = replace(
+            self.session,
+            messages=self.session.messages + (
+                SessionMessage(role="assistant", content="new response", created_at=20.0),
+            ),
+        )
+        with self.assertRaisesRegex(FileExistsError, "different archive"):
+            self.archive.archive(changed, assistant_name="Jarvis")
+        stored = self.archive.list_archives("jarvis")[0]
+        self.assertEqual(stored.session, self.session)
+
     def test_archive_duplicate_never_overwrites_existing_copy(self):
         first = self.archive.archive(self.session)
         original = first.path.read_bytes()
