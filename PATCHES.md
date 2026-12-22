@@ -1,3 +1,9 @@
+## P208.5 — recovery migration conflict and path hardening (22 December 2026)
+- Session reads, writes, and profile deletion validate both live and backup roots through their quota managers before touching snapshot files; privacy tombstones are checked before backup-root inspection.
+- Legacy backup migration now preserves both copies when a different but valid recovery snapshot already occupies the destination. It never overwrites a valid destination and does not repeatedly report a normal stale legacy copy as a failure.
+- Added regression coverage for a backup root replaced by a symlink and for conflicting valid recovery snapshots.
+- Current test matrix: 138 test methods per pass, three passes per OS (414 per OS; 828 across Ubuntu and Windows).
+
 ## P208.5 — legacy recovery backup migration (22 December 2026)
 - On startup, legacy .json.bak snapshots still located beside live conversation snapshots are copied to the configured Backups root.
 - Each candidate is checked for regular-file status, profile identity, snapshot schema and decoded content; destination bytes and decoded sessions are verified after copy.
