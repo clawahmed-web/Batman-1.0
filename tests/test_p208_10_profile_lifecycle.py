@@ -3,6 +3,8 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+
+from core.assistant_sessions import AssistantSession, SessionMessage
 from unittest import mock
 
 from core.assistant_profiles import DEFAULTS, Profile, load_profiles, save_profiles
@@ -127,6 +129,24 @@ class ProfileLifecycleTests(unittest.TestCase):
         self.assertTrue(all(Path(path).exists() for path in observed))
         self.assertEqual(len(self.registry.list_sessions(profile_id="custom_one")), 1)
         self.assertIn("custom_one", load_profiles(self.profiles_path))
+
+    def test_backup_only_conversations_are_archived_before_backup_deletion(self):
+        live = self._session()
+        extra = AssistantSession(
+            "backup_only_01", "custom_one", "Older recovery conversation",
+            100.0, 101.0, None,
+            (SessionMessage("user", "Older content", 100.0),), False,
+        )
+        self.session_store.save("custom_one", [live, extra])
+        self.session_store.save("custom_one", [live])
+        result = self._remove()
+        self.assertTrue(result["removed"])
+        archived = {
+            item.session.session_id: item.session
+            for item in self.archive_store.list_archives("custom_one")
+        }
+        self.assertEqual(archived[live.session_id], live)
+        self.assertEqual(archived[extra.session_id], extra)
 
     def test_removal_archives_history_before_deleting_live_snapshots(self):
         session = self._session()
