@@ -1,7 +1,7 @@
 # BATMAN 1.0 — verified status (22 December 2026)
 
 ## Integration baseline
-- Mainline remains P172 at `910535052c75b7af72d23701547011d40955d0d4` (latest main commit includes later revert commits; the verified P172 merge is documented below in the mainline history).
+- Latest main HEAD is `910535052c75b7af72d23701547011d40955d0d4`; it contains two explicit revert commits undoing an accidentally published P208.12 file. The latest verified integrated feature remains P172, merged as `dc82c57c98f9f36f3f830419c8ced603ed197e20`.
 - P173/P174 remain the interface-accessibility sequence on separate branches.
 - The storage/profile continuation has a separate P208 sequence beyond the original P001–P200 roadmap because verified product gaps were found.
 

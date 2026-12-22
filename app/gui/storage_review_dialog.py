@@ -584,8 +584,8 @@ class StorageReviewDialog(QDialog):
                 )
                 return
         detail = (
-            f"Move {len(selected)} selected archived/recovery file(s) to:\\n"
-            f"{target_root}\\n\\n"
+            f"Move {len(selected)} selected archived/recovery file(s) to:\n"
+            f"{target_root}\n\n"
             "BATMAN first copies and verifies each destination with SHA-256. "
             "Only then does it remove that item's original file. If source removal "
             "fails or the source changes, the original is retained and both copies "
@@ -631,11 +631,11 @@ class StorageReviewDialog(QDialog):
                     skipped.append(f"{source.name}: {exc}")
             summary = f"Moved {len(moved)} of {len(selected)} selected file(s)."
             if moved:
-                summary += "\\n\\nMoved and verified:\\n" + "\\n".join(moved)
+                summary += "\n\nMoved and verified:\n" + "\n".join(moved)
             if retained:
-                summary += "\\n\\nBoth copies retained for review:\\n" + "\\n".join(retained)
+                summary += "\n\nBoth copies retained for review:\n" + "\n".join(retained)
             if skipped:
-                summary += "\\n\\nNot moved:\\n" + "\\n".join(skipped)
+                summary += "\n\nNot moved:\n" + "\n".join(skipped)
             QMessageBox.information(self, "Storage move result", summary)
             self.refresh()
             self._status_message(summary)
