@@ -1988,3 +1988,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Unavailable roots are displayed as unavailable, not zero; no quota is invented for these categories.
 - Adds formatter, UI wiring and focused tests for measured/not-created/unavailable states and source integration.
 - Task-item selection/export/delete, server task roots and retention-policy reconciliation remain follow-ups. No automatic cleanup or writer quota enforcement introduced.
+
+
+## P208.35 — task persistence retention and manual-review gap audit (candidate)
+- Audits TaskStore payload/checkpoint/workdir storage, TaskHistoryStore metadata and AgentTaskPanel controls.
+- Confirms TaskStore silently prunes finished task bundles beyond 100 and truncates event history beyond 200; TaskHistoryStore defaults to 500 records and prunes older metadata during recording.
+- Existing task-history export is metadata-only; it does not export task payloads, checkpoints, workdirs or generated reports.
+- Defines follow-up order for per-task review/export/delete, disabling silent pruning/truncation and adding quota admission only after writer ownership is registered.
+- Documentation-only; no runtime behavior changed and no universal quota enforcement claimed.
