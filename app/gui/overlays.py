@@ -151,6 +151,14 @@ class SetupOverlay(QWidget):
         self._sel(detected)
         layout.addSpacing(12)
 
+        self._status_label = _lbl(
+            "", 8, color=C.RED, align=Qt.AlignmentFlag.AlignLeft
+        )
+        self._status_label.setAccessibleName("First-run setup validation status")
+        self._status_label.setAccessibleDescription("No setup validation message.")
+        self._status_label.setWordWrap(True)
+        layout.addWidget(self._status_label)
+
         init_btn = QPushButton("▸  INITIALISE SYSTEMS")
         init_btn.setAccessibleName("Initialize BATMAN")
         init_btn.setAccessibleDescription(
@@ -216,6 +224,11 @@ class SetupOverlay(QWidget):
                     QPushButton:hover {{ color: {C.TEXT}; border: 1px solid {C.BORDER_B}; }}
                 """)
 
+    def _set_setup_status(self, text: str, description: str | None = None) -> None:
+        """Keep first-run validation feedback visible and accessible."""
+        self._status_label.setText(text)
+        self._status_label.setAccessibleDescription(description or text or "No setup validation message.")
+
     def _submit(self):
         key = self._key_input.text().strip()
         if not key:
@@ -223,7 +236,13 @@ class SetupOverlay(QWidget):
                 self._key_input.styleSheet() +
                 f" QLineEdit {{ border: 1px solid {C.RED}; }}"
             )
+            self._set_setup_status(
+                "API KEY REQUIRED TO INITIALISE",
+                "The Gemini API key is empty. Enter a key or choose the separate local-model option to continue without cloud credentials.",
+            )
+            self._key_input.setFocus()
             return
+        self._set_setup_status("", "API key supplied. First-run setup is being submitted.")
         self.done.emit(key, self._sel_os)
 
 
