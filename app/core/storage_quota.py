@@ -107,6 +107,17 @@ class StorageQuotaManager:
             self._quota_bytes = quota_bytes
             return self.snapshot()
 
+    def set_warning_ratio(self, warning_ratio: float) -> StorageUsage:
+        if (
+            isinstance(warning_ratio, bool)
+            or not isinstance(warning_ratio, (int, float))
+            or not 0 < float(warning_ratio) <= 1
+        ):
+            raise ValueError("warning_ratio must be greater than 0 and at most 1")
+        with self._lock:
+            self._warning_ratio = float(warning_ratio)
+            return self.snapshot()
+
     def protect(self, relative_path: str, protected: bool = True) -> None:
         key = self._normalise_relative(relative_path)
         if type(protected) is not bool:
