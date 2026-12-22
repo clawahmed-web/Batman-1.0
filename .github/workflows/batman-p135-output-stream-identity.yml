@@ -10,8 +10,6 @@ on:
       - "tests/test_p127_viseme_interruption_reset.py"
       - ".github/workflows/batman-p135-output-stream-identity.yml"
       - "handoff/P135.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p135-output-stream-identity-guard"]
 permissions:

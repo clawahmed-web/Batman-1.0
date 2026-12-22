@@ -17,8 +17,6 @@ on:
       - "tests/test_p127_viseme_interruption_reset.py"
       - ".github/workflows/batman-p142-reconnect-request-coalescing.yml"
       - "handoff/P142.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p142-reconnect-request-coalescing"]
 permissions:

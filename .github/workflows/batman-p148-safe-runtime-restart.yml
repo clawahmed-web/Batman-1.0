@@ -24,8 +24,6 @@ on:
       - "tests/test_p127_viseme_interruption_reset.py"
       - ".github/workflows/batman-p148-safe-runtime-restart.yml"
       - "handoff/P148.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p148-safe-runtime-restart"]
 permissions:

@@ -27,8 +27,6 @@ on:
       - "tests/test_p127_viseme_interruption_reset.py"
       - ".github/workflows/batman-p152-runtime-unwind-boundary.yml"
       - "handoff/P152.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p152-runtime-unwind-boundary"]
 permissions:

@@ -6,8 +6,6 @@ on:
       - "tests/test_arabic_visemes.py"
       - ".github/workflows/batman-p156-arabic-visemes.yml"
       - "handoff/P156.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p156-arabic-viseme-support"]
 permissions:

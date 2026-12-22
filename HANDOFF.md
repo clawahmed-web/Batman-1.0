@@ -1,3 +1,10 @@
+# BATMAN 1.0 — P208.27 handoff
+
+- Active candidate: `qa/p208-27-ci-doc-trigger-scope`, stacked on P208.26 / PR #259.
+- CI audit found that the P133–P156 workflows included global `PATCHES.md` and `NEXT_PATCH.md` path filters. Each storage patch changed these shared files, causing 24 unrelated audio/shutdown workflows to queue.
+- Removed shared-document path filters from the affected workflows; unrelated approval-cancellation tests were also being queued by documentation-only changes while retaining runtime/test/workflow-specific triggers.
+- Added a focused workflow to verify the trigger cleanup. Already queued runs cannot be assumed cancelled; exact-head CI and follow-up fan-out inspection remain pending.
+
 # BATMAN 1.0 — P208.26 handoff
 
 - Active candidate: `qa/p208-26-nested-recovery-directory-identity`, stacked on P208.25 / PR #258.
@@ -2168,3 +2175,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Rechecks the original source after settings activation. A race-time source change restores the original configured root and keeps the destination and recovery journal.
 - If settings rollback fails, both data roots and the journal remain preserved; the error explicitly requires manual review.
 - Exact-head Ubuntu/Windows CI pending; manual Windows/external-drive acceptance remains outstanding.
+
+- P208.27 removes duplicate push triggers from the focused P208.24–P208.27 workflows. Their PR path filters remain active; exact-head jobs are still queued and must complete before merge.

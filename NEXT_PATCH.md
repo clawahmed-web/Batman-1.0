@@ -1,3 +1,9 @@
+# P208.27 active continuation
+- Branch: `qa/p208-27-ci-doc-trigger-scope`, stacked on P208.26 / PR #259.
+- Remove global PATCHES.md/NEXT_PATCH.md triggers from the 24 P133–P156 audio/shutdown workflows that caused unrelated CI fan-out.
+- Keep each workflow triggered by its own runtime/test/workflow files; add a focused audit workflow.
+- Existing queued runs remain queued; verify new PR event fan-out and exact-head CI.
+
 # P208.26 active continuation
 - Branch: `qa/p208-26-nested-recovery-directory-identity`, stacked on P208.25 / PR #258.
 - Snapshot and revalidate every nested directory identity across source and copied recovery trees.
@@ -1353,3 +1359,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Validate the full P208.17–P208.23 stack in dependency order; do not merge until exact-head required checks pass.
 - Complete owner-device Windows GUI/external-drive acceptance for refresh, recovery, migration, export and manual cleanup.
 - Resume the wider BATMAN roadmap: assistant/session orchestration, concurrent assistants, permission/approval controls, Personas and Avatar Creator.
+
+- P208.24–P208.27 focused workflows now use pull-request validation only, avoiding duplicate push and PR runs for the same patch head.
