@@ -116,6 +116,26 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertTrue(source.exists())
         self.assertTrue((target / source.name).exists())
 
+    def test_recovery_record_collision_never_overwrites_existing_journal(self):
+        source = self.conversations / "recovery-collision.json"
+        source.write_text("recovery collision", encoding="utf-8")
+        target = self.destination_parent / "recovery-collision-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        recovery_id = service._write_recovery_record("conversations", source, source)
+        journal_path = service._recovery_directory / (recovery_id + ".json")
+        original_journal = journal_path.read_bytes()
+        with mock.patch(
+            "core.storage_migration.uuid.uuid4",
+            return_value=mock.Mock(hex=recovery_id),
+        ):
+            with self.assertRaisesRegex(StorageMigrationError, "recovery record ID already exists"):
+                service._write_recovery_record("conversations", source, source)
+        self.assertEqual(journal_path.read_bytes(), original_journal)
+        self.assertEqual(
+            list(service._recovery_directory.glob(".pending-*.tmp")), []
+        )
+        self.assertTrue(source.exists())
+
     def test_completed_manifest_collision_never_overwrites_existing_audit_record(self):
         source = self.conversations / "manifest-collision.json"
         source.write_text("manifest collision", encoding="utf-8")

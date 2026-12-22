@@ -108,7 +108,7 @@ class StorageMigrationService:
                 # Atomic publication that refuses to replace an existing record.
                 os.link(temporary, final)
             except FileExistsError as exc:
-                raise StorageMigrationError("Completed migration manifest ID already exists") from exc
+                raise StorageMigrationError("Migration recovery record ID already exists") from exc
             temporary.unlink()
             self._fsync_directory(directory)
         finally:
