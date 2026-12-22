@@ -322,6 +322,27 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertTrue((target / source.name).exists())
         self.assertEqual(service.list_pending_recoveries(), ())
 
+    def test_recovery_blocks_activation_when_original_source_changed_after_copy(self):
+        service, record, target, source = self._create_pending_recovery("recover-source-stale")
+        source.write_text('{"newer":"source data"}', encoding="utf-8")
+        pending = service.list_pending_recoveries()
+        self.assertEqual(len(pending), 1)
+        self.assertTrue(pending[0]["destination_verified"])
+        self.assertFalse(pending[0]["source_verified"])
+        with self.assertRaisesRegex(StorageMigrationError, "Original source changed"):
+            service.resolve_pending_recovery(record["recovery_id"], action="activate")
+        self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+        self.assertEqual(len(service.list_pending_recoveries()), 1)
+
+    def test_recovery_source_change_ui_blocks_activation_but_allows_safe_copy_discard(self):
+        source = (self.repo_root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
+        self.assertIn('"SOURCE CHANGED · ACTIVATION BLOCKED"', source)
+        self.assertIn('actions = ["Discard copied folder (original remains active)", "Cancel"]', source)
+        self.assertIn('elif not record.get("source_verified")', source)
+        self.assertIn('"Keep and activate copied folder"', source)
+
     def test_recovery_activation_manifest_failure_keeps_retryable_journal(self):
         service, record, target, source = self._create_pending_recovery("recover-manifest-retry")
         with mock.patch.object(

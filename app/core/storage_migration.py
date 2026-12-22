@@ -126,6 +126,27 @@ class StorageMigrationService:
                 pass
         return recovery_id
 
+    def _verify_recovery_source_unchanged(self, record: dict, source: Path) -> None:
+        """Refuse activation when the still-active source changed after the copy was made."""
+        files, total = self._scan(source)
+        expected = {item["path"]: item for item in record["files"]}
+        if len(files) != len(expected) or total != record["total_bytes"]:
+            raise StorageMigrationError(
+                "Original source changed after the interrupted migration; activation is blocked"
+            )
+        for path, relative, size, mtime in files:
+            item = expected.get(relative.as_posix())
+            if item is None or item["size"] != size or item["mtime_ns"] != mtime:
+                raise StorageMigrationError(
+                    "Original source changed after the interrupted migration; activation is blocked"
+                )
+            digest = self._digest(path)
+            after = path.stat()
+            if after.st_size != size or after.st_mtime_ns != mtime or digest != item["sha256"]:
+                raise StorageMigrationError(
+                    "Original source changed while recovery was being verified; activation is blocked"
+                )
+
     def list_pending_recoveries(self) -> tuple[dict, ...]:
         """List verified-copy recovery records without modifying any managed data."""
         directory = self._recovery_directory
@@ -166,14 +187,17 @@ class StorageMigrationService:
             verification_error = None
             source_files = None
             source_bytes = None
+            source_verified = False
             destination_files = len(record.get("files", []))
             destination_bytes = record.get("total_bytes", 0)
             try:
                 source_root, destination_root = self._verify_recovery_destination(record)
+                destination_verified = True
                 source_inventory, source_total = self._scan(source_root)
                 source_files = len(source_inventory)
                 source_bytes = source_total
-                destination_verified = True
+                self._verify_recovery_source_unchanged(record, source_root)
+                source_verified = True
             except (OSError, ValueError, RuntimeError, StorageMigrationError) as exc:
                 verification_error = str(exc)
             field = self._FIELDS[record["storage_kind"]]
@@ -192,6 +216,7 @@ class StorageMigrationService:
                 "bytes": destination_bytes,
                 "source_files": source_files,
                 "source_bytes": source_bytes,
+                "source_verified": source_verified,
                 "destination_files": destination_files,
                 "destination_bytes": destination_bytes,
                 "destination_verified": destination_verified,
@@ -583,6 +608,7 @@ class StorageMigrationService:
                     "Recovery destination overlaps the application settings location"
                 )
         if action == "activate":
+            self._verify_recovery_source_unchanged(record, source)
             quota_field = {
                 "conversations": "conversation_quota_bytes",
                 "archive": "archive_quota_bytes",
