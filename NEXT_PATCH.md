@@ -1,3 +1,18 @@
+# BATMAN 1.0 — current continuation pointer (22 December 2026)
+
+## Verified state
+- P168 PR #179 merged into `main` as `d6a8a910008dbd960d0b5a35fe94bd788936b65d`.
+- Exact-head PR checks: 53/53 completed successfully, no failures or pending checks.
+- P169 is active on `qa/p169-audio-reconnect-feedback`: guarded reconnect callback handling for audio-device/provider apply actions, truthful success/failure/unavailable logging, focused tests and Ubuntu/Windows CI ×3.
+
+## Current sequence
+1. Complete P169 exact-head Ubuntu/Windows workflow and broad compatibility checks.
+2. Merge only after all required checks pass on the exact head.
+3. Keep physical microphone/speaker acceptance distinct from CI; continue from source/test-backed interface gaps.
+4. Keep Autonomous Self-Development Engine deferred until interface completion and user acceptance.
+
+---
+
 # BATMAN 1.0 — next patch pointer (22 December 2026)
 
 ## Verified state

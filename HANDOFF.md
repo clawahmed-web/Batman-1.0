@@ -1,5 +1,15 @@
 # BATMAN 1.0 — active handoff (22 December 2026)
 
+- P168 PR #179 merged into `main` as `d6a8a910008dbd960d0b5a35fe94bd788936b65d`; all 53 exact-head PR workflows passed with zero failures.
+- P169 is active on `qa/p169-audio-reconnect-feedback`. It guards the audio reconnect callback used by audio-device and provider apply actions, reports unavailable/failed reconnect requests truthfully, and avoids allowing callback exceptions to escape Qt signal handlers.
+- P169 focused tests and Ubuntu/Windows ×3 workflow are committed. Exact-head validation is pending.
+- Physical microphone/speaker and owner-device GUI acceptance remain separate from CI.
+- Do not start Autonomous Self-Development Engine before interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — active handoff (22 December 2026)
+
 - Mainline P167 merged as `e0e8c1e260623b41373f64a69795435c21144d09`; 49 exact-head workflows succeeded, including A03 portable package and three clean desktop launches. One unrelated workflow was cancelled; no failures remained.
 - P168 PR #179 is now based directly on main with an eight-file P168-only diff. It combines voice/config persistence failures into one warning, avoids success logs on partial saves, catches unexpected profile and voice exceptions, and defers accent persistence after voice failure to preserve Cancel rollback consistency. Exact-head CI pending.
 - Manual Windows GUI acceptance remains separate from CI. Do not start Autonomous Self-Development Engine before interface completion and user acceptance.
