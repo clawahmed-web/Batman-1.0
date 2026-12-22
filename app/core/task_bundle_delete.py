@@ -22,13 +22,13 @@ def _safe_root(root: Path) -> None:
             raise OSError("storage root contains an unsafe path component")
 
 
-def _safe_relative(value: str) -> Path:
+def _safe_relative(value: str, *, allow_quarantine: bool = False) -> Path:
     path = Path(value)
     if (
         path.is_absolute()
         or not path.parts
         or any(p in {"", ".", ".."} for p in path.parts)
-        or path.parts[0] == ".batman-deleted-tasks"
+        or (path.parts[0] == ".batman-deleted-tasks" and not allow_quarantine)
     ):
         raise ValueError("unsafe task artifact path")
     return path
@@ -260,7 +260,7 @@ class TaskBundleDeleteService:
                     raise ValueError("unknown storage root in Deleted Items manifest")
                 root = roots[namespace]
                 original = _safe_relative(item["original_path"])
-                quarantine_relative = _safe_relative(item["quarantine_path"])
+                quarantine_relative = _safe_relative(item["quarantine_path"], allow_quarantine=True)
                 role = item.get("role")
                 if role not in {"task-record", "checkpoint", "work-file", "generated-report"}:
                     raise ValueError("unknown task artifact role in Deleted Items manifest")
