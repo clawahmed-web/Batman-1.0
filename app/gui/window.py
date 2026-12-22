@@ -3939,7 +3939,7 @@ class MainWindow(QMainWindow):
             hub.refresh()
 
     def _open_assistant_storage_settings(self):
-        """Change quotas immediately; migrate one location only after verification."""
+        """Change quotas immediately; migrate roots only after verified copies."""
         from PyQt6.QtWidgets import QDialog
         from core.storage_quota import StorageQuotaManager
         from gui.storage_settings_dialog import StorageSettingsDialog
@@ -3970,12 +3970,13 @@ class MainWindow(QMainWindow):
 
         updated = dialog.settings
         conversation_changed = updated.conversation_root != settings.conversation_root
+        backup_changed = updated.backup_root != settings.backup_root
         archive_changed = updated.archive_root != settings.archive_root
         self._assistant_storage_settings = updated
 
-        if conversation_changed:
-            # All session mutations are persisted synchronously. Close old views
-            # and rebuild the registry from the verified destination on next open.
+        if conversation_changed or backup_changed:
+            # All session mutations are synchronous. Rebuild both the live and
+            # recovery-store adapters together so they cannot keep stale roots.
             for window in list(self._assistant_conversation_windows.values()):
                 window.close()
                 window.deleteLater()
@@ -3992,11 +3993,23 @@ class MainWindow(QMainWindow):
                 updated.conversation_quota_bytes,
                 warning_ratio=updated.warning_ratio,
             )
+            if updated.backup_root:
+                self._assistant_backup_quota_manager = StorageQuotaManager(
+                    updated.backup_root,
+                    updated.backup_quota_bytes or updated.conversation_quota_bytes,
+                    warning_ratio=updated.warning_ratio,
+                )
+            else:
+                self._assistant_backup_quota_manager = None
+            if archive_changed:
+                self._assistant_archive_store = None
+                self._assistant_archive_quota_manager = None
             QMessageBox.information(
                 self,
-                "Conversation storage migrated",
-                "The new conversation folder was copied and verified. The previous folder "
-                "was retained. Reopen Conversations to load the verified destination.",
+                "Conversation storage updated",
+                "The selected storage location was copied and verified before activation. "
+                "The previous folder was retained. Reopen Conversations to load the "
+                "updated conversation and recovery-backup locations.",
             )
             return
 
@@ -4006,6 +4019,20 @@ class MainWindow(QMainWindow):
         self._assistant_storage_quota_manager.set_warning_ratio(
             updated.warning_ratio
         )
+        if updated.backup_root:
+            if self._assistant_backup_quota_manager is None:
+                self._assistant_backup_quota_manager = StorageQuotaManager(
+                    updated.backup_root,
+                    updated.backup_quota_bytes or updated.conversation_quota_bytes,
+                    warning_ratio=updated.warning_ratio,
+                )
+            else:
+                self._assistant_backup_quota_manager.set_quota(
+                    updated.backup_quota_bytes or updated.conversation_quota_bytes
+                )
+                self._assistant_backup_quota_manager.set_warning_ratio(
+                    updated.warning_ratio
+                )
         if archive_changed:
             self._assistant_archive_store = None
             self._assistant_archive_quota_manager = None
