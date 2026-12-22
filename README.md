@@ -4,14 +4,14 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 ## Current development state
 
-- Latest merged patch: **P173** / PR #188; exact-head validation **34/34 passed**.
-- P174–P181: PRs #189–#196; P182–P186: PRs #197–#201.
-- P187 / PR #202: keyboard accessibility for icon actions, routines, tasks and application tiles.
-- P188 / PR #203: first-run setup accessibility; exact-head CI pending.
-- P189: content, quiz, camera/video and runtime recovery accessibility; stacked on P188.
+- Latest merged patch on `main`: **P173** / PR #188.
+- Active ordered development: **P174–P199**; current top is P199 / [PR #219](https://github.com/clawahmed-web/Batman-1.0/pull/219).
+- P190–P199 remain unmerged and stacked. See [PATCHES.md](PATCHES.md) and [HANDOFF.md](HANDOFF.md) for exact branch/PR state.
+- Latest-head CI reruns are pending after identified test/workflow fixes. Earlier results do not certify the current heads.
 - The approved **200-patch roadmap covers the complete BATMAN 1.0 product**, not only the interface.
-- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain deferred and distinct from CI.
-- The interface remains under development. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+- Multiple delegated assistant tasks are supported; multiple independent simultaneous interactive desktop sessions are not yet claimed.
+- Physical Windows GUI/screen-reader, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
 
 ## Windows Alpha
 
