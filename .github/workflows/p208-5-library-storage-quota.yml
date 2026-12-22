@@ -20,7 +20,13 @@ on:
       - qa/p208-4-transactional-profile-delete-v2
     paths:
       - "app/core/storage_quota.py"
+      - "app/core/assistant_session_store.py"
+      - "app/core/assistant_sessions.py"
       - "tests/test_p208_5_storage_quota.py"
+      - "tests/test_assistant_session_store.py"
+      - "tests/test_assistant_sessions.py"
+      - "tests/test_p208_2_automatic_persistence.py"
+      - "tests/test_p208_3_session_backup_recovery.py"
       - "tests/test_p206_session_capacity.py"
       - ".github/workflows/p208-5-library-storage-quota.yml"
 
