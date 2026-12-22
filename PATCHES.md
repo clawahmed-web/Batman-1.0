@@ -2080,3 +2080,14 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added five focused tests for >1,000-row streaming, complete JSON output, CSV formula sanitization, atomic failure behavior and UI wiring. Extended the existing task-history workflow to include P208.44.
 - Exact-head CI and Windows/owner-device acceptance pending.
 - Next: stream result-share audit export alongside task history; then implement separately confirmed permanent purge and quota admission that refuses writes without deleting/overwriting user data.
+
+
+## P208.45 — complete streamed result-share audit export (23 December 2026)
+- Branch: `qa/p208-45-streamed-share-audit-export`, stacked on P208.44 / PR #280.
+- Added `TaskHistoryStore.iter_result_shares()` to stream every sender-owned result-share metadata row from a stable SQLite read cursor in bounded batches.
+- Added `AgentTaskBoard.write_result_share_export()` for complete JSON v1 and CSV export. The output is staged to a temporary sibling file, flushed/fsynced, and atomically published only after success; failed exports preserve an existing destination and remove the partial file.
+- CSV formula-like values are prefixed to prevent spreadsheet formula execution. The export includes only share IDs, related task IDs, profile IDs, status and timestamps; it never exports task/result content.
+- Added an explicit EXPORT SHARE AUDIT control to the desktop task panel with an accessible name/description and record-count feedback.
+- Added six focused tests for 1,007-row streaming, sender scoping and metadata shape, CSV formula sanitization, atomic failure behavior, validation/missing store, and UI wiring. Extended the task-history workflow to execute P208.45.
+- Exact-head CI and Windows/owner-device acceptance pending.
+- Next: complete the unified storage inventory across assistant profiles, Personas, avatars, task workdirs, reports and backup roots; then add quota admission that refuses writes without deleting or overwriting existing data. Permanent purge remains a separate explicitly confirmed operation.
