@@ -1406,3 +1406,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Both have automatic record-retention behavior (500 metadata records by default; 100 finished TaskStore records plus their turns/workdirs). This is lifecycle pruning, not quota-full cleanup, but it is a product-policy gap against the requested user-controlled archive model.
 - No constructor path has been guessed and no storage root registered yet. Next: trace TaskStore construction sites, then add only verified roots to the read-only inventory. Do not inject quota managers or change retention until review/export controls and retention semantics are resolved.
 - Source audit only; no tests run. See `handoff/P208.31-task-persistence-ownership-audit.md`.
+
+- Follow-up path trace found the production desktop roots: `app/memory/tasks` for TaskStore, `app/reports` for generated reports, and sibling SQLite file `data("memory", "task_history.sqlite3")` for task-history metadata. Next patch should add safe single-file inventory support (including SQLite sidecars) before registering that DB; do not register the entire memory parent.
