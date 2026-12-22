@@ -16,6 +16,15 @@ on:
       - "app/gui/assistant_conversations.py"
       - "app/gui/window.py"
       - "tests/test_p208_5_storage_quota.py"
+      - "tests/test_p208_5_storage_migration.py"
+      - "tests/test_p208_5_conversation_archive.py"
+      - "app/core/conversation_archive.py"
+      - "app/gui/storage_settings_dialog.py"
+      - "app/gui/assistant_conversations.py"
+      - "app/gui/conversation_archive_dialog.py"
+      - "app/gui/window.py"
+      - "tests/test_p208_5_storage_migration.py"
+      - "tests/test_p208_5_conversation_archive.py"
       - "tests/test_assistant_session_store.py"
       - "tests/test_assistant_sessions.py"
       - "tests/test_p208_2_automatic_persistence.py"
@@ -74,6 +83,7 @@ jobs:
               test_p208_5_storage_quota.py \
               test_p208_5_conversation_archive.py \
               test_p208_5_storage_migration.py \
+              test_p208_5_conversation_archive.py \
               test_p206_session_capacity.py; do
               PYTHONPATH=app python -m unittest discover -s tests -p "$test_file"
             done
