@@ -44,9 +44,11 @@ class StorageExportCollisionSafetyTests(unittest.TestCase):
         self.assertNotIn("..", result)
         self.assertTrue(result.endswith(".json"))
 
-    def test_overlong_identity_is_rejected_instead_of_silently_losing_identity(self):
-        with self.assertRaisesRegex(ValueError, "no room"):
-            build_export_filename("archive", "p" * 32, "x.json", "s" * 64)
+    def test_maximum_valid_identity_remains_distinguishable(self):
+        result = build_export_filename("archive", "p" * 32, "x.json", "s" * 64)
+        self.assertIn("p" * 32, result)
+        self.assertIn("s" * 64, result)
+        self.assertLessEqual(len(result), 240)
 
 
 if __name__ == "__main__":
