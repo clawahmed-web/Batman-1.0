@@ -1,3 +1,8 @@
+## P208.29 expanded writer inventory
+- Second pass inspected task history SQLite, task JSON/workdirs, avatar model/appearance/accessory stores, saved Persona JSON and profile long-term memory JSON.
+- Those inspected stores do not accept quota managers. Some roots are injected by callers and must be traced before assigning ownership.
+- The report was expanded on the same branch; still audit-only, no runtime tests executed.
+
 # BATMAN 1.0 — P208.29 storage writer audit
 
 - Branch: `qa/p208-29-storage-writer-audit`, stacked on P208.28 / PR #261; parent head `821e4354c8bed7160695569486b83f797e6747a9`.
