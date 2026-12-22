@@ -1,0 +1,36 @@
+name: BATMAN P190 task history accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/agent_tasks.py"
+      - "tests/test_p190_task_history_accessibility.py"
+      - ".github/workflows/batman-p190-task-history-accessibility.yml"
+  push:
+    branches: ["qa/p190-task-history-accessibility"]
+permissions:
+  contents: read
+jobs:
+  task-history-accessibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat P190 and adjacent task UI regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p190_task_history_accessibility
+            python -m unittest tests.test_p170_delegation_input_accessibility
+            python -m unittest tests.test_p187_interactive_widget_accessibility
+          done
