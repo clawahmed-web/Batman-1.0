@@ -126,6 +126,10 @@ class AssistantSessionStore:
     def _backup_path(self, profile_id: str) -> Path:
         return self._path(profile_id).with_suffix(".json.bak")
 
+    def _deleted_path(self, profile_id: str) -> Path:
+        """Durable tombstone preventing recovery of intentionally deleted data."""
+        return self._path(profile_id).with_suffix(".json.deleted")
+
     @property
     def recovered_profiles(self) -> tuple[str, ...]:
         """Profiles whose last readable snapshot came from a recovery backup."""
@@ -279,6 +283,14 @@ class AssistantSessionStore:
 
         destination = self._path(profile_id)
         backup = self._backup_path(profile_id)
+        deleted_marker = self._deleted_path(profile_id)
+        if deleted_marker.exists():
+            # A prior profile deletion may have been interrupted after its
+            # tombstone was committed. Remove every old copy before allowing
+            # this profile to become active again.
+            destination.unlink(missing_ok=True)
+            backup.unlink(missing_ok=True)
+            deleted_marker.unlink()
         if preserve_backup:
             # Rotate only a validated primary snapshot; never replace a known-good
             # backup with corrupt bytes.
@@ -323,6 +335,11 @@ class AssistantSessionStore:
         profile_id = self._profile(profile_id)
         source = self._path(profile_id)
         backup = self._backup_path(profile_id)
+        # The marker is authoritative even if a crash or filesystem error left
+        # one of the old snapshots behind. Never resurrect deleted transcripts.
+        if self._deleted_path(profile_id).exists():
+            self._recovered_profiles.discard(profile_id)
+            return ()
         try:
             return self._read_snapshot(source, profile_id)
         except FileNotFoundError:
@@ -343,13 +360,29 @@ class AssistantSessionStore:
             return restored
 
     def delete(self, profile_id: str) -> bool:
+        """Delete both snapshots behind a durable no-resurrection tombstone.
+
+        The marker is committed before either snapshot is removed. If a later
+        unlink fails or the process stops midway, load() still treats the
+        profile as deleted and cannot fall back to a surviving backup.
+        """
         profile_id = self._profile(profile_id)
-        deleted = False
-        for path in (self._path(profile_id), self._backup_path(profile_id)):
-            try:
-                path.unlink()
-                deleted = True
-            except FileNotFoundError:
-                pass
+        primary = self._path(profile_id)
+        backup = self._backup_path(profile_id)
+        marker = self._deleted_path(profile_id)
+        deleted = primary.exists() or backup.exists()
+        if not deleted and not marker.exists():
+            self._recovered_profiles.discard(profile_id)
+            return False
+        self._directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        tombstone = json.dumps(
+            {"schema_version": _SCHEMA_VERSION, "profile_id": profile_id},
+            separators=(",", ":"),
+        ).encode("utf-8")
+        self._atomic_write(marker, tombstone)
+        # Keep the marker until a future explicit save removes stale copies
+        # and reactivates the profile. If unlink fails, the marker remains.
+        primary.unlink(missing_ok=True)
+        backup.unlink(missing_ok=True)
         self._recovered_profiles.discard(profile_id)
         return deleted
