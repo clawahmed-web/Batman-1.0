@@ -1747,6 +1747,15 @@ class MainWindow(QMainWindow):
                 settings.backup_root,
             ]
             roots = [root for root in roots if root]
+            destination_path = Path(destination_root).expanduser().resolve()
+            for managed_root in roots:
+                managed_path = Path(managed_root).expanduser().resolve()
+                if destination_path == managed_path or managed_path in destination_path.parents:
+                    QMessageBox.warning(
+                        self, "Choose an external export folder",
+                        "Recovery backups must be copied outside the managed conversation and backup folders.",
+                    )
+                    return False
             transfer = StorageItemTransferService(roots)
             copied = []
             for source in backup_paths:
@@ -1798,9 +1807,11 @@ class MainWindow(QMainWindow):
                 pass
         if self._agent_task_panel is not None:
             self._agent_task_panel.close()
+            self._agent_task_panel.deleteLater()
             self._agent_task_panel = None
         if self._assistant_conversation_hub is not None:
             self._assistant_conversation_hub.close()
+            self._assistant_conversation_hub.deleteLater()
             self._assistant_conversation_hub = None
         try:
             remaining_profiles = initialize_profiles()
