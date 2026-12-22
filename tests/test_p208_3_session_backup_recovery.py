@@ -184,6 +184,9 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         session = self.registry.create("jarvis")
         self.store.save("jarvis", [session])
         self.store.save("jarvis", [session])
+        self.store._path("jarvis").write_text("corrupt", encoding="utf-8")
+        self.assertEqual(self.store.load("jarvis"), (session,))
+        self.assertEqual(self.store.recovered_profiles, ("jarvis",))
         backup = self.store._backup_path("jarvis")
         original_unlink = Path.unlink
 
@@ -198,8 +201,8 @@ class SessionBackupRecoveryTests(unittest.TestCase):
 
         self.assertTrue(self.store._deleted_path("jarvis").exists())
         self.assertTrue(backup.exists())
-        self.assertEqual(self.store.load("jarvis"), ())
         self.assertEqual(self.store.recovered_profiles, ())
+        self.assertEqual(self.store.load("jarvis"), ())
 
     def test_explicit_save_reactivates_deleted_profile_without_stale_backup(self):
         self.registry.create("jarvis", title="Old")
