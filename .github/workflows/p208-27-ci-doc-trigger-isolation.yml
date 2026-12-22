@@ -78,5 +78,15 @@ jobs:
                   failures.append(name)
           if failures:
               raise SystemExit("Shared documentation triggers remain: " + ", ".join(failures))
-          print(f"Verified documentation trigger isolation in {len(names)} workflows.")
+          focused = [
+              "p208-24-no-follow-recovery-source-hashing.yml",
+              "p208-25-recovery-root-directory-identity.yml",
+              "p208-26-nested-recovery-directory-identity.yml",
+              "p208-27-ci-doc-trigger-isolation.yml",
+          ]
+          for name in focused:
+              text = (Path(".github/workflows") / name).read_text(encoding="utf-8")
+              if "\\n  push:" in text:
+                  raise SystemExit(f"Duplicate push/PR trigger remains in {name}")
+          print(f"Verified documentation trigger isolation in {len(names)} workflows and single-PR validation in {len(focused)} focused workflows.")
           PY
