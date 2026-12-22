@@ -56,6 +56,47 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.store.save("edith", [session])
         self.assertTrue(self.store._backup_path("edith").exists())
 
+    def test_clear_history_updates_backup_so_erased_messages_cannot_return(self):
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            store=self.store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis")
+        registry.append_exchange(session.session_id, "jarvis", "Private question", "Private answer")
+        registry.clear_history(session.session_id, profile_id="jarvis")
+        self.store._path("jarvis").write_text("damaged", encoding="utf-8")
+
+        restored = self.store.load("jarvis")
+        self.assertEqual(len(restored), 1)
+        self.assertEqual(restored[0].messages, ())
+        self.assertEqual(self.store.recovered_profiles, ("jarvis",))
+
+    def test_delete_updates_backup_so_deleted_session_cannot_return(self):
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            store=self.store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis")
+        registry.append_exchange(session.session_id, "jarvis", "Private question", "Private answer")
+        self.assertTrue(registry.delete(session.session_id, profile_id="jarvis"))
+        self.store._path("jarvis").write_text("damaged", encoding="utf-8")
+
+        self.assertEqual(self.store.load("jarvis"), ())
+        self.assertEqual(self.store.recovered_profiles, ("jarvis",))
+
+    def test_store_delete_removes_primary_and_backup(self):
+        session = self.registry.create("edith")
+        self.store.save("edith", [session])
+        self.store.save("edith", [session])
+        self.assertTrue(self.store._path("edith").exists())
+        self.assertTrue(self.store._backup_path("edith").exists())
+        self.assertTrue(self.store.delete("edith"))
+        self.assertFalse(self.store._path("edith").exists())
+        self.assertFalse(self.store._backup_path("edith").exists())
+        self.assertFalse(self.store.delete("edith"))
+
     def test_corrupt_primary_and_backup_fail_closed(self):
         session = self.registry.create("jarvis")
         self.store.save("jarvis", [session])
