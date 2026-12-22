@@ -3829,6 +3829,7 @@ class MainWindow(QMainWindow):
                     storage_quota_manager=self._assistant_storage_quota_manager,
                     archive_before_delete=self._archive_assistant_conversation,
                     on_open_archive=self._open_assistant_archive,
+                    on_manage_storage=self._open_assistant_storage_review,
                     selected_profile=get_active_profile().id,
                     parent=self,
                 )
@@ -3842,6 +3843,35 @@ class MainWindow(QMainWindow):
                 f"Could not open independent conversations ({type(exc).__name__}). "
                 "Check the local conversations folder permissions and assistant profile configuration.",
             )
+
+    def _open_assistant_storage_review(self):
+        """Let the user select specific conversations for safe manual cleanup."""
+        from gui.storage_review_dialog import StorageReviewDialog
+
+        settings = getattr(self, "_assistant_storage_settings", None)
+        registry = getattr(self, "_assistant_session_registry", None)
+        if settings is None or registry is None:
+            QMessageBox.warning(
+                self, "Storage review unavailable",
+                "Open Conversations first to load the Library.",
+            )
+            return
+        try:
+            dialog = StorageReviewDialog(
+                registry,
+                __import__("core.assistant_profiles", fromlist=["initialize_profiles"]).initialize_profiles(),
+                settings,
+                self._archive_assistant_conversation,
+                self._can_delete_assistant_conversation,
+                self._forget_assistant_conversation,
+                parent=self,
+            )
+            dialog.exec()
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Storage review unavailable", str(exc))
+        hub = getattr(self, "_assistant_conversation_hub", None)
+        if hub is not None:
+            hub.refresh()
 
     def _get_assistant_archive_store(self):
         settings = getattr(self, "_assistant_storage_settings", None)
