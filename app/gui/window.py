@@ -4329,13 +4329,21 @@ class MainWindow(QMainWindow):
             if archive_changed:
                 self._assistant_archive_store = None
                 self._assistant_archive_quota_manager = None
-            QMessageBox.information(
-                self,
-                "Conversation storage updated",
-                "The selected storage location was copied and verified before activation. "
-                "The previous folder was retained. Reopen Conversations to load the "
-                "updated conversation and recovery-backup locations.",
-            )
+            migration = dialog.migration_result
+            if migration is not None:
+                summary = (
+                    f"Verified {migration.files_copied} file(s), "
+                    f"{migration.bytes_copied / (1024 ** 2):.2f} MB copied.\n"
+                    f"New location: {migration.new_root}\n"
+                    f"Old location retained: {migration.old_root}. "
+                    "Reopen Conversations to load the updated storage adapters."
+                )
+            else:
+                summary = (
+                    "The new storage location was saved. Reopen Conversations to "
+                    "load the updated conversation and recovery-backup locations."
+                )
+            QMessageBox.information(self, "Conversation storage updated", summary)
             return
 
         self._assistant_storage_quota_manager.set_quota(
