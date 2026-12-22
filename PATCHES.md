@@ -2069,3 +2069,14 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added six focused tests for full coverage, stable boundaries, offset validation, board API, UI navigation and live approval FIFO. The P208.41 workflow also runs the Windows-sensitive P034 desktop panel regression; its failure exposed that database recency ordering could reverse the live approval queue, so the panel now preserves the runtime ticket order within each fetched page while keeping stable SQL page membership.
 - Exact-head CI and Windows/owner-device acceptance are pending. Full metadata export remains bounded and is a separate follow-up.
 - Next: implement complete, safely streamed task/share metadata export; add separately confirmed permanent purge; then add quota admission that rejects writes without deleting or overwriting user data.
+
+
+## P208.44 — complete atomic streaming task-history export (23 December 2026)
+- Branch: `qa/p208-44-streamed-task-history-export`, stacked on P208.43 / PR #279.
+- Added `TaskHistoryStore.iter_records()`, which streams matching metadata rows from one SQLite read snapshot in bounded batches instead of loading the full result set into memory.
+- Added `AgentTaskBoard.write_history_export()` for complete JSON or CSV export. It writes to a temporary sibling file, flushes/fsyncs, and atomically replaces the user-selected destination only after the full export succeeds. A failed export preserves any existing destination and removes the partial file.
+- The JSON schema is versioned as `batman.task-history.metadata.v3`; CSV formula-like cells are prefixed to prevent spreadsheet formula execution. Only task metadata is exported; prompts, task bodies, results and credentials are not stored by this export path.
+- Switched the desktop EXPORT HISTORY action to the streaming writer and reports the exact exported record count. The older bounded string-returning API remains for compatibility.
+- Added five focused tests for >1,000-row streaming, complete JSON output, CSV formula sanitization, atomic failure behavior and UI wiring. Extended the existing task-history workflow to include P208.44.
+- Exact-head CI and Windows/owner-device acceptance pending.
+- Next: stream result-share audit export alongside task history; then implement separately confirmed permanent purge and quota admission that refuses writes without deleting/overwriting user data.
