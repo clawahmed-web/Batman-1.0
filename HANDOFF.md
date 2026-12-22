@@ -1,3 +1,10 @@
+## P208.5 — legacy backup migration handoff (22 December 2026)
+- AssistantSessionStore.migrate_legacy_backups() copies valid legacy .json.bak files from the live conversation root into the selected external backup root. It preserves source copies and accepts an identical destination on retry.
+- It validates profile-hash filename association, snapshot schema, decoded sessions and destination bytes; it skips deleted/clearing profiles and fails on conflicting copies.
+- Window startup runs the migration before constructing AssistantSessionRegistry and reports copied/skipped/incomplete outcomes.
+- Backup quota exhaustion blocks migration without removing the legacy file; readable primary snapshots remain available.
+- Test matrix: 135 methods per pass, 405 per OS, 810 total executions across Ubuntu and Windows. CI still pending.
+
 ## P208.5 — recovery-backup root handoff (22 December 2026)
 - SessionStore accepts separate backup_directory and backup_quota_manager parameters. Without a separate directory, legacy same-folder .bak behavior remains unchanged for compatibility.
 - Window startup passes the configured Backups root and its own StorageQuotaManager.
