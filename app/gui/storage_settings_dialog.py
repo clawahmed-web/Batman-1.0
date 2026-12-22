@@ -246,20 +246,10 @@ class StorageSettingsDialog(QDialog):
                         raise ValueError("A configured storage folder cannot be removed without migration.")
                     if old_path is not None and new_path is not None:
                         from core.storage_migration import StorageMigrationService
-                        # Persist quota edits first. The migration service then
-                        # switches only the path, avoiding a second risky save.
-                        pre_migration = LibraryStorageSettings(
-                            conversation_root=self._current.conversation_root,
-                            conversation_quota_bytes=settings.conversation_quota_bytes,
-                            archive_root=self._current.archive_root,
-                            archive_quota_bytes=settings.archive_quota_bytes,
-                            backup_root=self._current.backup_root,
-                            backup_quota_bytes=settings.backup_quota_bytes,
-                            warning_ratio=settings.warning_ratio,
-                        )
-                        self._store.save(pre_migration)
+                        # Copy/verify first, then commit the new root and all
+                        # quota edits together in one atomic settings replacement.
                         self.migration_result = StorageMigrationService(self._store).migrate(
-                            kind, new_path
+                            kind, new_path, settings_override=settings
                         )
                         settings = self._store.load()
                     else:
