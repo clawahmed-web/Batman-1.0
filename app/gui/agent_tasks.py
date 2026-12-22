@@ -236,13 +236,15 @@ class AgentTaskPanel(QDialog):
              "Select a batch to filter the task list to its recipients."),
             (self.tasks, "Task results and history",
              "Select a task to inspect its status or use an available task action."),
-            (self.export_share_audit_button, "Export result-share audit metadata", "Export every result-share audit record owned by this assistant as JSON or CSV."),
+            (getattr(self, "export_share_audit_button", None), "Export result-share audit metadata", "Export every result-share audit record owned by this assistant as JSON or CSV."),
             (self.share_audit, "Result sharing audit",
              "Review metadata for result-sharing requests."),
             (self.revoke_share_button, "Revoke pending result share",
              "Withdraw the selected pending result-share request after confirmation."),
         )
         for widget, name, description in controls:
+            if widget is None:
+                continue
             widget.setAccessibleName(name)
             widget.setAccessibleDescription(description)
 
