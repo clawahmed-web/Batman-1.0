@@ -538,10 +538,6 @@ class AssistantSessionStore:
 
     def load(self, profile_id: str) -> tuple[AssistantSession, ...]:
         profile_id = self._profile(profile_id)
-        if self._quota_manager is not None:
-            self._quota_manager.snapshot()
-        if self._backup_quota_manager is not None:
-            self._backup_quota_manager.snapshot()
         source = self._path(profile_id)
         backup = self._backup_path(profile_id)
         # The marker is authoritative even if a crash or filesystem error left
@@ -549,6 +545,10 @@ class AssistantSessionStore:
         if self._path_exists(self._deleted_path(profile_id)) or self._path_exists(self._clearing_path(profile_id)):
             self._recovered_profiles.discard(profile_id)
             return ()
+        if self._quota_manager is not None:
+            self._quota_manager.snapshot()
+        if self._backup_quota_manager is not None:
+            self._backup_quota_manager.snapshot()
         try:
             return self._read_snapshot(source, profile_id)
         except FileNotFoundError:
