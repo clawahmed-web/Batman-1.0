@@ -1,0 +1,184 @@
+"""P208.3: validated local conversation backup and recovery behavior."""
+import tempfile
+import unittest
+from unittest.mock import patch
+from pathlib import Path
+
+from core.assistant_session_store import AssistantSessionStore
+from core.assistant_sessions import AssistantSessionRegistry
+
+
+class SessionBackupRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name) / "sessions"
+        self.store = AssistantSessionStore(self.directory)
+        self.registry = AssistantSessionRegistry(
+            lambda profile: profile in {"jarvis", "edith"},
+            max_sessions=16,
+            max_messages_per_session=20,
+        )
+
+    def test_corrupt_primary_recovers_last_valid_profile_snapshot(self):
+        session = self.registry.create("jarvis", title="Research")
+        self.store.save("jarvis", [session])
+        self.registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        latest = self.registry.get(session.session_id, profile_id="jarvis")
+        self.store.save("jarvis", [latest])
+
+        primary = self.store._path("jarvis")
+        backup = self.store._backup_path("jarvis")
+        self.assertTrue(backup.exists())
+        primary.write_text("{corrupt", encoding="utf-8")
+
+        restored = self.store.load("jarvis")
+        self.assertEqual(len(restored), 1)
+        self.assertEqual(restored[0].session_id, session.session_id)
+        self.assertEqual(restored[0].title, "Research")
+        self.assertEqual(restored[0].messages, ())
+        self.assertEqual(self.store.recovered_profiles, ("jarvis",))
+
+    def test_valid_primary_is_preferred_over_older_backup(self):
+        session = self.registry.create("jarvis")
+        self.store.save("jarvis", [session])
+        self.registry.append_exchange(session.session_id, "jarvis", "Q", "A")
+        self.store.save("jarvis", [self.registry.get(session.session_id, profile_id="jarvis")])
+
+        loaded = self.store.load("jarvis")
+        self.assertEqual(len(loaded[0].messages), 2)
+        self.assertEqual(self.store.recovered_profiles, ())
+
+    def test_first_snapshot_has_no_backup_until_a_second_valid_save(self):
+        session = self.registry.create("edith")
+        self.store.save("edith", [session])
+        self.assertFalse(self.store._backup_path("edith").exists())
+        self.store.save("edith", [session])
+        self.assertTrue(self.store._backup_path("edith").exists())
+
+    def test_clear_history_updates_backup_so_erased_messages_cannot_return(self):
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            store=self.store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis")
+        registry.append_exchange(session.session_id, "jarvis", "Private question", "Private answer")
+        registry.clear_history(session.session_id, profile_id="jarvis")
+        self.store._path("jarvis").write_text("damaged", encoding="utf-8")
+
+        restored = self.store.load("jarvis")
+        self.assertEqual(len(restored), 1)
+        self.assertEqual(restored[0].messages, ())
+        self.assertEqual(self.store.recovered_profiles, ("jarvis",))
+
+    def test_failed_clear_commit_restores_previous_backup_and_memory(self):
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            store=self.store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis")
+        registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        registry.rename(session.session_id, profile_id="jarvis", title="Before clear")
+        primary = self.store._path("jarvis")
+        backup = self.store._backup_path("jarvis")
+        previous_primary = primary.read_bytes()
+        previous_backup = backup.read_bytes()
+        real_replace = __import__("os").replace
+
+        def fail_primary_replace(source, destination):
+            if Path(destination) == primary:
+                raise OSError("simulated primary commit failure")
+            return real_replace(source, destination)
+
+        with patch("core.assistant_session_store.os.replace", side_effect=fail_primary_replace):
+            with self.assertRaisesRegex(RuntimeError, "could not be cleared"):
+                registry.clear_history(session.session_id, profile_id="jarvis")
+
+        self.assertEqual(primary.read_bytes(), previous_primary)
+        self.assertEqual(backup.read_bytes(), previous_backup)
+        self.assertEqual(len(registry.get(session.session_id, profile_id="jarvis").messages), 2)
+
+    def test_delete_updates_backup_so_deleted_session_cannot_return(self):
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            store=self.store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis")
+        registry.append_exchange(session.session_id, "jarvis", "Private question", "Private answer")
+        self.assertTrue(registry.delete(session.session_id, profile_id="jarvis"))
+        self.store._path("jarvis").write_text("damaged", encoding="utf-8")
+
+        self.assertEqual(self.store.load("jarvis"), ())
+        self.assertEqual(self.store.recovered_profiles, ("jarvis",))
+
+    def test_store_delete_removes_primary_and_backup(self):
+        session = self.registry.create("edith")
+        self.store.save("edith", [session])
+        self.store.save("edith", [session])
+        self.assertTrue(self.store._path("edith").exists())
+        self.assertTrue(self.store._backup_path("edith").exists())
+        self.assertTrue(self.store.delete("edith"))
+        self.assertFalse(self.store._path("edith").exists())
+        self.assertFalse(self.store._backup_path("edith").exists())
+        self.assertFalse(self.store.delete("edith"))
+
+    def test_corrupt_primary_and_backup_fail_closed(self):
+        session = self.registry.create("jarvis")
+        self.store.save("jarvis", [session])
+        self.store.save("jarvis", [session])
+        self.store._path("jarvis").write_text("{broken primary", encoding="utf-8")
+        self.store._backup_path("jarvis").write_text("{broken backup", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Primary and backup"):
+            self.store.load("jarvis")
+
+    def test_failed_primary_replace_keeps_previous_primary_and_backup_valid(self):
+        session = self.registry.create("jarvis", title="Before")
+        self.store.save("jarvis", [session])
+        previous = self.store._path("jarvis").read_bytes()
+        changed = self.registry.rename(session.session_id, profile_id="jarvis", title="After")
+        real_replace = __import__("os").replace
+
+        def fail_primary_replace(source, destination):
+            if Path(destination) == self.store._path("jarvis"):
+                raise OSError("simulated replace failure")
+            return real_replace(source, destination)
+
+        with patch("core.assistant_session_store.os.replace", side_effect=fail_primary_replace):
+            with self.assertRaises(OSError):
+                self.store.save("jarvis", [changed])
+
+        self.assertEqual(self.store._path("jarvis").read_bytes(), previous)
+        self.assertEqual(self.store.load("jarvis")[0].title, "Before")
+        self.assertEqual(self.store._backup_path("jarvis").read_bytes(), previous)
+        self.assertEqual(list(self.directory.glob("*.tmp")), [])
+
+    def test_recovery_is_profile_scoped(self):
+        jarvis = self.registry.create("jarvis")
+        edith = self.registry.create("edith")
+        self.store.save("jarvis", [jarvis])
+        self.store.save("jarvis", [jarvis])
+        self.store.save("edith", [edith])
+        self.store._path("jarvis").write_text("not-json", encoding="utf-8")
+
+        self.assertEqual(self.store.load("edith")[0].profile_id, "edith")
+        self.assertEqual(self.store.load("jarvis")[0].profile_id, "jarvis")
+        self.assertEqual(self.store.recovered_profiles, ("jarvis",))
+
+    def test_save_after_recovery_repairs_primary_without_rotating_corrupt_file(self):
+        session = self.registry.create("jarvis")
+        self.store.save("jarvis", [session])
+        self.store.save("jarvis", [session])
+        self.store._path("jarvis").write_text("broken", encoding="utf-8")
+        recovered = self.store.load("jarvis")
+        self.assertEqual(len(recovered), 1)
+        self.store.save("jarvis", recovered)
+        self.assertEqual(self.store.recovered_profiles, ())
+        self.assertEqual(self.store.load("jarvis"), recovered)
+        self.assertNotEqual(self.store._path("jarvis").read_text(encoding="utf-8"), "broken")
+
+
+if __name__ == "__main__":
+    unittest.main()

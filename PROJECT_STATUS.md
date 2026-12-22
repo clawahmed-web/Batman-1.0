@@ -1,3 +1,27 @@
+# BATMAN 1.0 — project status through P208.3
+
+## Integrated and active
+- Latest mainline merge: P173 / PR #188.
+- P174–P199: interface/accessibility stack.
+- P200–P207: interactive conversation sessions.
+- P208 / PR #228: local JSON store adapter.
+- P208.1 / PR #230: strict snapshot validation.
+- P208.2 / PR #233: automatic persistence and restart restoration.
+- P208.3 / PR #234: backup/recovery and recovery warning; branch `qa/p208-3-session-backup-recovery`, stacked on P208.2. Exact-head CI pending.
+
+## Persistence status
+- Conversations are automatically persisted by the session registry and restored when the hub initializes.
+- Each assistant has a separate local snapshot and last-known-good backup.
+- Valid primary snapshots take precedence; damaged primaries may recover from validated backups with an explicit UI warning.
+- Explicit clear/delete updates both copies, preventing deleted transcript content from being restored; store-level profile deletion removes both files.
+- Both copies invalid: fail closed.
+- Files remain plaintext local JSON; no cloud synchronization or encryption.
+- Manual Windows restart/recovery acceptance is not complete.
+
+## Next acceptance
+Exact-head Ubuntu/Windows CI, then manual Windows close/relaunch/reopen/continue and corruption recovery acceptance. No claim of completed device testing.
+
+---
 # BATMAN 1.0 — project status through P208.2
 
 ## Integrated and active

@@ -154,7 +154,7 @@ class AssistantSessionRegistry:
             pinned=bool(row.get("pinned", False)),
         )
 
-    def _persist_profile(self, profile_id: str) -> None:
+    def _persist_profile(self, profile_id: str, *, preserve_backup: bool = True) -> None:
         """Durably replace one profile snapshot when persistence is configured."""
         if self._store is None:
             return
@@ -163,7 +163,10 @@ class AssistantSessionRegistry:
             for session_id, row in self._sessions.items()
             if row["profile_id"] == profile_id
         ]
-        self._store.save(profile_id, sessions)
+        if preserve_backup:
+            self._store.save(profile_id, sessions)
+        else:
+            self._store.save(profile_id, sessions, preserve_backup=False)
 
     @staticmethod
     def _copy_row(row: dict) -> dict:
@@ -338,7 +341,7 @@ class AssistantSessionRegistry:
             row["messages"].clear()
             row["updated_at"] = time.time()
             try:
-                self._persist_profile(profile_id)
+                self._persist_profile(profile_id, preserve_backup=False)
             except Exception as exc:
                 self._sessions[session_id] = previous
                 raise RuntimeError("Conversation history could not be cleared on disk") from exc
@@ -373,7 +376,7 @@ class AssistantSessionRegistry:
             previous = self._copy_row(row)
             del self._sessions[session_id]
             try:
-                self._persist_profile(profile_id)
+                self._persist_profile(profile_id, preserve_backup=False)
             except Exception as exc:
                 self._sessions[session_id] = previous
                 raise RuntimeError("Conversation deletion could not be saved") from exc

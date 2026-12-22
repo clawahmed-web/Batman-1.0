@@ -3739,10 +3739,26 @@ class MainWindow(QMainWindow):
             if self._assistant_session_registry is None:
                 from core.assistant_session_store import AssistantSessionStore
                 from core.paths import data
+                session_store = AssistantSessionStore(data("conversations"))
                 self._assistant_session_registry = AssistantSessionRegistry(
-                    store=AssistantSessionStore(data("conversations")),
+                    store=session_store,
                     restore_profiles=tuple(profiles),
                 )
+                recovered_profiles = session_store.recovered_profiles
+                if recovered_profiles:
+                    recovered_names = [
+                        str(getattr(profiles.get(profile_id), "display_name", profile_id))
+                        for profile_id in recovered_profiles
+                    ]
+                    QMessageBox.warning(
+                        self,
+                        "Conversation backup restored",
+                        "Some conversation data could not be read from its latest file. "
+                        "BATMAN restored the last valid local backup for: "
+                        + ", ".join(recovered_names)
+                        + ". Recent changes after that backup may be missing. "
+                        "Continue using Conversations to save new changes.",
+                    )
             if self._assistant_conversation_hub is None:
                 self._assistant_conversation_hub = AssistantConversationHub(
                     self._assistant_session_registry,
