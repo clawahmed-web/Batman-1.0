@@ -1,19 +1,20 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Mainline
-- P170 / PR #181 merged as `cd7278ee8d7359902d62f941c2c765210561f381`; exact-head validation 43/43 passed.
-- P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; exact-head validation 52/52 passed.
-- P171 delivers accessibility metadata for Avatar Studio's profile, expression, appearance, VRM management, status and progress controls.
+- P170 / PR #181 merged; 43/43 exact-head workflows passed.
+- P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
+- P172 / PR #184 merged as `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
 
 ## Active sequence
-- P172 / PR #183: `qa/p172-main-window-accessibility-clean`, now based directly on main. Adds accessibility metadata for main navigation, command entry/send, audio/interruption, setup drawer and daily controls.
-- P172 focused Ubuntu/Windows workflow passed on the previous equivalent patch head; rerun exact-head broad checks after the clean branch retarget.
-- Next: finish P172 exact-head validation, merge, then continue auditing remaining interface workflows and complete product requirements.
+- P173: `qa/p173-provider-panel-accessibility-clean`, based directly on main. Adds accessible metadata to engine modes, provider selectors, dynamic fields, provider actions and status output.
+- P174: audio device panel accessibility, stacked on P173.
+- Preserve P173 → P174 order. Merge P173 first, then rebase/retarget P174 to main and validate its exact head.
+- P001–P200 cover the entire BATMAN product, not only the interface. Continue through the full product roadmap after these interface patches.
 
-## Whole-product scope and acceptance
-- P001–P200 cover the entire BATMAN 1.0 product, not just the interface.
-- Continue source-backed feature work without waiting for physical-device sessions. Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual acceptance remain separate deferred gates.
-- Do not call the interface complete until its full code-level requirements are audited and implemented. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+## Acceptance boundaries
+- Continue code and automated tests without waiting for physical-device sessions.
+- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual acceptance remain separate deferred gates.
+- Do not declare the interface complete until its code-level requirements are audited and implemented. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
 - P200 is not an automatic completion certificate; add patches if verified product gaps remain.
 
 > Historical status snapshots below are retained for traceability and superseded by this verified continuation block.

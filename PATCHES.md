@@ -1,8 +1,10 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
-- P170 merged as PR #181: `cd7278ee8d7359902d62f941c2c765210561f381`; 43/43 exact-head workflows passed.
-- P171 merged as PR #182: `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed. Avatar Studio accessibility controls and status/progress metadata are implemented.
-- P172 active as PR #183 on `qa/p172-main-window-accessibility-clean`, directly based on main. Adds accessible names/descriptions to main navigation, command entry/send, audio/interruption, quick drawer and daily controls.
+- P170 merged as PR #181; 43/43 exact-head workflows passed.
+- P171 merged as PR #182: `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
+- P172 merged as PR #184: `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
+- P173 active on `qa/p173-provider-panel-accessibility-clean`: provider mode cards, service selectors, generated fields, actions and status accessibility.
+- P174 active on `qa/p174-audio-device-panel-accessibility-clean`, stacked on P173: device selection, live input/output tests, routing status, volume and apply/close accessibility.
 - P001–P200 cover the whole BATMAN product, not only the UI.
 - Physical-device acceptance remains deferred and must not block source/test development. Do not claim device acceptance from CI.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.

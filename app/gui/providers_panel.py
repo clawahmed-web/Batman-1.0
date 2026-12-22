@@ -149,6 +149,10 @@ class ProvidersOverlay(_HudOverlay):
                 border-radius: 8px;
             }}
         """)
+        self.setAccessibleName("Engine and providers settings")
+        self.setAccessibleDescription(
+            "Choose the conversation engine, speech and language providers, background request model, and coding model."
+        )
         self.setFixedWidth(self._OW)
 
         outer = QVBoxLayout(self)
@@ -156,6 +160,7 @@ class ProvidersOverlay(_HudOverlay):
         outer.setSpacing(10)
 
         title = QLabel("🔌  ENGINE  &  PROVIDERS")
+        title.setAccessibleName("Engine and providers")
         title.setFont(hud_font(13, QFont.Weight.Bold))
         title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         outer.addWidget(title)
@@ -190,6 +195,10 @@ class ProvidersOverlay(_HudOverlay):
 
         # ── Body ────────────────────────────────────────────────────────────
         self._scroll = QScrollArea()
+        self._scroll.setAccessibleName("Provider configuration options")
+        self._scroll.setAccessibleDescription(
+            "Scroll through speech recognition, language model, speech synthesis, background request and coding provider settings."
+        )
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setStyleSheet(
@@ -214,6 +223,10 @@ class ProvidersOverlay(_HudOverlay):
         # Built BEFORE the body, because `_rebuild_body` writes into it — and
         # added to the layout after, so it still sits under the scroll area.
         self._footer = QLabel("")
+        self._footer.setAccessibleName("Provider configuration summary")
+        self._footer.setAccessibleDescription(
+            "Summarizes which provider stages are configured and what happens when settings are applied."
+        )
         self._footer.setWordWrap(True)
         self._footer.setFont(hud_font(7))
         self._footer.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
@@ -232,6 +245,10 @@ class ProvidersOverlay(_HudOverlay):
 
         row = QHBoxLayout(); row.setSpacing(8)
         apply_btn = QPushButton("▸  SAVE  &&  APPLY")     # && — a lone & is a Qt shortcut marker
+        apply_btn.setAccessibleName("Save and apply provider settings")
+        apply_btn.setAccessibleDescription(
+            "Save the selected engine and provider configuration. Reconnect the conversation only if its active engine settings changed."
+        )
         apply_btn.setFixedHeight(34)
         apply_btn.setFont(hud_font(9, QFont.Weight.Bold))
         apply_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -244,6 +261,8 @@ class ProvidersOverlay(_HudOverlay):
         row.addWidget(apply_btn, 2)
 
         close = QPushButton("CLOSE")
+        close.setAccessibleName("Close provider settings")
+        close.setAccessibleDescription("Close this panel without applying the current unsaved form state.")
         close.setFixedHeight(34)
         close.setFont(hud_font(9))
         close.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -261,6 +280,8 @@ class ProvidersOverlay(_HudOverlay):
     def _mode_card(self, title: str, body: str, value: str) -> QPushButton:
         b = QPushButton()
         b.setCheckable(True)
+        b.setAccessibleName(title.replace("☁", "").replace("🖥", "").strip())
+        b.setAccessibleDescription(body)
         b.setMinimumHeight(84)
         b.setCursor(Qt.CursorShape.PointingHandCursor)
         b.setText(f"{title}\n\n{body}")
@@ -420,6 +441,8 @@ class ProvidersOverlay(_HudOverlay):
 
     def _combo(self) -> QComboBox:
         box = _ScrollSafeCombo()
+        box.setAccessibleName("Provider option")
+        box.setAccessibleDescription("Choose a value for this provider setting.")
         box.setFont(hud_font(8))
         box.setFixedHeight(29)
         box.setStyleSheet(
@@ -434,6 +457,8 @@ class ProvidersOverlay(_HudOverlay):
 
     def _line(self, text: str = "") -> QLineEdit:
         w = QLineEdit(text)
+        w.setAccessibleName("Provider setting")
+        w.setAccessibleDescription("Enter the value for this provider setting.")
         w.setFont(hud_font(8))
         w.setFixedHeight(27)
         w.setStyleSheet(
@@ -442,8 +467,11 @@ class ProvidersOverlay(_HudOverlay):
             f"QLineEdit:focus {{ border-color: {C.PRI_DIM}; }}")
         return w
 
-    def _btn(self, text: str, slot, colour: str = None) -> QPushButton:
+    def _btn(self, text: str, slot, colour: str = None,
+             accessible_name: str = None, description: str = None) -> QPushButton:
         b = QPushButton(text)
+        b.setAccessibleName(accessible_name or text.replace("↻", "").replace("⌃", "").replace("⌄", "").strip())
+        b.setAccessibleDescription(description or f"{accessible_name or text} for this provider.")
         b.setFixedHeight(25)
         b.setFont(hud_font(7, QFont.Weight.Bold))
         b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -637,6 +665,8 @@ class ProvidersOverlay(_HudOverlay):
             return f"{label}{'   —  ' + note if note else ''}"
 
         box = self._service_combo(slot, ("— not set —", ""), fmt)
+        box.setAccessibleName(f"Select {name.lower()} provider")
+        box.setAccessibleDescription(f"Choose the service used for {what.lower()}.")
         sid = self._pipe.get(slot, "")
         self._select(box, sid)
         box.currentIndexChanged.connect(
@@ -729,6 +759,13 @@ class ProvidersOverlay(_HudOverlay):
                         or stored.get(f.key, f.default) or "")), f)
                 continue
             w = self._make_widget(pid, f, stored.get(f.key, f.default))
+            w.setAccessibleName(f"Provider setting: {f.label}")
+            detail = f.hint or f"Configure {f.label.lower()} for this provider."
+            requirement = "Required." if f.required else "Optional."
+            w.setAccessibleDescription(f"{requirement} {detail}")
+            if isinstance(w, QComboBox) and w.isEditable() and w.lineEdit() is not None:
+                w.lineEdit().setAccessibleName(f"Provider setting: {f.label}")
+                w.lineEdit().setAccessibleDescription(f"{requirement} {detail}")
             if f.advanced:
                 advanced.append((f, w))
             else:
@@ -750,22 +787,34 @@ class ProvidersOverlay(_HudOverlay):
 
         # Buttons and status.
         status = self._label("", 7, C.TEXT_DIM)
+        status.setAccessibleName(f"Provider status: {decl.get('label', pid)}")
+        status.setAccessibleDescription("Reports the result of testing or preparing this provider.")
         self._status[pid] = status
 
         brow = QHBoxLayout(); brow.setSpacing(6)
-        brow.addWidget(self._btn("TEST", lambda _=0, p=pid: self._test(p), C.PRI))
+        brow.addWidget(self._btn(
+            "TEST", lambda _=0, p=pid: self._test(p), C.PRI,
+            f"Test {decl.get('label', pid)}",
+            "Check whether this provider can be reached with the current settings."))
         # Not "LIST" any more: the list arrives on its own when a service is
         # chosen. This is the button for when it did not — the server was
         # starting up, or a model has just been pulled.
         if any(k in shown for k in ("model", "voice_id", "voice")):
-            brow.addWidget(self._btn("↻ REFRESH", lambda _=0, p=pid: self._list(p)))
+            brow.addWidget(self._btn(
+                "↻ REFRESH", lambda _=0, p=pid: self._list(p),
+                accessible_name=f"Refresh {decl.get('label', pid)} models or voices",
+                description="Fetch the available models or voices from this provider."))
         if advanced:
             brow.addWidget(self._btn(
                 ("⌃ LESS" if self._more.get(pid) else "⌄ MORE"),
-                lambda _=0, p=pid: self._toggle_more(p)))
+                lambda _=0, p=pid: self._toggle_more(p),
+                accessible_name=("Show advanced " if not self._more.get(pid) else "Hide advanced ") + f"{decl.get('label', pid)} settings",
+                description="Expand or collapse optional advanced provider fields."))
         if not decl.get("_available", True) and decl.get("install"):
-            brow.addWidget(self._btn(f"INSTALL {decl['install']}",
-                                     lambda _=0, p=pid: self._install(p), C.ACC2))
+            brow.addWidget(self._btn(
+                f"INSTALL {decl['install']}", lambda _=0, p=pid: self._install(p), C.ACC2,
+                f"Install {decl.get('label', pid)} dependency",
+                f"Install the optional {decl['install']} dependency required by this provider."))
         brow.addStretch(1)
         holder = QWidget()
         holder.setStyleSheet("background: transparent; border: none;")
@@ -848,11 +897,17 @@ class ProvidersOverlay(_HudOverlay):
 
         self._sidecar_combo = self._service_combo(
             "llm", ("Gemini only  —  the way it has always been", ""), fmt)
+        self._sidecar_combo.setAccessibleName("Background requests provider")
+        self._sidecar_combo.setAccessibleDescription(
+            "Choose the language model used for document reading, screen analysis and other background requests."
+        )
         self._select(self._sidecar_combo, sid)
         self._sidecar_combo.currentIndexChanged.connect(self._sidecar_changed)
         lay.addWidget(self._sidecar_combo)
 
         self._first_combo = self._combo()
+        self._first_combo.setAccessibleName("Background requests provider priority")
+        self._first_combo.setAccessibleDescription("Choose which background-request provider is tried first.")
         self._first_combo.addItem("Try Gemini first  —  faster", "after")
         self._first_combo.addItem(
             "Try the other one first  —  keeps more on your machine", "before")
@@ -899,6 +954,10 @@ class ProvidersOverlay(_HudOverlay):
 
         self._coding_combo = self._service_combo(
             "llm", ("Same as background requests", ""), fmt)
+        self._coding_combo.setAccessibleName("Coding assistant provider")
+        self._coding_combo.setAccessibleDescription(
+            "Choose the language model used to plan, write and repair software projects."
+        )
         # The sponsor's model sits directly under the default, where it is the
         # first real choice anybody sees — not buried twelfth in the list.
         for i in range(self._coding_combo.count()):
