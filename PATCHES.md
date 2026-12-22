@@ -8,7 +8,8 @@
 - P175 active as PR #190: Persona Library and assistant-profile creation dialogs.
 - P176 active as PR #191: Customize Assistant labels and keyboard-operated hue wheel.
 - P177 active as PR #192: plugin discovery, built-in/broken states and state-aware enable/disable descriptions.
-- P178 active on `qa/p178-permission-manager-accessibility`: sensitive-action confirmation, scoped data-sharing approval and grant revocation accessibility.
+- P178 active as PR #193: confirmation, scoped data-sharing approval and persistent grant revocation accessibility.
+- P179 active on `qa/p179-memory-panel-accessibility`: profile-scoped memory viewer, storage/privacy summary, fact metadata and category-specific removal.
 - P001–P200 cover the whole BATMAN product, not only the UI.
 - Physical-device acceptance remains deferred and must not block source/test development. Do not claim device acceptance from CI.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
