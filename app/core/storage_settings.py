@@ -121,9 +121,25 @@ class LibraryStorageSettingsStore:
     def path(self) -> Path:
         return self._path
 
+    def _validate_external_location(self, settings: LibraryStorageSettings) -> None:
+        config_path = self._path.resolve(strict=False)
+        for field in _LOCATION_FIELDS:
+            value = getattr(settings, field)
+            if value is None:
+                continue
+            root = Path(value).expanduser().resolve(strict=False)
+            if config_path == root or root in config_path.parents:
+                raise ValueError("Storage settings must be kept outside managed data roots")
+
     def save(self, settings: LibraryStorageSettings) -> Path:
         if not isinstance(settings, LibraryStorageSettings):
             raise ValueError("settings must be LibraryStorageSettings")
+        self._validate_external_location(settings)
+        try:
+            if self._path.is_symlink():
+                raise ValueError("Storage settings path cannot be a symbolic link")
+        except OSError as exc:
+            raise ValueError("Storage settings path cannot be inspected") from exc
         self._path.parent.mkdir(parents=True, exist_ok=True)
         payload = json.dumps(
             settings.to_dict(), ensure_ascii=False, sort_keys=True,
@@ -165,13 +181,21 @@ class LibraryStorageSettingsStore:
 
     def load(self) -> LibraryStorageSettings | None:
         try:
-            raw = self._path.read_text(encoding="utf-8")
+            info = self._path.lstat()
         except FileNotFoundError:
             return None
-        if len(raw.encode("utf-8")) > 64 * 1024:
-            raise ValueError("Storage settings file exceeds size limit")
+        except OSError as exc:
+            raise ValueError("Storage settings file cannot be inspected") from exc
+        if self._path.is_symlink() or info.st_size > 64 * 1024:
+            raise ValueError("Storage settings file is unsafe or too large")
+        try:
+            raw = self._path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
+            raise ValueError("Storage settings file cannot be read") from exc
         try:
             value = json.loads(raw)
         except (json.JSONDecodeError, RecursionError) as exc:
             raise ValueError("Storage settings file is corrupt") from exc
-        return LibraryStorageSettings.from_dict(value)
+        settings = LibraryStorageSettings.from_dict(value)
+        self._validate_external_location(settings)
+        return settings
