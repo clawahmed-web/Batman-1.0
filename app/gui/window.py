@@ -3740,7 +3740,7 @@ class MainWindow(QMainWindow):
                 self._assistant_session_registry = AssistantSessionRegistry()
             if self._assistant_conversation_service is None:
                 self._assistant_conversation_service = AssistantConversationService.from_config(
-                    self._assistant_session_registry, log=self.write_log
+                    self._assistant_session_registry, log=lambda message: self._log.append_log(message)
                 )
             profiles = initialize_profiles()
             if self._assistant_conversation_hub is None:
