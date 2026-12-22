@@ -1,3 +1,24 @@
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
+> This block is the current branch-aware status. Older continuation snapshots below are retained as history and must not override it.
+
+## Integration baseline
+- `main` HEAD: `910535052c75b7af72d23701547011d40955d0d4`.
+- Latest verified integrated feature: P172 / PR #184, merge `dc82c57c98f9f36f3f830419c8ced603ed197e20`.
+- P172 exact-head validation: 54/54 workflows passed. This is the latest fully verified integrated checkpoint, not the latest development work.
+
+## Active development
+- P208.27: `qa/p208-27-ci-doc-trigger-scope`, PR #260 (Draft), exact head `7bbd976ace114b069df7f8b5a09bb33e743341c6`, stacked on P208.26 / PR #259.
+- P208.27 removes shared patch-document path triggers from 24 unrelated audio/shutdown and approval workflows and adds a focused trigger audit.
+- At the recorded audit snapshot, 24 exact-head pull-request workflow runs were queued; no P208.27 test success is claimed.
+- P208.28 continuation documentation reconciliation: `qa/p208-28-continuation-doc-reconciliation`, stacked on P208.27. This patch reconciles the top-level project status documents and adds a documentation consistency regression.
+
+## Product scope and acceptance
+- P001–P200 describe the whole product roadmap, not an interface-only roadmap. P208 extends it because source review found additional conversation-storage and recovery gaps.
+- The active stack contains independent assistant sessions, provider routing, separate conversation windows, search/rename/pinning/export/capacity/clear-history, local persistence, backup recovery, profile lifecycle, quota review, verified migration and recovery-integrity safeguards.
+- Owner-device Windows/Linux GUI, screen-reader, physical audio, Android pairing, external-drive and browser/WebGL/VRM acceptance remain separate from automated CI.
+- The interface is not declared complete. The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
 ## Latest continuation — P208.3 (22 December 2026)
 - P208.3 adds a validated last-known-good backup for each assistant's local conversation snapshot. A damaged primary snapshot can fall back to the previous validated snapshot; the UI explicitly warns that the newest changes may be missing.
 - Snapshot writes use a same-directory temporary file, flush/fsync, atomic replace, and parent-directory fsync where supported. A corrupt primary is never rotated over a known-good backup.

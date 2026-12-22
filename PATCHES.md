@@ -1,3 +1,18 @@
+# P208.28 continuation documentation reconciliation
+
+- Reconciles the current continuation state across README.md, PATCHES.md, PROJECT_STATUS.md, HANDOFF.md and NEXT_PATCH.md.
+- Records the actual integration baseline separately from the newer unmerged development stack.
+- Adds a regression test and focused Ubuntu documentation-consistency workflow.
+- Does not merge, retarget, rewrite or otherwise alter the P208.27 / PR #260 history.
+- Validation is pending on the exact P208.28 head; no test pass is claimed.
+
+## P208.27 — CI documentation-trigger isolation
+- Branch: `qa/p208-27-ci-doc-trigger-scope`; PR #260 (Draft).
+- Exact head: `7bbd976ace114b069df7f8b5a09bb33e743341c6`; stacked on P208.26 / PR #259.
+- Removed shared `PATCHES.md`, `NEXT_PATCH.md`, `HANDOFF.md` and `PROJECT_STATUS.md` path filters from 24 unrelated P133–P156/P106 workflows while retaining their runtime/test/workflow triggers.
+- Added a focused audit for shared-document trigger isolation and duplicate push/PR execution.
+- Exact-head snapshot: 24 workflow runs queued; no success is claimed.
+
 ## P208.5 — manual recovery-backup cleanup (22 December 2026)
 - Manage Storage lists active conversations, external recovery snapshots and legacy same-folder recovery copies by assistant and size. Verified legacy duplicates remain visible until the user explicitly removes them.
 - Users must explicitly select backup files and confirm permanent removal. The confirmation warns that deleting a recovery backup removes that profile's last local fallback copy.

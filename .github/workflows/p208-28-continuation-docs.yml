@@ -1,0 +1,27 @@
+name: BATMAN P208.28 continuation documentation consistency
+on:
+  pull_request:
+    branches: [qa/p208-27-ci-doc-trigger-scope]
+    paths:
+      - "README.md"
+      - "PATCHES.md"
+      - "PROJECT_STATUS.md"
+      - "HANDOFF.md"
+      - "NEXT_PATCH.md"
+      - "handoff/P208.28.md"
+      - "tests/test_p208_28_continuation_docs.py"
+      - ".github/workflows/p208-28-continuation-docs.yml"
+permissions:
+  contents: read
+jobs:
+  documentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify continuation document consistency
+        run: python -m unittest discover -s tests -p 'test_p208_28_continuation_docs.py' -v

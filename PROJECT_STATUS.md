@@ -1,3 +1,23 @@
+# BATMAN 1.0 — verified branch-aware status (22 December 2026)
+
+## Integration baseline
+- Main HEAD: `910535052c75b7af72d23701547011d40955d0d4`.
+- Latest verified integrated feature: P172 / PR #184, merge `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
+- The later P173–P208 work is not represented by the mainline integration point unless and until its dependency chain is merged.
+
+## Active continuation
+- P208.27 branch: `qa/p208-27-ci-doc-trigger-scope`; PR #260 is Draft; head `7bbd976ace114b069df7f8b5a09bb33e743341c6`; parent P208.26 / PR #259.
+- P208.27 removes global shared-document triggers from 24 unrelated workflows and adds a focused audit. Its exact-head snapshot had 24 queued workflow runs and no completed validation.
+- P208.28 continuation documentation reconciliation: `qa/p208-28-continuation-doc-reconciliation`, stacked on P208.27; documentation/test consistency work only.
+- P208.26 exact head `4cfc9469771da2c844b0aa1d02761a0ed7945e49`; 24 queued workflow runs at the same snapshot. P208.25 and earlier recovery-hardening heads also showed queued runs. Treat the stack as unvalidated until exact-head results complete.
+
+## Product and acceptance boundaries
+- P001–P200 are whole-product patches; P208 is a justified extension for additional verified storage/session gaps.
+- Session storage is local plaintext, not encryption. The session store and quota code document that limitation.
+- Storage quota applies to cooperating writers using reservations; do not claim universal application-wide quota coverage without auditing every persistent writer.
+- Manual Windows/Linux UI, screen-reader, physical audio, Android, external-drive and browser/WebGL/VRM acceptance remain separate from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
 # BATMAN 1.0 — verified status (22 December 2026)
 
 ## Integration baseline
