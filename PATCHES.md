@@ -1980,3 +1980,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Keeps each root usage-only; does not assign quotas or alter task retention. Does not register the broad `memory` parent, avoiding overlap and double-counting.
 - Adds focused tests for path alignment, independent measurement, missing roots and overlap rejection; Ubuntu workflow also reruns P208.30 inventory tests.
 - Storage Review UI wiring, cloud/server roots, user review/export controls for task artifacts, and removal/replacement of automatic retention remain follow-ups. No Windows/owner-device acceptance claimed.
+
+
+## P208.34 — task storage visibility in Manage Storage (candidate)
+- Branch: `qa/p208-34-task-storage-review-integration`, stacked on P208.33 / PR #267.
+- Integrates the verified desktop task workspace, generated reports and task-history SQLite database into the Storage Review usage summary as separate usage-only categories.
+- Unavailable roots are displayed as unavailable, not zero; no quota is invented for these categories.
+- Adds formatter, UI wiring and focused tests for measured/not-created/unavailable states and source integration.
+- Task-item selection/export/delete, server task roots and retention-policy reconciliation remain follow-ups. No automatic cleanup or writer quota enforcement introduced.
