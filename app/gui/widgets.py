@@ -1239,14 +1239,47 @@ class IconButton(QPushButton):
         super().__init__(parent)
         self._kind, self._label, self._colour = kind, str(text or ""), colour
         self._compact = not text
+        self._auto_accessible_name = ""
+        self._auto_accessible_description = ""
+        self._sync_accessible_metadata()
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         if self._compact:
             self.setFixedSize(size, size)
         else:
             self.setFixedHeight(size)
             self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setStyleSheet("QPushButton { background: transparent; border: none; }")
+
+    _ACCESSIBLE_KINDS = {
+        "mic": "Toggle microphone",
+        "mic_off": "Enable microphone",
+        "stop": "Stop assistant response",
+        "send": "Send message",
+        "plus": "Add item",
+        "close": "Close panel",
+        "look": "View details",
+        "plug": "Plugin action",
+        "chip": "Hardware details",
+        "sound": "Audio output",
+        "gear": "Open settings",
+        "sliders": "Adjust settings",
+        "expand": "Expand view",
+    }
+
+    def _sync_accessible_metadata(self) -> None:
+        name = self._label.strip() or self._ACCESSIBLE_KINDS.get(
+            self._kind, f"{str(self._kind).replace('_', ' ').title()} action"
+        )
+        description = f"{name}. Activate to perform this action."
+        current_name = self.accessibleName()
+        if not current_name or current_name == self._auto_accessible_name:
+            self.setAccessibleName(name)
+            self._auto_accessible_name = name
+        current_description = self.accessibleDescription()
+        if not current_description or current_description == self._auto_accessible_description:
+            self.setAccessibleDescription(description)
+            self._auto_accessible_description = description
 
     def set_look(self, kind: str | None = None, text: str | None = None,
                  colour: str | None = None) -> None:
@@ -1255,10 +1288,12 @@ class IconButton(QPushButton):
         if text is not None:
             self._label = str(text)
         self._colour = colour
+        self._sync_accessible_metadata()
         self.update()
 
     def setText(self, text) -> None:          # noqa: N802 - Qt naming
         self._label = str(text or "")
+        self._sync_accessible_metadata()
         self.update()
 
     def text(self) -> str:
@@ -1568,21 +1603,47 @@ class RoutineRow(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedHeight(40)
+        self.setAccessibleName("Scheduled routine")
+        self.setAccessibleDescription("Select a routine to view it. Press Enter to open or Space to toggle its enabled state.")
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._routine: dict | None = None
 
     def set_routine(self, routine: dict | None) -> None:
         self._routine = routine
+        if routine:
+            name = str(routine.get("name") or "Unnamed routine")
+            enabled = "enabled" if routine.get("enabled") else "disabled"
+            when = str(routine.get("_when") or "not scheduled")
+            self.setAccessibleName(f"Routine: {name}")
+            self.setAccessibleDescription(
+                f"{name}. Status: {enabled}. Next run: {when}. Press Enter to open or Space to toggle."
+            )
+        else:
+            self.setAccessibleName("Scheduled routine")
+            self.setAccessibleDescription("No routine selected.")
         self.update()
 
     def mousePressEvent(self, e):
         r = self._routine
         if not r or e.button() != Qt.MouseButton.LeftButton:
             return
+        self.setFocus(Qt.FocusReason.MouseFocusReason)
         if e.position().x() >= self.width() - self.SWITCH_W - 6:
             self.toggled.emit(r["id"], not r.get("enabled"))
         else:
             self.clicked.emit(r["id"])
+
+    def keyPressEvent(self, e):
+        if self._routine and e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.clicked.emit(self._routine["id"])
+            e.accept()
+            return
+        if self._routine and e.key() == Qt.Key.Key_Space:
+            self.toggled.emit(self._routine["id"], not self._routine.get("enabled"))
+            e.accept()
+            return
+        super().keyPressEvent(e)
 
     def enterEvent(self, e):
         super().enterEvent(e)
@@ -1640,16 +1701,46 @@ class TaskRow(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedHeight(46)
+        self.setAccessibleName("Background task")
+        self.setAccessibleDescription("Select a background task to review its status and progress. Press Enter or Space to open.")
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._task: dict | None = None
 
     def set_task(self, task: dict | None) -> None:
         self._task = task
+        if task:
+            title = str(task.get("title") or "Background task")
+            status = str(task.get("status") or "unknown").replace("_", " ")
+            used = (task.get("used") or {}).get("seconds", 0)
+            budget = (task.get("budget") or {}).get("minutes", 0)
+            events = task.get("events") or []
+            latest = next(
+                (str(ev.get("text") or "")[:180] for ev in reversed(events)
+                 if ev.get("kind") in ("progress", "tool", "note", "finding") or status in ("failed", "waiting quota")),
+                ""
+            )
+            detail = f"{title}. Status: {status}. Time used: {float(used):.0f} seconds of {budget} minutes."
+            if latest:
+                detail += f" Latest update: {latest}"
+            self.setAccessibleName(f"Background task: {title}")
+            self.setAccessibleDescription(detail)
+        else:
+            self.setAccessibleName("Background task")
+            self.setAccessibleDescription("No background task selected.")
         self.update()
 
     def mousePressEvent(self, e):
         if self._task and e.button() == Qt.MouseButton.LeftButton:
+            self.setFocus(Qt.FocusReason.MouseFocusReason)
             self.clicked.emit(self._task["id"])
+
+    def keyPressEvent(self, e):
+        if self._task and e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.clicked.emit(self._task["id"])
+            e.accept()
+            return
+        super().keyPressEvent(e)
 
     def enterEvent(self, e):
         super().enterEvent(e)
@@ -1724,6 +1815,8 @@ class AppTiles(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setAccessibleName("Open applications")
+        self.setAccessibleDescription("Choose an open application to bring it to the foreground.")
         self._grid = QGridLayout(self)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setSpacing(6)
@@ -1739,6 +1832,7 @@ class AppTiles(QWidget):
             self._tiles.append(b)
         self._names: list[str] = []
         self._empty = QLabel("No other apps are open.")
+        self._empty.setAccessibleName("No other applications are open")
         self._empty.setFont(px_font(10))
         self._empty.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
         self._grid.addWidget(self._empty, self.MOST, 0, 1, self.COLS)
@@ -1758,6 +1852,9 @@ class AppTiles(QWidget):
                 # never cut at both ends.
                 room = max(40, (self.width() - self._grid.spacing()) // self.COLS - 18)
                 b.setText(b.fontMetrics().elidedText(name.upper(), Qt.TextElideMode.ElideRight, room))
+                b.setAccessibleName(f"Bring {name} to front")
+                state = "minimized" if minimized else "open"
+                b.setAccessibleDescription(f"{name} is currently {state}. Activate to bring it to the foreground.")
                 b.setToolTip(f"{name}{' (minimized)' if minimized else ''} - click to bring it to the front")
                 edge = C.TEXT_DIM if minimized else C.BORDER_B
                 b.setStyleSheet(
