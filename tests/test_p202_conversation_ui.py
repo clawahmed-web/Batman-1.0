@@ -45,6 +45,13 @@ class ConversationUiIntegrationTests(unittest.TestCase):
         self.assertIn("self._sessions_button.clicked.connect(self._open_assistant_conversations)", text)
         self.assertIn("AssistantConversationService.from_config(", text)
 
+    def test_worker_callbacks_are_guarded_during_main_window_shutdown(self):
+        dialog = source("app/gui/assistant_conversations.py")
+        window = source("app/gui/window.py")
+        self.assertIn("def prepare_close(self)", dialog)
+        self.assertIn("if not self._closing:", dialog)
+        self.assertIn("conversation_window.prepare_close()", window)
+
     def test_first_user_turn_names_the_conversation_and_refreshes_window_title(self):
         registry = source("app/core/assistant_sessions.py")
         window = source("app/gui/assistant_conversations.py")
