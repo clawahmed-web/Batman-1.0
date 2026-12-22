@@ -1,0 +1,52 @@
+name: BATMAN P208.17 refreshable storage audit
+
+on:
+  push:
+    branches:
+      - qa/p208-17-refreshable-storage-audit
+    paths:
+      - "app/gui/storage_review_dialog.py"
+      - "app/core/storage_quota.py"
+      - "tests/test_p208_7_storage_review_export.py"
+      - ".github/workflows/p208-17-refreshable-storage-audit.yml"
+  pull_request:
+    branches:
+      - qa/p208-16-single-pass-storage-audit
+    paths:
+      - "app/gui/storage_review_dialog.py"
+      - "tests/test_p208_7_storage_review_export.py"
+      - ".github/workflows/p208-17-refreshable-storage-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  refreshable-audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run storage review and quota regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_7_storage_review_export.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_5_storage_quota.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_5_storage_migration.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_5_conversation_archive.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_6_storage_item_transfer.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_8_export_collision_safety.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_9_archive_delete_management.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_12_storage_migration_runtime.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_13_migration_recovery_journal.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_14_source_inventory_consistency.py"
+          done
