@@ -114,14 +114,12 @@ class AssistantConversationWindow(QDialog):
         self._set_input_enabled(True)
         self._status.setText("Waiting for assistant response…")
         self._worker_text = text
-        threading.Thread(target=self._run_request, args=(text,), daemon=True,
+        threading.Thread(target=self._run_request, args=(self._session.session_id, self._session.profile_id, text), daemon=True,
                          name=f"batman-chat-{self._session.session_id[:8]}").start()
 
-    def _run_request(self, text: str):
+    def _run_request(self, session_id: str, profile_id: str, text: str):
         try:
-            session = self._service.respond(
-                self._session.session_id, self._session.profile_id, text
-            )
+            session = self._service.respond(session_id, profile_id, text)
             with self._signal_lock:
                 if not self._closing:
                     self._reply_ready.emit(session)
