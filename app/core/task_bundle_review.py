@@ -66,6 +66,20 @@ def _inside(root: Path, candidate: Path) -> bool:
         return False
 
 
+def _validate_directory_path(path: Path) -> bool:
+    """Reject symlinks in existing path components; return False if missing."""
+    current = Path(path.anchor)
+    for part in path.parts[1:]:
+        current = current / part
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            return False
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+            raise OSError("directory path contains an unsafe component")
+    return True
+
+
 def _regular_file(path: Path) -> os.stat_result:
     info = path.lstat()
     if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
@@ -116,9 +130,8 @@ class TaskBundleReviewService:
         bundles: list[TaskBundle] = []
         global_issues: list[str] = []
         try:
-            root_info = self.tasks_root.lstat()
-            if stat.S_ISLNK(root_info.st_mode) or not stat.S_ISDIR(root_info.st_mode):
-                raise OSError("task root is not a safe directory")
+            if not _validate_directory_path(self.tasks_root):
+                return TaskBundleInventory((), 0, 0, True, ())
             task_paths = sorted(self.tasks_root.glob("*.json"), key=lambda p: p.name.casefold())
         except FileNotFoundError:
             return TaskBundleInventory((), 0, 0, True, ())
@@ -127,8 +140,7 @@ class TaskBundleReviewService:
 
         report_root_safe = False
         try:
-            report_info = self.reports_root.lstat()
-            report_root_safe = stat.S_ISDIR(report_info.st_mode) and not stat.S_ISLNK(report_info.st_mode)
+            report_root_safe = _validate_directory_path(self.reports_root)
         except FileNotFoundError:
             report_root_safe = True  # no reports directory yet
         except OSError:
