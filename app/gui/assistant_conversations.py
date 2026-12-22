@@ -224,6 +224,13 @@ class AssistantConversationHub(QDialog):
         self._search.textChanged.connect(self.refresh)
         layout.addWidget(self._search)
 
+        self._capacity_status = QLabel()
+        self._capacity_status.setAccessibleName("Conversation storage capacity")
+        self._capacity_status.setAccessibleDescription(
+            "Shows how many in-memory conversation sessions are in use and the configured limit."
+        )
+        layout.addWidget(self._capacity_status)
+
         self._list = QListWidget()
         self._list.setAccessibleName("Saved in-memory conversations")
         self._list.setAccessibleDescription(
@@ -271,7 +278,13 @@ class AssistantConversationHub(QDialog):
         if not profile_id:
             return
         query = self._search.text().strip().casefold()
-        for session in self._registry.list_sessions(profile_id=profile_id):
+        sessions = self._registry.list_sessions(profile_id=profile_id)
+        self._capacity_status.setText(
+            f"{len(sessions)} for this assistant · "
+            f"{self._registry.total_sessions}/{self._registry.capacity} total sessions"
+        )
+        self._new.setEnabled(self._registry.total_sessions < self._registry.capacity)
+        for session in sessions:
             if query and query not in session.title.casefold():
                 continue
             state = " · CLOSED" if session.closed_at else ""
@@ -322,7 +335,16 @@ class AssistantConversationHub(QDialog):
             return None
 
     def _create(self):
-        session = self._registry.create(self._profile_id())
+        try:
+            session = self._registry.create(self._profile_id())
+        except (KeyError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(
+                self, "Cannot create conversation",
+                f"A new session could not be created ({type(exc).__name__}). "
+                "Close or delete an unused session, then try again.",
+            )
+            self.refresh()
+            return
         self._open_session(session)
         self.refresh()
 
