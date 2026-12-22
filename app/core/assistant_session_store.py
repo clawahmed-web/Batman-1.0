@@ -126,6 +126,23 @@ class AssistantSessionStore:
     def _backup_path(self, profile_id: str) -> Path:
         return self._path(profile_id).with_suffix(".json.bak")
 
+    def _deleted_path(self, profile_id: str) -> Path:
+        """Durable tombstone preventing recovery of intentionally deleted data."""
+        return self._path(profile_id).with_suffix(".json.deleted")
+
+    def _clearing_path(self, profile_id: str) -> Path:
+        """Durable marker hiding snapshots while a clear operation commits."""
+        return self._path(profile_id).with_suffix(".json.clearing")
+
+    @staticmethod
+    def _path_exists(path: Path) -> bool:
+        """Check the directory entry itself, including dangling symlinks."""
+        try:
+            path.lstat()
+            return True
+        except FileNotFoundError:
+            return False
+
     @property
     def recovered_profiles(self) -> tuple[str, ...]:
         """Profiles whose last readable snapshot came from a recovery backup."""
@@ -279,6 +296,57 @@ class AssistantSessionStore:
 
         destination = self._path(profile_id)
         backup = self._backup_path(profile_id)
+        deleted_marker = self._deleted_path(profile_id)
+        clearing_marker = self._clearing_path(profile_id)
+        if self._path_exists(deleted_marker):
+            # A prior profile deletion may have been interrupted after its
+            # tombstone was committed. Remove every old copy before allowing
+            # this profile to become active again.
+            destination.unlink(missing_ok=True)
+            backup.unlink(missing_ok=True)
+            clearing_marker.unlink(missing_ok=True)
+            deleted_marker.unlink()
+        if not preserve_backup or self._path_exists(clearing_marker):
+            # Capture the previous backup before placing the privacy barrier.
+            try:
+                previous_backup = backup.read_bytes()
+            except FileNotFoundError:
+                previous_backup = None
+            # Hide all snapshots while a privacy-sensitive dual-file commit is
+            # in progress. A crash cannot expose the older primary or backup.
+            self._atomic_write(
+                clearing_marker,
+                json.dumps({"schema_version": _SCHEMA_VERSION, "profile_id": profile_id},
+                           separators=(",", ":")).encode("utf-8"),
+            )
+            primary_committed = False
+            try:
+                self._atomic_write(backup, payload)
+                self._atomic_write(destination, payload)
+                primary_committed = True
+                clearing_marker.unlink()
+            except Exception:
+                # Before primary commit, restore the previous backup and then
+                # remove the barrier. If rollback fails, keep it. After primary
+                # commit, keep the barrier until a later save completes cleanup.
+                if not primary_committed:
+                    rollback_ok = False
+                    try:
+                        if previous_backup is None:
+                            backup.unlink(missing_ok=True)
+                        else:
+                            self._atomic_write(backup, previous_backup)
+                        rollback_ok = True
+                    except OSError:
+                        rollback_ok = False
+                    if rollback_ok:
+                        try:
+                            clearing_marker.unlink(missing_ok=True)
+                        except OSError:
+                            pass
+                raise
+            self._recovered_profiles.discard(profile_id)
+            return destination
         if preserve_backup:
             # Rotate only a validated primary snapshot; never replace a known-good
             # backup with corrupt bytes.
@@ -291,30 +359,6 @@ class AssistantSessionStore:
                 previous_bytes = None
             if previous_bytes is not None:
                 self._atomic_write(backup, previous_bytes)
-        else:
-            # Explicit clear/delete is a privacy boundary: both copies must
-            # reflect the erased state so recovery cannot resurrect old text.
-            try:
-                previous_backup = backup.read_bytes()
-            except FileNotFoundError:
-                previous_backup = None
-            self._atomic_write(backup, payload)
-            try:
-                self._atomic_write(destination, payload)
-            except Exception:
-                # If the primary commit fails, restore the previous backup so
-                # the failed operation does not leave a mismatched snapshot pair.
-                try:
-                    if previous_backup is None:
-                        backup.unlink(missing_ok=True)
-                    else:
-                        self._atomic_write(backup, previous_backup)
-                except OSError:
-                    pass
-                raise
-            self._recovered_profiles.discard(profile_id)
-            return destination
-
         self._atomic_write(destination, payload)
         self._recovered_profiles.discard(profile_id)
         return destination
@@ -323,6 +367,11 @@ class AssistantSessionStore:
         profile_id = self._profile(profile_id)
         source = self._path(profile_id)
         backup = self._backup_path(profile_id)
+        # The marker is authoritative even if a crash or filesystem error left
+        # one of the old snapshots behind. Never resurrect deleted transcripts.
+        if self._path_exists(self._deleted_path(profile_id)) or self._path_exists(self._clearing_path(profile_id)):
+            self._recovered_profiles.discard(profile_id)
+            return ()
         try:
             return self._read_snapshot(source, profile_id)
         except FileNotFoundError:
@@ -343,13 +392,35 @@ class AssistantSessionStore:
             return restored
 
     def delete(self, profile_id: str) -> bool:
+        """Delete both snapshots behind a durable no-resurrection tombstone.
+
+        The marker is committed before either snapshot is removed. If a later
+        unlink fails or the process stops midway, load() still treats the
+        profile as deleted and cannot fall back to a surviving backup.
+        """
         profile_id = self._profile(profile_id)
-        deleted = False
-        for path in (self._path(profile_id), self._backup_path(profile_id)):
-            try:
-                path.unlink()
-                deleted = True
-            except FileNotFoundError:
-                pass
+        primary = self._path(profile_id)
+        backup = self._backup_path(profile_id)
+        marker = self._deleted_path(profile_id)
+        clearing_marker = self._clearing_path(profile_id)
+        deleted = (self._path_exists(primary) or self._path_exists(backup)
+                   or self._path_exists(clearing_marker))
+        if not deleted and not self._path_exists(marker):
+            self._recovered_profiles.discard(profile_id)
+            return False
+        self._directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        tombstone = json.dumps(
+            {"schema_version": _SCHEMA_VERSION, "profile_id": profile_id},
+            separators=(",", ":"),
+        ).encode("utf-8")
+        self._atomic_write(marker, tombstone)
+        # The marker is now authoritative, even if a later unlink fails.
         self._recovered_profiles.discard(profile_id)
+        # Keep the marker until a future explicit save removes stale copies
+        # and reactivates the profile. If unlink fails, the marker remains.
+        primary.unlink(missing_ok=True)
+        backup.unlink(missing_ok=True)
+        # Deletion supersedes any interrupted clear transaction. The deletion
+        # tombstone remains authoritative if removing this secondary marker fails.
+        clearing_marker.unlink(missing_ok=True)
         return deleted

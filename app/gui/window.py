@@ -3767,6 +3767,7 @@ class MainWindow(QMainWindow):
                     on_delete=self._forget_assistant_conversation,
                     on_rename=self._refresh_assistant_conversation_title,
                     on_clear=self._clear_assistant_conversation_history,
+                    can_delete=self._can_delete_assistant_conversation,
                     selected_profile=get_active_profile().id,
                     parent=self,
                 )
@@ -3807,6 +3808,17 @@ class MainWindow(QMainWindow):
             window._session = session
             window.setWindowTitle(f"{window._profile_name} — {session.title}")
             window._heading.setText(f"{window._profile_name}  ·  {session.title}")
+
+    def _can_delete_assistant_conversation(self, session):
+        """Do not delete a session while its provider request is still active."""
+        window = self._assistant_conversation_windows.get(session.session_id)
+        if window is not None and window._busy:
+            QMessageBox.warning(
+                self, "Cannot delete conversation",
+                "Wait for the current assistant response before deleting this conversation.",
+            )
+            return False
+        return True
 
     def _forget_assistant_conversation(self, session_id: str):
         """Purge every visible copy when the user explicitly deletes a session."""

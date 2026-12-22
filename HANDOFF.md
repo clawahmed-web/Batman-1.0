@@ -1,4 +1,4 @@
-# BATMAN 1.0 — developer handoff through P208.3
+# BATMAN 1.0 — developer handoff through P208.4
 
 ## Current stack
 - P173 is the latest integrated mainline patch.
@@ -6,7 +6,16 @@
 - P208 / PR #228: local JSON store.
 - P208.1 / PR #230: snapshot validation.
 - P208.2 / PR #233: automatic persistence and restart restore.
-- P208.3 / PR #234: `qa/p208-3-session-backup-recovery`, stacked on P208.2; exact-head CI pending.
+- P208.3 / PR #234: backup/recovery, stacked on P208.2.
+- P208.4 / PR #236: `qa/p208-4-transactional-profile-delete-v2`, stacked on P208.3; exact-head CI must pass before merge.
+
+## P208.4 implementation
+- `.json.deleted` is committed before profile snapshot removal and blocks primary/backup restoration after interrupted deletion.
+- `.json.clearing` hides both snapshots during privacy-sensitive transcript clear; both copies are committed before marker removal.
+- A future explicit save completes an interrupted clear without exposing old transcript data.
+- Dangling or unreadable marker entries fail closed.
+- GUI deletion is rejected while the selected conversation window has an active provider turn.
+- The marker protocol is an application-level recovery barrier, not encryption or secure physical erasure.
 
 ## P208.3 implementation
 - Each profile has a primary snapshot and a `.json.bak` last-known-good snapshot.
@@ -1807,3 +1816,19 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - Focused tests and exact-head CI are pending. See `handoff/P156.md`.
 
 
+
+
+## P208.4 — crash-safe profile deletion and transcript clearing (candidate, 22 December 2026)
+- Branch: `qa/p208-4-transactional-profile-delete-v2`, stacked on the latest P208.3 / PR #234 head.
+- Profile-store deletion now commits a per-profile tombstone before removing the primary and backup snapshots. If either unlink fails or the process stops midway, restore checks the tombstone first and cannot resurrect an old transcript from a surviving copy.
+- A future explicit save reactivates the profile only after removing stale primary/backup files; the tombstone is removed before the new snapshot is committed, so interrupted reactivation remains fail-closed rather than reviving deleted data.
+- Added regressions for interrupted backup removal, tombstone precedence, and clean reactivation with fresh data.
+- Dedicated Ubuntu/Windows workflow compiles the application and repeats the P200–P208.4 persistence/conversation suites three times. The P208.3 recovery test module now contains 29 focused test cases, including P208.4 deletion/clear failure and restart scenarios, including deletion superseding an interrupted clear with or without surviving snapshots, clear-marker cleanup failure after both snapshots commit, deletion-marker precedence when clear-marker cleanup fails, unreadable privacy-marker metadata failing closed, dangling privacy-marker symlinks, deleted-profile tombstone isolation, and stale-marker recovery.
+- Exact-head CI and owner-device Windows acceptance are pending. Merge order: P208 → P208.1 → P208.2 → P208.3 → P208.4.
+
+- Privacy-clear hardening: a separate `.json.clearing` marker now hides both snapshots while an explicit history clear commits the empty backup and primary. If the process stops between writes, a fresh store returns an empty history instead of exposing an older transcript. The marker is removed only after both snapshots are committed; failed pre-commit writes attempt rollback and retain the marker if rollback cannot be verified.
+- Added restart/interruption coverage for a clear operation stopped after the backup update, plus assertions that successful clear updates both copies before removing the marker.
+
+- Recovery follow-up: the first explicit save after an interrupted clear completes a fresh dual-snapshot commit and removes the clear marker without restoring the old transcript; a dedicated regression covers this path.
+
+- Additional boundary coverage: a failed clear-marker commit leaves both prior snapshots untouched, and a marker for one assistant profile cannot hide another profile's sessions.

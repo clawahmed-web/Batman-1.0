@@ -1,4 +1,4 @@
-# BATMAN 1.0 — continuation through P208.3
+# BATMAN 1.0 — continuation through P208.4
 
 - P173 / PR #188: latest integrated mainline patch.
 - P174–P199: ordered interface/accessibility stack.
@@ -7,9 +7,10 @@
 - P208.1 / PR #230: strict snapshot validation.
 - P208.2 / PR #233: automatic persistence and restart restoration.
 - P208.3 / PR #234: per-assistant last-known-good backup, validated fallback, recovery warning and primary repair.
+- P208.4 / PR #236: crash-safe profile tombstones, transcript-clear barriers, and active-turn deletion guard; stacked on P208.3.
 - P209–P230: post-engine backlog, not started before the Self-Development Engine acceptance gate.
 
-P208.3 never overwrites a valid backup with a corrupt primary. Valid primary snapshots take precedence; recovery from backup is disclosed to the user. Explicit clear/delete operations update both copies, and profile-store deletion removes both files, preventing erased transcripts from being resurrected. If both copies fail validation, loading fails closed.
+P208.4 extends P208.3: profile deletion commits a durable tombstone before removing primary/backup snapshots; interrupted deletion cannot resurrect a surviving copy. Transcript clearing commits behind a separate clearing marker so restart cannot expose the previous transcript between backup and primary writes. A later explicit save safely completes an interrupted clear. The desktop hub refuses to delete a conversation while its provider turn is active. Marker metadata that cannot be inspected fails closed. These markers are application-level recovery barriers, not encryption or secure physical erasure. P208.3 backup validation and recovery behavior remain in force.
 
 ---
 # BATMAN 1.0 — continuation through P208.2
@@ -1569,3 +1570,19 @@ Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit A
 - P169 makes audio-device/provider reconnect feedback truthful and contains callback failures; it does not prove physical microphone/speaker recovery.
 - Remaining acceptance is on the owner's Windows device and physical audio hardware. CI is not a substitute for that check.
 - Autonomous Self-Development Engine remains deferred until the user-facing interface is completed and accepted.
+
+
+## P208.4 — crash-safe profile deletion and transcript clearing (candidate, 22 December 2026)
+- Branch: `qa/p208-4-transactional-profile-delete-v2`, stacked on the latest P208.3 / PR #234 head.
+- Profile-store deletion now commits a per-profile tombstone before removing the primary and backup snapshots. If either unlink fails or the process stops midway, restore checks the tombstone first and cannot resurrect an old transcript from a surviving copy.
+- A future explicit save reactivates the profile only after removing stale primary/backup files; the tombstone is removed before the new snapshot is committed, so interrupted reactivation remains fail-closed rather than reviving deleted data.
+- Added regressions for interrupted backup removal, tombstone precedence, and clean reactivation with fresh data.
+- Dedicated Ubuntu/Windows workflow compiles the application and repeats the P200–P208.4 persistence/conversation suites three times. The P208.3 recovery test module now contains 29 focused test cases, including P208.4 deletion/clear failure and restart scenarios, including deletion superseding an interrupted clear with or without surviving snapshots, clear-marker cleanup failure after both snapshots commit, deletion-marker precedence when clear-marker cleanup fails, unreadable privacy-marker metadata failing closed, dangling privacy-marker symlinks, deleted-profile tombstone isolation, and stale-marker recovery.
+- Exact-head CI and owner-device Windows acceptance are pending. Merge order: P208 → P208.1 → P208.2 → P208.3 → P208.4.
+
+- Privacy-clear hardening: a separate `.json.clearing` marker now hides both snapshots while an explicit history clear commits the empty backup and primary. If the process stops between writes, a fresh store returns an empty history instead of exposing an older transcript. The marker is removed only after both snapshots are committed; failed pre-commit writes attempt rollback and retain the marker if rollback cannot be verified.
+- Added restart/interruption coverage for a clear operation stopped after the backup update, plus assertions that successful clear updates both copies before removing the marker.
+
+- Recovery follow-up: the first explicit save after an interrupted clear completes a fresh dual-snapshot commit and removes the clear marker without restoring the old transcript; a dedicated regression covers this path.
+
+- Additional boundary coverage: a failed clear-marker commit leaves both prior snapshots untouched, and a marker for one assistant profile cannot hide another profile's sessions.

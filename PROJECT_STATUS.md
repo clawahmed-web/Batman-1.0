@@ -1,4 +1,4 @@
-# BATMAN 1.0 — project status through P208.3
+# BATMAN 1.0 — project status through P208.4
 
 ## Integrated and active
 - Latest mainline merge: P173 / PR #188.
@@ -7,14 +7,17 @@
 - P208 / PR #228: local JSON store adapter.
 - P208.1 / PR #230: strict snapshot validation.
 - P208.2 / PR #233: automatic persistence and restart restoration.
-- P208.3 / PR #234: backup/recovery and recovery warning; branch `qa/p208-3-session-backup-recovery`, stacked on P208.2. Exact-head CI pending.
+- P208.3 / PR #234: backup/recovery and recovery warning, stacked on P208.2.
+- P208.4 / PR #236: transactional profile deletion, privacy-safe transcript clear, and active-turn deletion guard; branch `qa/p208-4-transactional-profile-delete-v2`, stacked on P208.3. Exact-head CI pending.
 
 ## Persistence status
 - Conversations are automatically persisted by the session registry and restored when the hub initializes.
 - Each assistant has a separate local snapshot and last-known-good backup.
 - Valid primary snapshots take precedence; damaged primaries may recover from validated backups with an explicit UI warning.
-- Explicit clear/delete updates both copies, preventing deleted transcript content from being restored; store-level profile deletion removes both files.
+- Explicit clear/delete updates both copies. P208.4 adds durable `.json.deleted` and `.json.clearing` barriers so interrupted operations cannot restore stale transcripts; GUI deletion is blocked during an active provider turn.
 - Both copies invalid: fail closed.
+- Unreadable or dangling privacy markers: fail closed.
+- Marker guarantees cover application recovery, not encryption or physical disk erasure.
 - Files remain plaintext local JSON; no cloud synchronization or encryption.
 - Manual Windows restart/recovery acceptance is not complete.
 
@@ -474,3 +477,19 @@ Date: 22 December 2026
 1. Complete exact-head P164 Ubuntu/Windows tests and compatibility regressions.
 2. Merge P164 only after all required checks pass.
 3. Continue source/test-based interface work; keep owner-device acceptance distinct from CI.
+
+
+## P208.4 — crash-safe profile deletion and transcript clearing (candidate, 22 December 2026)
+- Branch: `qa/p208-4-transactional-profile-delete-v2`, stacked on the latest P208.3 / PR #234 head.
+- Profile-store deletion now commits a per-profile tombstone before removing the primary and backup snapshots. If either unlink fails or the process stops midway, restore checks the tombstone first and cannot resurrect an old transcript from a surviving copy.
+- A future explicit save reactivates the profile only after removing stale primary/backup files; the tombstone is removed before the new snapshot is committed, so interrupted reactivation remains fail-closed rather than reviving deleted data.
+- Added regressions for interrupted backup removal, tombstone precedence, and clean reactivation with fresh data.
+- Dedicated Ubuntu/Windows workflow compiles the application and repeats the P200–P208.4 persistence/conversation suites three times. The P208.3 recovery test module now contains 29 focused test cases, including P208.4 deletion/clear failure and restart scenarios, including deletion superseding an interrupted clear with or without surviving snapshots, clear-marker cleanup failure after both snapshots commit, deletion-marker precedence when clear-marker cleanup fails, unreadable privacy-marker metadata failing closed, dangling privacy-marker symlinks, deleted-profile tombstone isolation, and stale-marker recovery.
+- Exact-head CI and owner-device Windows acceptance are pending. Merge order: P208 → P208.1 → P208.2 → P208.3 → P208.4.
+
+- Privacy-clear hardening: a separate `.json.clearing` marker now hides both snapshots while an explicit history clear commits the empty backup and primary. If the process stops between writes, a fresh store returns an empty history instead of exposing an older transcript. The marker is removed only after both snapshots are committed; failed pre-commit writes attempt rollback and retain the marker if rollback cannot be verified.
+- Added restart/interruption coverage for a clear operation stopped after the backup update, plus assertions that successful clear updates both copies before removing the marker.
+
+- Recovery follow-up: the first explicit save after an interrupted clear completes a fresh dual-snapshot commit and removes the clear marker without restoring the old transcript; a dedicated regression covers this path.
+
+- Additional boundary coverage: a failed clear-marker commit leaves both prior snapshots untouched, and a marker for one assistant profile cannot hide another profile's sessions.
