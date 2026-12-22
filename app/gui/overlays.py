@@ -291,6 +291,10 @@ class PersonaLibraryDialog(QDialog):
         self.setWindowTitle("BATMAN · PERSONA LIBRARY")
         self.setModal(True)
         self.setMinimumSize(680, 520)
+        self.setAccessibleName("Persona library")
+        self.setAccessibleDescription(
+            "Search, create, edit, import, detach and manage reusable assistant Personas without changing avatar, voice, identity or memory."
+        )
         self.setStyleSheet(f"QDialog {{ background: {C.BG}; color: {C.TEXT}; }}")
         self._persona_id = None
         self._source_preset_id = ""
@@ -301,6 +305,7 @@ class PersonaLibraryDialog(QDialog):
         root.setSpacing(8)
 
         title = QLabel("PERSONA LIBRARY  /  SAVED CHARACTERS")
+        title.setAccessibleName("Saved Persona library")
         title.setFont(hud_font(12, QFont.Weight.Bold))
         title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         root.addWidget(title)
@@ -314,6 +319,8 @@ class PersonaLibraryDialog(QDialog):
         root.addWidget(note)
 
         self.search_input = QLineEdit()
+        self.search_input.setAccessibleName("Search saved Personas")
+        self.search_input.setAccessibleDescription("Filter the saved Persona list by name.")
         self.search_input.setObjectName("searchSavedPersonas")
         self.search_input.setPlaceholderText("Search saved personas…")
         self.search_input.setStyleSheet(
@@ -324,12 +331,16 @@ class PersonaLibraryDialog(QDialog):
 
         preset_row = QHBoxLayout()
         self.preset_picker = QComboBox()
+        self.preset_picker.setAccessibleName("Choose built-in Persona preset")
+        self.preset_picker.setAccessibleDescription("Select a built-in Persona preset to copy into your editable library.")
         self.preset_picker.setObjectName("builtInPersonaPicker")
         self.preset_picker.addItem("IMPORT A BUILT-IN PRESET…", "")
         from core.persona_presets import list_persona_presets
         for preset in list_persona_presets():
             self.preset_picker.addItem(f"{preset.display_name} — {preset.summary}", preset.id)
         self.import_preset_button = QPushButton("COPY TO LIBRARY")
+        self.import_preset_button.setAccessibleName("Copy built-in Persona to library")
+        self.import_preset_button.setAccessibleDescription("Copy the selected built-in preset into the editor so it can be customized and saved.")
         self.import_preset_button.setObjectName("copyBuiltInPersona")
         self.import_preset_button.setFixedHeight(30)
         self.import_preset_button.setStyleSheet(
@@ -343,6 +354,8 @@ class PersonaLibraryDialog(QDialog):
 
         columns = QHBoxLayout()
         self.persona_list = QListWidget()
+        self.persona_list.setAccessibleName("Saved Personas")
+        self.persona_list.setAccessibleDescription("Select a saved Persona to view and edit its name, description and instructions.")
         self.persona_list.setObjectName("savedPersonaList")
         self.persona_list.setMinimumWidth(190)
         self.persona_list.setStyleSheet(
@@ -354,12 +367,18 @@ class PersonaLibraryDialog(QDialog):
 
         editor = QVBoxLayout()
         self.name_input = QLineEdit()
+        self.name_input.setAccessibleName("Persona name")
+        self.name_input.setAccessibleDescription("Enter the display name for this saved Persona.")
         self.name_input.setObjectName("savedPersonaName")
         self.name_input.setPlaceholderText("Persona name")
         self.description_input = QLineEdit()
+        self.description_input.setAccessibleName("Persona description")
+        self.description_input.setAccessibleDescription("Enter an optional short summary of this Persona.")
         self.description_input.setObjectName("savedPersonaDescription")
         self.description_input.setPlaceholderText("Short description (optional)")
         self.instructions_input = QTextEdit()
+        self.instructions_input.setAccessibleName("Persona behavior instructions")
+        self.instructions_input.setAccessibleDescription("Edit the behavior, tone and working-style instructions saved with this Persona.")
         self.instructions_input.setObjectName("savedPersonaInstructions")
         self.instructions_input.setPlaceholderText("Describe the persona's behavior, tone and working style…")
         self.instructions_input.setAcceptRichText(False)
@@ -375,6 +394,8 @@ class PersonaLibraryDialog(QDialog):
         root.addLayout(columns, 1)
 
         self.status_label = QLabel("Select a saved persona or create a new one.")
+        self.status_label.setAccessibleName("Persona library status")
+        self.status_label.setAccessibleDescription("Reports save, selection, link and delete outcomes for the Persona library.")
         self.status_label.setWordWrap(True)
         self.status_label.setFont(hud_font(8))
         self.status_label.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
@@ -382,17 +403,29 @@ class PersonaLibraryDialog(QDialog):
 
         actions = QHBoxLayout()
         self.new_button = QPushButton("NEW")
+        self.new_button.setAccessibleName("Create new Persona")
+        self.new_button.setAccessibleDescription("Clear the editor and start a new saved Persona.")
         self.new_button.setObjectName("newSavedPersona")
         self.save_button = QPushButton("SAVE")
+        self.save_button.setAccessibleName("Save Persona")
+        self.save_button.setAccessibleDescription("Save the current Persona name, description and behavior instructions.")
         self.save_button.setObjectName("saveSavedPersona")
         self.delete_button = QPushButton("DELETE")
+        self.delete_button.setAccessibleName("Delete saved Persona")
+        self.delete_button.setAccessibleDescription("Delete the selected library entry after confirmation; linked assistant instruction copies are preserved.")
         self.delete_button.setObjectName("deleteSavedPersona")
         self.detach_button = QPushButton("DETACH LINKS")
+        self.detach_button.setAccessibleName("Detach linked assistants")
+        self.detach_button.setAccessibleDescription("Detach assistants linked to this Persona while preserving their copied instructions.")
         self.detach_button.setObjectName("detachLinkedAssistants")
         self.detach_button.setEnabled(False)
         self.use_button = QPushButton("USE PERSONA")
+        self.use_button.setAccessibleName("Use selected Persona")
+        self.use_button.setAccessibleDescription("Return the selected saved Persona to the assistant profile editor.")
         self.use_button.setObjectName("useSavedPersona")
         self.close_button = QPushButton("CLOSE")
+        self.close_button.setAccessibleName("Close Persona library")
+        self.close_button.setAccessibleDescription("Close the saved Persona library.")
         for button in (self.new_button, self.save_button, self.delete_button,
                        self.detach_button, self.use_button, self.close_button):
             button.setFont(hud_font(8, QFont.Weight.Bold))
@@ -672,6 +705,8 @@ class CreateProfileDialog(QDialog):
         self.setWindowTitle("BATMAN · CREATE ASSISTANT")
         self.setModal(True)
         self.setFixedWidth(440)
+        self.setAccessibleName("Create assistant profile")
+        self.setAccessibleDescription("Create a separate assistant profile with its own stable ID, display name and editable Persona instructions.")
         self.setStyleSheet(f"QDialog {{ background: {C.BG}; color: {C.TEXT}; }}")
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 18, 18, 18)
@@ -710,6 +745,8 @@ class CreateProfileDialog(QDialog):
         root.addWidget(label("STABLE PROFILE ID", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self.id_input = QLineEdit()
+        self.id_input.setAccessibleName("Stable assistant profile ID")
+        self.id_input.setAccessibleDescription("Enter a unique stable ID using the supported profile ID format.")
         self.id_input.setObjectName("customProfileId")
         self.id_input.setPlaceholderText("e.g. scout")
         self.id_input.setMaxLength(32)
@@ -719,6 +756,8 @@ class CreateProfileDialog(QDialog):
         root.addWidget(label("DISPLAY NAME", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self.name_input = QLineEdit()
+        self.name_input.setAccessibleName("Assistant display name")
+        self.name_input.setAccessibleDescription("Enter the display name shown for this assistant profile.")
         self.name_input.setObjectName("customProfileName")
         self.name_input.setPlaceholderText("e.g. SCOUT")
         self.name_input.setMaxLength(64)
@@ -729,6 +768,8 @@ class CreateProfileDialog(QDialog):
                             align=Qt.AlignmentFlag.AlignLeft))
         from core.persona_presets import list_persona_presets, get_persona_preset
         self.preset_input = QComboBox()
+        self.preset_input.setAccessibleName("Assistant Persona preset")
+        self.preset_input.setAccessibleDescription("Choose a built-in Persona preset or keep custom instructions.")
         self.preset_input.setObjectName("personaPreset")
         self.preset_input.addItem("Custom persona", "")
         for preset in list_persona_presets():
@@ -739,6 +780,8 @@ class CreateProfileDialog(QDialog):
         root.addWidget(label("PERSONA / CHARACTER (EDITABLE)", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self.persona_input = QTextEdit()
+        self.persona_input.setAccessibleName("Assistant Persona instructions")
+        self.persona_input.setAccessibleDescription("Describe how this assistant thinks, communicates and works. The text remains editable.")
         self.persona_input.setObjectName("customProfilePersona")
         self.persona_input.setPlaceholderText(
             "Describe how this assistant thinks, communicates and works…"
@@ -754,6 +797,8 @@ class CreateProfileDialog(QDialog):
         self.selected_persona_id = ""
         self.selected_persona_name = ""
         self.persona_source_label = QLabel("PERSONA SOURCE: CUSTOM TEXT")
+        self.persona_source_label.setAccessibleName("Assistant Persona source status")
+        self.persona_source_label.setAccessibleDescription("Shows whether the assistant instructions come from custom text, a built-in preset or the saved Persona library.")
         self.persona_source_label.setObjectName("personaSourceStatus")
         self.persona_source_label.setWordWrap(True)
         self.persona_source_label.setStyleSheet(
@@ -776,6 +821,8 @@ class CreateProfileDialog(QDialog):
         self.preset_input.currentIndexChanged.connect(apply_selected_preset)
 
         self.library_button = QPushButton("OPEN SAVED PERSONA LIBRARY")
+        self.library_button.setAccessibleName("Open saved Persona library")
+        self.library_button.setAccessibleDescription("Choose a saved Persona and copy its instructions into this new assistant profile.")
         self.library_button.setObjectName("openPersonaLibrary")
         self.library_button.setFont(hud_font(8))
         self.library_button.setFixedHeight(28)
@@ -785,9 +832,13 @@ class CreateProfileDialog(QDialog):
 
         buttons = QHBoxLayout()
         cancel = QPushButton("CANCEL")
+        cancel.setAccessibleName("Cancel assistant profile creation")
+        cancel.setAccessibleDescription("Close this dialog without creating the assistant profile.")
         cancel.setObjectName("cancelCreateProfile")
         cancel.clicked.connect(self.reject)
         save = QPushButton("CREATE ASSISTANT")
+        save.setAccessibleName("Create assistant profile")
+        save.setAccessibleDescription("Create the assistant profile using the entered stable ID, display name and Persona instructions.")
         save.setObjectName("confirmCreateProfile")
         save.clicked.connect(self.accept)
         for button in (cancel, save):
