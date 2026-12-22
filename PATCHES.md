@@ -1,5 +1,22 @@
 # BATMAN 1.0 — implementation and verification ledger
 
+## Verified continuation — 22 December 2026
+- Mainline: P163 at `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`.
+- P164: open PR #175; exact head `2a6367a42ae6933a59383825216792b7d88577b5`; dedicated P164 CI passed. Broad compatibility checks were still in progress at audit time.
+- P165: active branch `qa/p165-profile-registry-name-invariant`, based on the exact P164 head. It enforces case-insensitive display-name uniqueness in `save_profiles()`, preventing callers from bypassing the UI/editor validation.
+- P165 tests and Ubuntu/Windows workflow are committed; CI result pending.
+- Preserve PR dependency order: P164 first, then P165. Do not force-push or merge P165 ahead of its base.
+- The approved roadmap is 200 patches. No fixed interface-only patch count is verified; end-to-end interface and owner-device acceptance remain incomplete.
+
+## Current work
+1. Finish P164 exact-head checks and merge when all required workflows pass.
+2. Retarget P165 onto the merged P164 mainline and validate its exact head on Ubuntu and Windows.
+3. Continue only from source/test-backed gaps; keep Persona, Avatar and assistant identity separate.
+
+---
+
+# BATMAN 1.0 — implementation and verification ledger
+
 ## Verified continuation state — 22 December 2026
 - Main: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`; latest merged patch: P163.
 - P163 PR #174 merged after all 48 exact-head pull-request workflows passed with zero failures, including focused Ubuntu/Windows tests, A02, A03 and actual UI capture.
