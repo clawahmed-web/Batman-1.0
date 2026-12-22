@@ -2218,3 +2218,13 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - P208.27's audit false positive was corrected on its branch by checking an exact standalone YAML line rather than substring presence. Preserve the PR stack and validate each exact head in dependency order.
 
 - P208.27 correction validation completed: audit workflow run `51183381798` passed, and all 24 associated workflows completed successfully on corrected head `45438d5be8629ad1657d63a3a7d1525120c82a`. Historical failed/cancelled attempts do not describe the corrected head.
+
+
+## P208.31 — task persistence ownership audit (23 December 2026)
+- Branch: `qa/p208-31-task-persistence-ownership-audit`, stacked on P208.30 / PR #263.
+- Audited `app/core/task_history_store.py` and `app/core/tasks/store.py`; documented SQLite metadata retention, TaskStore JSON/turn/workdir storage, and automatic finished-task pruning.
+- No runtime changes or root registrations. TaskStore constructor sites still need tracing before adding a storage root; the SQLite database must be counted independently from its parent memory directory.
+- The existing 500/100 record retention bounds are not triggered by quota fullness, but the task artifact deletion policy must be reconciled with user review/export requirements.
+- Documentation-only source audit; no tests run. See `handoff/P208.31-task-persistence-ownership-audit.md`.
+
+- Follow-up traced desktop runtime storage: TaskStore root `app/memory/tasks`, generated reports `app/reports`, and TaskHistoryStore SQLite file `data("memory", "task_history.sqlite3")`. Keep the SQLite file distinct from the task directory; add file-level inventory rather than registering the whole memory parent.
