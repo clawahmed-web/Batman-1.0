@@ -3,6 +3,7 @@
 Date: 23 December 2026  
 Target: `walidboulanouar/freefall`  
 Observed release: `0.3.0` (17 December 2026)  
+Reviewed upstream main commit: `296e5fd65050366608cd101fd8dc8e2739c09315`  
 License inspected: MIT  
 Status: research only; no Freefall source has been copied or modified.
 
