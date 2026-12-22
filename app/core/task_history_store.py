@@ -320,7 +320,7 @@ class TaskHistoryStore:
             "exported_at": datetime.now(timezone.utc).isoformat(),
             "tasks": [dict(row) for row in tasks],
             "result_shares": [dict(row) for row in shares],
-        }, ensure_ascii=False, indent=2) + "\\n"
+        }, ensure_ascii=False, indent=2) + "\n"
 
     def prune(self, *, retention_days: int = 30) -> int:
         if type(retention_days) is not int or not 1 <= retention_days <= 3650:
