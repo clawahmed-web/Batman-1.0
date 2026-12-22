@@ -1,3 +1,30 @@
+# BATMAN 1.0 — verified continuation (P208.3)
+
+## Current sequence
+- Mainline integrated baseline: P173.
+- P174–P199: interface/accessibility stack.
+- P200–P207: independent interactive sessions and conversation lifecycle.
+- P208 / PR #228: explicit local JSON store.
+- P208.1 / PR #230: strict snapshot validation.
+- P208.2 / PR #233: automatic registry persistence and restart restoration.
+- P208.3: last-known-good snapshot backup, corruption recovery, and desktop warning; branch `qa/p208-3-session-backup-recovery`, stacked on P208.2.
+
+## P208.3 behavior
+- A validated existing snapshot is atomically copied to a per-assistant backup before replacing the primary.
+- A valid primary always wins. If primary is missing/corrupt, the store attempts the validated backup and records which assistant profiles were recovered.
+- BATMAN warns the user that the most recent changes may be missing.
+- A later successful save repairs the primary without replacing the good backup with corrupt bytes.
+- If both copies are unreadable, startup fails closed and preserves files for manual recovery.
+- Local plaintext storage only; no cloud sync or encryption claim.
+
+## Next
+1. Verify exact-head Ubuntu/Windows CI for P208.2 and P208.3.
+2. Run manual Windows close/relaunch/continue and corrupt-primary recovery acceptance.
+3. Add user-controlled export/import and retention controls only after recovery behavior is accepted.
+4. Preserve merge order P174–P199 → P200–P207 → P208 → P208.1 → P208.2 → P208.3.
+5. Keep Self-Development Engine deferred until interface completion and user acceptance.
+
+---
 # BATMAN 1.0 — verified continuation (P208.2)
 
 ## Current sequence
