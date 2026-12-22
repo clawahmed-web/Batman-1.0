@@ -344,5 +344,28 @@ class StorageSettingsDialogTests(unittest.TestCase):
         self.assertIn("on_storage_settings=self._open_assistant_storage_settings", source)
 
 
+
+class ConversationArchiveUiTests(unittest.TestCase):
+    def test_delete_offers_archive_and_requires_explicit_no_backup_choice(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "app/gui/assistant_conversations.py").read_text(encoding="utf-8")
+        self.assertIn("Archive then delete", source)
+        self.assertIn("Delete without archive", source)
+        self.assertIn("Archive failed", source)
+        self.assertIn("Do you explicitly want to delete it without a backup?", source)
+
+    def test_archive_browser_supports_search_restore_export_and_permanent_delete(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "app/gui/conversation_archive_dialog.py").read_text(encoding="utf-8")
+        for expected in ("search(", "restore_archived(", "to_markdown(", "confirmed=True"):
+            self.assertIn(expected, source)
+
+    def test_window_wires_archive_before_delete_and_archive_browser(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "app/gui/window.py").read_text(encoding="utf-8")
+        self.assertIn("archive_before_delete=self._archive_assistant_conversation", source)
+        self.assertIn("on_open_archive=self._open_assistant_archive", source)
+        self.assertIn("ConversationArchiveStore", source)
+
 if __name__ == "__main__":
     unittest.main()
