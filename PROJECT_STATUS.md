@@ -709,3 +709,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added tests for a late-arriving file, a file removed during copy, and a stable inventory that still migrates successfully. Ubuntu/Windows CI repeats P208.6–P208.14 regressions three times.
 - Exact-head CI and manual external-drive acceptance remain pending. No local test run is claimed.
 - Known boundary: without locking the source filesystem, an external process can still mutate the source after the final scan. The patch narrows the race window and rejects all changes observed before publication; stronger cross-process write coordination remains a future enhancement.
+
+- Includes the P208.13 follow-up guard that rejects nested recovery source/destination paths, with a regression proving a nested destination cannot be used as a deletion target.
