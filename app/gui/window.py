@@ -3738,10 +3738,6 @@ class MainWindow(QMainWindow):
 
             if self._assistant_session_registry is None:
                 self._assistant_session_registry = AssistantSessionRegistry()
-            if self._assistant_conversation_service is None:
-                self._assistant_conversation_service = AssistantConversationService.from_config(
-                    self._assistant_session_registry, log=lambda message: self._log.append_log(message)
-                )
             profiles = initialize_profiles()
             if self._assistant_conversation_hub is None:
                 self._assistant_conversation_hub = AssistantConversationHub(
@@ -3774,6 +3770,20 @@ class MainWindow(QMainWindow):
     def _open_assistant_conversation(self, session):
         """Focus an existing session window or create one bound to this session."""
         from gui.assistant_conversations import AssistantConversationWindow
+        if self._assistant_conversation_service is None:
+            from core.assistant_conversations import AssistantConversationService
+            try:
+                self._assistant_conversation_service = AssistantConversationService.from_config(
+                    self._assistant_session_registry,
+                    log=lambda message: self._log.append_log(message),
+                )
+            except Exception as exc:
+                QMessageBox.warning(
+                    self, "Text provider unavailable",
+                    f"Cannot start a conversation ({type(exc).__name__}). "
+                    "Configure a text LLM provider in Engine & Providers.",
+                )
+                return None
         existing = self._assistant_conversation_windows.get(session.session_id)
         if existing is not None:
             existing._session = session
