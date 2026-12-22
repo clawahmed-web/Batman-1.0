@@ -9,7 +9,7 @@
 - P208.3: per-assistant last-known-good backup, validated fallback, recovery warning and primary repair; PR pending.
 - P209–P230: post-engine backlog, not started before the Self-Development Engine acceptance gate.
 
-P208.3 never overwrites a valid backup with a corrupt primary. Valid primary snapshots take precedence; recovery from backup is disclosed to the user. If both copies fail validation, loading fails closed.
+P208.3 never overwrites a valid backup with a corrupt primary. Valid primary snapshots take precedence; recovery from backup is disclosed to the user. Explicit clear/delete operations update both copies, and profile-store deletion removes both files, preventing erased transcripts from being resurrected. If both copies fail validation, loading fails closed.
 
 ---
 # BATMAN 1.0 — continuation through P208.2
