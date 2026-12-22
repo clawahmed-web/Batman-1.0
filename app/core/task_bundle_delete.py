@@ -97,8 +97,12 @@ class TaskBundleDeleteService:
                 raise ValueError("task bundle has unresolved inventory issues")
 
             roots = {"task-workspace": self.tasks_root, "task-reports": self.reports_root}
-            for root in set(roots.values()):
-                _safe_root(root)
+            used_namespaces = {
+                "task-reports" if item.role == "generated-report" else "task-workspace"
+                for item in bundle.files
+            }
+            for namespace in used_namespaces:
+                _safe_root(roots[namespace])
             report_paths = {
                 item.relative_path for item in bundle.files
                 if item.role == "generated-report"
@@ -167,6 +171,10 @@ class TaskBundleDeleteService:
                     except OSError:
                         pass
                 shutil.rmtree(deletion_root, ignore_errors=True)
+                shutil.rmtree(
+                    self.reports_root / ".batman-deleted-tasks" / task_id,
+                    ignore_errors=True,
+                )
                 raise
         finally:
             self._release_guard(guard)
