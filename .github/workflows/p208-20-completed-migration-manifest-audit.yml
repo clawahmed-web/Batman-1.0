@@ -44,6 +44,9 @@ jobs:
           for attempt in 1 2 3; do
             PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_20_completed_migration_manifest_audit.py"
             PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_13_migration_recovery_journal.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_19_storage_review_move.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_8_export_collision_safety.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_9_archive_delete_management.py"
             PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_14_source_inventory_consistency.py"
             PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_15_recovery_runtime_sync.py"
             PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_5_storage_quota.py"

@@ -116,6 +116,42 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertTrue(source.exists())
         self.assertTrue((target / source.name).exists())
 
+    def test_completed_manifest_rejects_tampered_path_traversal_entries(self):
+        import json
+        source = self.conversations / "tamper-manifest.json"
+        source.write_text("manifest", encoding="utf-8")
+        target = self.destination_parent / "tamper-manifest-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        result = service.migrate("conversations", target)
+        manifest_path = (
+            service._completed_manifest_directory / (result.manifest_id + ".json")
+        )
+        record = json.loads(manifest_path.read_text(encoding="utf-8"))
+        record["files"][0]["path"] = "../outside.json"
+        manifest_path.write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaisesRegex(StorageMigrationError, "unsafe or duplicate path"):
+            service.list_completed_migrations()
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+
+    def test_completed_manifest_rejects_windows_path_traversal_entries(self):
+        import json
+        source = self.conversations / "tamper-windows-manifest.json"
+        source.write_text("manifest", encoding="utf-8")
+        target = self.destination_parent / "tamper-windows-manifest-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        result = service.migrate("conversations", target)
+        manifest_path = (
+            service._completed_manifest_directory / (result.manifest_id + ".json")
+        )
+        record = json.loads(manifest_path.read_text(encoding="utf-8"))
+        record["files"][0]["path"] = "..\\outside.json"
+        manifest_path.write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaisesRegex(StorageMigrationError, "unsafe or duplicate path"):
+            service.list_completed_migrations()
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+
     def test_destination_must_be_new_and_non_overlapping(self):
         (self.destination_parent / "already-there").mkdir()
         service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)

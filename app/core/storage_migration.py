@@ -11,7 +11,7 @@ import re
 import uuid
 from datetime import datetime, timezone
 from dataclasses import dataclass, replace
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 
 class StorageMigrationError(RuntimeError):
@@ -104,7 +104,12 @@ class StorageMigrationService:
                 handle.write(payload)
                 handle.flush()
                 os.fsync(handle.fileno())
-            os.replace(temporary, final)
+            try:
+                # Atomic publication that refuses to replace an existing record.
+                os.link(temporary, final)
+            except FileExistsError as exc:
+                raise StorageMigrationError("Completed migration manifest ID already exists") from exc
+            temporary.unlink()
             self._fsync_directory(directory)
         finally:
             try:
@@ -195,6 +200,10 @@ class StorageMigrationService:
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         if directory.is_symlink() or not directory.is_dir():
             raise StorageMigrationError("Completed migration manifest directory is unsafe")
+        try:
+            os.chmod(directory, 0o700)
+        except OSError:
+            pass
         files, total = self._scan(target)
         expected_inventory = {
             relative.as_posix(): (size, mtime)
@@ -310,6 +319,11 @@ class StorageMigrationService:
                 or not isinstance(record.get("destination"), str)
                 or not isinstance(record.get("created_at"), str)
                 or not isinstance(record.get("files"), list)
+                or not Path(record.get("source", "")).is_absolute()
+                or not Path(record.get("destination", "")).is_absolute()
+                or Path(record.get("source", "")) == Path(record.get("destination", ""))
+                or self._is_within(Path(record.get("source", "")), Path(record.get("destination", "")))
+                or self._is_within(Path(record.get("destination", "")), Path(record.get("source", "")))
                 or type(record.get("total_bytes")) is not int
                 or record.get("total_bytes") < 0
             ):
@@ -327,10 +341,13 @@ class StorageMigrationService:
                     or not re.fullmatch(r"[a-f0-9]{64}", entry["sha256"])
                 ):
                     raise StorageMigrationError("A completed migration manifest contains an invalid file entry")
-                relative = Path(entry["path"])
+                relative_posix = PurePosixPath(entry["path"])
+                relative_windows = PureWindowsPath(entry["path"])
                 if (
-                    relative.is_absolute() or not relative.parts
-                    or any(part in ("", ".", "..") for part in relative.parts)
+                    relative_posix.is_absolute() or relative_windows.is_absolute()
+                    or relative_windows.drive or not relative_posix.parts
+                    or any(part in ("", ".", "..") for part in relative_posix.parts)
+                    or any(part in ("", ".", "..") for part in relative_windows.parts)
                     or entry["path"] in seen
                 ):
                     raise StorageMigrationError("A completed migration manifest contains an unsafe or duplicate path")
