@@ -693,3 +693,9 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - No local test run or successful exact-head CI is claimed. Manual external-drive and GUI acceptance remain deferred.
 - Safety boundary: if the recovery journal itself cannot be written, the migration error explicitly warns the user to preserve both folders. The tool does not attempt speculative cleanup.
 - Next: consolidate repeated test coverage and add a settings-level recovery audit/report so a user can export the recovery record before resolving it.
+
+
+### P208.13 hardening addendum
+- Recovery journal directories/files are created with restrictive POSIX permissions where supported (directory 0700, record 0600); journal identity and every inventory entry now require an exact schema and valid SHA-256 format.
+- Recovery resolution refuses destinations overlapping another configured storage category or the application settings location.
+- The destructive confirmation names the exact destination path before the user approves discard.
