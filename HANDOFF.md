@@ -2,7 +2,7 @@
 
 - Active candidate: `qa/p208-24-no-follow-recovery-source-hashing`, stacked on P208.23 / PR #256.
 - Recovery source SHA-256 reads now use a no-follow file descriptor where supported and validate identity/type/size/mtime around the read.
-- A regression injects a symlink replacement between the directory inventory and file open. The operation must fail closed without switching the configured root or deleting the recovery copy/journal.
+- Regressions inject symlink replacement between inventory and open, and after the descriptor is opened but before hashing completes. The operation must fail closed without switching the configured root or deleting the recovery copy/journal.
 - CI and local execution are not yet verified. Manual Windows/external-drive acceptance remains outstanding.
 
 # BATMAN 1.0 — active handoff (22 December 2026)
