@@ -119,7 +119,11 @@ class AssistantSessionStore:
             "created_at": cls._time(session.created_at, "created_at"),
             "updated_at": cls._time(session.updated_at, "updated_at"),
             "closed_at": cls._time(session.closed_at, "closed_at", True),
-            "pinned": session.pi    def _backup_path(self, profile_id: str) -> Path:
+            "pinned": session.pinned,
+            "messages": messages,
+        }
+
+    def _backup_path(self, profile_id: str) -> Path:
         return self._path(profile_id).with_suffix(".json.bak")
 
     @property
@@ -295,7 +299,7 @@ class AssistantSessionStore:
         backup = self._backup_path(profile_id)
         try:
             return self._read_snapshot(source, profile_id)
-        except FileNotFoundError as primary_error:
+        except FileNotFoundError:
             try:
                 restored = self._read_snapshot(backup, profile_id)
             except FileNotFoundError:
@@ -311,8 +315,6 @@ class AssistantSessionStore:
                 raise ValueError("Primary and backup session snapshots are corrupt or unreadable") from primary_error
             self._recovered_profiles.add(profile_id)
             return restored
-
-ambda item: (not item.pinned, -item.updated_at)))
 
     def delete(self, profile_id: str) -> bool:
         try:
