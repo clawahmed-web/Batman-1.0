@@ -33,6 +33,17 @@ class StorageQuotaTests(unittest.TestCase):
         self.assertEqual(entries[0].category, "Conversations")
         self.assertEqual(entries[1].category, "Archive")
 
+    def test_usage_by_category_supports_storage_review_breakdown(self):
+        (self.root / "Conversations").mkdir()
+        (self.root / "Archive").mkdir()
+        (self.root / "Conversations" / "one.json").write_bytes(b"a" * 12)
+        (self.root / "Conversations" / "two.json").write_bytes(b"b" * 8)
+        (self.root / "Archive" / "old.json").write_bytes(b"c" * 25)
+        self.assertEqual(
+            self.manager.usage_by_category(),
+            {"Archive": 25, "Conversations": 20},
+        )
+
     def test_warning_and_full_states_follow_user_quota(self):
         (self.root / "large.bin").write_bytes(b"x" * 80)
         usage = self.manager.snapshot()
