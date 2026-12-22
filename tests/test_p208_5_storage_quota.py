@@ -383,10 +383,11 @@ class StorageQuotaTests(unittest.TestCase):
         )
         destination = destination_store._backup_path("jarvis")
         destination.parent.mkdir(parents=True, exist_ok=True)
-        conflicting = legacy_path.read_bytes().replace(b"Legacy conflict", b"Newer conflict")
+        legacy_before = legacy_path.read_bytes()
+        conflicting = legacy_before.replace(b"Legacy conflict", b"Newer conflict")
         destination.write_bytes(conflicting)
         self.assertEqual(destination_store.migrate_legacy_backups(), (0, 0))
-        self.assertEqual(legacy_path.read_bytes(), legacy_path.read_bytes())
+        self.assertEqual(legacy_path.read_bytes(), legacy_before)
         self.assertEqual(destination.read_bytes(), conflicting)
 
     def test_legacy_backup_migration_skips_deleted_profiles(self):
