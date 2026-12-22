@@ -1,3 +1,18 @@
+# BATMAN 1.0 — current implementation ledger (22 December 2026)
+
+- Main: P164 merged as `2df79340707655737df84f2a38d618a735f716ad` after 49/49 exact-head workflows passed.
+- P165: PR #176 retargeted to main; exact branch head `1a3ba390ddb7f424626c935194fce7416535510c`. Registry-level case-folded assistant name uniqueness is implemented; focused workflow passed on the previous base. Retargeted full exact-head CI pending.
+- P166: active branch `qa/p166-customize-validation-recovery`, stacked on P165. Customize now retains the form after profile validation errors; tests and Ubuntu/Windows workflow added. Exact-head CI pending.
+- Dependency: P165 → P166. Do not merge P166 before P165.
+- The approved roadmap is 200 patches; no fixed interface-only patch count is verified. End-to-end interface/device acceptance remains incomplete.
+
+## Current sequence
+1. Complete and merge P165 after retargeted exact-head checks pass.
+2. Retarget P166 to main and complete Ubuntu/Windows checks.
+3. Continue the next source/test-backed interface gap.
+
+---
+
 # BATMAN 1.0 — implementation and verification ledger
 
 ## Verified continuation — 22 December 2026
