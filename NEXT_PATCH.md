@@ -1,3 +1,74 @@
+## P208.5 next verification
+- Verify exact-head Ubuntu/Windows CI for quota, external and legacy recovery backups, manual cleanup, archive workflows and migration.
+- Complete assistant-profile removal archival when that UX/service exists.
+- Finish the audit of other persistent writers and owner-device Windows acceptance before claiming full Library quota coverage.
+
+## P208.5 next verification
+- Run and inspect exact-head Ubuntu/Windows workflows for external backup roots, legacy migration, conflict handling and symlink rejection.
+- Complete assistant-profile removal archival when that UX/service exists.
+- Finish the audit of other persistent writers and owner-device Windows acceptance before claiming full Library quota coverage.
+
+## P208.5 verification and remaining work
+- Verify the 142-method-per-pass legacy backup migration and external recovery suite on exact-head Ubuntu/Windows CI.
+- Complete assistant-profile removal archival when a profile-removal UX/service is introduced.
+- Continue auditing additional persistent writers before claiming every BATMAN Library category is covered by the quota.
+- Perform owner-device Windows acceptance for storage setup, quota exhaustion, backup recovery, manual cleanup, archive restore and migration.
+
+## P208.5 remaining work
+- Verify the external recovery-backup implementation on exact-head Ubuntu and Windows CI and inspect all logs.
+- Complete assistant-profile removal archival once the profile-removal UX/service exists; preserve built-in assistants and separate assistant memory.
+- Continue auditing persistent writers beyond the conversation/session/archive stores before claiming a whole-application Library quota.
+- Complete owner-device Windows acceptance for first-run folder selection, separate quotas, backup recovery, manual cleanup, archive restore and migration.
+
+- First-run storage path inspection now rejects symlinked parent components as well as a symlinked target directory; regression coverage added.
+## P208.5 next verification steps
+- Wait for exact-head P208.4 and P208.5 Ubuntu/Windows runs after the P206 AST test correction; inspect any remaining failures from job logs.
+- Keep P208.5 stacked on P208.4 and merge only in dependency order after exact-head checks pass.
+- Complete assistant-profile removal archival and enforce quota on any additional persistent writers discovered during whole-app audit.
+- Perform owner-device Windows acceptance for storage selection, quota warnings, manual cleanup, archive restore and migration.
+
+## P208.5 manual cleanup update
+- Added Manage Storage with size-ranked active conversations, checkboxes, pinned markers, and per-root usage summary.
+- User explicitly selects which conversations to remove. Archive-first cleanup skips items whose archive copy fails; no-backup deletion is a separate explicitly confirmed action.
+- Clear History now offers archive-before-clear and explicit no-backup fallback.
+- Remaining: assistant-profile removal archive handling and quota enforcement for other file writers.
+
+## P208.5 archive and migration update
+- Archive-before-delete is integrated for one conversation with explicit no-backup fallback only after an archive failure.
+- Archive browser supports profile-scoped search, restore preserving the original session ID/timestamps, Markdown export and confirmed permanent deletion.
+- Verified migration is wired to Settings for one location at a time; it checks free space and destination quota, copies to staging, verifies SHA-256, switches settings only after success, and retains the source.
+- Remaining: archive-before-clear-history and assistant deletion, item-level storage review with size-aware selection, and broader quota enforcement for all writers.
+
+## P208.5 first-run UI wiring
+- First-run Conversations setup now presents a Library Storage dialog for conversation, deleted-archive and recovery-backup folders, each with a configurable quota.
+- The dialog shows measured usage and physical free space for each selected volume; warning threshold is configurable.
+- Conversation hub displays current conversation-library usage and remaining quota. New conversations pause when the quota is full or usage cannot be measured safely.
+- Existing roots are read-only in Settings until verified migration is implemented. This prevents silently abandoning existing conversation data.
+- Archive-before-delete and archive-before-clear are implemented, as are archive search/restore/export and confirmed permanent archive deletion. Remaining: manual item-by-item Library cleanup UI, assistant-profile removal archival, and all-writer quota enforcement.
+
+## P208.5 latest scope
+- Added quota accounting and per-category inventory, including symlink-safe scanning and explicit protected-item flags.
+- Added persistent conversation/archive/backup paths and independent quota settings with strict schema validation and atomic saves.
+- Integrated optional net-growth quota reservations into local session snapshot writes; rejected writes roll back in-memory state.
+- Added tests for quota rollback, path separation, settings corruption/symlink protection, category usage and symlink inventory.
+- Settings UI, archive-before-delete/restore, all-writer enforcement, safe migration and manual cleanup selection remain outstanding.
+
+# P208.5 continuation — persistent storage preferences (22 December 2026)
+
+- Added atomic, versioned `LibraryStorageSettingsStore` for user-selected live conversation, archive, and backup roots with independent quotas.
+- Paths must be absolute and non-overlapping; archive and backup remain optional until explicitly selected.
+- Settings corruption/unknown schema fails closed.
+- Next: finish exact-head CI, integrate Settings UI/folder picker, wire settings into application startup, and implement safe migration/verification before switching active storage roots.
+
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## P208.5 — storage quota foundation
+- Branch: `qa/p208-5-library-storage-quota`, stacked on P208.4 / PR #236.
+- Implemented quota accounting, usage snapshots, low-space warning state, safe file inventory, protected-item markers, and write reservations.
+- No automatic deletion exists. The manager intentionally exposes inventory only; deletion/move/export require a separate explicit UI flow and confirmation.
+- Dedicated cross-platform CI has been added; exact-head result is pending.
+- Still required: persistent settings, UI integration, enforcement in every storage writer, archive/library separation, capacity preflight for archive/migration, and manual review/cleanup UI.
+
 # BATMAN 1.0 — verified continuation (P208.4)
 
 ## Current sequence

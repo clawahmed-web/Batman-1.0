@@ -1,0 +1,365 @@
+"""Size-aware manual storage review; every deletion is explicitly selected."""
+from __future__ import annotations
+
+import json
+import os
+import stat
+from pathlib import Path
+
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
+    QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMessageBox,
+    QPushButton, QVBoxLayout,
+)
+
+from core.assistant_session_store import AssistantSessionStore
+from core.storage_quota import StorageQuotaManager
+
+
+class StorageReviewDialog(QDialog):
+    def __init__(
+        self, registry, profiles, settings, archive_before_delete, can_delete,
+        on_delete, *, parent=None
+    ):
+        super().__init__(parent)
+        self._registry = registry
+        self._profiles = profiles
+        self._settings = settings
+        self._archive_before_delete = archive_before_delete
+        self._can_delete = can_delete
+        self._on_delete = on_delete
+        self._sessions = {}
+        self._items = {}
+        self._encoder = AssistantSessionStore(settings.conversation_root)
+        self.setWindowTitle("BATMAN — Manage Storage")
+        self.setMinimumSize(640, 480)
+        self.resize(780, 600)
+
+        layout = QVBoxLayout(self)
+        intro = QLabel(
+            "Select exactly which active conversations or recovery backups to remove. "
+            "Conversation estimates approximate both live and recovery snapshot copies; "
+            "storage-root totals are measured. "
+            "Nothing is deleted until you choose an action and confirm it. "
+            "Use ARCHIVE in the Conversations hub to review and remove archived conversation copies. "
+            "Deleting a recovery backup removes that profile's last local fallback copy."
+        )
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
+        self._usage = QLabel()
+        self._usage.setAccessibleName("Measured storage usage by category")
+        self._usage.setWordWrap(True)
+        layout.addWidget(self._usage)
+        self._list = QListWidget()
+        self._list.setAccessibleName("Select conversations and recovery backups for manual cleanup")
+        self._list.itemChanged.connect(lambda *_: self._sync_actions())
+        layout.addWidget(self._list, 1)
+
+        actions = QHBoxLayout()
+        self._archive_delete = QPushButton("ARCHIVE & DELETE SELECTED")
+        self._archive_delete.setAccessibleDescription(
+            "Archive selected active conversations before deleting them. Recovery backups "
+            "must be selected separately for deletion without a new archive."
+        )
+        self._archive_delete.clicked.connect(self._archive_delete_selected)
+        actions.addWidget(self._archive_delete)
+        self._delete_no_backup = QPushButton("DELETE SELECTED WITHOUT BACKUP")
+        self._delete_no_backup.setAccessibleDescription(
+            "Delete selected conversations without an archive and permanently remove "
+            "selected recovery backup files."
+        )
+        self._delete_no_backup.clicked.connect(self._delete_without_backup_selected)
+        actions.addWidget(self._delete_no_backup)
+        self._close = QPushButton("CLOSE")
+        self._close.clicked.connect(self.accept)
+        actions.addWidget(self._close)
+        layout.addLayout(actions)
+        self.refresh()
+
+    def _estimated_size(self, session) -> int:
+        row = self._encoder._encode(session, session.profile_id)
+        # A deleted session is removed from both the live snapshot and its
+        # recovery snapshot, so estimate the combined space contribution.
+        return 2 * len(json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+
+    def _refresh_usage(self) -> None:
+        rows = []
+        for label, root, quota in (
+            ("Conversations", self._settings.conversation_root, self._settings.conversation_quota_bytes),
+            ("Archive", self._settings.archive_root, self._settings.archive_quota_bytes),
+            ("Backups", self._settings.backup_root, self._settings.backup_quota_bytes),
+        ):
+            if not root or quota is None:
+                rows.append(label + ": not configured")
+                continue
+            try:
+                usage = StorageQuotaManager(
+                    root, quota, warning_ratio=self._settings.warning_ratio
+                ).snapshot()
+                state = " · FULL" if usage.full else " · WARNING" if usage.warning else ""
+                rows.append(
+                    f"{label}: {usage.used_bytes / (1024 ** 3):.2f} / "
+                    f"{usage.quota_bytes / (1024 ** 3):.2f} GB · "
+                    f"{usage.remaining_bytes / (1024 ** 3):.2f} GB left{state}"
+                )
+            except (OSError, ValueError):
+                rows.append(label + ": usage unavailable")
+        self._usage.setText("   |   ".join(rows))
+
+    def refresh(self) -> None:
+        self._list.clear()
+        self._sessions.clear()
+        self._items.clear()
+        decorated = []
+        for profile_id in self._profiles:
+            for session in self._registry.list_sessions(profile_id=profile_id):
+                try:
+                    size = self._estimated_size(session)
+                except (TypeError, ValueError):
+                    size = 0
+                profile = self._profiles.get(session.profile_id)
+                assistant_name = str(getattr(profile, "display_name", session.profile_id))
+                decorated.append((size, assistant_name, session))
+        decorated.sort(key=lambda row: (-row[0], row[2].created_at))
+        for size, assistant_name, session in decorated:
+            pinned = " · PINNED" if session.pinned else ""
+            item = QListWidgetItem(
+                f"CONVERSATION · {session.title} · {assistant_name} · "
+                f"{size / (1024 ** 2):.2f} MB estimated{pinned}"
+            )
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Unchecked)
+            key = f"session:{session.profile_id}:{session.session_id}"
+            item.setData(Qt.ItemDataRole.UserRole, key)
+            self._items[key] = ("session", session)
+            self._sessions[session.session_id] = session
+            self._list.addItem(item)
+
+        # Legacy same-folder recovery copies remain visible after a
+        # verified move to a separate Backups root. They still consume the
+        # Conversations quota and may be removed only by explicit selection.
+        legacy_store = AssistantSessionStore(self._settings.conversation_root)
+        separate_backup_root = bool(
+            self._settings.backup_root
+            and Path(self._settings.backup_root).expanduser().absolute()
+            != Path(self._settings.conversation_root).expanduser().absolute()
+        )
+        for profile_id, profile in self._profiles.items():
+            path = legacy_store._legacy_backup_path(profile_id)
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError:
+                continue
+            if not stat.S_ISREG(info.st_mode) or path.is_symlink():
+                continue
+            assistant_name = str(getattr(profile, "display_name", profile_id))
+            label = "LEGACY RECOVERY BACKUP" if separate_backup_root else "RECOVERY BACKUP"
+            item = QListWidgetItem(
+                f"{label} · {assistant_name} · "
+                f"{info.st_size / (1024 ** 2):.2f} MB · Conversations folder"
+            )
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Unchecked)
+            key = f"legacy-backup:{profile_id}"
+            item.setData(Qt.ItemDataRole.UserRole, key)
+            self._items[key] = ("legacy_backup", profile_id, path)
+            self._list.addItem(item)
+
+        backup_root = self._settings.backup_root
+        if backup_root:
+            backup_store = AssistantSessionStore(
+                self._settings.conversation_root,
+                backup_directory=backup_root,
+            )
+            for profile_id, profile in self._profiles.items():
+                path = backup_store._backup_path(profile_id)
+                try:
+                    info = path.lstat()
+                except FileNotFoundError:
+                    continue
+                except OSError:
+                    continue
+                if not stat.S_ISREG(info.st_mode) or path.is_symlink():
+                    continue
+                assistant_name = str(getattr(profile, "display_name", profile_id))
+                item = QListWidgetItem(
+                    f"RECOVERY BACKUP · {assistant_name} · "
+                    f"{info.st_size / (1024 ** 2):.2f} MB"
+                )
+                item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                item.setCheckState(Qt.CheckState.Unchecked)
+                key = f"backup:{profile_id}"
+                item.setData(Qt.ItemDataRole.UserRole, key)
+                self._items[key] = ("backup", profile_id, path)
+                self._list.addItem(item)
+
+        self._refresh_usage()
+        self._sync_actions()
+
+    def _selected(self):
+        selected = []
+        for index in range(self._list.count()):
+            item = self._list.item(index)
+            if item.checkState() == Qt.CheckState.Checked:
+                entry = self._items.get(item.data(Qt.ItemDataRole.UserRole))
+                if entry is not None:
+                    selected.append(entry)
+        return selected
+
+    def _sync_actions(self) -> None:
+        selected = self._selected()
+        has_backup = any(entry[0] in ("backup", "legacy_backup") for entry in selected)
+        has_conversation = any(entry[0] == "session" for entry in selected)
+        self._archive_delete.setEnabled(
+            has_conversation and not has_backup and self._archive_before_delete is not None
+        )
+        self._delete_no_backup.setEnabled(bool(selected))
+
+    def _confirm(self, selected, action: str) -> bool:
+        sessions = [entry[1] for entry in selected if entry[0] == "session"]
+        backups = [entry for entry in selected if entry[0] in ("backup", "legacy_backup")]
+        pinned = sum(1 for session in sessions if session.pinned)
+        detail = (
+            f"{len(sessions)} conversation(s) and {len(backups)} recovery backup(s) "
+            f"selected for {action}. "
+            "Pinned items are included only because you explicitly selected them."
+        )
+        if pinned:
+            detail += f" This includes {pinned} pinned conversation(s)."
+        if backups:
+            detail += (
+                " Deleting a recovery backup removes that copy. If it is the only "
+                "valid fallback for the profile, recovery from that snapshot will no "
+                "longer be possible."
+            )
+        return QMessageBox.question(
+            self, "Confirm storage cleanup", detail,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        ) == QMessageBox.StandardButton.Yes
+
+    @staticmethod
+    def _fsync_directory(directory: Path) -> None:
+        if os.name == "nt":
+            return
+        descriptor = None
+        try:
+            descriptor = os.open(directory, os.O_RDONLY)
+            os.fsync(descriptor)
+        except OSError:
+            pass
+        finally:
+            if descriptor is not None:
+                os.close(descriptor)
+
+    def _delete_backup(self, profile_id: str, path: Path) -> None:
+        root = Path(self._settings.backup_root).expanduser().absolute()
+        expected = AssistantSessionStore(
+            self._settings.conversation_root,
+            backup_directory=root,
+        )._backup_path(profile_id)
+        if path != expected or path.parent != root:
+            raise ValueError("Selected recovery backup is outside the configured Backups folder")
+        quota = StorageQuotaManager(
+            root,
+            self._settings.backup_quota_bytes or self._settings.conversation_quota_bytes,
+            warning_ratio=self._settings.warning_ratio,
+        )
+        quota.snapshot()
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return
+        if not stat.S_ISREG(info.st_mode) or path.is_symlink():
+            raise ValueError("Refusing to delete a non-regular or symbolic-link backup")
+        path.unlink()
+        self._fsync_directory(root)
+
+    def _delete_legacy_backup(self, profile_id: str, path: Path) -> None:
+        root = Path(self._settings.conversation_root).expanduser().absolute()
+        expected = AssistantSessionStore(root)._legacy_backup_path(profile_id)
+        if path != expected or path.parent != root:
+            raise ValueError("Selected legacy backup is outside the Conversations folder")
+        quota = StorageQuotaManager(
+            root,
+            self._settings.conversation_quota_bytes,
+            warning_ratio=self._settings.warning_ratio,
+        )
+        quota.snapshot()
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return
+        if not stat.S_ISREG(info.st_mode) or path.is_symlink():
+            raise ValueError("Refusing to delete a non-regular or symbolic-link legacy backup")
+        path.unlink()
+        self._fsync_directory(root)
+
+    def _apply_delete(self, selected, *, archive_first: bool) -> None:
+        completed_sessions = 0
+        completed_backups = 0
+        skipped = []
+        for entry in selected:
+            kind = entry[0]
+            if kind == "session":
+                session = entry[1]
+                if not self._can_delete(session):
+                    skipped.append(session.title + ": an assistant is still responding")
+                    continue
+                if archive_first:
+                    try:
+                        self._archive_before_delete(session)
+                    except Exception as exc:
+                        skipped.append(session.title + ": archive failed — " + str(exc))
+                        continue
+                try:
+                    deleted = self._registry.delete(
+                        session.session_id, profile_id=session.profile_id
+                    )
+                except (KeyError, ValueError, RuntimeError) as exc:
+                    skipped.append(session.title + ": delete failed — " + str(exc))
+                    continue
+                if deleted:
+                    self._on_delete(session.session_id)
+                    completed_sessions += 1
+                continue
+
+            _, profile_id, path = entry
+            active_sessions = self._registry.list_sessions(profile_id=profile_id)
+            if any(not self._can_delete(session) for session in active_sessions):
+                skipped.append(profile_id + ": an assistant is still responding")
+                continue
+            try:
+                if kind == "legacy_backup":
+                    self._delete_legacy_backup(profile_id, path)
+                else:
+                    self._delete_backup(profile_id, path)
+                completed_backups += 1
+            except (OSError, ValueError, RuntimeError) as exc:
+                skipped.append(profile_id + ": recovery backup delete failed — " + str(exc))
+
+        message = (
+            f"Deleted {completed_sessions} conversation(s) and "
+            f"{completed_backups} recovery backup(s)."
+        )
+        if skipped:
+            message += "\n\nNot deleted:\n" + "\n".join(skipped)
+        self.refresh()
+        self._status_message(message)
+
+    def _status_message(self, message: str) -> None:
+        self._usage.setText(self._usage.text() + "\n" + message)
+
+    def _archive_delete_selected(self) -> None:
+        selected = self._selected()
+        if selected and self._confirm(selected, "archive and delete") and all(
+            entry[0] == "session" for entry in selected
+        ):
+            self._apply_delete(selected, archive_first=True)
+
+    def _delete_without_backup_selected(self) -> None:
+        selected = self._selected()
+        if selected and self._confirm(selected, "permanently delete without an archive backup"):
+            self._apply_delete(selected, archive_first=False)

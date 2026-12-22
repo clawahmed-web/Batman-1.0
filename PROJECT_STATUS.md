@@ -1,3 +1,97 @@
+## P208.5 — manual recovery-backup cleanup (22 December 2026)
+- Manage Storage includes external and legacy same-folder recovery backup entries, grouped by assistant profile, with measured file sizes and explicit checkboxes. Legacy copies can be removed without touching the active primary snapshot.
+- Permanent backup removal requires the destructive no-backup action and confirmation; the UI warns that the last local recovery copy is being removed.
+- Backup deletion is confined to the configured backup root and refuses symlink/non-regular entries.
+- The Conversations hub now includes the recovery-backup quota in its admission check and pauses new sessions when either required root is full or cannot be measured.
+- Matrix: 142 test methods per pass, 426 per OS, 852 total executions across Ubuntu and Windows. Exact-head CI remains pending.
+
+## P208.5 — recovery migration conflict and path hardening (22 December 2026)
+- Live and backup roots are checked before snapshot writes/deletion; load honors deletion/clear markers before touching backup storage.
+- Legacy migration never overwrites a different valid backup. It keeps both files and treats the existing valid destination as authoritative for the active recovery path.
+- Added symlinked backup-root and conflicting-valid-backup regression tests.
+- Matrix: 142 test methods per pass, 426 per OS across three passes, 852 across Ubuntu and Windows. Exact-head runs remain queued.
+
+## P208.5 — legacy recovery backup migration (22 December 2026)
+- Startup now copies old same-folder .json.bak snapshots into the user-selected Backups root, verifies content and identity, and retains originals.
+- The operation is idempotent, quota-gated, rejects conflicting destinations, and skips deleted/clearing profiles so stale backups cannot be reintroduced.
+- Migration failures warn the user without silently deleting legacy copies or blocking readable primary conversation files.
+- Current matrix: 142 test methods per pass, three passes on each of Ubuntu and Windows (852 total method executions). A per-profile destination conflict is isolated; other valid assistant backups still migrate. Exact-head CI remains pending.
+
+## P208.5 — recovery-backup root integration (22 December 2026)
+- Recovery .bak snapshots are now stored in the configured Backups root, separate from live conversation files.
+- Independent live/backup quota reservations prevent a failed backup write from committing a new live snapshot or leaving mutated in-memory session state.
+- Load recovers from the selected backup root; profile tombstones prevent stale external backups from resurrecting deleted profiles.
+- Backup-root migration is wired into Settings and causes the live session adapter to be rebuilt after the verified copy.
+- Current P208.5 test matrix: 142 methods per pass, three passes on each of Ubuntu and Windows (852 total executions). Exact-head CI is pending.
+
+- First-run storage path inspection now rejects symlinked parent components as well as a symlinked target directory; regression coverage added.
+## P208.5 follow-up hardening (22 December 2026)
+- Fixed the P206 AST test defect that caused the latest P208.4 CI failure on both Ubuntu and Windows; the fix is present on the P208.4 base and P208.5 stack.
+- Protected-folder inheritance now covers descendant files in Library inventory.
+- Archive writes support safe idempotent retries after a prior archive succeeded but live deletion did not; conflicting data is never overwritten.
+- P208.5 matrix: 142 test methods per pass, run three times on Ubuntu and Windows. Current exact-head runs remain queued; do not claim pass until completed.
+
+## P208.5 manual cleanup UI
+- Manage Storage lists active conversations across assistant profiles with approximate per-conversation sizes, pinned markers, and measured folder usage by category.
+- User selects specific conversations; no automatic pruning exists. Cleanup offers archive-first deletion or a separate explicit no-backup deletion action.
+- Clear-history also offers archive-first behavior and blocks on archive failure unless the user explicitly confirms clearing without a backup.
+- Assistant-profile removal archive handling and quota enforcement in non-session writers remain outstanding.
+
+## P208.5 archive and migration UX
+- Single-conversation deletion now offers a verified archive copy first; if the copy fails, the active conversation remains unless the user explicitly chooses deletion without backup.
+- The archive browser supports search, restore, Markdown export and confirmed permanent deletion. Archive metadata retains assistant display name/profile and conversation identity/timestamps.
+- Storage location changes now invoke copy/verify/switch migration for one root at a time. New root is activated only after full copy verification and settings save; old root remains untouched.
+- Destination free-space and configured category-quota preflight are enforced before copy.
+- Conversation-root migration closes old conversation views and rebuilds the registry from the new root when Conversations is reopened.
+- Clear-history and assistant-removal archive handling, plus the all-items storage review/cleanup screen, remain pending.
+
+## P208.5 first-run and live UI
+- First-run Conversations setup now asks the user to confirm/select conversation, archive and recovery-backup roots and set independent size limits.
+- Storage Settings display usage and physical free space per root; the conversation hub shows live Library usage and pauses new sessions at quota exhaustion.
+- Users can change quota and warning threshold from the hub. Location fields remain locked until a verified migration path exists.
+- Manual item-by-item storage review/cleanup at quota exhaustion is still not implemented. Single-conversation delete and clear-history now offer verified archive first; archive search, restore, export and confirmed permanent deletion are available. Assistant-profile removal archival remains pending.
+
+## P208.5 storage settings follow-up
+- Canonical persistent preferences live in `app/core/storage_settings.py`; the duplicate preference model in `storage_quota.py` has been removed.
+- Settings support independent conversation/archive/backup paths and quotas, absolute non-overlapping roots, atomic JSON replacement, schema validation, symlink/size checks, and config isolation outside managed data roots.
+- Quota reporting includes per-category totals, in-flight reservations, warning state and protected-item metadata.
+- Session snapshot writes can opt into quota enforcement through `AssistantSessionStore(quota_manager=...)`; all other writers still require integration.
+- Exact-head PR CI after the latest settings hardening remains pending.
+
+# P208.5 storage preferences update (22 December 2026)
+
+- Persistent settings backend now stores conversation, archive, and backup locations and independent quotas.
+- Archive and backup are optional until chosen; configured roots must be absolute and non-overlapping.
+- Settings use atomic replacement and strict schema validation.
+- No UI or migration is complete; current code does not move existing data or select a default folder on behalf of the user.
+- Maintain no-auto-delete policy and require explicit item selection for cleanup.
+
+## P208.5 integration follow-up
+- The quota manager is now connected optionally to `AssistantSessionStore`; callers that provide it get path-boundary validation and net-growth quota checks for snapshot writes.
+- Rejected writes are covered by a regression asserting registry rollback and unchanged disk snapshot.
+- Exact-head CI after this integration is not yet verified. The previously successful P208.5 run predates this integration.
+- This still does not provide persistent Settings preferences, Settings UI, archive/restore flows, or quota enforcement for all application writers.
+
+# BATMAN 1.0 — project status through P208.5 foundation
+
+## Active persistence stack
+- P208.4 / PR #236 remains open and unmerged, stacked on P208.3. Its exact-head tests exposed a pre-existing P206 AST-test defect; the test was corrected on the P208.4 branch. Re-run exact-head CI before considering merge.
+- P208.5 / branch `qa/p208-5-library-storage-quota` is stacked on the corrected P208.4 head.
+- P208.5 adds a backend quota manager and non-destructive inventory foundation. It is not yet integrated into Settings or all storage writers.
+- New P208.5 workflow tests quota accounting and P206 capacity feedback on Ubuntu and Windows, three repetitions.
+
+## Storage safety requirements
+- User chooses the library quota and storage location.
+- Show used, total, reserved and remaining space; warn before full.
+- Never auto-delete, overwrite, or silently prune. At quota exhaustion, block cooperating writes and show review actions.
+- User explicitly selects what to delete, export, archive, or move. Pinned/protected items require explicit unprotect/confirmation.
+- Keep active conversations, deleted-conversation archive, and recovery backups as distinct storage categories.
+- Validate destination capacity and verify copies before deleting originals or switching storage roots.
+- Archive copy failure blocks deletion unless user explicitly chooses deletion without a backup.
+
+## Remaining P208.5 work
+Persistent quota settings, Settings UI, store enforcement, category-aware usage, archive/restore integration, safe migration, and explicit cleanup review UI are not complete.
+
 # BATMAN 1.0 — project status through P208.4
 
 ## Integrated and active
