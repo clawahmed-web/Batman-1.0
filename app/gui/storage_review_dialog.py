@@ -185,8 +185,8 @@ class StorageReviewDialog(QDialog):
         pinned = sum(1 for session in sessions if session.pinned)
         detail = (
             f"{len(sessions)} conversation(s) and {len(backups)} recovery backup(s) "
-            f"selected for {action}. Pinned items are included only because you "
-            "explicitly selected them."
+            f"selected for {action}. "
+            "Pinned items are included only because you explicitly selected them."
         )
         if pinned:
             detail += f" This includes {pinned} pinned conversation(s)."
