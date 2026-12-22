@@ -1,5 +1,14 @@
 # BATMAN 1.0 — current verified patch ledger (22 December 2026)
 
+- Mainline: P166 merged as `0a3d46f4620792e64cdca1183226e79181e3eb0`; all 58/58 exact-head workflows passed. A03 built the Windows x64 portable package and its clean-launch job opened `BATMAN.exe` three times successfully.
+- P167: PR #178, branch `qa/p167-customize-partial-save-recovery`, rebased directly onto main. It retains Customize after voice or user-name/UI-accent persistence failures and displays explicit partial-save warnings. Its focused workflow passed on the earlier identical code tree on Ubuntu and Windows; checks for the new main-based exact head are pending.
+- A P106 compatibility workflow exposed a flaky `test_p030_permissions` temporary-directory cleanup race after daemon work. This is unrelated to P167 product code; investigate/rerun rather than treating it as a P167 regression.
+- Manual owner-device Windows GUI acceptance remains separate. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — current verified patch ledger (22 December 2026)
+
 - Mainline: P165 at `386a376498ec685f891530a70607a02c93f8bd88`.
 - P166: PR #177, branch `qa/p166-customize-validation-recovery`, exact head `bc464188295e8325bbc9ac816b50a58c7e6cb407`. Focused P166 workflow passed on Windows and Ubuntu; 57/58 workflows associated with the exact PR head have passed, with A03 Windows x64 portable Alpha still running. P103 Windows retry passed; no current failures.
 - P167: branch `qa/p167-customize-partial-save-recovery`, stacked on P166. It keeps Customize open and displays an explicit warning when voice or user-name/UI-accent persistence fails after profile persistence. Dedicated tests/workflow and handoff added; exact-head CI pending.
