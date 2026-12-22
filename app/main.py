@@ -3396,6 +3396,9 @@ def main():
     def request_profile_restart():
         # The selected profile is already persisted. Stop the current live
         # session first; the replacement process reads that profile at startup.
+        if close_requested.is_set():
+            ui.write_log("ERR: Profile restart is unavailable because a close is already in progress.")
+            return False
         if runtime_stopped.is_set():
             restart_requested.set()
             ui.request_app_quit()

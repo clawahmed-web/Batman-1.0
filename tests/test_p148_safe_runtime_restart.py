@@ -116,6 +116,7 @@ class SafeRuntimeRestartTests(unittest.TestCase):
         start = source.index("    def request_profile_restart():")
         end = source.index("    ui.set_profile_restart_handler(request_profile_restart)", start)
         callback = source[start:end]
+        self.assertIn("close_requested.is_set()", callback)
         self.assertIn("jarvis.request_shutdown()", callback)
         self.assertIn("profile_restart_requested.set()", callback)
         self.assertIn("return False", callback)
