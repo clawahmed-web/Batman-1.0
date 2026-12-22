@@ -1,7 +1,7 @@
 """P208.3: validated local conversation backup and recovery behavior."""
-import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from core.assistant_session_store import AssistantSessionStore
@@ -64,6 +64,27 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.store._backup_path("jarvis").write_text("{broken backup", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "Primary and backup"):
             self.store.load("jarvis")
+
+    def test_failed_primary_replace_keeps_previous_primary_and_backup_valid(self):
+        session = self.registry.create("jarvis", title="Before")
+        self.store.save("jarvis", [session])
+        previous = self.store._path("jarvis").read_bytes()
+        changed = self.registry.rename(session.session_id, profile_id="jarvis", title="After")
+        real_replace = __import__("os").replace
+
+        def fail_primary_replace(source, destination):
+            if Path(destination) == self.store._path("jarvis"):
+                raise OSError("simulated replace failure")
+            return real_replace(source, destination)
+
+        with patch("core.assistant_session_store.os.replace", side_effect=fail_primary_replace):
+            with self.assertRaises(OSError):
+                self.store.save("jarvis", [changed])
+
+        self.assertEqual(self.store._path("jarvis").read_bytes(), previous)
+        self.assertEqual(self.store.load("jarvis")[0].title, "Before")
+        self.assertEqual(self.store._backup_path("jarvis").read_bytes(), previous)
+        self.assertEqual(list(self.directory.glob("*.tmp")), [])
 
     def test_recovery_is_profile_scoped(self):
         jarvis = self.registry.create("jarvis")
