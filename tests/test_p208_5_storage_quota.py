@@ -357,6 +357,38 @@ class StorageQuotaTests(unittest.TestCase):
         self.assertTrue(migrated_store._backup_path(other_profile).exists())
         self.assertEqual(conflict_path.read_bytes(), b"existing different backup")
 
+
+    def test_legacy_backup_migration_never_overwrites_a_different_valid_backup(self):
+        conversation_root = self.root / "Conversations"
+        backup_root = self.root.parent / "RecoveryBackups"
+        legacy_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+        )
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=legacy_store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis", title="Legacy conflict")
+        registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        legacy_path = legacy_store._backup_path("jarvis")
+        destination_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+            backup_directory=backup_root,
+            backup_quota_manager=StorageQuotaManager(backup_root, 8192),
+        )
+        destination = destination_store._backup_path("jarvis")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        conflicting = legacy_path.read_bytes().replace(b"Legacy conflict", b"Newer conflict")
+        destination.write_bytes(conflicting)
+        self.assertEqual(destination_store.migrate_legacy_backups(), (0, 0))
+        self.assertEqual(legacy_path.read_bytes(), legacy_path.read_bytes())
+        self.assertEqual(destination.read_bytes(), conflicting)
+
     def test_legacy_backup_migration_skips_deleted_profiles(self):
         conversation_root = self.root / "Conversations"
         backup_root = self.root.parent / "RecoveryBackups"
