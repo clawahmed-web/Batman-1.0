@@ -393,6 +393,7 @@ class AssistantSessionStore:
         primary = self._path(profile_id)
         backup = self._backup_path(profile_id)
         marker = self._deleted_path(profile_id)
+        clearing_marker = self._clearing_path(profile_id)
         deleted = primary.exists() or backup.exists()
         if not deleted and not marker.exists():
             self._recovered_profiles.discard(profile_id)
@@ -409,4 +410,7 @@ class AssistantSessionStore:
         # and reactivates the profile. If unlink fails, the marker remains.
         primary.unlink(missing_ok=True)
         backup.unlink(missing_ok=True)
+        # Deletion supersedes any interrupted clear transaction. The deletion
+        # tombstone remains authoritative if removing this secondary marker fails.
+        clearing_marker.unlink(missing_ok=True)
         return deleted
