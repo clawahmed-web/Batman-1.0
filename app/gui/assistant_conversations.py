@@ -28,6 +28,7 @@ class AssistantConversationWindow(QDialog):
         self._profile_name = profile_name
         self._busy = False
         self._closing = False
+        self._deleted = False
         self._signal_lock = threading.Lock()
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
         self.setWindowTitle(f"{profile_name} — {session.title}")
@@ -137,12 +138,15 @@ class AssistantConversationWindow(QDialog):
     def purge(self):
         """Clear visible session data and suppress any in-flight worker callback."""
         self.prepare_close()
+        self._deleted = True
         self._session = None
         self._transcript.clear()
         self._status.setText("Conversation deleted.")
         self._set_input_enabled(False)
 
     def _on_reply(self, session):
+        if self._deleted:
+            return
         self._session = session
         self._busy = False
         self.setWindowTitle(f"{self._profile_name} — {session.title}")
@@ -152,6 +156,8 @@ class AssistantConversationWindow(QDialog):
         self._set_input_enabled(not bool(session.closed_at))
 
     def _on_failure(self, error_type: str):
+        if self._deleted:
+            return
         self._busy = False
         try:
             self._session = self._registry.get(
