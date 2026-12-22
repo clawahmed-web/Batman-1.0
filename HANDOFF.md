@@ -1,3 +1,12 @@
+## P208.5 archive and migration implementation
+- Single-conversation delete now offers a verified archive copy before deleting the live record. Archive failure does not delete unless the user explicitly chooses the no-backup option.
+- Archive records preserve assistant display name/profile, session ID, title, created/updated/closed times, pin state and messages.
+- Archive browser supports search, restore, Markdown export and confirmed permanent deletion.
+- Settings can migrate one storage root at a time through staging copy, SHA-256 verification, quota/free-space preflight, settings switch after success, and source retention.
+- Conversation root migration closes existing conversation windows and resets the registry so the next Conversations open loads the verified destination.
+- Still pending: clear-history/assistant deletion archive prompts, item-level size-aware storage review/cleanup, and enforcement in non-session writers.
+- Exact-head P208.5 and stacked P208.4 workflows are still queued; do not claim latest CI green yet.
+
 ## P208.5 UI update
 - First-run Conversations setup now displays a folder-and-quota dialog for live conversations, deleted archive and recovery backups.
 - The dialog reports used bytes and physical free space for each configured root.
