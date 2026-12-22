@@ -1,21 +1,24 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
-## Latest merged work
-- P169 / PR #180 merged into `main`: `993acc42cf1cdde5ddc1df7a09c373f406b34f97`.
-- Exact-head PR validation: 52/52 workflows successful, 0 failures, 0 pending.
-- A02 Windows source, A03 Windows portable packaging/clean-launch workflow, P106 regressions and dedicated P169 Ubuntu/Windows checks all passed.
-- P169 guards audio reconnect callback outcomes for device/provider settings and avoids false success messages.
+## Mainline baseline
+- Latest merged patch: P169 / PR #180.
+- Main commit: `ff3b2a4fdd07849c4e769b5f6fc3fdb2fdb09402` (documentation refresh after P169 merge).
+- P169 feature merge: `993acc42cf1cdde5ddc1df7a09c373f406b34f97`; exact-head validation: 52/52 workflows passed.
+- P170 is active on `qa/p170-delegation-input-accessibility`: reject blank task text before delegation and add accessible labels/descriptions to the task panel.
 
-## What remains before leaving interface work
-- Owner-device Windows acceptance: install/launch the packaged build and exercise the actual Customize/settings flows.
-- Physical microphone/speaker acceptance: apply device/provider changes and verify real reconnect behavior.
-- Android pairing and browser/WebGL/VRM visual acceptance with representative models remain separate from CI.
-- Do not describe CI success as physical-device acceptance or claim end-to-end interface completion prematurely.
+## Scope and continuation
+- The approved 200 patches cover the entire BATMAN 1.0 product, not the interface alone.
+- Continue implementing source- and test-backed features across the whole product. Do not treat P200 as automatic proof of completion; audit the implementation and add patches if required functionality remains.
+- The interface is not declared complete. Finish its code-level gaps without waiting for owner-device testing. Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual acceptance are deferred until the user is ready; CI must not be presented as proof of those tests.
+- Do not start the Autonomous Self-Development Engine until the interface is complete and accepted by the user.
 
-## Next development rule
-Continue with the next source- and test-backed user-facing gap after auditing current `main`; do not infer a fixed interface-only patch count from the 200-patch roadmap. The Autonomous Self-Development Engine starts only after interface completion and user acceptance.
+## P170 validation
+- Focused P170 tests and P034 task-panel regressions run three times on Ubuntu and Windows.
+- Compile checks are required. Merge only after all required checks pass on the exact PR head.
+- Device-level keyboard/screen-reader acceptance remains a later, separate gate.
 
----
+> Historical status snapshots below are retained for traceability and are superseded by this continuation block.
+
 
 # BATMAN 1.0 — current continuation pointer (22 December 2026)
 

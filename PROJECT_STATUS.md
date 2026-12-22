@@ -1,21 +1,24 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
-## Latest merged work
-- P169 / PR #180 merged into `main`: `993acc42cf1cdde5ddc1df7a09c373f406b34f97`.
-- Exact-head PR validation: 52/52 workflows successful, 0 failures, 0 pending.
-- A02 Windows source, A03 Windows portable packaging/clean-launch workflow, P106 regressions and dedicated P169 Ubuntu/Windows checks all passed.
-- P169 guards audio reconnect callback outcomes for device/provider settings and avoids false success messages.
+## Mainline
+- Latest merged feature patch: P169.
+- P169 feature merge: `993acc42cf1cdde5ddc1df7a09c373f406b34f97` (PR #180).
+- Latest main commit: `ff3b2a4fdd07849c4e769b5f6fc3fdb2fdb09402`.
+- P169 exact-head PR validation: 52/52 workflows passed.
 
-## What remains before leaving interface work
-- Owner-device Windows acceptance: install/launch the packaged build and exercise the actual Customize/settings flows.
-- Physical microphone/speaker acceptance: apply device/provider changes and verify real reconnect behavior.
-- Android pairing and browser/WebGL/VRM visual acceptance with representative models remain separate from CI.
-- Do not describe CI success as physical-device acceptance or claim end-to-end interface completion prematurely.
+## Active development
+- P170: `qa/p170-delegation-input-accessibility`.
+- Scope: block empty/whitespace-only delegation text before task creation; preserve the draft and focus the editor; add accessible names/descriptions to primary delegation controls.
+- Exact-head CI is required before merge; do not report P170 as complete until it passes.
 
-## Next development rule
-Continue with the next source- and test-backed user-facing gap after auditing current `main`; do not infer a fixed interface-only patch count from the 200-patch roadmap. The Autonomous Self-Development Engine starts only after interface completion and user acceptance.
+## Whole-product scope and acceptance
+- P001–P200 are for the complete BATMAN 1.0 product, not an interface-only roadmap.
+- Continue source and automated-test development without waiting for owner-device sessions.
+- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual checks are deferred and remain separate from CI.
+- The interface is not yet declared complete. Autonomous Self-Development Engine remains deferred until the interface is complete and user-accepted.
 
 ---
+
 
 # BATMAN 1.0 — current verified status (22 December 2026)
 

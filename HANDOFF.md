@@ -1,21 +1,18 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
-## Latest merged work
-- P169 / PR #180 merged into `main`: `993acc42cf1cdde5ddc1df7a09c373f406b34f97`.
-- Exact-head PR validation: 52/52 workflows successful, 0 failures, 0 pending.
-- A02 Windows source, A03 Windows portable packaging/clean-launch workflow, P106 regressions and dedicated P169 Ubuntu/Windows checks all passed.
-- P169 guards audio reconnect callback outcomes for device/provider settings and avoids false success messages.
+## Current baseline and active patch
+- Mainline includes P169, merged as `993acc42cf1cdde5ddc1df7a09c373f406b34f97`; the latest main commit is `ff3b2a4fdd07849c4e769b5f6fc3fdb2fdb09402`.
+- P169 exact-head validation passed 52/52 workflows.
+- P170 is active on `qa/p170-delegation-input-accessibility`. It prevents blank delegation requests and adds accessible names/descriptions to the task panel's core controls. See `handoff/P170.md`.
 
-## What remains before leaving interface work
-- Owner-device Windows acceptance: install/launch the packaged build and exercise the actual Customize/settings flows.
-- Physical microphone/speaker acceptance: apply device/provider changes and verify real reconnect behavior.
-- Android pairing and browser/WebGL/VRM visual acceptance with representative models remain separate from CI.
-- Do not describe CI success as physical-device acceptance or claim end-to-end interface completion prematurely.
-
-## Next development rule
-Continue with the next source- and test-backed user-facing gap after auditing current `main`; do not infer a fixed interface-only patch count from the 200-patch roadmap. The Autonomous Self-Development Engine starts only after interface completion and user acceptance.
+## Project-wide scope
+- Patches P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Continue code and automated tests without waiting for the user's physical-device sessions.
+- Windows GUI, physical microphone/speaker, Android pairing and browser/WebGL/VRM visual acceptance remain deferred; never label CI as physical acceptance.
+- Do not declare the interface complete until its code-level requirements are implemented and audited. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
 
 ---
+
 
 # BATMAN 1.0 — active handoff (22 December 2026)
 

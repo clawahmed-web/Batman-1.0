@@ -1,0 +1,39 @@
+name: BATMAN P170 delegation input and accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/agent_tasks.py"
+      - "tests/test_p170_delegation_input_accessibility.py"
+      - "tests/test_p034_agent_tasks_ui.py"
+      - ".github/workflows/batman-p170-delegation-input-accessibility.yml"
+  push:
+    branches: ["qa/p170-delegation-input-accessibility"]
+permissions:
+  contents: read
+jobs:
+  delegation-ui:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat delegation UI contracts
+        shell: bash
+        run: |
+          set -e
+          APP_PATH="$(python -c 'import os; print(os.path.join(os.getcwd(), "app"))')"
+          PATH_SEPARATOR="$(python -c 'import os; print(os.pathsep)')"
+          export PYTHONPATH="${APP_PATH}${PATH_SEPARATOR}${PYTHONPATH:-}"
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p170_delegation_input_accessibility
+            python -m unittest tests.test_p034_agent_tasks_ui
+          done
