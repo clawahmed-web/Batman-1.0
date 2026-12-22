@@ -44,6 +44,13 @@ class TaskHistoryPaginationTests(unittest.TestCase):
         self.assertTrue(all(row.recipient_profile == "assistant-b" for row in rows))
         self.assertTrue(all(row.status == "completed" for row in rows))
 
+    def test_page_order_does_not_shift_when_status_updates_change_updated_at(self):
+        self._seed(120)
+        first_before = [row.task_id for row in self.store.list_records(limit=100, offset=0)]
+        self.store.set_status(first_before[-1], "interrupted")
+        first_after = [row.task_id for row in self.store.list_records(limit=100, offset=0)]
+        self.assertEqual(first_before, first_after)
+
     def test_offset_validation_is_strict(self):
         with self.assertRaises(ValueError):
             self.store.list_records(limit=10, offset=-1)
