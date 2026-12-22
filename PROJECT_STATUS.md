@@ -2,6 +2,7 @@
 - Manage Storage includes external and legacy same-folder recovery backup entries, grouped by assistant profile, with measured file sizes and explicit checkboxes. Legacy copies can be removed without touching the active primary snapshot.
 - Permanent backup removal requires the destructive no-backup action and confirmation; the UI warns that the last local recovery copy is being removed.
 - Backup deletion is confined to the configured backup root and refuses symlink/non-regular entries.
+- The Conversations hub now includes the recovery-backup quota in its admission check and pauses new sessions when either required root is full or cannot be measured.
 - Matrix: 142 test methods per pass, 426 per OS, 852 total executions across Ubuntu and Windows. Exact-head CI remains pending.
 
 ## P208.5 — recovery migration conflict and path hardening (22 December 2026)
