@@ -1,3 +1,11 @@
+## P208.5 archive and migration UX
+- Single-conversation deletion now offers a verified archive copy first; if the copy fails, the active conversation remains unless the user explicitly chooses deletion without backup.
+- The archive browser supports search, restore, Markdown export and confirmed permanent deletion. Archive metadata retains assistant display name/profile and conversation identity/timestamps.
+- Storage location changes now invoke copy/verify/switch migration for one root at a time. New root is activated only after full copy verification and settings save; old root remains untouched.
+- Destination free-space and configured category-quota preflight are enforced before copy.
+- Conversation-root migration closes old conversation views and rebuilds the registry from the new root when Conversations is reopened.
+- Clear-history and assistant-removal archive handling, plus the all-items storage review/cleanup screen, remain pending.
+
 ## P208.5 first-run and live UI
 - First-run Conversations setup now asks the user to confirm/select conversation, archive and recovery-backup roots and set independent size limits.
 - Storage Settings display usage and physical free space per root; the conversation hub shows live Library usage and pauses new sessions at quota exhaustion.
