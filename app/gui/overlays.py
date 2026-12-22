@@ -1277,10 +1277,6 @@ class PluginManagerOverlay(QWidget):
                 border-radius: 0px;
             }}
         """)
-        self.setAccessibleName("Audio device settings")
-        self.setAccessibleDescription(
-            "Choose microphone and speaker devices, test live input, inspect audio routing and adjust output volume."
-        )
         self.setFixedWidth(self._OW)
 
         lay = QVBoxLayout(self)
@@ -1698,6 +1694,10 @@ class AudioDeviceOverlay(_HudOverlay):
                 border-radius: 0px;
             }}
         """)
+        self.setAccessibleName("Audio device settings")
+        self.setAccessibleDescription(
+            "Choose microphone and speaker devices, test live input, inspect audio routing and adjust output volume."
+        )
         self.setFixedWidth(self._OW)
 
         lay = QVBoxLayout(self)
