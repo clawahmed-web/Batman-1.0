@@ -194,7 +194,7 @@ class AssistantConversationWindow(QDialog):
 class AssistantConversationHub(QDialog):
     """Session switcher; each Open action creates or focuses an isolated window."""
 
-    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, can_delete=None, on_storage_settings=None, storage_quota_manager=None, archive_before_delete=None, selected_profile=None, parent=None):
+    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, can_delete=None, on_storage_settings=None, storage_quota_manager=None, archive_before_delete=None, on_open_archive=None, selected_profile=None, parent=None):
         super().__init__(parent)
         self._registry = registry
         self._profiles = profiles
@@ -206,6 +206,7 @@ class AssistantConversationHub(QDialog):
         self._on_storage_settings = on_storage_settings
         self._storage_quota_manager = storage_quota_manager
         self._archive_before_delete = archive_before_delete
+        self._on_open_archive = on_open_archive
         self._storage_blocked = False
         self.setWindowTitle("BATMAN — Conversations")
         self.setMinimumSize(430, 360)
@@ -284,6 +285,11 @@ class AssistantConversationHub(QDialog):
         self._storage_settings.clicked.connect(self._open_storage_settings)
         self._storage_settings.setEnabled(self._on_storage_settings is not None)
         buttons.addWidget(self._storage_settings)
+        self._archive_button = QPushButton("ARCHIVE")
+        self._archive_button.setAccessibleName("Open deleted conversations archive")
+        self._archive_button.clicked.connect(self._open_archive)
+        self._archive_button.setEnabled(self._on_open_archive is not None)
+        buttons.addWidget(self._archive_button)
         self._clear_history = QPushButton("CLEAR HISTORY")
         self._clear_history.setAccessibleName("Clear selected conversation history")
         self._clear_history.clicked.connect(self._clear_selected_history)
@@ -296,6 +302,10 @@ class AssistantConversationHub(QDialog):
 
     def _profile_id(self):
         return self._profile.currentData()
+
+    def _open_archive(self):
+        if self._on_open_archive is not None:
+            self._on_open_archive()
 
     def _refresh_storage_status(self):
         manager = self._storage_quota_manager
