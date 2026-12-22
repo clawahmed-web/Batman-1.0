@@ -835,3 +835,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Task history SQLite is metadata-only; TaskStore stores task JSON, turns and workdirs beneath a caller-provided root. Their paths must be registered separately and without double counting.
 - Existing automatic retention (500 task-history records by default; 100 finished TaskStore records) is not quota-triggered cleanup, but needs explicit product-policy review before claiming task artifacts are fully user-controlled.
 - Constructor sites remain untraced. No application code, quota behavior or retention behavior changed. Documentation-only audit; no tests run.
+
+- Follow-up traced the desktop runtime paths: task workspace `app/memory/tasks`, reports `app/reports`, and task-history DB `data("memory", "task_history.sqlite3")`. The DB is a sibling file, so the memory parent must not be registered as a root overlapping the task directory.
