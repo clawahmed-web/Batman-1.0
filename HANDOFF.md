@@ -1,4 +1,4 @@
-# BATMAN 1.0 — developer handoff through P208.3
+# BATMAN 1.0 — developer handoff through P208.4
 
 ## Current stack
 - P173 is the latest integrated mainline patch.
@@ -6,7 +6,16 @@
 - P208 / PR #228: local JSON store.
 - P208.1 / PR #230: snapshot validation.
 - P208.2 / PR #233: automatic persistence and restart restore.
-- P208.3 / PR #234: `qa/p208-3-session-backup-recovery`, stacked on P208.2; exact-head CI pending.
+- P208.3 / PR #234: backup/recovery, stacked on P208.2.
+- P208.4 / PR #236: `qa/p208-4-transactional-profile-delete-v2`, stacked on P208.3; exact-head CI must pass before merge.
+
+## P208.4 implementation
+- `.json.deleted` is committed before profile snapshot removal and blocks primary/backup restoration after interrupted deletion.
+- `.json.clearing` hides both snapshots during privacy-sensitive transcript clear; both copies are committed before marker removal.
+- A future explicit save completes an interrupted clear without exposing old transcript data.
+- Dangling or unreadable marker entries fail closed.
+- GUI deletion is rejected while the selected conversation window has an active provider turn.
+- The marker protocol is an application-level recovery barrier, not encryption or secure physical erasure.
 
 ## P208.3 implementation
 - Each profile has a primary snapshot and a `.json.bak` last-known-good snapshot.
