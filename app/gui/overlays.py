@@ -2640,6 +2640,8 @@ class PluginSettingsOverlay(QWidget):
             }}
         """)
         self._sections = sections or []
+        self.setAccessibleName("Plugin settings")
+        self.setAccessibleDescription("Configure optional plugin settings, save plugin values and run plugin-specific connection or validation actions.")
         self._widgets: dict[tuple, object] = {}    # (namespace, key) -> input widget
         self._types:   dict[tuple, str]    = {}     # (namespace, key) -> field type
         self._status_labels: dict[str, QLabel] = {} # namespace -> status QLabel
@@ -2653,18 +2655,25 @@ class PluginSettingsOverlay(QWidget):
         root.setContentsMargins(22, 16, 22, 16)
         root.setSpacing(8)
 
-        root.addWidget(self._lbl("⚙  PLUGIN SETTINGS", 12, True))
+        heading = self._lbl("⚙  PLUGIN SETTINGS", 12, True)
+        heading.setAccessibleName("Plugin settings")
+        root.addWidget(heading)
         sep = QFrame(); sep.setFrameShape(QFrame.Shape.HLine)
         sep.setStyleSheet(f"color: {C.BORDER}; margin: 2px 0;")
         root.addWidget(sep)
 
         if not self._sections:
-            root.addWidget(self._lbl(
+            empty = self._lbl(
                 "No configurable plugins are installed.\nDrop a plugin that needs "
                 "settings (like the 3D-printer suite) into the plugins folder and "
-                "it will show up here.", 9, color=C.TEXT_DIM))
+                "it will show up here.", 9, color=C.TEXT_DIM)
+            empty.setAccessibleName("No configurable plugins")
+            empty.setAccessibleDescription("There are no installed plugins that declare settings for this panel.")
+            root.addWidget(empty)
         else:
             scroll = QScrollArea()
+            scroll.setAccessibleName("Plugin settings sections")
+            scroll.setAccessibleDescription("Scroll through the configuration fields for each installed plugin.")
             scroll.setWidgetResizable(True)
             scroll.setFrameShape(QFrame.Shape.NoFrame)
             scroll.setStyleSheet("QScrollArea { background: transparent; }")
@@ -2683,6 +2692,8 @@ class PluginSettingsOverlay(QWidget):
         btn_row = QHBoxLayout(); btn_row.setSpacing(8)
         if self._sections:
             save_btn = QPushButton("▸  SAVE")
+            save_btn.setAccessibleName("Save all plugin settings")
+            save_btn.setAccessibleDescription("Save the current values for every plugin section shown in this panel.")
             save_btn.setFixedHeight(34)
             save_btn.setFont(hud_font(9, QFont.Weight.Bold))
             save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2695,6 +2706,8 @@ class PluginSettingsOverlay(QWidget):
             btn_row.addWidget(save_btn)
 
         close_btn = QPushButton("CLOSE")
+        close_btn.setAccessibleName("Close plugin settings")
+        close_btn.setAccessibleDescription("Close plugin settings without saving unsaved field changes.")
         close_btn.setFixedHeight(34)
         close_btn.setFont(hud_font(9))
         close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2723,7 +2736,10 @@ class PluginSettingsOverlay(QWidget):
         values = sec.get("values") or {}
 
         form.addSpacing(4)
-        form.addWidget(self._lbl(title, 10, True, C.PRI))
+        section_heading = self._lbl(title, 10, True, C.PRI)
+        section_heading.setAccessibleName(f"Plugin settings section: {title}")
+        section_heading.setAccessibleDescription(f"Configuration fields for plugin {title}.")
+        form.addWidget(section_heading)
 
         for field in fields:
             if not isinstance(field, dict) or not field.get("key"):
@@ -2734,10 +2750,14 @@ class PluginSettingsOverlay(QWidget):
             default = field.get("default")
             stored  = values.get(key, default)
 
-            form.addWidget(self._lbl(label.upper(), 8, color=C.TEXT_DIM))
+            field_label = self._lbl(label.upper(), 8, color=C.TEXT_DIM)
+            field_label.setAccessibleName(f"{title} setting label: {label}")
+            form.addWidget(field_label)
 
             if ftype == "choice":
                 w = QComboBox()
+                w.setAccessibleName(f"{title} — {label}")
+                w.setAccessibleDescription(str(field.get("description") or f"Choose a value for {label} in {title}."))
                 w.addItems([str(o) for o in field.get("options", [])])
                 w.setFont(hud_font(9))
                 w.setFixedHeight(30)
@@ -2751,14 +2771,20 @@ class PluginSettingsOverlay(QWidget):
             elif ftype == "toggle":
                 w = QPushButton()
                 w.setCheckable(True)
+                w.setAccessibleName(f"{title} — {label}")
                 w.setChecked(bool(stored))
                 w.setFixedHeight(28)
                 w.setFont(hud_font(8, QFont.Weight.Bold))
                 w.setCursor(Qt.CursorShape.PointingHandCursor)
-                self._style_toggle(w)
-                w.toggled.connect(lambda _=False, b=w: self._style_toggle(b))
+                self._style_toggle(w, f"{title} — {label}")
+                w.toggled.connect(lambda _=False, b=w, n=f"{title} — {label}": self._style_toggle(b, n))
             else:  # text / password
                 w = QLineEdit("" if stored is None else str(stored))
+                w.setAccessibleName(f"{title} — {label}")
+                w.setAccessibleDescription(
+                    str(field.get("description") or
+                        (f"Enter the secret value for {label} in {title}. Input is masked." if ftype == "password" else f"Enter {label} for {title}."))
+                )
                 w.setFont(hud_font(10))
                 w.setFixedHeight(30)
                 w.setStyleSheet(self._fs)
@@ -2767,6 +2793,10 @@ class PluginSettingsOverlay(QWidget):
                 if ftype == "password":
                     w.setEchoMode(QLineEdit.EchoMode.Password)
 
+            if not w.accessibleName():
+                w.setAccessibleName(f"{title} — {label}")
+            if ftype == "toggle":
+                self._style_toggle(w, f"{title} — {label}")
             self._widgets[(ns, key)] = w
             self._types[(ns, key)]   = ftype
             form.addWidget(w)
@@ -2776,6 +2806,8 @@ class PluginSettingsOverlay(QWidget):
         if isinstance(action, dict) and callable(action.get("run")):
             form.addSpacing(2)
             ab = QPushButton(str(action.get("label") or "TEST"))
+            ab.setAccessibleName(f"Run {action.get('label') or 'test'} for {title}")
+            ab.setAccessibleDescription(str(action.get("description") or f"Save this plugin section and run its configured validation action for {title}."))
             ab.setFixedHeight(30)
             ab.setFont(hud_font(8, QFont.Weight.Bold))
             ab.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2788,6 +2820,8 @@ class PluginSettingsOverlay(QWidget):
             form.addWidget(ab)
 
         status = self._lbl("", 8, color=C.TEXT_DIM)
+        status.setAccessibleName(f"Plugin status: {title}")
+        status.setAccessibleDescription(f"Reports save and test results for plugin {title}.")
         self._status_labels[ns] = status
         form.addWidget(status)
 
@@ -2795,8 +2829,11 @@ class PluginSettingsOverlay(QWidget):
         line.setStyleSheet(f"color: {C.BORDER}; margin: 4px 0;")
         form.addWidget(line)
 
-    def _style_toggle(self, btn: QPushButton):
+    def _style_toggle(self, btn: QPushButton, label: str = "Plugin setting"):
         on = btn.isChecked()
+        state = "on" if on else "off"
+        btn.setAccessibleName(label)
+        btn.setAccessibleDescription(f"{label} is currently {state}. Activate to turn it {'off' if on else 'on'}.")
         btn.setText("ON" if on else "OFF")
         if on:
             btn.setStyleSheet(f"QPushButton {{ background: {C.PRI_GHO}; color: {C.PRI}; "
@@ -2832,6 +2869,7 @@ class PluginSettingsOverlay(QWidget):
                 lbl = self._status_labels.get(ns)
                 if lbl:
                     lbl.setText("Saved ✓")
+                    lbl.setAccessibleDescription(f"Settings for plugin {ns} were saved successfully.")
                     lbl.setStyleSheet(f"color: {C.PRI}; background: transparent;")
 
     def _run_action(self, ns: str):
@@ -2847,6 +2885,7 @@ class PluginSettingsOverlay(QWidget):
         lbl = self._status_labels.get(ns)
         if lbl:
             lbl.setText("Testing…")
+            lbl.setAccessibleDescription(f"Validation action for plugin {ns} is running.")
             lbl.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
 
         def worker():
@@ -2867,6 +2906,7 @@ class PluginSettingsOverlay(QWidget):
         if not lbl:
             return
         lbl.setText(msg)
+        lbl.setAccessibleDescription(f"Plugin {ns} test result: {msg}")
         color = C.PRI if ok else "#ff6b6b"
         lbl.setStyleSheet(f"color: {color}; background: transparent;")
 

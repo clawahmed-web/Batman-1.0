@@ -1,20 +1,20 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Mainline
-- Latest merged patch: P172 / PR #184.
-- Merge commit: `dc82c57c98f9f36f3f830419c8ced603ed197e20`.
+- Latest merged patch: P173 / PR #188.
+- Merge commit: `3897e717cb3512d610367d952af8e246619622f3`.
+- P173 exact-head validation: 34/34 workflows passed.
 - P172 exact-head validation: 54/54 workflows passed.
-- P171 exact-head validation: 52/52 workflows passed.
 
 ## Active development
-- P173 / PR #188: provider panel accessibility; final portable-build check pending.
-- P174 / PR #189: audio device panel accessibility; corrected metadata ownership and exact-head CI running.
-- P175 / PR #190: Persona/profile dialog accessibility; Qt runtime dependencies installed in CI.
+- P174 / PR #189: audio device panel accessibility; corrected metadata ownership and exact-head checks pending.
+- P175 / PR #190: Persona/profile dialog accessibility; Qt runtime dependencies included in CI.
 - P176 / PR #191: Customize Assistant accessibility and keyboard hue wheel.
 - P177 / PR #192: Plugin Manager accessibility and state-aware toggles.
 - P178 / PR #193: permission and confirmation UI accessibility.
 - P179 / PR #194: memory viewer accessibility.
-- P180: clipboard quick actions accessibility.
+- P180 / PR #195: clipboard quick actions accessibility.
+- P181: schema-driven Plugin Settings accessibility.
 
 ## Whole-product scope
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
