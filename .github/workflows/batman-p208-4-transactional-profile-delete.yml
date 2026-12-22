@@ -29,6 +29,21 @@ jobs:
         shell: bash
         run: |
           set -e
+          test_files=(
+            test_assistant_sessions.py
+            test_assistant_session_store.py
+            test_p208_2_automatic_persistence.py
+            test_p208_3_session_backup_recovery.py
+            test_assistant_conversations.py
+            test_p202_conversation_ui.py
+            test_p203_session_search_rename.py
+            test_p204_pinned_conversations.py
+            test_p205_conversation_export.py
+            test_p206_session_capacity.py
+            test_p207_clear_history.py
+          )
           for attempt in 1 2 3; do
-            PYTHONPATH=app python -m unittest tests.test_assistant_sessions tests.test_assistant_session_store tests.test_p208_2_automatic_persistence tests.test_p208_3_session_backup_recovery tests.test_assistant_conversations tests.test_p202_conversation_ui tests.test_p203_session_search_rename tests.test_p204_pinned_conversations tests.test_p205_conversation_export tests.test_p206_session_capacity tests.test_p207_clear_history
+            for test_file in "${test_files[@]}"; do
+              PYTHONPATH=app python -m unittest discover -s tests -p "$test_file"
+            done
           done
