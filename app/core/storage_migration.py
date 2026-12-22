@@ -153,6 +153,17 @@ class StorageMigrationService:
             raise StorageMigrationError("Destination parent cannot be a symbolic link")
 
         files, total_bytes = self._scan(source)
+        quota_field = {
+            "conversations": "conversation_quota_bytes",
+            "archive": "archive_quota_bytes",
+            "backups": "backup_quota_bytes",
+        }[storage_kind]
+        destination_quota = getattr(settings, quota_field)
+        if destination_quota is not None and total_bytes > destination_quota:
+            raise StorageMigrationError(
+                f"Destination quota is too small: need {total_bytes} bytes, "
+                f"configured limit is {destination_quota}"
+            )
         try:
             free_bytes = shutil.disk_usage(target_parent).free
         except OSError as exc:
