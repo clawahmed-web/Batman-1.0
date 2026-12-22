@@ -34,6 +34,17 @@ def defaults():
     return {p.id: p for p in DEFAULTS}
 
 
+def validate_unique_display_names(profiles):
+    """Reject case-insensitive display-name collisions before registry writes."""
+    seen = {}
+    for profile in profiles:
+        normalized = profile.display_name.casefold()
+        previous_id = seen.get(normalized)
+        if previous_id is not None and previous_id != profile.id:
+            raise ValueError("Assistant display name is already in use")
+        seen[normalized] = profile.id
+
+
 def clean_text(value, limit):
     if not isinstance(value, str):
         raise ValueError('Expected text')
@@ -85,6 +96,10 @@ def save_profiles(path, profiles):
             or not defaults().keys() <= profiles.keys()
             or len(profiles) > MAX_PROFILES):
         raise ValueError('Invalid registry')
+    # Enforce the invariant at the persistence boundary too. This protects
+    # callers other than create_profile/edit_profile and prevents new corrupt
+    # registries even if a future code path bypasses the editor validation.
+    validate_unique_display_names(rows)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix='.profiles-')
     try:
@@ -121,6 +136,7 @@ def profiles_using_persona(persona_id):
         if profile.persona_ref == persona_id
     )
 
+
 def unlink_profiles_using_persona(persona_id):
     """Detach every linked profile while preserving its copied Persona text."""
     if not isinstance(persona_id, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,47}", persona_id):
@@ -135,6 +151,7 @@ def unlink_profiles_using_persona(persona_id):
         )
     save_profiles(config_dir() / "batman_profiles.json", profiles)
     return linked
+
 
 def resolve_profile_persona(profile):
     """Resolve a saved Persona reference, falling back safely to profile text."""
