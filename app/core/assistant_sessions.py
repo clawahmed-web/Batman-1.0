@@ -41,8 +41,8 @@ class AssistantSession:
 class AssistantSessionRegistry:
     """Thread-safe in-memory session registry with strict profile boundaries.
 
-    Session history is intentionally volatile. It is never written to task
-    history, profile memory, logs, or disk by this class.
+    Session history remains separate from task history and profile memory. When an
+    explicit store is supplied, each mutation is atomically persisted per profile.
     """
 
     def __init__(
