@@ -986,6 +986,7 @@ class CustomizeOverlay(QWidget):
         self._initial_color = (ui_color or DEFAULT_UI_COLOR).strip().lower()
         self._sel_color     = self._initial_color
         self.on_preview     = None   # callable(hex) — live preview; MainWindow wires it
+        self._save_error = False  # synchronous save callback may keep this editor open
 
         self._wheel = HueWheel(self._sel_color)
         wheel_row = QHBoxLayout()
@@ -1136,11 +1137,16 @@ class CustomizeOverlay(QWidget):
         name = self._name_input.text().strip()
         user = self._user_input.text().strip()
         persona = self._persona_input.toPlainText().strip()
+        # The connected MainWindow slot runs synchronously. It marks this flag
+        # when validation/persistence fails, allowing the user to correct the
+        # same form instead of losing unsaved edits.
+        self._save_error = False
         self.saved.emit(
             name, user, self._sel_color or DEFAULT_UI_COLOR, self._sel_voice,
             persona, self.selected_persona_id
         )
-        self.hide()
+        if not self._save_error:
+            self.hide()
 
 
 class PluginManagerOverlay(QWidget):
