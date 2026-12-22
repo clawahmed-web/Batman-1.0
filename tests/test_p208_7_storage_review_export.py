@@ -41,6 +41,37 @@ class StorageReviewExportUiTests(unittest.TestCase):
         self.assertIn("usage.reserved_bytes", self.dialog)
         self.assertIn("scan incomplete or path inaccessible", self.dialog)
 
+    def test_storage_review_exposes_explicit_refresh_and_measurement_timestamp(self):
+        self.assertIn('QPushButton("REFRESH STORAGE MEASUREMENTS")', self.dialog)
+        self.assertIn('self._refresh_usage_button.clicked.connect(self.refresh)', self.dialog)
+        self.assertIn('datetime.now().astimezone()', self.dialog)
+        self.assertIn("Measured at", self.dialog)
+
+    def test_refresh_control_recovers_even_if_inventory_refresh_raises(self):
+        refresh_start = self.dialog.index("def refresh(self) -> None:")
+        refresh_end = self.dialog.index("def _refresh_contents(self)", refresh_start)
+        refresh_body = self.dialog[refresh_start:refresh_end]
+        self.assertIn("try:", refresh_body)
+        self.assertIn("self._refresh_contents()", refresh_body)
+        self.assertIn("finally:", refresh_body)
+        self.assertIn('self._refresh_usage_button.setEnabled(True)', refresh_body)
+
+    def test_failed_refresh_marks_previous_measurement_as_stale(self):
+        refresh_start = self.dialog.index("def refresh(self) -> None:")
+        refresh_end = self.dialog.index("def _refresh_contents(self)", refresh_start)
+        refresh_body = self.dialog[refresh_start:refresh_end]
+        self.assertIn("except (OSError, ValueError, RuntimeError) as exc:", refresh_body)
+        self.assertIn("last completed measurement", refresh_body)
+        self.assertIn("must not be treated as current", refresh_body)
+        self.assertIn('"Storage refresh incomplete"', refresh_body)
+
+    def test_storage_review_distinguishes_active_roots_from_retained_migration_sources(self):
+        self.assertIn("currently configured active roots are counted", self.dialog)
+        self.assertIn("retained old migration sources outside these roots are not included", self.dialog)
+        self.assertIn("self._settings.conversation_root", self.dialog)
+        self.assertIn("self._settings.archive_root", self.dialog)
+        self.assertIn("self._settings.backup_root", self.dialog)
+
     def test_export_is_disabled_for_active_conversation_selection(self):
         self.assertIn('entry[0] not in ("backup", "legacy_backup", "archive")', self.dialog)
         self.assertIn('self._export_selected.setEnabled(transferable)', self.dialog)
