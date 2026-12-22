@@ -1,3 +1,11 @@
+## P208.5 — recovery-backup root handoff (22 December 2026)
+- SessionStore accepts separate backup_directory and backup_quota_manager parameters. Without a separate directory, legacy same-folder .bak behavior remains unchanged for compatibility.
+- Window startup passes the configured Backups root and its own StorageQuotaManager.
+- Changing backup_root migrates/validates the folder, closes active conversation windows, and rebuilds the registry/store so it cannot keep writing to the old path.
+- A backup quota rejection leaves the previous primary snapshot intact and rolls back the attempted in-memory session mutation.
+- Profile deletion's tombstone is written in the conversation root before both primary and external backup snapshots are unlinked.
+- Latest test matrix: 132 methods per pass, 396 per OS across three passes, 792 across Ubuntu and Windows. Exact-head CI is queued, not yet green.
+
 - First-run storage path inspection now rejects symlinked parent components as well as a symlinked target directory; regression coverage added.
 ## P208.5 latest engineering handoff (22 December 2026)
 - The prior P208.4 workflow failed because P206's AST test comprehension used the wrong class-variable name (node instead of cls). Fixed on both P208.4 and P208.5 branches.
