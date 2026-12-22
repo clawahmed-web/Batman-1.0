@@ -3870,6 +3870,7 @@ class MainWindow(QMainWindow):
                     can_delete=self._can_delete_assistant_conversation,
                     on_storage_settings=self._open_assistant_storage_settings,
                     storage_quota_manager=self._assistant_storage_quota_manager,
+                    backup_quota_manager=self._assistant_backup_quota_manager,
                     archive_before_delete=self._archive_assistant_conversation,
                     on_open_archive=self._open_assistant_archive,
                     on_manage_storage=self._open_assistant_storage_review,
