@@ -1,3 +1,11 @@
+## P208.5 UI update
+- First-run Conversations setup now displays a folder-and-quota dialog for live conversations, deleted archive and recovery backups.
+- The dialog reports used bytes and physical free space for each configured root.
+- Conversation hub shows live usage and remaining quota; it pauses new session creation when full or when storage cannot be scanned safely.
+- Storage Settings can change the conversation quota and warning threshold immediately.
+- Location fields are intentionally read-only after initial setup until the copy/verify/switch migration path is implemented.
+- Manual cleanup, archive-before-delete, archive restore/search/export, and migration remain outstanding.
+
 # P208.5 latest implementation note (22 December 2026)
 
 - Persistent storage choices are consolidated in `app/core/storage_settings.py` (`LibraryStorageSettings`, `LibraryStorageSettingsStore`); no duplicate settings model remains in `storage_quota.py`.
