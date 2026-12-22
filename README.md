@@ -1,32 +1,16 @@
-## Current development state
-
-- Latest merged patch: **P165** on `main`.
-- Verified main commit: `386a376498ec685f891530a70607a02c93f8bd88`.
-- P164 passed all 49 exact-head workflows and is merged.
-- P165 passed all 25 exact-head workflows and is merged.
-- P166 is active on `qa/p166-customize-validation-recovery`, PR #177. It keeps the Customize form open after rejected profile edits, preserving unsaved Persona/name fields for correction. Focused Ubuntu/Windows tests passed; broader exact-head compatibility checks remain in progress.
-- Manual Windows GUI acceptance for P166 remains outstanding.
-
-## Current development state
-
-- Latest merged patch: **P164** on `main`.
-- Verified main commit: `2df79340707655737df84f2a38d618a735f716ad`.
-- P164 PR #175 passed all 49 exact-head workflows and is merged.
-- P165 PR #176 is retargeted to `main`; it adds registry-level assistant display-name uniqueness. Focused CI passed on its prior stacked base; retargeted exact-head checks remain pending.
-- P166 is active on `qa/p166-customize-validation-recovery`, stacked on P165. It keeps the Customize form open after rejected profile edits, preserving unsaved Persona/name fields for correction. CI is pending.
-- Required order: P165, then P166. Do not merge either before exact-head checks pass.
 # BATMAN 1.0
 
 Independent, non-commercial Windows extension project based on [FatihMakes/Mark-LVIII](https://github.com/FatihMakes/Mark-LVIII). BATMAN is a separate project; do not modify upstream or mix it with Abshdy AI or other assistant projects.
 
 ## Current development state
 
-- Latest merged patch: **P163** on `main`.
-- Verified main commit: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`.
-- P163 exact-head CI passed all 48 pull-request workflows.
-- P164 is under review on [PR #175](https://github.com/clawahmed-web/Batman-1.0/pull/175); its dedicated Ubuntu/Windows workflow passed, while one of 49 exact-head compatibility workflows was still running at the latest audit.
-- P165 is stacked on P164 in [PR #176](https://github.com/clawahmed-web/Batman-1.0/pull/176); registry-level name uniqueness is implemented and its Ubuntu job passed while Windows was still running. Do not merge P165 before P164.
-- The Windows x64 portable Alpha and A02 source acceptance have passed CI packaging/clean-launch gates. Owner-device installation and physical hardware acceptance remain separate.
+- Latest merged patch: **P165** on `main`.
+- Verified main commit: `386a376498ec685f891530a70607a02c93f8bd88`.
+- P164 passed all 49 exact-head workflows and is merged.
+- P165 passed all 25 exact-head workflows and is merged.
+- P166 is active on `qa/p166-customize-validation-recovery`, [PR #177](https://github.com/clawahmed-web/Batman-1.0/pull/177). It keeps the Customize form open after rejected profile edits, preserving unsaved Persona/name fields for correction.
+- Focused P166 Ubuntu/Windows workflow passed on the earlier source head; the latest documentation-only head is running its own exact-head compatibility checks.
+- Manual Windows GUI acceptance for P166 remains outstanding.
 
 ## Windows Alpha
 
