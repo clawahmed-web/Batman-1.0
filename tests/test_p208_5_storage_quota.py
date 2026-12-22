@@ -346,6 +346,17 @@ class StorageSettingsDialogTests(unittest.TestCase):
 
 
 
+
+    def test_manual_storage_review_lists_each_profile_and_requires_explicit_selection(self):
+        root = Path(__file__).resolve().parents[1]
+        source = (root / "app/gui/storage_review_dialog.py").read_text(encoding="utf-8")
+        self.assertIn("list_sessions(profile_id=profile_id)", source)
+        self.assertIn("ItemIsUserCheckable", source)
+        self.assertIn("ARCHIVE & DELETE SELECTED", source)
+        self.assertIn("DELETE SELECTED WITHOUT BACKUP", source)
+        self.assertIn("Pinned items are included only because you explicitly selected them", source)
+        self.assertIn("self._on_delete(session.session_id)", source)
+
 class ConversationArchiveUiTests(unittest.TestCase):
     def test_delete_offers_archive_and_requires_explicit_no_backup_choice(self):
         root = Path(__file__).resolve().parents[1]
