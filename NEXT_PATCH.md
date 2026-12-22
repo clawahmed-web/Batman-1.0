@@ -1,6 +1,20 @@
 # BATMAN 1.0 — next patch pointer (22 December 2026)
 
 ## Verified state
+- Mainline P166: `0a3d46f4620792e64cdca1183226e79181e3eb0`; 58/58 exact-head workflows passed, including the Windows portable build and three clean launches.
+- P167 PR #178 exact head `cc285e9c76dba93194439d743ed24555350e06ff`: 15 workflow successes, 11 in progress, 23 queued, one unrelated cancelled, no failures at last check. Focused Ubuntu passed; focused Windows pending. P106 Windows retry passed; Ubuntu retry queued.
+- P168 PR #179 is stacked on P167. It aggregates all partial-save failures into one clear warning and suppresses success logs when any setting failed. It also defers accent persistence after voice failure so Cancel does not create a runtime/config mismatch. Tests and dedicated Ubuntu/Windows workflow committed; exact-head checks pending.
+
+## Current sequence
+1. Finish P167 exact-head CI, then merge only after every required check succeeds.
+2. Retarget P168 to main and rerun all exact-head checks.
+3. Keep owner-device GUI acceptance distinct from CI; continue from source/test-backed interface gaps.
+
+---
+
+# BATMAN 1.0 — next patch pointer (22 December 2026)
+
+## Verified state
 - Mainline P166: `0a3d46f4620792e64cdca1183226e79181e3eb0`; 58/58 exact-head workflows passed, including Windows portable build and three clean desktop launches.
 - P167 PR #178 is now based directly on main. It preserves Customize after voice or user-name/UI-accent persistence failures and reports partial saves. Focused Ubuntu/Windows tests passed on the prior identical tree; new exact-head PR checks are pending.
 - A P106 broad compatibility run exposed an existing intermittent temporary-directory cleanup race in `tests/test_p030_permissions.py`; the failed Ubuntu job needs a rerun after its Windows job finishes.

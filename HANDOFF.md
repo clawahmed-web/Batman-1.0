@@ -1,5 +1,15 @@
 # BATMAN 1.0 — active handoff (22 December 2026)
 
+- Mainline P166 merged as `0a3d46f4620792e64cdca1183226e79181e3eb0`; 58/58 exact-head workflows passed, including Windows portable build and three clean launches.
+- P167 PR #178 is based directly on main. Its last exact-head snapshot showed 15 successful workflows, 11 in progress, 23 queued, one unrelated cancelled and no failures. Focused Ubuntu passed; focused Windows pending. P106 Windows retry passed; Ubuntu retry queued.
+- P168 PR #179 is stacked on P167. It consolidates voice and user-name/UI-colour persistence failures into one warning and one partial-save log, while suppressing success logs for partial outcomes and deferring accent persistence if voice saving fails, preserving Cancel rollback consistency. Exact-head CI pending.
+- Merge P167 first, then retarget and validate P168 on main. Keep manual Windows GUI acceptance separate from CI.
+- Do not start Autonomous Self-Development Engine before interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — active handoff (22 December 2026)
+
 - Mainline P166 merged as `0a3d46f4620792e64cdca1183226e79181e3eb0`; 58/58 exact-head workflows passed, including the Windows portable build and three clean launches.
 - P167 PR #178 is rebased directly onto main. It retains Customize after voice or general config persistence errors and warns about partial saves. Focused tests passed on the identical pre-rebase tree; new exact-head checks are pending.
 - A broad P106 compatibility workflow exposed a flaky temporary-directory cleanup race in `tests/test_p030_permissions.py`; rerun the failed Ubuntu job after its Windows companion finishes. Do not misclassify this as a P167 runtime regression.
