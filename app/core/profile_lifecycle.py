@@ -78,6 +78,16 @@ class AssistantProfileLifecycle:
     def _profiles(self):
         return load_profiles(self.profiles_path)
 
+    def _read_owned_snapshot(self, path: Path, profile_id: str):
+        """Read a profile snapshot without following symlinks or accepting foreign data."""
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return ()
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError("Profile snapshot is not a regular file")
+        return self.session_store._read_snapshot(path, profile_id)
+
     def _journal_path(self, profile_id: str) -> Path:
         return self.profiles_path.parent / f".profile-removal-{profile_id}.json"
 
@@ -191,7 +201,29 @@ class AssistantProfileLifecycle:
                     "Recovery backups were not exported, retained elsewhere, or explicitly approved for deletion"
                 )
 
-            sessions = tuple(self.session_registry.list_sessions(profile_id=profile_id))
+            live_sessions = tuple(
+                self.session_registry.list_sessions(profile_id=profile_id)
+            )
+            sessions_by_id = {session.session_id: session for session in live_sessions}
+            primary_path = self.session_store._path(profile_id)
+            for stored_session in self._read_owned_snapshot(primary_path, profile_id):
+                current = sessions_by_id.get(stored_session.session_id)
+                if current is not None and current != stored_session:
+                    raise RuntimeError(
+                        "The live registry and primary snapshot disagree; resolve the conflict before removal"
+                    )
+                sessions_by_id.setdefault(stored_session.session_id, stored_session)
+
+            # A recovery snapshot can contain older or additional conversations
+            # that are absent from the active registry. Archive those too. If a
+            # backup contains a different version of an already-known session,
+            # the mandatory backup disposition callback has already required the
+            # user to export/retain it or explicitly approve its deletion.
+            for backup_path in backup_paths:
+                for stored_session in self._read_owned_snapshot(backup_path, profile_id):
+                    sessions_by_id.setdefault(stored_session.session_id, stored_session)
+            sessions = tuple(sessions_by_id.values())
+
             archived = []
             for session in sessions:
                 item = self.archive_store.archive(
@@ -208,7 +240,7 @@ class AssistantProfileLifecycle:
             }
             for session in sessions:
                 if verified.get(session.session_id) != session:
-                    raise RuntimeError("A live conversation has no verified archive copy")
+                    raise RuntimeError("A profile-owned conversation has no verified archive copy")
 
             avatar_dir = self.avatar_store.profile_dir(profile_id)
             avatar_existed = _entry_exists(avatar_dir)
@@ -234,7 +266,7 @@ class AssistantProfileLifecycle:
             removed_sessions = []
             registry_committed = False
             try:
-                for session in sessions:
+                for session in live_sessions:
                     if not self.session_registry.delete(
                         session.session_id, profile_id=profile_id
                     ):
