@@ -1,3 +1,9 @@
+# P208.39 active continuation — explicit reversible task deletion
+- Branch: qa/p208-39-explicit-task-delete-v3, stacked on P208.38 / PR #272.
+- Adds confirmed per-task move to Deleted Items quarantine and restore; no permanent erase or overwrite.
+- Protects active/live workers, incomplete or unsafe bundles, symlink paths and reports shared with another task.
+- Exact-head CI pending. Next: implement review/restore/purge policy for Deleted Items and remove silent count-based retention only after the replacement lifecycle is complete.
+
 # P208.38 active continuation — selectable task storage review and export UI
 - Branch: `qa/p208-38-task-review-export-ui`, stacked on P208.37 / PR #271.
 - Adds a dedicated Background Task Storage dialog from Manage Storage, with per-task metadata, safe eligibility checks and verified export to a chosen folder.

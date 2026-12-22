@@ -1,0 +1,37 @@
+name: P208.39 Explicit task deletion
+
+on:
+  pull_request:
+    paths:
+      - "app/core/task_bundle_review.py"
+      - "app/core/task_bundle_delete.py"
+      - "app/gui/task_storage_review_dialog.py"
+      - "tests/test_p208_39_task_bundle_delete.py"
+      - ".github/workflows/p208-39-explicit-task-delete.yml"
+  push:
+    paths:
+      - "app/core/task_bundle_review.py"
+      - "app/core/task_bundle_delete.py"
+      - "app/gui/task_storage_review_dialog.py"
+      - "tests/test_p208_39_task_bundle_delete.py"
+      - ".github/workflows/p208-39-explicit-task-delete.yml"
+
+jobs:
+  task-bundle-delete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile application and tests
+        run: python -m compileall -q app/core app/gui tests
+      - name: Run task bundle deletion regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest discover -s ../tests -p 'test_p208_39_task_bundle_delete.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_38_task_storage_review_ui.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_37_task_bundle_export.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_36_task_bundle_inventory.py' -v
