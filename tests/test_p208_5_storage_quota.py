@@ -99,6 +99,59 @@ class StorageQuotaTests(unittest.TestCase):
         self.assertEqual(store.load("jarvis"), original)
         self.assertEqual(manager.snapshot().remaining_bytes, 1)
 
+
+    def test_reserved_bytes_are_included_in_warning_ratio(self):
+        with self.manager.reserve(85):
+            usage = self.manager.snapshot()
+            self.assertTrue(usage.warning)
+            self.assertEqual(usage.remaining_bytes, 15)
+            self.assertFalse(usage.full)
+        self.assertEqual(self.manager.snapshot().remaining_bytes, 100)
+
+    def test_symlinked_file_is_counted_without_following_target(self):
+        target = Path(self.temp.name) / "outside-secret.bin"
+        target.write_bytes(b"x" * 37)
+        link = self.root / "external-link"
+        try:
+            link.symlink_to(target)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is not available")
+        entries = self.manager.inventory()
+        self.assertEqual(len(entries), 1)
+        self.assertTrue(entries[0].symbolic_link)
+        self.assertEqual(entries[0].size_bytes, len(str(target).encode()))
+        self.assertEqual(self.manager.snapshot().used_bytes, entries[0].size_bytes)
+        self.assertEqual(target.read_bytes(), b"x" * 37)
+
+    def test_symlinked_directory_is_listed_but_not_traversed(self):
+        outside = Path(self.temp.name) / "outside"
+        outside.mkdir()
+        (outside / "private.bin").write_bytes(b"secret")
+        link = self.root / "linked-folder"
+        try:
+            link.symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is not available")
+        entries = self.manager.inventory()
+        self.assertEqual(len(entries), 1)
+        self.assertTrue(entries[0].symbolic_link)
+        self.assertNotIn("private.bin", [item.relative_path for item in entries])
+
+    def test_symlink_library_root_fails_closed(self):
+        link = Path(self.temp.name) / "library-link"
+        try:
+            link.symlink_to(self.root, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is not available")
+        manager = StorageQuotaManager(link, 100)
+        with self.assertRaises(OSError):
+            manager.snapshot()
+
+    def test_missing_library_root_is_a_valid_empty_library(self):
+        missing = Path(self.temp.name) / "not-created-yet"
+        manager = StorageQuotaManager(missing, 123)
+        self.assertEqual(manager.snapshot().remaining_bytes, 123)
+
     def test_invalid_quota_and_unsafe_protected_paths_are_rejected(self):
         with self.assertRaises(ValueError):
             StorageQuotaManager(self.root, True)
