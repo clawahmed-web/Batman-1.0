@@ -27,6 +27,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install Qt test runtime
+        run: python -m pip install PyQt6
       - name: Compile application and tests
         run: python -m compileall -q app tests
       - name: Repeat Avatar Studio and appearance regressions
