@@ -822,6 +822,7 @@ class StorageReviewUiTests(unittest.TestCase):
         source = (root / "app/gui/storage_review_dialog.py").read_text(encoding="utf-8")
         self.assertIn("ItemIsUserCheckable", source)
         self.assertIn("estimated", source)
+        self.assertIn("2 * len(json.dumps", source)
         self.assertIn("self._selected()", source)
         self.assertIn("Pinned items are included only because you explicitly selected them.", source)
 
