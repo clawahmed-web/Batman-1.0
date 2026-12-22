@@ -1,4 +1,4 @@
-# BATMAN 1.0 — verified continuation (22 December 2026)
+undefined# BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Mainline
 - Latest merged patch: P173 / PR #188.
