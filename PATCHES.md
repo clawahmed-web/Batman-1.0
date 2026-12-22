@@ -1,3 +1,10 @@
+## P208.5 — manual recovery-backup cleanup (22 December 2026)
+- Manage Storage now lists individual valid recovery backup snapshots by assistant and measured file size, alongside active conversation estimates.
+- Users must explicitly select backup files and confirm permanent removal. The confirmation warns that deleting a recovery backup removes that profile's last local fallback copy.
+- Archive-and-delete is disabled when a recovery backup file is selected; backup files can only be removed through the explicit no-backup cleanup action.
+- The dialog validates the configured backup root and expected profile-hash filename before unlinking; symlinks and non-regular files are refused.
+- Test matrix: 139 methods per pass, three passes per OS (417 per OS; 834 total executions across Ubuntu and Windows).
+
 ## P208.5 — recovery migration conflict and path hardening (22 December 2026)
 - Session reads, writes, and profile deletion validate both live and backup roots through their quota managers before touching snapshot files; privacy tombstones are checked before backup-root inspection.
 - Legacy backup migration now preserves both copies when a different but valid recovery snapshot already occupies the destination. It never overwrites a valid destination and does not repeatedly report a normal stale legacy copy as a failure.
