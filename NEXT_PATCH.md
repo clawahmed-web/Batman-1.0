@@ -1141,3 +1141,13 @@ P200 is not an automatic completion certificate. Do not start the Autonomous Sel
 - Move removes the original only after verified publication. If source removal fails, both copies remain and the result reports that the source was retained. Failures before publication preserve the original and clean staging files.
 - Added 13 focused regression methods for copy, move, overwrite refusal, traversal, managed-root boundaries, symlinks, quota exhaustion, source mutation and failed publication. A dedicated Ubuntu/Windows workflow compiles the app and repeats this suite three times.
 - Scope boundary: this patch adds the tested transfer engine only. The Manage Storage UI does not yet expose item-level copy/move/export actions; that integration remains a required follow-up. No exact-head CI result is claimed until GitHub Actions completes.
+
+
+## P208.7 — Manage Storage archive inventory and selected-file export (22 December 2026)
+- Branch: `qa/p208-7-storage-review-export-ui`, stacked on P208.6 / PR #238. Merge order remains P208.5 → P208.6 → P208.7 after each exact-head validation succeeds.
+- Manage Storage now lists each readable archived conversation as an individually selectable item, including its title, assistant identity and measured file size.
+- Added an explicit export action for selected archived conversation files and recovery backup files. The user chooses the destination folder; export uses the P208.6 verified copy service and never moves or deletes the managed original. Existing destination files are not overwritten.
+- Active conversation rows are not treated as files and cannot be passed to the export action. Archive selections are excluded from delete controls in this dialog to avoid accidentally treating archive records as live sessions or recovery backups.
+- Usage summaries now include measured folder-level breakdowns for each configured storage root.
+- Added six focused UI regression checks and a dedicated Ubuntu/Windows compile + repeated test workflow.
+- Scope boundary: this UI exports archive and recovery files only. Moving live conversation snapshots or configured backup roots requires a transactional root migration, not moving an individual file and leaving the application pointing at a missing path. Exact-head CI and owner-device GUI/external-drive acceptance remain pending.
