@@ -1,3 +1,11 @@
+## P208.5 manual cleanup follow-up
+- Manage Storage now lists active conversations across profiles, largest estimated size first, with explicit checkboxes and pinned markers.
+- The user can choose Archive & Delete Selected or the separate Delete Selected Without Backup action; each action requires confirmation. Archive failures skip those items rather than deleting them.
+- Clear History now offers Archive then Clear, Clear without archive, or Cancel; archive failure blocks the clear unless the user explicitly chooses no backup.
+- Archive browser supports search, restore, Markdown export and confirmed permanent deletion.
+- Assistant-profile removal archive handling and non-session writer quota enforcement are still outstanding.
+- Exact-head CI for the latest expanded workflow is pending in the Actions queue.
+
 ## P208.5 latest verification and safety note (22 December 2026)
 - Archive copies now validate their profile-folder hash and conversation-ID filename against the embedded snapshot; archive roots reject symlinked path components.
 - Archive records preserve assistant display name as well as profile ID, original conversation ID, title, timestamps and transcript.
