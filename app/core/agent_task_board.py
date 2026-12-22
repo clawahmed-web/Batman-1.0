@@ -75,6 +75,15 @@ class AgentTaskBoard:
         cancel = getattr(self._runtime, "cancel", None)
         return bool(callable(cancel) and cancel(task_id))
 
+    def cancel_queued(self) -> int:
+        cancel_queued = getattr(self._runtime, "cancel_queued", None)
+        if not callable(cancel_queued):
+            return 0
+        try:
+            return max(0, int(cancel_queued()))
+        except (TypeError, ValueError):
+            return 0
+
     def retry(self, task_id: str):
         """Retry only a finished failed/denied/cancelled task, with fresh consent."""
         with self._lock:

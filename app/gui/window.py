@@ -3501,6 +3501,18 @@ class MainWindow(QMainWindow):
                     self._close_request_pending = True
                     self._close_requested_sig.emit()
                 return
+        # Stop periodic UI work only after the shutdown gate permits closing.
+        # Timers can otherwise reopen profile-scoped stores during teardown.
+        for name in (
+            "_clock_tmr", "_metric_tmr", "_apps_tmr", "_tasks_tmr",
+            "_video_sync", "_ptt_release",
+        ):
+            timer = getattr(self, name, None)
+            if timer is not None:
+                timer.stop()
+        task_panel = getattr(self, "_agent_task_panel", None)
+        if task_panel is not None:
+            task_panel.close()
         runtime = getattr(self, "_agent_task_runtime", None)
         if runtime is not None:
             try:
