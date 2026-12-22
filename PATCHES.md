@@ -1,4 +1,4 @@
-# BATMAN 1.0 — continuation through P208.3
+# BATMAN 1.0 — continuation through P208.4
 
 - P173 / PR #188: latest integrated mainline patch.
 - P174–P199: ordered interface/accessibility stack.
@@ -7,9 +7,10 @@
 - P208.1 / PR #230: strict snapshot validation.
 - P208.2 / PR #233: automatic persistence and restart restoration.
 - P208.3 / PR #234: per-assistant last-known-good backup, validated fallback, recovery warning and primary repair.
+- P208.4 / PR #236: crash-safe profile tombstones, transcript-clear barriers, and active-turn deletion guard; stacked on P208.3.
 - P209–P230: post-engine backlog, not started before the Self-Development Engine acceptance gate.
 
-P208.3 never overwrites a valid backup with a corrupt primary. Valid primary snapshots take precedence; recovery from backup is disclosed to the user. Explicit clear/delete operations update both copies, and profile-store deletion removes both files, preventing erased transcripts from being resurrected. If both copies fail validation, loading fails closed.
+P208.4 extends P208.3: profile deletion commits a durable tombstone before removing primary/backup snapshots; interrupted deletion cannot resurrect a surviving copy. Transcript clearing commits behind a separate clearing marker so restart cannot expose the previous transcript between backup and primary writes. A later explicit save safely completes an interrupted clear. The desktop hub refuses to delete a conversation while its provider turn is active. Marker metadata that cannot be inspected fails closed. These markers are application-level recovery barriers, not encryption or secure physical erasure. P208.3 backup validation and recovery behavior remain in force.
 
 ---
 # BATMAN 1.0 — continuation through P208.2
