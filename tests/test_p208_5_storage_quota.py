@@ -220,6 +220,96 @@ class StorageQuotaTests(unittest.TestCase):
         self.assertFalse(store._backup_path("jarvis").exists())
         self.assertEqual(store.load("jarvis"), ())
 
+
+    def test_legacy_backup_migration_copies_verifies_and_retains_source(self):
+        conversation_root = self.root / "Conversations"
+        backup_root = self.root.parent / "RecoveryBackups"
+        live_quota = StorageQuotaManager(conversation_root, 8192)
+        legacy_store = AssistantSessionStore(
+            conversation_root, quota_manager=live_quota
+        )
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=legacy_store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis", title="Legacy backup")
+        original = legacy_store.load("jarvis")
+        registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        legacy_path = legacy_store._backup_path("jarvis")
+        self.assertTrue(legacy_path.exists())
+
+        migrated_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=live_quota,
+            backup_directory=backup_root,
+            backup_quota_manager=StorageQuotaManager(backup_root, 8192),
+        )
+        self.assertEqual(migrated_store.migrate_legacy_backups(), (1, 0))
+        self.assertTrue(legacy_path.exists())
+        self.assertTrue(migrated_store._backup_path("jarvis").exists())
+        self.assertEqual(migrated_store.migrate_legacy_backups(), (0, 0))
+        migrated_store._path("jarvis").write_text("{broken", encoding="utf-8")
+        self.assertEqual(migrated_store.load("jarvis"), original)
+
+    def test_legacy_backup_migration_respects_backup_quota_and_keeps_source(self):
+        conversation_root = self.root / "Conversations"
+        backup_root = self.root.parent / "RecoveryBackups"
+        legacy_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+        )
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=legacy_store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis", title="Legacy quota")
+        registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        legacy_path = legacy_store._backup_path("jarvis")
+        migrated_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+            backup_directory=backup_root,
+            backup_quota_manager=StorageQuotaManager(backup_root, 1),
+        )
+        with self.assertRaises(StorageQuotaError):
+            migrated_store.migrate_legacy_backups()
+        self.assertTrue(legacy_path.exists())
+        self.assertFalse(migrated_store._backup_path("jarvis").exists())
+
+    def test_legacy_backup_migration_skips_deleted_profiles(self):
+        conversation_root = self.root / "Conversations"
+        backup_root = self.root.parent / "RecoveryBackups"
+        legacy_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+        )
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=legacy_store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis", title="Deleted legacy")
+        registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        legacy_path = legacy_store._backup_path("jarvis")
+        migrated_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+            backup_directory=backup_root,
+            backup_quota_manager=StorageQuotaManager(backup_root, 8192),
+        )
+        migrated_store._atomic_write(migrated_store._deleted_path("jarvis"), b"deleted")
+        self.assertEqual(migrated_store.migrate_legacy_backups(), (0, 1))
+        self.assertTrue(legacy_path.exists())
+        self.assertFalse(migrated_store._backup_path("jarvis").exists())
+
     def test_reserved_bytes_are_included_in_warning_ratio(self):
         with self.manager.reserve(85):
             usage = self.manager.snapshot()
@@ -460,6 +550,7 @@ class StorageSettingsDialogTests(unittest.TestCase):
         self.assertIn("backup_directory=storage_settings.backup_root", source)
         self.assertIn("backup_quota_manager=self._assistant_backup_quota_manager", source)
         self.assertIn("backup_changed", source)
+        self.assertIn("migrate_legacy_backups", source)
         self.assertIn("on_storage_settings=self._open_assistant_storage_settings", source)
 
 
