@@ -333,6 +333,8 @@ class AgentTaskBoard:
         if not target.name or not target.parent.exists() or not target.parent.is_dir():
             raise ValueError("Choose a file inside an existing destination folder")
         target = target.parent.resolve() / target.name
+        if target == Path(self._history_store.path).expanduser().resolve():
+            raise ValueError("Export destination cannot be the task-history database")
         if target.exists() and target.is_dir():
             raise ValueError("The export destination is a directory")
         fields = (
