@@ -1164,6 +1164,10 @@ class PluginManagerOverlay(QWidget):
                 border-radius: 0px;
             }}
         """)
+        self.setAccessibleName("Audio device settings")
+        self.setAccessibleDescription(
+            "Choose microphone and speaker devices, test live input, inspect audio routing and adjust output volume."
+        )
         self.setFixedWidth(self._OW)
 
         lay = QVBoxLayout(self)
@@ -1588,6 +1592,7 @@ class AudioDeviceOverlay(_HudOverlay):
         lay.setSpacing(6)
 
         hdr = QLabel("🎧  AUDIO DEVICES")
+        hdr.setAccessibleName("Audio devices")
         hdr.setFont(hud_font(12, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         lay.addWidget(hdr)
@@ -1618,6 +1623,10 @@ class AudioDeviceOverlay(_HudOverlay):
             lay.addWidget(cap)
 
             box = QComboBox()
+            box.setAccessibleName("Microphone device" if kind == "input" else "Speaker device")
+            box.setAccessibleDescription(
+                "Choose the microphone BATMAN listens to." if kind == "input" else
+                "Choose the output device BATMAN speaks through.")
             box.setFont(hud_font(9))
             box.setFixedHeight(30)
             box.setStyleSheet(_combo_css)
@@ -1650,6 +1659,10 @@ class AudioDeviceOverlay(_HudOverlay):
             btn_row = QHBoxLayout(); btn_row.setSpacing(6)
             btn_row.addWidget(box, 1)
             test = QPushButton("TEST")
+            test.setAccessibleName("Test microphone input" if kind == "input" else "Test speaker output")
+            test.setAccessibleDescription(
+                "Record a short microphone sample and report whether live input is detected." if kind == "input" else
+                "Play a short speaker test and report whether output is working.")
             test.setFixedSize(64, 30)
             test.setFont(hud_font(8, QFont.Weight.Bold))
             test.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1662,6 +1675,10 @@ class AudioDeviceOverlay(_HudOverlay):
             # "I saw no sign of anything" — correctly, since nothing on screen
             # responded to the user's voice.
             meter = QProgressBar()
+            meter.setAccessibleName("Microphone input level" if kind == "input" else "Speaker test progress")
+            meter.setAccessibleDescription(
+                "Shows the live microphone signal level during the input test." if kind == "input" else
+                "Shows progress while the speaker output test is running.")
             meter.setRange(0, 100)
             meter.setValue(0)
             meter.setTextVisible(False)
@@ -1674,6 +1691,8 @@ class AudioDeviceOverlay(_HudOverlay):
             lay.addWidget(meter)
 
             result = QLabel("")
+            result.setAccessibleName("Microphone test result" if kind == "input" else "Speaker test result")
+            result.setAccessibleDescription("Reports the outcome of the live device test.")
             result.setWordWrap(True)
             result.setFont(hud_font(7))
             result.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
@@ -1711,8 +1730,14 @@ class AudioDeviceOverlay(_HudOverlay):
         lay.addWidget(route_hdr)
 
         self._route_input = QLabel("MIC  •  Checking endpoint…")
+        self._route_input.setAccessibleName("Microphone routing status")
+        self._route_input.setAccessibleDescription("Shows the configured and active microphone endpoint and fallback state.")
         self._route_output = QLabel("SPK  •  Checking endpoint…")
+        self._route_output.setAccessibleName("Speaker routing status")
+        self._route_output.setAccessibleDescription("Shows the configured and active speaker endpoint and fallback state.")
         self._route_health = QLabel("RUNTIME  •  Waiting for stream metrics…")
+        self._route_health.setAccessibleName("Audio runtime health")
+        self._route_health.setAccessibleDescription("Shows recent microphone and speaker stream activity.")
         for route_label in (self._route_input, self._route_output, self._route_health):
             route_label.setWordWrap(True)
             route_label.setFont(hud_font(7))
@@ -1721,6 +1746,8 @@ class AudioDeviceOverlay(_HudOverlay):
 
         route_actions = QHBoxLayout(); route_actions.setSpacing(6)
         self._route_refresh = QPushButton("REFRESH ROUTING")
+        self._route_refresh.setAccessibleName("Refresh audio routing status")
+        self._route_refresh.setAccessibleDescription("Recheck which microphone and speaker endpoints are configured and available.")
         self._route_refresh.setFixedHeight(26)
         self._route_refresh.setFont(hud_font(7, QFont.Weight.Bold))
         self._route_refresh.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1770,6 +1797,8 @@ class AudioDeviceOverlay(_HudOverlay):
 
             vrow = QHBoxLayout(); vrow.setSpacing(8)
             self._vol = QSlider(Qt.Orientation.Horizontal)
+            self._vol.setAccessibleName("Speaker output volume")
+            self._vol.setAccessibleDescription("Adjust the volume of the selected speaker device from zero to one hundred percent.")
             self._vol.setRange(0, 100)
             self._vol.setValue(int(_vol_now))
             self._vol.setFixedHeight(22)
@@ -1781,6 +1810,8 @@ class AudioDeviceOverlay(_HudOverlay):
                 f"QSlider::handle:horizontal {{ background: {C.PRI}; width: 10px; "
                 f"margin: -5px 0; border-radius: 5px; }}")
             self._vol_lbl = QLabel(f"{int(_vol_now)}%")
+            self._vol_lbl.setAccessibleName("Speaker output volume value")
+            self._vol_lbl.setAccessibleDescription("Current output volume percentage for the selected speaker device.")
             self._vol_lbl.setFont(hud_font(8))
             self._vol_lbl.setFixedWidth(40)
             self._vol_lbl.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
@@ -1807,6 +1838,8 @@ class AudioDeviceOverlay(_HudOverlay):
 
         row = QHBoxLayout(); row.setSpacing(8)
         ok = QPushButton("▸  APPLY")
+        ok.setAccessibleName("Apply audio device settings")
+        ok.setAccessibleDescription("Save the selected microphone and speaker devices and reconnect the session if required.")
         ok.setFixedHeight(32)
         ok.setFont(hud_font(9, QFont.Weight.Bold))
         ok.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1819,6 +1852,8 @@ class AudioDeviceOverlay(_HudOverlay):
         row.addWidget(ok)
 
         cancel = QPushButton("CLOSE")
+        cancel.setAccessibleName("Close audio device settings")
+        cancel.setAccessibleDescription("Close audio device settings without applying the current selections.")
         cancel.setFixedHeight(32)
         cancel.setFont(hud_font(9))
         cancel.setCursor(Qt.CursorShape.PointingHandCursor)
