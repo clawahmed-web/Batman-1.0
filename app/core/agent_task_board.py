@@ -8,11 +8,14 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
+import tempfile
 import threading
 import time
 import uuid
 from datetime import datetime, timezone
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 
@@ -314,6 +317,75 @@ class AgentTaskBoard:
                 safe[key] = value
             writer.writerow(safe)
         return output.getvalue()
+
+    def write_history_export(
+        self, destination: str | Path, *, format: str = "json",
+        query: str = "", status: str = "all", batch_size: int = 500,
+    ) -> int:
+        """Atomically stream all matching metadata rows to a user-selected file."""
+        if self._history_store is None:
+            raise RuntimeError("Persistent task history is unavailable")
+        if format not in {"json", "csv"}:
+            raise ValueError("Export format must be json or csv")
+        if type(batch_size) is not int or not 1 <= batch_size <= 5000:
+            raise ValueError("batch_size must be between 1 and 5000")
+        target = Path(destination).expanduser()
+        if not target.name or not target.parent.exists() or not target.parent.is_dir():
+            raise ValueError("Choose a file inside an existing destination folder")
+        target = target.parent.resolve() / target.name
+        if target.exists() and target.is_dir():
+            raise ValueError("The export destination is a directory")
+        fields = (
+            "task_id", "sender_profile", "recipient_profile", "status",
+            "created_at", "updated_at", "batch_id",
+        )
+        fd, temporary_name = tempfile.mkstemp(
+            prefix=f".{target.name}.", suffix=".partial", dir=str(target.parent),
+        )
+        temporary = Path(temporary_name)
+        count = 0
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="") as stream:
+                rows = self._history_store.iter_records(
+                    sender_profile=self._sender, query=query, status=status,
+                    batch_size=batch_size,
+                )
+                if format == "csv":
+                    writer = csv.DictWriter(
+                        stream, fieldnames=fields, lineterminator="\\n",
+                    )
+                    writer.writeheader()
+                    for row in rows:
+                        record = {name: getattr(row, name) for name in fields}
+                        for key, value in record.items():
+                            if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\\t", "\\r")):
+                                record[key] = "'" + value
+                        writer.writerow(record)
+                        count += 1
+                else:
+                    stream.write('{"schema":"batman.task-history.metadata.v3",')
+                    stream.write('"exported_at":')
+                    json.dump(datetime.now(timezone.utc).isoformat(), stream)
+                    stream.write(',"records":[')
+                    first = True
+                    for row in rows:
+                        record = {name: getattr(row, name) for name in fields}
+                        if not first:
+                            stream.write(",")
+                        json.dump(record, stream, ensure_ascii=False, separators=(",", ":"))
+                        first = False
+                        count += 1
+                    stream.write("]}\\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, target)
+            return count
+        except Exception:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
 
     def prune_history(self, *, retention_days: int = 30) -> int:
         if self._history_store is None:
