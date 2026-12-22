@@ -621,3 +621,12 @@ Date: 22 December 2026
 - Extracted export filename generation into `app/core/storage_export.py` so it can be tested independently of the PyQt desktop layer.
 - Replaced source-text-only checks with functional unit tests for same-basename archive collisions, profile/type namespacing, extension preservation, bounded names, identity sanitization and invalid inputs. Added a UI integration contract check for use of the core helper and copy-only SHA-256 reporting.
 - Updated the P208.8 workflow path filters to include the extracted core helper. These tests have been authored but have not yet run in GitHub Actions or locally.
+
+
+## P208.9 — explicit archive deletion in Manage Storage (22 December 2026)
+- Branch: `qa/p208-9-archive-delete-management`, stacked on P208.8 / PR #240. Keep dependency order P208.5 → P208.6 → P208.7 → P208.8 → P208.9.
+- Added a dedicated `DELETE SELECTED ARCHIVED COPIES` action. It is enabled only when every selected row is an archived conversation; it cannot be combined with active sessions or recovery backups.
+- Deletion requires a second explicit confirmation. The confirmation warns that the archive copy is permanent and advises exporting first. The live conversation and recovery backup are not deleted by this archive-only action.
+- Before deletion, the UI validates the selected archive path against the configured archive root plus the exact profile/session identity, applies the configured archive quota accounting, and delegates to `ConversationArchiveStore.delete(..., confirmed=True)`, which rejects symlinked archive entries and enforces the confirmation contract.
+- The review result reports archived-copy deletions separately from active conversation and recovery-backup deletions. Added eight UI safety checks and a repeated Ubuntu/Windows workflow that also runs the existing functional archive-store deletion tests and prior transfer/export regressions.
+- Exact-head CI and manual GUI acceptance remain pending; no local test run is claimed.
