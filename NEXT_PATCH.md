@@ -1,3 +1,10 @@
+# P208.33 active continuation — verified desktop task-storage root registry
+- Branch: `qa/p208-33-task-storage-root-registry`, stacked on P208.32 / PR #266.
+- Adds a read-only adapter for three verified desktop roots: task workspace, generated reports and task-history SQLite file.
+- All are usage-only; no quota enforcement or retention behavior changes. The broad `memory` parent is deliberately excluded to prevent overlap.
+- Focused Ubuntu CI covers root registration and P208.30 inventory regressions; exact-head result pending.
+- Next: wire these roots into Storage Review refresh, then trace cloud/server task roots and design user-visible task-history review/export before changing automatic pruning.
+
 ## P208.29 expanded findings
 - Additional writers identified: task-history SQLite, task JSON/turn files and workdirs, VRM/avatar appearance/accessory stores, saved Persona JSON, and profile long-term memory JSON.
 - These inspected stores do not accept quota managers. TaskStore and several avatar/catalog roots are caller-selected; trace construction sites before deciding which quota owns them.
