@@ -4,6 +4,8 @@ import unittest
 from pathlib import Path
 
 from core.storage_quota import StorageQuotaError, StorageQuotaManager
+from core.assistant_session_store import AssistantSessionStore
+from core.assistant_sessions import AssistantSessionRegistry
 
 
 class StorageQuotaTests(unittest.TestCase):
@@ -69,6 +71,33 @@ class StorageQuotaTests(unittest.TestCase):
         self.assertTrue(item.exists())
         self.manager.protect("Conversations/pinned.json", False)
         self.assertFalse(self.manager.inventory()[0].protected)
+
+
+    def test_session_store_blocks_over_quota_writes_and_rolls_back_memory(self):
+        store_root = self.root / "Conversations"
+        manager = StorageQuotaManager(self.root, 4096)
+        store = AssistantSessionStore(store_root, quota_manager=manager)
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis", title="Quota test")
+        original = store.load("jarvis")
+        self.assertEqual(len(original), 1)
+        used = manager.snapshot().used_bytes
+        manager.set_quota(used + 1)
+
+        with self.assertRaises(RuntimeError):
+            registry.append_exchange(
+                session.session_id, "jarvis", "This should be blocked", "No write"
+            )
+
+        self.assertEqual(registry.get(session.session_id, profile_id="jarvis").messages, ())
+        self.assertEqual(store.load("jarvis"), original)
+        self.assertTrue(manager.snapshot().full)
 
     def test_invalid_quota_and_unsafe_protected_paths_are_rejected(self):
         with self.assertRaises(ValueError):
