@@ -5,9 +5,9 @@
 - P174–P199 remain an ordered interface/accessibility stack.
 - P200–P207 add isolated sessions, provider routing, independent conversation windows, search/rename, pinning, export, capacity feedback and confirmed history clearing.
 - P208 / PR #228: opt-in local JSON persistence. Branch `qa/p208-explicit-local-session-store`; exact-head CI pending.
-- P209: strict snapshot validation hardening. Branch `qa/p209-session-store-validation-hardening`; stacked on P208; exact-head CI pending.
-- P209 fixes Boolean schema-version acceptance, unhashable role validation, oversized numeric timestamp conversion and malformed session metadata; adds duplicate-ID and malformed-input regression coverage.
-- Neither P208 nor P209 enables automatic persistence or startup restore. Plaintext privacy limitations remain.
+- P208.1: strict snapshot validation hardening. Branch `qa/p208-1-session-store-validation`; stacked on P208; exact-head CI pending.
+- P208.1 fixes Boolean schema-version acceptance, unhashable role validation, oversized numeric timestamp conversion and malformed session metadata; adds duplicate-ID and malformed-input regression coverage.
+- Neither P208 nor P208.1 enables automatic persistence or startup restore. Plaintext privacy limitations remain.
 
 ## Merge and acceptance gates
 - Preserve dependency order; do not merge a child ahead of its parent.
