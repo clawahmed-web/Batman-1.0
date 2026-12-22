@@ -6,10 +6,10 @@
 - P172 / PR #184 merged as `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
 
 ## Active sequence
-- P173: `qa/p173-provider-panel-accessibility-clean`, based directly on main. Adds accessible metadata to engine modes, provider selectors, dynamic fields, provider actions and status output.
-- P174: audio device panel accessibility, stacked on P173.
-- Preserve P173 → P174 order. Merge P173 first, then rebase/retarget P174 to main and validate its exact head.
-- P001–P200 cover the entire BATMAN product, not only the interface. Continue through the full product roadmap after these interface patches.
+- P173 / PR #188: provider settings accessibility, clean branch based directly on main.
+- P174: audio device panel accessibility, stacked on the clean P173 branch.
+- Preserve P173 → P174 order. Merge P173 first, then retarget P174 to main and rerun exact-head validation.
+- P001–P200 cover the entire BATMAN product, not only the interface. Continue through the full project-wide roadmap after these interface patches.
 
 ## Acceptance boundaries
 - Continue code and automated tests without waiting for physical-device sessions.
