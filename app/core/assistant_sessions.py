@@ -167,6 +167,35 @@ class AssistantSessionRegistry:
             row["updated_at"] = row["messages"][-1].created_at
             return self._snapshot(session_id, row)
 
+    def append_exchange(
+        self, session_id: str, profile_id: str, user_content: str, assistant_content: str
+    ) -> AssistantSession:
+        """Append one complete user/assistant exchange atomically.
+
+        If validation or the history bound fails, neither message is stored.
+        """
+        session_id = self._session_id(session_id)
+        profile_id = self._require_profile(profile_id)
+        for content in (user_content, assistant_content):
+            if (not isinstance(content, str) or not content.strip()
+                    or len(content) > _MAX_MESSAGE_CHARS):
+                raise ValueError("Exchange messages must contain 1–16000 characters")
+        with self._lock:
+            row = self._sessions.get(session_id)
+            if row is None or row["profile_id"] != profile_id:
+                raise KeyError("Interactive session was not found for this assistant")
+            if row["closed_at"] is not None:
+                raise RuntimeError("Interactive session is closed")
+            if len(row["messages"]) + 2 > self._max_messages:
+                raise RuntimeError("Not enough history capacity for a complete exchange")
+            now = time.time()
+            row["messages"].extend((
+                SessionMessage("user", user_content, now),
+                SessionMessage("assistant", assistant_content, now),
+            ))
+            row["updated_at"] = now
+            return self._snapshot(session_id, row)
+
     def close(self, session_id: str, *, profile_id: str) -> AssistantSession:
         session_id = self._session_id(session_id)
         profile_id = self._require_profile(profile_id)
