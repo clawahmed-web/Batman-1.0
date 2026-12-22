@@ -612,6 +612,10 @@ class StorageReviewDialog(QDialog):
                     session_id = ""
                 source = Path(source_value)
                 try:
+                    if source.stat().st_dev == target_root.stat().st_dev:
+                        raise ValueError(
+                            "Choose a destination on a different drive from the selected source"
+                        )
                     filename = build_export_filename(kind, profile_id, source, session_id)
                     destination = target_root / filename
                     normalized = os.path.normcase(str(destination.absolute()))

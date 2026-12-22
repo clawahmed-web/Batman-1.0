@@ -25,6 +25,11 @@ class StorageReviewMoveUiTests(unittest.TestCase):
         self.assertIn("QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No", method)
         self.assertIn("QMessageBox.StandardButton.No", method)
 
+    def test_move_requires_a_different_filesystem_from_each_selected_source(self):
+        method = self.dialog[self.dialog.index("def _move_selected_files"):]
+        self.assertIn("source.stat().st_dev == target_root.stat().st_dev", method)
+        self.assertIn("Choose a destination on a different drive", method)
+
     def test_move_rejects_destinations_overlapping_active_storage_roots(self):
         method = self.dialog[self.dialog.index("def _move_selected_files"):]
         self.assertIn("Choose a destination folder outside all active BATMAN storage roots", method)
