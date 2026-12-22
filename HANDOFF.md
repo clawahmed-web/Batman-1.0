@@ -2292,3 +2292,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added three focused source-wiring tests and a dedicated workflow that reruns P208.36 inventory and P208.37 export tests.
 - No task deletion/move, quota admission or retention change. Windows/owner-device GUI acceptance remains outstanding.
 
+# BATMAN 1.0 — P208.39 explicit task deletion handoff
+
+- Branch: qa/p208-39-explicit-task-delete-v2, stacked on P208.38 / PR #272.
+- Added app/core/task_bundle_delete.py with explicit confirmation, safe terminal-state checks, live-worker protection, and reversible quarantine under .batman-deleted-tasks.
+- Moves task record, matching checkpoints, workdir files and the generated report only when no other task references that report.
+- Adds Deleted Items inventory and restore. Restore refuses to overwrite existing files and reloads the restored task into the live TaskStore cache when the desktop engine is present.
+- Added six service tests and .github/workflows/p208-39-explicit-task-delete.yml; CI also reruns P208.36–P208.38 regressions.
+- No permanent purge, quota admission or automatic-retention changes. Cloud/server roots and Windows/owner-device acceptance remain outstanding.
+
