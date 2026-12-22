@@ -38,6 +38,12 @@ class ConversationUiIntegrationTests(unittest.TestCase):
         self.assertIn("delete(session.session_id, profile_id=session.profile_id)", text)
         self.assertIn("QMessageBox.StandardButton.Yes", text)
 
+    def test_conversation_hub_discloses_local_automatic_storage(self):
+        text = source("app/gui/assistant_conversations.py")
+        self.assertIn("Conversations are saved automatically on this device.", text)
+        self.assertIn("They are not synced to the cloud.", text)
+        self.assertIn('setAccessibleName("Saved conversations")', text)
+
     def test_conversation_hub_uses_profile_isolated_disk_store_and_restores_sessions(self):
         text = source("app/gui/window.py")
         self.assertIn('AssistantSessionStore(data("conversations"))', text)
