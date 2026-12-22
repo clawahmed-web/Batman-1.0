@@ -21,7 +21,7 @@ def method(name):
 
 class ProfileRestartAccessibilityTests(unittest.TestCase):
     def test_initial_profile_header_labels_restart_status_and_refreshes_metadata(self):
-        init = ast.unparse(method("__init__"))
+        init = ast.unparse(method("_build_header"))
         self.assertIn('self._profile_pending.setAccessibleName("Assistant restart status")', init)
         self.assertIn("_refresh_profile_accessibility(profile_pending)", init)
         self.assertLess(init.index("lay.addWidget(self._profile_apply_btn)"),
