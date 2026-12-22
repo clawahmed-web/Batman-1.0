@@ -3,18 +3,17 @@
 ## Mainline
 - Latest merged patch: P170 / PR #181.
 - Merge commit: `cd7278ee8d7359902d62f941c2c765210561f381`.
-- Exact-head PR checks: 43/43 passed. One unrelated P103 Ubuntu cleanup-race failure was rerun successfully.
+- Exact-head PR checks: 43/43 passed after one unrelated P103 cleanup-race retry.
 
-## Active development
-- P171: `qa/p171-avatar-studio-accessibility`.
-- Adds accessibility metadata to all Avatar Studio interactive controls and status/progress elements.
-- Exact-head Ubuntu/Windows CI required before merge.
+## Active interface development
+- P171 / PR #182: Avatar Studio accessibility; exact-head broad CI pending.
+- P172: main-window navigation and quick-control accessibility; stacked on P171 and not yet independently mergeable to main.
 
 ## Whole-product scope
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
 - Continue source and automated-test development without waiting for owner-device sessions.
 - Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual checks remain deferred and separate from CI.
-- The interface is not yet declared complete. Autonomous Self-Development Engine remains deferred until the interface is complete and user-accepted.
+- The interface is not yet declared complete. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
 
 ---
 
