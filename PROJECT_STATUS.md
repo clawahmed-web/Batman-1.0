@@ -1,3 +1,9 @@
+## P208.5 manual cleanup UI
+- Manage Storage lists active conversations across assistant profiles with approximate per-conversation sizes, pinned markers, and measured folder usage by category.
+- User selects specific conversations; no automatic pruning exists. Cleanup offers archive-first deletion or a separate explicit no-backup deletion action.
+- Clear-history also offers archive-first behavior and blocks on archive failure unless the user explicitly confirms clearing without a backup.
+- Assistant-profile removal archive handling and quota enforcement in non-session writers remain outstanding.
+
 ## P208.5 archive and migration UX
 - Single-conversation deletion now offers a verified archive copy first; if the copy fails, the active conversation remains unless the user explicitly chooses deletion without backup.
 - The archive browser supports search, restore, Markdown export and confirmed permanent deletion. Archive metadata retains assistant display name/profile and conversation identity/timestamps.
