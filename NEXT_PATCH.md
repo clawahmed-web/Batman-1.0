@@ -1215,3 +1215,14 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - The removal review now includes measured archived-conversation bytes as well as primary/recovery snapshot and avatar sizes.
 - Removing an inactive custom profile is signal-blocked while the selector item is removed; the saved active assistant is then reselected. This prevents the combo-box index change from silently switching BATMAN's configured assistant.
 - Latest UI head includes the selector-state guard and archive-size inventory. Its exact-head Ubuntu/Windows workflow must be rechecked after this commit.
+
+
+## P208.12 — storage migration runtime rebind and failure visibility (22 December 2026)
+- Branch: `qa/p208-12-storage-migration-runtime`, stacked on P208.11 / PR #243. Dependency order: P208.5 → P208.6 → P208.7 → P208.8 → P208.9 → P208.10 → P208.11 → P208.12.
+- Audited the existing `StorageMigrationService`: it already stages the full copy beside the destination, rejects overlapping/symlink paths, checks free space and quotas, verifies every regular file by size/SHA-256/source stability, atomically publishes the new root, switches settings only after verification, and retains the old source.
+- Hardened the settings-activation failure message to identify the verified destination path. If the copy was published but settings persistence fails, the old root remains active and retained; the verified destination is explicitly identified for review rather than hidden behind a generic error.
+- The desktop now clears both the session registry and its cached `AssistantSessionStore` after conversation/backup root changes. Reopening Conversations constructs fresh adapters against the committed roots, preventing the main window from holding an old session-store object.
+- Migration success feedback now reports verified file count, copied bytes, new path and retained old path. Archive-only root migration receives its own confirmation instead of silently returning to the settings screen.
+- Added migration regressions for successful copy/switch/source retention, existing/overlapping destination rejection, symlink rejection, source mutation during copy, settings activation failure, archive/backup root migrations and runtime adapter rebind/feedback. Ubuntu/Windows CI repeats migration plus P208.6–P208.11 regressions three times.
+- Exact-head CI and manual external-drive/Windows acceptance remain pending; no local test run is claimed.
+- Follow-up: add recovery tooling for a verified destination left behind after settings activation failure, then test the full migration flow with live app restart/reopen and quota usage reconciliation.

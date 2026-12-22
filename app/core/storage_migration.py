@@ -251,7 +251,9 @@ class StorageMigrationService:
                 self._settings_store.save(updated)
             except Exception as exc:
                 raise StorageMigrationError(
-                    "Verified copy exists, but settings were not switched; the old location remains active"
+                    "Verified copy exists at " + str(target)
+                    + ", but settings were not switched; the old location remains active "
+                    "and the source folder was retained."
                 ) from exc
 
             return StorageMigrationResult(
