@@ -196,6 +196,12 @@ class AgentTaskPanel(QDialog):
             widget.setAccessibleName(name)
             widget.setAccessibleDescription(description)
 
+    @staticmethod
+    def _set_item_accessibility(item, accessible_text: str, accessible_description: str) -> None:
+        """Expose concise, privacy-conscious metadata for a dynamic history row."""
+        item.setData(Qt.ItemDataRole.AccessibleTextRole, accessible_text)
+        item.setData(Qt.ItemDataRole.AccessibleDescriptionRole, accessible_description)
+
     def _selected_recipients(self):
         return tuple(
             self.recipient.item(index).data(Qt.ItemDataRole.UserRole)
@@ -478,6 +484,11 @@ class AgentTaskPanel(QDialog):
                 f"BATCH {batch_id[:8]} · {len(rows)} RECIPIENTS · {summary}"
             )
             group_item.setData(Qt.ItemDataRole.UserRole, batch_id)
+            self._set_item_accessibility(
+                group_item,
+                f"Batch {batch_id[:8]}, {len(rows)} recipient tasks",
+                f"Task batch {batch_id[:8]}. Recipient count: {len(rows)}. Status counts: {summary}. Select to filter the task history.",
+            )
             self.batch_overview.addItem(group_item)
             if batch_id == selected_batch_id:
                 self.batch_overview.setCurrentItem(group_item)
@@ -505,6 +516,18 @@ class AgentTaskPanel(QDialog):
                 line += f"\n{item.result}"
             row = QListWidgetItem(line)
             row.setData(Qt.ItemDataRole.UserRole, item.task_id)
+            approval = item.approval_state or "not applicable"
+            batch_context = f", batch {item.batch_id[:8]}" if item.batch_id else ""
+            result_context = " A result is available." if item.result else ""
+            interrupted_context = (
+                " Original task text was not retained; enter replacement text to resubmit."
+                if item.status == "interrupted" else ""
+            )
+            self._set_item_accessibility(
+                row,
+                f"{item.recipient.upper()} task {item.task_id[:8]} — {item.status.upper()}",
+                f"Assistant: {item.recipient}. Status: {item.status}. Approval: {approval}{batch_context}.{result_context}{interrupted_context} Task and result contents are intentionally omitted from accessibility metadata.",
+            )
             self.tasks.addItem(row)
             if item.task_id == selected_task_id:
                 self.tasks.setCurrentItem(row)
@@ -516,6 +539,11 @@ class AgentTaskPanel(QDialog):
             )
             audit_item.setData(Qt.ItemDataRole.UserRole, event["share_id"])
             audit_item.setData(Qt.ItemDataRole.UserRole + 1, event["status"])
+            self._set_item_accessibility(
+                audit_item,
+                f"Result share {event['share_id'][:8]} — {event['status'].upper()}",
+                f"Source task {event['source_task_id'][:8]}. Recipient assistant: {event['recipient_profile']}. Share status: {event['status']}. This audit entry contains metadata only, not shared result text.",
+            )
             self.share_audit.addItem(audit_item)
             if event["share_id"] == selected_share_id:
                 self.share_audit.setCurrentItem(audit_item)
