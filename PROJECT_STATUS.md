@@ -630,3 +630,14 @@ Date: 22 December 2026
 - Before deletion, the UI validates the selected archive path against the configured archive root plus the exact profile/session identity, applies the configured archive quota accounting, and delegates to `ConversationArchiveStore.delete(..., confirmed=True)`, which rejects symlinked archive entries and enforces the confirmation contract.
 - The review result reports archived-copy deletions separately from active conversation and recovery-backup deletions. Added eight UI safety checks and a repeated Ubuntu/Windows workflow that also runs the existing functional archive-store deletion tests and prior transfer/export regressions.
 - Exact-head CI and manual GUI acceptance remain pending; no local test run is claimed.
+
+
+## Next required work — P208.10 custom assistant lifecycle removal (planned, not implemented)
+Source audit found that `core/profile_editor.py` exposes create/edit only; the profile registry has no custom-profile removal operation. Do not add a simple registry pop or delete the profile's files in isolation.
+- Allow removal of user-created profiles only; all built-in identities remain protected.
+- Refuse removal while that profile has active responses, open windows, or running delegated tasks.
+- Inventory profile-owned live conversations, archived copies, primary/recovery snapshots, task history, Persona references, avatar model/metadata and HUD selection before any destructive action.
+- Require an explicit user-selected disposition for each data category: archive/export/retain where supported. Never silently discard conversation or task history.
+- Verify an export/archive copy before removing the corresponding source snapshot; use a durable removal journal/tombstone so interrupted operations cannot resurrect a deleted profile or orphan hidden data.
+- Unlink saved Persona references while preserving copied instructions; do not delete a shared Persona. Remove only the selected profile's avatar/HUD data after a verified disposition.
+- Commit registry removal last, with rollback/recovery behavior and tests for failures at every stage. This work is not part of P208.9 and must not be claimed complete.
