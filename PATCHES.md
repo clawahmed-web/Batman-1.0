@@ -1900,3 +1900,9 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Recovery source hashing opens each verified file with no-follow semantics where supported, then compares pre-open, opened-descriptor and post-read file identity, type, size and modification time.
 - A file replaced by a symlink between inventory scan and hashing is rejected; a file replaced during hashing is also rejected. Recovery activation remains blocked and both storage roots plus the recovery journal are retained.
 - Added deterministic symlink-swap regressions for replacement both before opening and during descriptor hashing. Ubuntu/Windows exact-head CI and owner-device Windows acceptance are pending; no test success is claimed.
+
+
+## P208.25 — recovery root directory identity guard
+- Recovery activation now captures the original and copied root directory identities without following the final path component, then revalidates their identity and symlink-free path components after inventory scans and after file hashing.
+- If either root is renamed/replaced during verification, activation is blocked before settings are switched; the journal and both original directory trees are retained for manual review.
+- Added deterministic source-root and destination-root replacement-during-scan regressions. Exact-head Ubuntu/Windows CI and real Windows external-drive acceptance remain pending.

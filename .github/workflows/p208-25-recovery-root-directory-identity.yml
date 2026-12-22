@@ -1,0 +1,42 @@
+name: BATMAN P208.25 recovery root directory identity
+
+on:
+  push:
+    branches: [qa/p208-25-recovery-root-directory-identity]
+    paths:
+      - "app/core/storage_migration.py"
+      - "tests/test_p208_13_migration_recovery_journal.py"
+      - "PATCHES.md"
+      - "NEXT_PATCH.md"
+      - "HANDOFF.md"
+      - ".github/workflows/p208-25-recovery-root-directory-identity.yml"
+  pull_request:
+    branches: [qa/p208-24-no-follow-recovery-source-hashing]
+    paths:
+      - "app/core/storage_migration.py"
+      - "tests/test_p208_13_migration_recovery_journal.py"
+      - ".github/workflows/p208-25-recovery-root-directory-identity.yml"
+permissions:
+  contents: read
+jobs:
+  recovery-root-identity:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run recovery and completed-manifest regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_13_migration_recovery_journal.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_20_completed_migration_manifest_audit.py"
+          done

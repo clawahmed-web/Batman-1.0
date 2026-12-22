@@ -1,3 +1,10 @@
+# BATMAN 1.0 — P208.25 handoff
+
+- Active candidate: `qa/p208-25-recovery-root-directory-identity`, stacked on P208.24 / PR #257.
+- Recovery verification captures source and destination root directory identities using lstat and rechecks identity plus symlink-free path components after scans and hashing.
+- Added deterministic tests that rename and replace either root during inventory. Activation must fail closed while retaining both original trees and the recovery journal.
+- CI and local test execution are not yet verified. Manual Windows/external-drive acceptance remains outstanding.
+
 # BATMAN 1.0 — P208.24 handoff
 
 - Active candidate: `qa/p208-24-no-follow-recovery-source-hashing`, stacked on P208.23 / PR #256.

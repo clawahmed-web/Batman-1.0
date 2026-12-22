@@ -367,6 +367,56 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertTrue((target / source.name).exists())
         self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
 
+    def test_recovery_source_root_replacement_during_scan_is_rejected(self):
+        service, record, target, source = self._create_pending_recovery("recover-source-root-race")
+        original_scan = service._scan
+        moved_source = self.root / "original-source-after-root-swap"
+        replaced = {"value": False}
+
+        def scan_then_replace(path):
+            result = original_scan(path)
+            if Path(path) == source.parent and not replaced["value"]:
+                replaced["value"] = True
+                source.parent.rename(moved_source)
+                source.parent.mkdir()
+            return result
+
+        with mock.patch.object(service, "_scan", side_effect=scan_then_replace):
+            with self.assertRaisesRegex(StorageMigrationError, "folder was replaced"):
+                service.resolve_pending_recovery(record["recovery_id"], action="activate")
+
+        self.assertTrue(replaced["value"])
+        self.assertTrue((moved_source / source.name).exists())
+        self.assertTrue(source.parent.is_dir())
+        self.assertTrue((target / source.name).exists())
+        self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
+        self.assertEqual(len(service.list_pending_recoveries()), 1)
+
+    def test_recovery_destination_root_replacement_during_scan_is_rejected(self):
+        service, record, target, source = self._create_pending_recovery("recover-destination-root-race")
+        original_scan = service._scan
+        moved_target = self.root / "original-destination-after-root-swap"
+        replaced = {"value": False}
+
+        def scan_then_replace(path):
+            result = original_scan(path)
+            if Path(path) == target and not replaced["value"]:
+                replaced["value"] = True
+                target.rename(moved_target)
+                target.mkdir()
+            return result
+
+        with mock.patch.object(service, "_scan", side_effect=scan_then_replace):
+            with self.assertRaisesRegex(StorageMigrationError, "folder was replaced"):
+                service.resolve_pending_recovery(record["recovery_id"], action="activate")
+
+        self.assertTrue(replaced["value"])
+        self.assertTrue((moved_target / source.name).exists())
+        self.assertTrue(target.is_dir())
+        self.assertTrue(source.exists())
+        self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
+        self.assertEqual(len(service.list_pending_recoveries()), 1)
+
     def test_recovery_source_symlink_swap_before_open_is_rejected(self):
         import os
 

@@ -128,7 +128,9 @@ class StorageMigrationService:
 
     def _verify_recovery_source_unchanged(self, record: dict, source: Path) -> None:
         """Refuse activation when the still-active source changed after the copy was made."""
+        source_identity = self._recovery_directory_identity(source)
         files, total = self._scan(source)
+        self._assert_recovery_directory_identity(source, source_identity)
         expected = {item["path"]: item for item in record["files"]}
         if len(files) != len(expected) or total != record["total_bytes"]:
             raise StorageMigrationError(
@@ -145,6 +147,7 @@ class StorageMigrationService:
                 raise StorageMigrationError(
                     "Original source changed while recovery was being verified; activation is blocked"
                 )
+        self._assert_recovery_directory_identity(source, source_identity)
 
     def list_pending_recoveries(self) -> tuple[dict, ...]:
         """List verified-copy recovery records without modifying any managed data."""
@@ -474,9 +477,11 @@ class StorageMigrationService:
             raise StorageMigrationError("Migration recovery paths are invalid or overlapping")
         self._reject_symlink_components(source)
         self._reject_symlink_components(target)
-        if not source.is_dir() or not target.is_dir() or source.is_symlink() or target.is_symlink():
-            raise StorageMigrationError("Both original and copied storage folders must remain available")
+        source_identity = self._recovery_directory_identity(source)
+        target_identity = self._recovery_directory_identity(target)
         actual, total = self._scan(target)
+        self._assert_recovery_directory_identity(source, source_identity)
+        self._assert_recovery_directory_identity(target, target_identity)
         expected = {}
         for item in record["files"]:
             if (
@@ -516,6 +521,8 @@ class StorageMigrationService:
                 or item.get("sha256") != self._digest(path)
             ):
                 raise StorageMigrationError("Copied folder changed after the failed migration")
+        self._assert_recovery_directory_identity(source, source_identity)
+        self._assert_recovery_directory_identity(target, target_identity)
         return source, target
 
     def _write_completed_manifest_from_recovery(self, record: dict, source: Path, target: Path) -> str:
@@ -730,6 +737,26 @@ class StorageMigrationService:
     @staticmethod
     def _is_within(parent: Path, child: Path) -> bool:
         return parent == child or parent in child.parents
+
+    @staticmethod
+    def _recovery_directory_identity(path: Path) -> tuple[int, int]:
+        """Capture the identity of a real directory without following its final component."""
+        try:
+            info = path.lstat()
+        except OSError as exc:
+            raise StorageMigrationError("A recovery storage folder became unavailable") from exc
+        if not stat.S_ISDIR(info.st_mode):
+            raise StorageMigrationError("A recovery storage folder was replaced or is not a real directory")
+        return info.st_dev, info.st_ino
+
+    def _assert_recovery_directory_identity(
+        self, path: Path, expected: tuple[int, int]
+    ) -> None:
+        self._reject_symlink_components(path)
+        if self._recovery_directory_identity(path) != expected:
+            raise StorageMigrationError(
+                "A recovery storage folder was replaced during verification; activation is blocked"
+            )
 
     @staticmethod
     def _reject_symlink_components(path: Path) -> None:
