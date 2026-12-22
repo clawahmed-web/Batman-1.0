@@ -152,6 +152,7 @@ class StorageReviewDialog(QDialog):
         self._usage.setText("   |   ".join(rows))
 
     def refresh(self) -> None:
+        self._refresh_usage_button.setEnabled(False)
         self._refresh_usage_button.setText("SCANNING STORAGE...")
         try:
             self._refresh_contents()
