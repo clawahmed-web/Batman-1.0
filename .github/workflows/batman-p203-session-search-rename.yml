@@ -1,0 +1,37 @@
+name: BATMAN P203 conversation search and rename
+on:
+  pull_request:
+    paths:
+      - "app/core/assistant_sessions.py"
+      - "app/gui/assistant_conversations.py"
+      - "app/gui/window.py"
+      - "tests/test_assistant_sessions.py"
+      - "tests/test_p203_session_search_rename.py"
+      - ".github/workflows/batman-p203-session-search-rename.yml"
+  push:
+    branches: ["qa/p203-session-search-rename"]
+permissions:
+  contents: read
+jobs:
+  conversation-search-rename:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run session and UI regression suites
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            PYTHONPATH=app python -m unittest tests.test_assistant_sessions tests.test_assistant_conversations tests.test_p202_conversation_ui tests.test_p203_session_search_rename
+          done
