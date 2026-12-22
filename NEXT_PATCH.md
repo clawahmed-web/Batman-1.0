@@ -1,3 +1,9 @@
+# P208.36 active continuation — read-only task bundle inventory
+- Branch: `qa/p208-36-task-bundle-inventory`, stacked on P208.35 / PR #269.
+- Adds a service grouping task JSON, checkpoints, workdir files and contained report into one bundle; active tasks are marked and symlinks/external paths are not followed.
+- Focused Ubuntu CI pending exact-head result.
+- Next: connect bundle inventory to a selectable Task Storage Review UI, then implement verified export and explicit per-task deletion. Remove silent retention only after the replacement review/export controls are ready.
+
 # P208.35 active continuation — task persistence retention and review audit
 - Branch: `qa/p208-35-task-retention-gap-audit`, stacked on P208.34 / PR #268.
 - Audits count-based TaskStore pruning, event truncation, TaskHistoryStore max-record pruning and the metadata-only AgentTaskPanel export.
