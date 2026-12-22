@@ -1,24 +1,24 @@
 # BATMAN 1.0 — next patch and continuation
 
 ## Verified baseline — 22 December 2026
-- Main head: `6f0c739597f74b74cd75073974a2a48547e10c89`.
-- Latest merged patch: P161 (PR #170). Its exact final head passed 47 triggered GitHub Actions workflows.
-- P106 queued-approval cancellation is the current in-progress backfill on PR #172, branch `qa/p106-cancel-queued-approvals-mainline-v2`, head `8f7fa5ce66c7f9bf9d998aafd90a7931c780fdf5`.
-- P106's dedicated Ubuntu/Windows workflow passed on the preceding code head. A broader P069 Linux run exposed a temporary-directory cleanup race in a P030 test; the follow-up commit waits for the granted request's report callback. Exact-head reruns are pending.
-- Do not merge old PR #110 or superseded PR #171. Keep their history.
-- Current assistant profile/Persona changes remain restart-to-apply. No claim of live independent desktop conversation sessions is permitted.
-- No fixed interface-only patch count is documented. Use the 200-patch roadmap and verify every planned feature in source and tests.
-- The user-facing interface is not yet accepted as complete. The Autonomous Self-Development Engine remains deferred.
+- Main head: `0a1ac86c0297d1ffbeb9be778bc29242d7b394db`; latest merged patch: P162.
+- P106 PR #172 merged after all 62 exact-head pull-request workflows passed.
+- P162 PR #173 merged as `0a1ac86c0297d1ffbeb9be778bc29242d7b394db`; all 46 exact-head pull-request workflows passed, including P148 Ubuntu/Windows safe-restart and P111/P153/A02/A03 compatibility checks.
+- P162 adds a confirmed graceful APPLY & RESTART path for a selected assistant, reusing the existing shutdown and process handoff implementation.
+- Profile/Persona edits are still restart-scoped; no live identity switch or multiple independent desktop chat sessions are claimed.
+- P163 is active on `qa/p163-profile-edits-apply-restart`. It closes a verified gap: editing the active profile's name, Persona instructions or Persona library reference changes the saved profile while the existing apply button only checks whether the selected profile ID differs from the running ID.
+- P163 will compare the complete persisted Profile record with the process-frozen Profile snapshot, refresh the pending indicator after selection and profile edits, and guard the apply action using the same comparison.
+- No fixed interface-only patch count is documented. Use the approved 200-patch roadmap and verify each feature in source and tests.
+- User-facing interface acceptance is not complete. Autonomous Self-Development Engine remains deferred.
 
-## Next patch
-**P162 — verified interface gap closure.** Begin only after P106 is accepted. Audit current source, executable tests, roadmap and existing open PRs; select one concrete end-to-end user-facing gap. Do not duplicate an existing feature, do not start the self-development engine, and do not label a visually present but nonfunctional control complete.
+## Current patch
+**P163 — detect edits to the active assistant profile.** Keep profile identity frozen for the current process. When the persisted profile differs in any field from the process snapshot, expose APPLY & RESTART. Do not switch assistant identity mid-conversation.
 
 ## Required delivery gates
-- Separate source implementation, unit/integration tests, lint/format, build, exact-head CI, merge and owner-device acceptance.
-- Add a numbered patch handoff with objective, changed files, test evidence, limitations and rollback.
-- Update PATCHES.md, NEXT_PATCH.md and HANDOFF.md.
+- Separate source implementation, executable tests, compile/lint, build, exact-head CI, merge and owner-device acceptance.
+- Maintain a numbered patch handoff with objective, changed files, test evidence, limitations and rollback.
+- Update PATCHES.md, NEXT_PATCH.md, HANDOFF.md and PROJECT_STATUS.md.
 - Preserve Persona/Avatar/assistant identity separation, independent task contexts and explicit approval for sensitive actions.
-
 
 > Historical ledger below: retain for traceability; the dated status snapshots below are superseded by the verified continuation block above.\n\n# BATMAN 1.0 — current continuation pointer (21 December 2026)
 

@@ -1,22 +1,24 @@
 # BATMAN 1.0 — implementation and verification ledger
 
 ## Verified continuation state — 22 December 2026
-- Main: `6f0c739597f74b74cd75073974a2a48547e10c89`; latest merged patch: P161.
-- P161 PR #170 merged. Exact final head `14e21272d723d3ee833b6364bf7ea73ca9e0fd91` passed all 47 triggered workflows, including Qt queued delivery, P159 viseme routing, P156 Arabic transcript hints, P027–P030 UI capture, A02 and A03.
-- P160 PR #169 merged before P161. Its Windows test fixture cleanup and A02/A03 portable evidence are retained in the history.
-- P106 is being refreshed on PR #172, branch `qa/p106-cancel-queued-approvals-mainline-v2`, head `8f7fa5ce66c7f9bf9d998aafd90a7931c780fdf5`. It is not merged. PR #110 is stale; PR #171 is superseded. Preserve both for history.
-- P106 implementation: queued-only cancellation with a runtime-scoped batch action, confirmation UI, active-prompt protection and promotion-race protection. First dedicated Ubuntu/Windows P106 runs passed. A P069 Linux regression exposed a P030 test cleanup race; the second granted request now waits for its report callback. The exact-head rerun is pending.
-- Assistant identity, Persona and Avatar remain independent. ALFRED is the default; JARVIS and other profiles remain independently available. Current profile/Persona changes are restart-to-apply.
-- Multi-recipient tasks are independent per recipient with separate consent. No automatic result sharing or shared private context is allowed.
-- UI completion is not yet accepted. Do not invent a fixed number of interface patches; the repository's approved overall roadmap is 200 patches.
-- Autonomous Self-Development Engine is explicitly deferred until user-facing interface completion and acceptance.
-- Keep CI, portable packaging, owner-device installation, real audio/Android pairing and browser/WebGL/VRM quality as separate acceptance states.
+- Main: `0a1ac86c0297d1ffbeb9be778bc29242d7b394db`; latest merged patch: P162.
+- P161 PR #170 merged before P162; its exact final head passed 47 triggered workflows.
+- P106 queued-only approval cancellation refresh PR #172 merged into main as part of the P106 integration commit; its exact head passed all 62 pull-request workflows, including the dedicated Ubuntu/Windows suite and P030/P034/P069/P103/P153 compatibility coverage.
+- P162 PR #173 merged as `0a1ac86c0297d1ffbeb9be778bc29242d7b394db`. Its exact head passed all 46 triggered pull-request workflows. Dedicated P148 safe-runtime-restart jobs passed on Ubuntu and Windows; P111 responsive header, P153 graceful close, P027–P030 UI capture, A02 Windows source, and A03 portable clean-launch jobs also passed.
+- P162 adds a confirmed APPLY & RESTART action for a selected assistant. It reuses the guarded P148/P153 shutdown and process handoff path; explicit window close cancels a pending profile restart. It does not implement live identity switching or multiple independent desktop chat sessions.
+- P163 is active on `qa/p163-profile-edits-apply-restart`. It fixes the case where editing the currently running assistant's display name, Persona text or saved Persona reference changes the persisted profile but the apply/restart button remains hidden because the stable profile ID did not change.
+- Assistant identity, Persona and Avatar remain independent. ALFRED is the default; JARVIS and other profiles remain independently available. Profile/Persona changes remain restart-to-apply.
+- Multi-recipient tasks remain independent per recipient with separate consent; no automatic result sharing or shared private context is allowed.
+- The approved project roadmap is 200 patches. No fixed interface-only patch count is verified.
+- End-to-end user acceptance remains incomplete. Autonomous Self-Development Engine is deferred until the user-facing interface is complete and accepted.
+- Keep CI, portable packaging, owner-device installation, physical audio/Android pairing and browser/WebGL/VRM quality as separate acceptance states.
 
 ## Current next work
-1. Complete exact-head P106 and compatibility CI; fix failures rather than weakening assertions.
-2. Merge P106 only after required checks pass.
-3. Start P162 with a fresh, source-verified interface gap audit and one bounded implementation objective. No self-development engine work before interface acceptance.
+1. Complete exact-head P163 Ubuntu/Windows tests and relevant compatibility workflows.
+2. Merge P163 only after every required exact-head check succeeds.
+3. Continue the user-facing interface roadmap with a source-and-test-verified gap. Do not start the autonomous self-development engine before interface acceptance.
 
+> Historical ledger below: retain for traceability; older dated status snapshots are superseded by this verified continuation block.
 
 > Historical ledger below: retain for traceability; the dated status snapshots below are superseded by the verified continuation block above.\n\n# BATMAN 1.0 — current status (20 December 2026)
 
