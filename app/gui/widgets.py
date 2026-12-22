@@ -55,6 +55,8 @@ class MetricBar(QWidget):
         self._color = color
         self._value = 0.0       # 0–100
         self._text  = "--"
+        self.setAccessibleName(f"{label} metric")
+        self.setAccessibleDescription(f"{label}: no reading available yet.")
         self.setFixedHeight(38)
         self.setMinimumWidth(80)
 
@@ -64,6 +66,7 @@ class MetricBar(QWidget):
             return          # unchanged — skip the repaint
         self._value = v
         self._text  = text
+        self.setAccessibleDescription(f"{self._label}: {self._text}, {self._value:.0f} percent.")
         self.update()
 
     def paintEvent(self, _):
@@ -139,6 +142,10 @@ class LogWidget(QTextEdit):
                 selection-background-color: {C.PRI_GHO};
             }}
         """ + scroll_css())
+        self.setAccessibleName("Conversation and activity transcript")
+        self.setAccessibleDescription(
+            "Read-only chronological transcript containing user, assistant, system, file and error entries."
+        )
         self._queue: list[str] = []
         self._typing  = False
         self._text    = ""
@@ -952,6 +959,8 @@ class RingGauge(QWidget):
         super().__init__(parent)
         self._label = label
         self._v, self._text = 0.0, "--"
+        self.setAccessibleName(f"{label} gauge")
+        self.setAccessibleDescription(f"{label}: no reading available yet.")
         self.setMinimumSize(70, 74)
 
     def set_value(self, pct: float, text: str) -> None:
@@ -959,6 +968,7 @@ class RingGauge(QWidget):
         if v == self._v and text == self._text:
             return
         self._v, self._text = v, text
+        self.setAccessibleDescription(f"{self._label}: {self._text}, {self._v:.0f} percent.")
         self.update()
 
     def paintEvent(self, _):
@@ -1015,6 +1025,8 @@ class Sparkline(QWidget):
         super().__init__(parent)
         self._vals: deque = deque(maxlen=samples)
         self._floor = floor
+        self.setAccessibleName("Performance trend chart")
+        self.setAccessibleDescription("A rolling graph of recent performance samples; individual samples are not interactive.")
         self.setMinimumHeight(48)
 
     def push(self, value: float) -> None:
@@ -1065,12 +1077,15 @@ class DataRow(QWidget):
     def __init__(self, key: str, value: str = "--", colour: str | None = None, parent=None):
         super().__init__(parent)
         self._key, self._value, self._colour = key, value, colour
+        self.setAccessibleName(f"{key} status")
+        self.setAccessibleDescription(f"{key}: {value}.")
         self.setFixedHeight(20)
 
     def set_value(self, value: str, colour: str | None = None) -> None:
         if value == self._value and colour == self._colour:
             return
         self._value, self._colour = value, colour
+        self.setAccessibleDescription(f"{self._key}: {self._value}.")
         self.update()
 
     def paintEvent(self, _):
@@ -1299,12 +1314,15 @@ class StateChip(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._state = "INITIALISING"
+        self.setAccessibleName("Assistant state")
+        self.setAccessibleDescription("Assistant state: initialising.")
         self.setFixedSize(196, 34)
 
     def set_state(self, state: str) -> None:
         state = str(state or "").upper()
         if state != self._state:
             self._state = state
+            self.setAccessibleDescription(f"Assistant state: {state.replace('_', ' ').lower()}.")
             self.update()
 
     def paintEvent(self, _):
@@ -1407,16 +1425,28 @@ class StatusStrip(QWidget):
         self.setFixedHeight(26)
         self._items: list[tuple[str, str]] = []
         self._right = ""
+        self.setAccessibleName("System and connection status")
+        self.setAccessibleDescription("No status information available yet.")
 
     def set_items(self, items) -> None:
         items = [(str(a), str(b)) for a, b in items]
         if items != self._items:
             self._items = items
+            self._refresh_accessible_status()
             self.update()
 
     def set_right(self, text: str) -> None:
         self._right = str(text or "")
+        self._refresh_accessible_status()
         self.update()
+
+    def _refresh_accessible_status(self) -> None:
+        parts = [f"{label}: {colour}" for label, colour in self._items]
+        if self._right:
+            parts.append(self._right)
+        description = "; ".join(parts) if parts else "No status information available yet."
+        if description != self.accessibleDescription():
+            self.setAccessibleDescription(description)
 
     def paintEvent(self, _):
         p = QPainter(self)
