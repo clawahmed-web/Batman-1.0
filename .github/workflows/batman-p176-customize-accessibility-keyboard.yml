@@ -1,0 +1,44 @@
+name: BATMAN P176 Customize accessibility and keyboard hue control
+on:
+  pull_request:
+    paths:
+      - "app/gui/overlays.py"
+      - "tests/test_p176_customize_accessibility_keyboard.py"
+      - ".github/workflows/batman-p176-customize-accessibility-keyboard.yml"
+  push:
+    branches: ["qa/p176-customize-accessibility-keyboard"]
+permissions:
+  contents: read
+jobs:
+  customize-keyboard:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONPATH: app
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Linux Qt system libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
+      - name: Install Qt test runtime
+        run: python -m pip install PyQt6 psutil
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat Customize and keyboard hue regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p176_customize_accessibility_keyboard
+            python -m unittest tests.test_p095_customize_persistent_persona
+            python -m unittest tests.test_p168_customize_save_outcome_summary
+          done
