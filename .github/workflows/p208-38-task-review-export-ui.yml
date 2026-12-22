@@ -2,7 +2,7 @@ name: P208.38 Task review and export UI
 
 on:
   pull_request:
-    branches: [qa/p208-39-explicit-task-delete]
+    branches: [qa/p208-38-task-review-export-ui]
     paths:
       - "app/core/task_bundle_review.py"
       - "app/core/task_bundle_export.py"
