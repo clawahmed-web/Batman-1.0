@@ -305,8 +305,9 @@ class FileDropZone(QWidget):
         self.setAcceptDrops(True)
         self.setAccessibleName("Attach a file or project folder")
         self.setAccessibleDescription(
-            "Drop a file or folder here, or activate this control to browse. The selected item is sent only when the connected assistant action is invoked."
+            "Drop a file or folder here, or press Enter or Space to browse. The selected item is sent only when the connected assistant action is invoked."
         )
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFixedHeight(46)
         self._current_file: str | None = None
@@ -358,7 +359,15 @@ class FileDropZone(QWidget):
 
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton:
+            self.setFocus(Qt.FocusReason.MouseFocusReason)
             self._browse()
+
+    def keyPressEvent(self, e):
+        if e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self._browse()
+            e.accept()
+            return
+        super().keyPressEvent(e)
 
     def enterEvent(self, e):
         self._hovering = True; self._canvas.update()
@@ -514,6 +523,7 @@ class _DropCanvas(QWidget):
 
     def mousePressEvent(self, e):
         z = self._z
+        z.setFocus(Qt.FocusReason.MouseFocusReason)
         if z._current_file and e.pos().x() > self.width() - 34:
             z.clear_file()
         else:
