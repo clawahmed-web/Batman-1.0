@@ -1,3 +1,14 @@
+# BATMAN 1.0 — active handoff (22 December 2026)
+
+- P208.18 / PR #251 is the current storage-manifest dependency, head `f2d77a6bb669c0f4416187360653c21a95251cd3`; its exact-head workflows were queued at the audit snapshot.
+- P208.19 is active on `qa/p208-19-managed-storage-item-move`, stacked on P208.18.
+- P208.19 adds an explicitly confirmed verified move action for selected archived conversations and recovery backups. It rejects destinations overlapping configured active storage roots; active conversations remain ineligible.
+- Existing export remains copy-only. A move removes the original only after verified destination publication; on failure, both copies are retained and reported.
+- P208.17 PR #249 and PR #250 are divergent alternatives. They must be reconciled before merging the P208.18/P208.19 stack; preserve both PR histories and do not merge both alternatives.
+- Exact-head CI and manual Windows/external-drive acceptance remain pending. No local test run is claimed.
+
+---
+
 ## P208.5 — manual backup cleanup UI
 - StorageReviewDialog lists active conversations, external recovery backups and legacy same-folder recovery copies separately. Backup rows identify the assistant and file size.
 - Selecting any backup disables Archive & Delete. Recovery backup removal is available only through the explicitly confirmed no-backup action and warns that the last local fallback is being removed.

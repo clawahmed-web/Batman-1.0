@@ -212,8 +212,13 @@ class StorageItemTransferService:
                             current.st_size, current.st_mtime_ns,
                         )
                         if current_identity != original_identity or self._digest(raw_source) != source_hash:
-                            raise StorageItemTransferError(
-                                "Destination is verified, but source changed; both copies were retained"
+                            # Publication already succeeded. Report the verified
+                            # destination and retained source as a recoverable
+                            # partial move instead of making the UI label it as
+                            # "not moved" (which would hide the extra copy).
+                            return StorageItemTransferResult(
+                                str(raw_source), str(target), operation,
+                                info.st_size, source_hash, True,
                             )
                         try:
                             raw_source.unlink()

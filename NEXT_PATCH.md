@@ -1,3 +1,20 @@
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
+## Active storage sequence
+- P208.18 / PR #251 is the current storage-manifest reconciliation dependency, head `f2d77a6bb669c0f4416187360653c21a95251cd3`; exact-head workflows were queued at the audit snapshot.
+- P208.19 is active on `qa/p208-19-managed-storage-item-move`, stacked on PR #251.
+- P208.19 exposes the existing verified single-file move engine in Manage Storage for explicitly selected archive/backup files only; destination must be on a different filesystem and outside active roots. Active conversation roots remain on the transactional migration path.
+- The competing P208.17 branches PR #249 and PR #250 are divergent alternatives; resolve that dependency before merging this stack. Do not merge both as independent P208.17 patches.
+- No local test run is claimed. Exact-head Ubuntu/Windows CI and manual external-drive acceptance are pending.
+
+## Next
+1. Resolve the P208.17 branch divergence and validate the P208.18 dependency chain in order.
+2. Complete exact-head P208.19 Ubuntu/Windows CI and storage regression suites.
+3. Continue completed-migration manifest retention/reconciliation; do not delete retained source folders automatically.
+4. Keep manual Windows/external-drive acceptance distinct from automated CI.
+
+---
+
 ## P208.5 next verification
 - Verify exact-head Ubuntu/Windows CI for quota, external and legacy recovery backups, manual cleanup, archive workflows and migration.
 - Complete assistant-profile removal archival when that UX/service exists.

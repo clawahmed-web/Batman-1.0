@@ -1,3 +1,23 @@
+# BATMAN 1.0 — verified status (22 December 2026)
+
+## Integration baseline
+- Latest main HEAD is `910535052c75b7af72d23701547011d40955d0d4`; it contains two explicit revert commits undoing an accidentally published P208.12 file. The latest verified integrated feature remains P172, merged as `dc82c57c98f9f36f3f830419c8ced603ed197e20`.
+- P173/P174 remain the interface-accessibility sequence on separate branches.
+- The storage/profile continuation has a separate P208 sequence beyond the original P001–P200 roadmap because verified product gaps were found.
+
+## Active storage development
+- P208.18 PR #251: `qa/p208-18-migration-manifest-reconciliation`, head `f2d77a6bb669c0f4416187360653c21a95251cd3`; exact-head workflows queued at the audit snapshot.
+- P208.19: `qa/p208-19-managed-storage-item-move`, stacked on P208.18. It wires the already-existing verified file-move service into Manage Storage for selected archive/backup files only.
+- PR #249 and #250 are competing, divergent P208.17 alternatives. Resolve before merging the dependent storage stack.
+- CI and manual external-drive acceptance are pending; no local test run is claimed.
+
+## Acceptance boundaries
+- Automated tests do not replace owner-device Windows GUI, external-drive, physical audio, Android or VRM acceptance.
+- No automatic deletion of retained migration source folders.
+- Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and accepted.
+
+---
+
 ## P208.5 — manual recovery-backup cleanup (22 December 2026)
 - Manage Storage includes external and legacy same-folder recovery backup entries, grouped by assistant profile, with measured file sizes and explicit checkboxes. Legacy copies can be removed without touching the active primary snapshot.
 - Permanent backup removal requires the destructive no-backup action and confirmation; the UI warns that the last local recovery copy is being removed.
