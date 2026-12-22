@@ -1,5 +1,25 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
+## Mainline
+P170–P173 are merged on main. P173 merge: 3897e717cb3512d610367d952af8e246619622f3; 34/34 exact-head workflows passed.
+
+## Active ordered interface stack
+- P174–P181: PRs #189–#196.
+- P182–P186: PRs #197–#201.
+- P187: PR #202, keyboard accessibility for icon actions, routine/task rows and app tiles.
+- P188: first-run setup accessibility, branch qa/p188-first-boot-accessibility, stacked on P187. See handoff/P188.md.
+- Preserve the stack. Retarget each child to main only after its prerequisite merges; validate exact PR head.
+
+## Whole-product scope and acceptance
+- The 200-patch plan covers the entire BATMAN 1.0 product, not only the interface.
+- Continue source development and automated checks while owner-device sessions are deferred.
+- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM visual acceptance remain separate deferred gates.
+- Do not declare the interface complete before its code-level audit is closed. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
 ## Integrated
 P170–P173 are merged on main. P173 merge: `3897e717cb3512d610367d952af8e246619622f3` (34/34 exact-head workflows passed).
 
