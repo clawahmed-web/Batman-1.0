@@ -36,6 +36,13 @@ class ConversationSearchRenameTests(unittest.TestCase):
         self.assertIn("on_rename=self._refresh_assistant_conversation_title", main)
         self.assertIn("window._heading.setText", main)
 
+    def test_history_can_open_before_provider_is_configured(self):
+        main = source("app/gui/window.py")
+        dialog = source("app/gui/assistant_conversations.py")
+        self.assertIn("service_factory=self._get_assistant_conversation_service", main)
+        self.assertIn("if self._service is None:", dialog)
+        self.assertIn("self._service = self._service_factory()", dialog)
+
     def test_search_and_rename_controls_have_accessible_names(self):
         text = source("app/gui/assistant_conversations.py")
         self.assertIn('setAccessibleName("Search conversations")', text)
