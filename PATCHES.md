@@ -1972,3 +1972,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Adds database/sidecar preservation, missing-file, quota-warning and fail-closed tests plus a dedicated Ubuntu workflow. Exact-head CI pending; no local test or Windows acceptance claimed. See `handoff/P208.32.md`.
 
 - Exact-head Ubuntu run `51190200843` passed on initial implementation head `0204688adfff09948fd2350b430bd4a7f13289c3`; compile and focused inventory tests both succeeded. Handoff evidence update is now committed and requires the workflow's new exact-head run before merge.
+
+
+## P208.33 — verified desktop task-storage root registry (candidate)
+- Branch: `qa/p208-33-task-storage-root-registry`, stacked on P208.32 / PR #266.
+- Adds a read-only root registry for the production desktop task workspace (`memory/tasks`), generated reports (`reports`) and task-history SQLite database (`memory/task_history.sqlite3`).
+- Keeps each root usage-only; does not assign quotas or alter task retention. Does not register the broad `memory` parent, avoiding overlap and double-counting.
+- Adds focused tests for path alignment, independent measurement, missing roots and overlap rejection; Ubuntu workflow also reruns P208.30 inventory tests.
+- Storage Review UI wiring, cloud/server roots, user review/export controls for task artifacts, and removal/replacement of automatic retention remain follow-ups. No Windows/owner-device acceptance claimed.
