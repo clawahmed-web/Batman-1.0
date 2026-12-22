@@ -1,3 +1,28 @@
+# BATMAN 1.0 — P208.5 storage quota continuation (22 December 2026)
+
+## Branch and PR
+- Branch: `qa/p208-5-library-storage-quota`
+- PR: #237, draft, stacked on P208.4 / PR #236.
+- Do not merge out of order. P208.4 and earlier persistence prerequisites must merge first.
+- P208.5 adds a backend quota manager, category usage reporting, non-destructive inventory, protected-item flags, and quota reservations.
+- Session snapshot writes now accept an optional quota manager and reserve estimated net growth before writing primary/backup snapshots. A quota failure propagates through the registry's existing rollback path.
+- The manager scans without following symlinks, counts symlink directory entries themselves, and fails closed if it cannot scan the library completely.
+- No automatic deletion, overwrite, or move is implemented.
+
+## Validation status
+- An early Windows run exposed an incorrect test expectation about a quota with one byte remaining; the assertion was corrected to verify the remaining capacity and preserved snapshot.
+- The later run at exact head `f4b3c882e085fad8fdb5543fc29e2148e242d420` passed quota and P206 focused tests on Windows and Ubuntu, but it predates subsequent store integration and expanded regression coverage.
+- Current exact-head CI must be checked again. Do not describe P208.5 as fully green until all six persistence/quota regression suites pass on both operating systems at the same PR head.
+- Settings UI, persistent user preferences, archive/restore workflow, storage-location migration, physical disk-space preflight, and user-facing manual cleanup selection remain unimplemented.
+
+## Safety boundaries
+- Quota is enforced only for cooperating writers using reservations; it is not an OS-level disk quota and cannot prevent external applications from filling the drive.
+- Usage includes measured file entries, not filesystem allocation overhead.
+- The review inventory labels protected items but deliberately offers no destructive API. The UI must require explicit item selection and confirmation before delete/move/export.
+- Live conversations, deleted archive, and recovery backups must remain distinct categories and must be capacity-checked before copy/migration.
+
+---
+
 # BATMAN 1.0 — handoff update (22 December 2026)
 
 ## P208.5 Library quota foundation
