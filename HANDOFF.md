@@ -1,3 +1,22 @@
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
+## Latest merged work
+- P169 / PR #180 merged into `main`: `993acc42cf1cdde5ddc1df7a09c373f406b34f97`.
+- Exact-head PR validation: 52/52 workflows successful, 0 failures, 0 pending.
+- A02 Windows source, A03 Windows portable packaging/clean-launch workflow, P106 regressions and dedicated P169 Ubuntu/Windows checks all passed.
+- P169 guards audio reconnect callback outcomes for device/provider settings and avoids false success messages.
+
+## What remains before leaving interface work
+- Owner-device Windows acceptance: install/launch the packaged build and exercise the actual Customize/settings flows.
+- Physical microphone/speaker acceptance: apply device/provider changes and verify real reconnect behavior.
+- Android pairing and browser/WebGL/VRM visual acceptance with representative models remain separate from CI.
+- Do not describe CI success as physical-device acceptance or claim end-to-end interface completion prematurely.
+
+## Next development rule
+Continue with the next source- and test-backed user-facing gap after auditing current `main`; do not infer a fixed interface-only patch count from the 200-patch roadmap. The Autonomous Self-Development Engine starts only after interface completion and user acceptance.
+
+---
+
 # BATMAN 1.0 — active handoff (22 December 2026)
 
 - P168 PR #179 merged into `main` as `d6a8a910008dbd960d0b5a35fe94bd788936b65d`; all 53 exact-head PR workflows passed with zero failures.
