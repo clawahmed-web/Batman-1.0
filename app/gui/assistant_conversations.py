@@ -180,12 +180,13 @@ class AssistantConversationWindow(QDialog):
 class AssistantConversationHub(QDialog):
     """Session switcher; each Open action creates or focuses an isolated window."""
 
-    def __init__(self, registry, profiles, open_session, *, on_delete=None, selected_profile=None, parent=None):
+    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, selected_profile=None, parent=None):
         super().__init__(parent)
         self._registry = registry
         self._profiles = profiles
         self._open_session = open_session
         self._on_delete = on_delete or (lambda _session_id: None)
+        self._on_rename = on_rename or (lambda _session: None)
         self.setWindowTitle("BATMAN — Conversations")
         self.setMinimumSize(430, 360)
         self.resize(500, 440)
@@ -292,12 +293,13 @@ class AssistantConversationHub(QDialog):
         if not accepted:
             return
         try:
-            self._registry.rename(
+            renamed = self._registry.rename(
                 session.session_id, profile_id=session.profile_id, title=title
             )
         except (KeyError, ValueError) as exc:
             QMessageBox.warning(self, "Rename failed", str(exc))
             return
+        self._on_rename(renamed)
         self.refresh()
         for index in range(self._list.count()):
             item = self._list.item(index)
