@@ -1,6 +1,30 @@
 # BATMAN 1.0 — current verified status (22 December 2026)
 
 ## Mainline
+- Latest merged patch: P166
+- Main commit: `0a3d46f4620792e64cdca1183226e79181e3eb0`.
+- P166 passed 58/58 exact-head workflows, including A03 portable package build and three clean `BATMAN.exe` launches.
+
+## Active work
+- P167 PR #178 is based directly on main. It keeps Customize open when voice or user-name/UI-accent persistence fails after profile persistence, and shows explicit partial-save warnings. Focused tests passed on Ubuntu/Windows before rebase; new exact-head checks are pending.
+- P106 compatibility run on the P167 PR exposed a temporary-directory cleanup race in an existing permissions test. This is a test-lifecycle flake, not evidence of a P167 product-code failure; rerun after Windows job completes.
+
+## Acceptance boundaries
+- Persona, Avatar and assistant identity remain independent.
+- Profile edits remain restart-to-apply.
+- Manual Windows GUI acceptance, physical audio, Android pairing and browser/WebGL/VRM quality remain separate from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+## Next
+1. Finish P167 exact-head checks and rerun the flaky P106 compatibility job.
+2. Merge P167 only after success.
+3. Continue source/test-backed interface work.
+
+---
+
+# BATMAN 1.0 — current verified status (22 December 2026)
+
+## Mainline
 - Latest merged patch: P165
 - Main commit: `386a376498ec685f891530a70607a02c93f8bd88`.
 
