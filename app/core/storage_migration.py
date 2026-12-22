@@ -31,6 +31,13 @@ class StorageMigrationResult:
     manifest_error: str | None = None
 
 
+@dataclass(frozen=True)
+class StorageRecoveryResult:
+    status: str
+    manifest_id: str | None = None
+    manifest_error: str | None = None
+
+
 class StorageMigrationService:
     """Copy, verify, then switch a configured root without deleting the source.
 
@@ -130,6 +137,7 @@ class StorageMigrationService:
         if directory.is_symlink() or not directory.is_dir():
             raise StorageMigrationError("Migration recovery journal directory is unsafe")
         results = []
+        settings = self._settings_store.load()
         for path in sorted(directory.glob("*.json")):
             if path.is_symlink() or not re.fullmatch(r"[a-f0-9]{32}\.json", path.name):
                 continue
@@ -167,6 +175,13 @@ class StorageMigrationService:
                 destination_verified = True
             except (OSError, ValueError, RuntimeError, StorageMigrationError) as exc:
                 verification_error = str(exc)
+            field = self._FIELDS[record["storage_kind"]]
+            active_root = getattr(settings, field) if settings is not None else None
+            destination_active = bool(
+                active_root
+                and Path(active_root).expanduser().absolute()
+                == Path(record["destination"]).expanduser().absolute()
+            )
             results.append({
                 "recovery_id": path.stem,
                 "storage_kind": record["storage_kind"],
@@ -179,6 +194,7 @@ class StorageMigrationService:
                 "destination_files": destination_files,
                 "destination_bytes": destination_bytes,
                 "destination_verified": destination_verified,
+                "destination_active": destination_active,
                 "verification_error": verification_error,
             })
         return tuple(results)
@@ -468,7 +484,22 @@ class StorageMigrationService:
                 raise StorageMigrationError("Copied folder changed after the failed migration")
         return source, target
 
-    def resolve_pending_recovery(self, recovery_id: str, *, action: str) -> str:
+    def _write_completed_manifest_from_recovery(self, record: dict, source: Path, target: Path) -> str:
+        """Promote a verified interrupted migration into the completed audit history."""
+        expected_files = []
+        expected_digests = {}
+        for entry in record["files"]:
+            relative = Path(entry["path"])
+            expected_files.append((
+                target / relative, relative, entry["size"], entry["mtime_ns"]
+            ))
+            expected_digests[relative.as_posix()] = entry["sha256"]
+        return self._write_completed_manifest(
+            record["storage_kind"], source, target, expected_files,
+            expected_digests, record["total_bytes"],
+        )
+
+    def resolve_pending_recovery(self, recovery_id: str, *, action: str) -> StorageRecoveryResult:
         """Explicitly activate a verified copy or discard it; never touches the source."""
         if action not in {"activate", "discard"}:
             raise ValueError("action must be activate or discard")
@@ -480,9 +511,24 @@ class StorageMigrationService:
         field = self._FIELDS[record["storage_kind"]]
         configured = Path(getattr(settings, field)).expanduser()
         if configured == target:
-            journal.unlink()
-            self._fsync_directory(journal.parent)
-            return "already-active"
+            # A previous activation may have committed settings but failed to
+            # publish its completed manifest. Retry that audit before removing
+            # the recovery journal so the operation remains recoverable.
+            try:
+                manifest_id = self._write_completed_manifest_from_recovery(
+                    record, source, target
+                )
+                manifest_error = None
+            except (OSError, ValueError, RuntimeError, StorageMigrationError) as exc:
+                manifest_id = None
+                manifest_error = str(exc)
+            if manifest_id:
+                journal.unlink()
+                self._fsync_directory(journal.parent)
+            return StorageRecoveryResult(
+                "already-active", manifest_id=manifest_id,
+                manifest_error=manifest_error,
+            )
         if configured != source:
             raise StorageMigrationError("Configured storage root changed; recovery requires manual review")
         target_resolved = target.resolve(strict=False)
@@ -523,15 +569,30 @@ class StorageMigrationService:
                 raise StorageMigrationError("Current quota is too small to activate this recovery copy")
             updated = replace(settings, **{field: str(target)})
             self._settings_store.save(updated)
-            result = "activated"
+            try:
+                manifest_id = self._write_completed_manifest_from_recovery(
+                    record, source, target
+                )
+                manifest_error = None
+            except (OSError, ValueError, RuntimeError, StorageMigrationError) as exc:
+                # Activation is already committed. Keep the journal so the
+                # completed manifest can be retried without re-copying data.
+                manifest_id = None
+                manifest_error = str(exc)
+            if manifest_id:
+                journal.unlink()
+                self._fsync_directory(journal.parent)
+            return StorageRecoveryResult(
+                "activated", manifest_id=manifest_id,
+                manifest_error=manifest_error,
+            )
         else:
             # Only remove a byte-for-byte unchanged copy whose source is still active.
             shutil.rmtree(target)
             self._fsync_directory(target.parent)
-            result = "discarded"
-        journal.unlink()
-        self._fsync_directory(journal.parent)
-        return result
+            journal.unlink()
+            self._fsync_directory(journal.parent)
+            return StorageRecoveryResult("discarded")
 
     @staticmethod
     def _fsync_directory(directory: Path) -> None:

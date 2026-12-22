@@ -795,3 +795,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Exact-head CI remains pending.
 
 - Additional collision hardening: the recovery-journal writer now reports its own recovery-record collision accurately. Regression tests force both completed-manifest and recovery-journal ID collisions and verify that existing records remain byte-for-byte unchanged and pending temporary files are cleaned up.
+
+
+## P208.21 — completed manifests for interrupted migration recovery
+- Recovery activation now writes the same durable SHA-256 completed-migration manifest as the normal migration path, using the persisted recovery inventory as the expected source of truth.
+- If settings activation succeeds but manifest publication fails, the recovery journal remains available for a safe retry. The UI explicitly reports that the destination is already active and offers an audit retry rather than a destructive discard action.
+- Successful retry removes the recovery journal only after the completed manifest is safely published. The retained original source remains untouched.
+- Recovery results now report activation status, manifest ID and manifest error separately; the UI surfaces manifest warnings without falsely reporting that the activation failed.
+- Added regressions for successful recovery manifest creation, failed manifest publication followed by retry, and active-root UI safety. Ubuntu/Windows CI compiles and repeats migration/recovery/storage suites three times. Exact-head CI and owner-device acceptance pending.
