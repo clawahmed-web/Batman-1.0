@@ -1724,6 +1724,7 @@ class PermissionManagerOverlay(_HudOverlay):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._status_message = "No permission changes have been made in this session."
         self.setAccessibleName("Permission manager")
         self.setAccessibleDescription("Review persistent assistant-to-assistant data sharing grants and revoke individual grants.")
         self.setFixedWidth(self._OW)
@@ -1740,9 +1741,27 @@ class PermissionManagerOverlay(_HudOverlay):
             elif item.layout() is not None:
                 self._clear_layout(item.layout())
 
+    def _revoke_grant(self, sender: str, recipient: str, scope: str) -> None:
+        """Revoke one selected grant and retain an accessible outcome across rebuild."""
+        from core.permissions import revoke_grant
+        try:
+            revoked = revoke_grant(sender, recipient, scope)
+        except (ValueError, OSError, RuntimeError) as exc:
+            self._status_message = (
+                f"Could not revoke {scope.replace('_', ' ')} permission from "
+                f"{sender} to {recipient}. Error: {type(exc).__name__}."
+            )
+        else:
+            self._status_message = (
+                f"Revoked {scope.replace('_', ' ')} permission from {sender} to {recipient}."
+                if revoked else
+                f"No permission change: the {scope.replace('_', ' ')} grant from {sender} to {recipient} was not found."
+            )
+        QTimer.singleShot(0, self._rebuild)
+
     def _rebuild(self):
         self._clear_layout(self._layout)
-        from core.permissions import list_grants, revoke_grant
+        from core.permissions import list_grants
         from core.assistant_profiles import initialize_profiles
         profiles = initialize_profiles()
         grants = list_grants()
@@ -1758,6 +1777,13 @@ class PermissionManagerOverlay(_HudOverlay):
         info.setFont(hud_font(7))
         info.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
         self._layout.addWidget(info)
+        status = QLabel(self._status_message)
+        status.setAccessibleName("Permission manager action status")
+        status.setAccessibleDescription(self._status_message)
+        status.setWordWrap(True)
+        status.setFont(hud_font(8))
+        status.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        self._layout.addWidget(status)
         if not grants:
             empty = QLabel("No persistent sharing grants.")
             empty.setAccessibleName("No persistent permissions")
@@ -1786,7 +1812,7 @@ class PermissionManagerOverlay(_HudOverlay):
             revoke.setStyleSheet(f"QPushButton {{ color: {C.RED}; background: transparent; border: 1px solid {C.BORDER}; border-radius: 3px; }} QPushButton:hover {{ border-color: {C.RED}; }}")
             revoke.clicked.connect(
                 lambda _=False, a=grant["sender"], r=grant["recipient"], s=grant["scope"]:
-                    (revoke_grant(a, r, s), QTimer.singleShot(0, self._rebuild))
+                    self._revoke_grant(a, r, s)
             )
             self._layout.addWidget(row_host)
         close = QPushButton("CLOSE")
