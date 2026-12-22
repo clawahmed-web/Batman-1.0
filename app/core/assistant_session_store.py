@@ -1,0 +1,146 @@
+"""Explicit, versioned local persistence for interactive assistant sessions.
+
+This adapter is opt-in: the caller chooses the directory and when to save or
+restore. Files contain plaintext conversation text; permission hardening is
+not encryption and the directory must be private to the OS user.
+"""
+from __future__ import annotations
+import hashlib, json, math, os, tempfile
+from pathlib import Path
+from typing import Iterable
+from core.assistant_sessions import AssistantSession, SessionMessage, _ALLOWED_ROLES, _MAX_MESSAGE_CHARS, _MAX_PROFILE_ID, _MAX_SESSION_TITLE
+
+_SCHEMA_VERSION = 1
+_MAX_SESSIONS = 256
+_MAX_MESSAGES = 2000
+_MAX_FILE_BYTES = 16 * 1024 * 1024
+
+class AssistantSessionStore:
+    """Save and restore one profile's sessions in a caller-selected directory."""
+    def __init__(self, directory: str | os.PathLike[str]) -> None:
+        if directory is None:
+            raise ValueError("A caller-selected storage directory is required")
+        self._directory = Path(directory).expanduser()
+
+    @staticmethod
+    def _profile(value: str) -> str:
+        if not isinstance(value, str) or not value.strip() or len(value.strip()) > _MAX_PROFILE_ID:
+            raise ValueError("Invalid assistant profile ID")
+        return value.strip()
+
+    def _path(self, profile_id: str) -> Path:
+        digest = hashlib.sha256(profile_id.encode("utf-8")).hexdigest()
+        return self._directory / ("assistant-sessions-" + digest + ".json")
+
+    @staticmethod
+    def _time(value, field: str, optional: bool = False):
+        if optional and value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("Invalid " + field)
+        value = float(value)
+        if not math.isfinite(value) or value < 0:
+            raise ValueError("Invalid " + field)
+        return value
+
+    @classmethod
+    def _encode(cls, session: AssistantSession, profile_id: str) -> dict:
+        if not isinstance(session, AssistantSession) or session.profile_id != profile_id:
+            raise ValueError("Every session must belong to the selected assistant")
+        if not isinstance(session.session_id, str) or not session.session_id or len(session.session_id) > 64:
+            raise ValueError("Invalid session ID")
+        if not isinstance(session.title, str) or not session.title.strip() or len(session.title) > _MAX_SESSION_TITLE:
+            raise ValueError("Invalid session title")
+        if type(session.pinned) is not bool or len(session.messages) > _MAX_MESSAGES:
+            raise ValueError("Invalid session metadata or message count")
+        messages = []
+        for msg in session.messages:
+            if not isinstance(msg, SessionMessage) or msg.role not in _ALLOWED_ROLES or not isinstance(msg.content, str) or not msg.content.strip() or len(msg.content) > _MAX_MESSAGE_CHARS:
+                raise ValueError("Invalid session message")
+            messages.append({"role": msg.role, "content": msg.content, "created_at": cls._time(msg.created_at, "message timestamp")})
+        return {"session_id": session.session_id, "profile_id": profile_id, "title": session.title,
+                "created_at": cls._time(session.created_at, "created_at"),
+                "updated_at": cls._time(session.updated_at, "updated_at"),
+                "closed_at": cls._time(session.closed_at, "closed_at", True),
+                "pinned": session.pinned, "messages": messages}
+
+    def save(self, profile_id: str, sessions: Iterable[AssistantSession]) -> Path:
+        profile_id = self._profile(profile_id)
+        rows = list(sessions)
+        if len(rows) > _MAX_SESSIONS:
+            raise ValueError("Too many sessions")
+        encoded = [self._encode(item, profile_id) for item in rows]
+        ids = [item["session_id"] for item in encoded]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Duplicate session IDs")
+        payload = json.dumps({"schema_version": _SCHEMA_VERSION, "profile_id": profile_id, "sessions": encoded},
+                             ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+        if len(payload) > _MAX_FILE_BYTES:
+            raise ValueError("Session snapshot exceeds size limit")
+        self._directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        try:
+            os.chmod(self._directory, 0o700)
+        except OSError:
+            pass
+        destination, temp_name = self._path(profile_id), None
+        try:
+            with tempfile.NamedTemporaryFile(mode="wb", prefix=".sessions-", suffix=".tmp", dir=self._directory, delete=False) as handle:
+                temp_name = handle.name
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
+            try:
+                os.chmod(temp_name, 0o600)
+            except OSError:
+                pass
+            os.replace(temp_name, destination)
+            temp_name = None
+            return destination
+        finally:
+            if temp_name is not None:
+                try:
+                    os.unlink(temp_name)
+                except OSError:
+                    pass
+
+    def load(self, profile_id: str) -> tuple[AssistantSession, ...]:
+        profile_id = self._profile(profile_id)
+        source = self._path(profile_id)
+        try:
+            if source.stat().st_size > _MAX_FILE_BYTES:
+                raise ValueError("Session snapshot exceeds size limit")
+            raw = json.loads(source.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return ()
+        except (UnicodeError, json.JSONDecodeError) as exc:
+            raise ValueError("Session snapshot is corrupt or unreadable") from exc
+        if not isinstance(raw, dict) or raw.get("schema_version") != _SCHEMA_VERSION or raw.get("profile_id") != profile_id or not isinstance(raw.get("sessions"), list) or len(raw["sessions"]) > _MAX_SESSIONS:
+            raise ValueError("Unsupported or invalid session snapshot")
+        result, seen = [], set()
+        for row in raw["sessions"]:
+            if not isinstance(row, dict) or row.get("profile_id") != profile_id:
+                raise ValueError("Session owner mismatch")
+            sid, title, pinned, messages_raw = row.get("session_id"), row.get("title"), row.get("pinned"), row.get("messages")
+            if not isinstance(sid, str) or not sid or len(sid) > 64 or sid in seen or not isinstance(title, str) or not title.strip() or len(title) > _MAX_SESSION_TITLE or type(pinned) is not bool or not isinstance(messages_raw, list) or len(messages_raw) > _MAX_MESSAGES:
+                raise ValueError("Invalid session record")
+            seen.add(sid)
+            messages = []
+            for msg in messages_raw:
+                if not isinstance(msg, dict):
+                    raise ValueError("Invalid message record")
+                role, content = msg.get("role"), msg.get("content")
+                if role not in _ALLOWED_ROLES or not isinstance(content, str) or not content.strip() or len(content) > _MAX_MESSAGE_CHARS:
+                    raise ValueError("Invalid message content")
+                messages.append(SessionMessage(role, content, self._time(msg.get("created_at"), "message timestamp")))
+            result.append(AssistantSession(sid, profile_id, title,
+                self._time(row.get("created_at"), "created_at"),
+                self._time(row.get("updated_at"), "updated_at"),
+                self._time(row.get("closed_at"), "closed_at", True), tuple(messages), pinned))
+        return tuple(sorted(result, key=lambda item: (not item.pinned, -item.updated_at)))
+
+    def delete(self, profile_id: str) -> bool:
+        try:
+            self._path(self._profile(profile_id)).unlink()
+            return True
+        except FileNotFoundError:
+            return False
