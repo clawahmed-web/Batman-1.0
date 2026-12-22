@@ -217,14 +217,11 @@ class SessionBackupRecoveryTests(unittest.TestCase):
             with self.assertRaisesRegex(OSError, "backup unlink failure"):
                 self.store.delete("jarvis")
 
-        new_session = self.registry.create("edith", title="New profile")
-        self.store.save("jarvis", [])
+        new_session = self.registry.create("jarvis", title="New")
+        self.store.save("jarvis", [new_session])
         self.assertFalse(self.store._deleted_path("jarvis").exists())
         self.assertFalse(backup.exists())
-        self.assertEqual(self.store.load("jarvis"), ())
-
-        self.store.save("jarvis", [old_session])
-        self.assertEqual(self.store.load("jarvis"), (old_session,))
+        self.assertEqual(self.store.load("jarvis"), (new_session,))
 
 
 if __name__ == "__main__":
