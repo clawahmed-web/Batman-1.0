@@ -47,6 +47,15 @@ class StorageReviewExportUiTests(unittest.TestCase):
         self.assertIn('datetime.now().astimezone()', self.dialog)
         self.assertIn("Measured at", self.dialog)
 
+    def test_refresh_control_recovers_even_if_inventory_refresh_raises(self):
+        refresh_start = self.dialog.index("def refresh(self) -> None:")
+        refresh_end = self.dialog.index("def _refresh_contents(self)", refresh_start)
+        refresh_body = self.dialog[refresh_start:refresh_end]
+        self.assertIn("try:", refresh_body)
+        self.assertIn("self._refresh_contents()", refresh_body)
+        self.assertIn("finally:", refresh_body)
+        self.assertIn('self._refresh_usage_button.setEnabled(True)', refresh_body)
+
     def test_storage_review_distinguishes_active_roots_from_retained_migration_sources(self):
         self.assertIn("currently configured active roots are counted", self.dialog)
         self.assertIn("retained old migration sources outside these roots are not included", self.dialog)
