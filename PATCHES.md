@@ -1964,3 +1964,9 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - See `handoff/P208.31-task-persistence-ownership-audit.md`.
 
 - Follow-up path trace: production desktop `ensure()` constructs `TaskEngine(tasks_dir(), reports_dir(), ...)`; task files live under `app/memory/tasks`, reports under `app/reports`, and task-history SQLite is a sibling file at `data("memory", "task_history.sqlite3")`. These must be measured separately; registering the whole memory parent would double-count the task root.
+
+## P208.32 — safe single-file storage inventory
+- Extends the read-only inventory with explicit file roots while keeping directory roots backward-compatible.
+- Measures a database file and any SQLite `-wal`, `-shm`, and `-journal` sidecars as one logical root; rejects symlinks, non-regular files, unsafe parent components and orphaned sidecars.
+- Reports missing files as `not_created`; computes optional per-file quota/warning/remaining measurements without write reservations or enforcement.
+- Adds database/sidecar preservation, missing-file, quota-warning and fail-closed tests plus a dedicated Ubuntu workflow. Exact-head CI pending; no local test or Windows acceptance claimed. See `handoff/P208.32.md`.
