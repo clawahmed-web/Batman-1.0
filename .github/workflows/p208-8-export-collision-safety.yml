@@ -16,6 +16,7 @@ on:
     paths:
       - "app/gui/storage_review_dialog.py"
       - "app/core/storage_item_transfer.py"
+      - "app/core/storage_export.py"
       - "tests/test_p208_8_export_collision_safety.py"
       - ".github/workflows/p208-8-export-collision-safety.yml"
 
