@@ -95,6 +95,17 @@ class StorageQuotaTests(unittest.TestCase):
         self.assertFalse(self.manager.inventory()[0].protected)
 
 
+
+    def test_protecting_a_folder_marks_all_descendant_files(self):
+        nested = self.root / "Conversations" / "Jarvis"
+        nested.mkdir(parents=True)
+        item = nested / "important.json"
+        item.write_bytes(b"keep")
+        self.manager.protect("Conversations")
+        entry = self.manager.inventory()[0]
+        self.assertEqual(entry.relative_path, "Conversations/Jarvis/important.json")
+        self.assertTrue(entry.protected)
+
     def test_session_store_blocks_over_quota_writes_and_rolls_back_memory(self):
         store_root = self.root / "Conversations"
         manager = StorageQuotaManager(self.root, 4096)
