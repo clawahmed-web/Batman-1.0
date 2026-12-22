@@ -189,8 +189,14 @@ class StorageMigrationService:
     def _verify_recovery_destination(self, record: dict) -> tuple[Path, Path]:
         source = Path(record["source"]).expanduser()
         target = Path(record["destination"]).expanduser()
-        if not source.is_absolute() or not target.is_absolute() or source == target:
-            raise StorageMigrationError("Migration recovery paths are invalid")
+        if (
+            not source.is_absolute()
+            or not target.is_absolute()
+            or source == target
+            or self._is_within(source, target)
+            or self._is_within(target, source)
+        ):
+            raise StorageMigrationError("Migration recovery paths are invalid or overlapping")
         self._reject_symlink_components(source)
         self._reject_symlink_components(target)
         if not source.is_dir() or not target.is_dir() or source.is_symlink() or target.is_symlink():
