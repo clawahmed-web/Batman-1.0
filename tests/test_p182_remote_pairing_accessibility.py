@@ -37,7 +37,7 @@ class RemotePairingAccessibilityTests(unittest.TestCase):
         self.assertIn("Scan this QR code with the phone camera", source)
         self.assertIn("Selectable fallback address", source)
         self.assertIn("one-time key on the phone pairing page", source)
-        self.assertNotIn("f"Temporary phone pairing key: {key}", source)
+        self.assertNotIn('f"Temporary phone pairing key: {key}"', source)
 
     def test_expiry_and_connection_status_are_announced(self):
         tick = ast.unparse(method("_tick"))
