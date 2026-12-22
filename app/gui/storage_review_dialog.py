@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
 
 from core.assistant_session_store import AssistantSessionStore
 from core.conversation_archive import ConversationArchiveStore
+from core.storage_export import build_export_filename
 from core.storage_item_transfer import StorageItemTransferService
 from core.storage_quota import StorageQuotaManager
 
@@ -413,24 +414,6 @@ class StorageReviewDialog(QDialog):
         ):
             self._apply_delete(selected, archive_first=True)
 
-    @staticmethod
-    def _export_destination_name(kind: str, profile_id: str, source: Path, session_id: str = "") -> str:
-        """Namespace exports by owner and item identity to avoid basename collisions."""
-        safe_kind = "".join(char for char in kind.lower() if char.isalnum() or char in "-_")
-        safe_profile = "".join(char for char in profile_id.lower() if char.isalnum() or char in "-_")
-        safe_session = "".join(char for char in session_id.lower() if char.isalnum() or char in "-_")
-        if not safe_kind or not safe_profile or (kind == "archive" and not safe_session):
-            raise ValueError("Selected storage item has invalid export identity")
-        identity = f"batman-{safe_kind}-{safe_profile}"
-        if safe_session:
-            identity += f"-{safe_session}"
-        suffix = source.suffix
-        stem = source.stem
-        prefix = identity + "-"
-        max_stem = max(1, 240 - len(prefix) - len(suffix))
-        stem = stem[:max_stem]
-        return prefix + stem + suffix
-
     def _export_selected_files(self) -> None:
         """Copy explicitly selected archive/backup files to a user-chosen drive."""
         selected = self._selected()
@@ -464,7 +447,7 @@ class StorageReviewDialog(QDialog):
                     session_id = ""
                 source = Path(source_value)
                 try:
-                    filename = self._export_destination_name(
+                    filename = build_export_filename(
                         kind, profile_id, source, session_id
                     )
                     destination = Path(destination_root) / filename
