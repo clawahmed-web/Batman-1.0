@@ -1,3 +1,9 @@
+# P208.37 active continuation — verified task-bundle export
+- Branch: `qa/p208-37-verified-task-bundle-export`, stacked on P208.36 / PR #270.
+- Adds verified export of terminal task bundles (task JSON, checkpoints, workdir and contained report) to an existing destination folder.
+- Active tasks and bundles with inventory issues are refused; destination collisions are refused; manifest records per-file SHA-256 and sizes.
+- Exact-head CI pending. Next: add selectable Task Storage Review UI with explicit export and per-task delete confirmation. No silent retention change until review/export is complete.
+
 # P208.36 active continuation — read-only task bundle inventory
 - Branch: `qa/p208-36-task-bundle-inventory`, stacked on P208.35 / PR #269.
 - Adds a service grouping task JSON, checkpoints, workdir files and contained report into one bundle; active tasks are marked and symlinks/external paths are not followed.
