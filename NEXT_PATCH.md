@@ -1398,3 +1398,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Next: validate P208.27's corrected audit and the full P208.27 → P208.28 → P208.29 → P208.30 stack. Then trace all persistent writer construction sites and add root registrations only where ownership is verified. Do not centralize enforcement yet.
 
 - P208.27 follow-up: corrected exact-head audit passed (run `51183381798`); all 24 associated workflows passed on `45438d5be8629ad1657d63a3a7d1525120c82a`. Proceed to downstream validation in dependency order; do not use old failed/cancelled runs as current status.
+
+
+# P208.31 — task persistence ownership audit (23 December 2026)
+- Branch: `qa/p208-31-task-persistence-ownership-audit`, stacked on P208.30 / PR #263.
+- Source audit confirms two separate persistence systems: metadata-only SQLite task history under `core.paths.data("memory", "task_history.sqlite3")`, and caller-rooted JSON task/checkpoint/workdir storage via `TaskStore(root)`.
+- Both have automatic record-retention behavior (500 metadata records by default; 100 finished TaskStore records plus their turns/workdirs). This is lifecycle pruning, not quota-full cleanup, but it is a product-policy gap against the requested user-controlled archive model.
+- No constructor path has been guessed and no storage root registered yet. Next: trace TaskStore construction sites, then add only verified roots to the read-only inventory. Do not inject quota managers or change retention until review/export controls and retention semantics are resolved.
+- Source audit only; no tests run. See `handoff/P208.31-task-persistence-ownership-audit.md`.
