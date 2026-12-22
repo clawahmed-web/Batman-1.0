@@ -3733,7 +3733,6 @@ class MainWindow(QMainWindow):
             from core.assistant_sessions import AssistantSessionRegistry
             from core.assistant_profiles import initialize_profiles
             from core.active_profile import get_active_profile
-            from core.assistant_conversations import AssistantConversationService
             from gui.assistant_conversations import AssistantConversationHub
 
             if self._assistant_session_registry is None:
