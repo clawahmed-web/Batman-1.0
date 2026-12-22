@@ -1,3 +1,10 @@
+## P208.5 latest scope
+- Added quota accounting and per-category inventory, including symlink-safe scanning and explicit protected-item flags.
+- Added persistent conversation/archive/backup paths and independent quota settings with strict schema validation and atomic saves.
+- Integrated optional net-growth quota reservations into local session snapshot writes; rejected writes roll back in-memory state.
+- Added tests for quota rollback, path separation, settings corruption/symlink protection, category usage and symlink inventory.
+- Settings UI, archive-before-delete/restore, all-writer enforcement, safe migration and manual cleanup selection remain outstanding.
+
 # P208.5 continuation — persistent storage preferences (22 December 2026)
 
 - Added atomic, versioned `LibraryStorageSettingsStore` for user-selected live conversation, archive, and backup roots with independent quotas.
