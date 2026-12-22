@@ -41,6 +41,7 @@ class StorageReviewDialog(QDialog):
             "Conversation estimates approximate both live and recovery snapshot copies; "
             "storage-root totals are measured. "
             "Nothing is deleted until you choose an action and confirm it. "
+            "Use ARCHIVE in the Conversations hub to review and remove archived conversation copies. "
             "Deleting a recovery backup removes that profile's last local fallback copy."
         )
         intro.setWordWrap(True)
