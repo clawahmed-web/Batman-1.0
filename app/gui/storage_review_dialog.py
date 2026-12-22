@@ -268,7 +268,10 @@ class StorageReviewDialog(QDialog):
             warning_ratio=self._settings.warning_ratio,
         )
         quota.snapshot()
-        info = path.lstat()
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return
         if not stat.S_ISREG(info.st_mode) or path.is_symlink():
             raise ValueError("Refusing to delete a non-regular or symbolic-link backup")
         path.unlink()
@@ -285,7 +288,10 @@ class StorageReviewDialog(QDialog):
             warning_ratio=self._settings.warning_ratio,
         )
         quota.snapshot()
-        info = path.lstat()
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return
         if not stat.S_ISREG(info.st_mode) or path.is_symlink():
             raise ValueError("Refusing to delete a non-regular or symbolic-link legacy backup")
         path.unlink()
