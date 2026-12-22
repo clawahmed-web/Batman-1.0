@@ -1,3 +1,4 @@
+- First-run storage path inspection now rejects symlinked parent components as well as a symlinked target directory; regression coverage added.
 ## P208.5 next verification steps
 - Wait for exact-head P208.4 and P208.5 Ubuntu/Windows runs after the P206 AST test correction; inspect any remaining failures from job logs.
 - Keep P208.5 stacked on P208.4 and merge only in dependency order after exact-head checks pass.
