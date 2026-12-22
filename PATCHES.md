@@ -1,11 +1,14 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
-- P168 merged as `d6a8a910008dbd960d0b5a35fe94bd788936b65d` (PR #179). Exact-head PR validation: 53/53 completed successfully, zero failures; P105 Windows compatibility checks and A03 Windows x64 portable clean launches passed.
-- P169 is active on `qa/p169-audio-reconnect-feedback`. It guards audio-device/provider reconnect callbacks so Qt signal handlers do not leak callback exceptions and success logs are emitted only after a reconnect request is accepted.
-- P169 adds focused callback outcome tests and Ubuntu/Windows three-repeat CI, including P138/P139 audio and P166–P168 Customize regressions.
-- Owner-device microphone/speaker recovery remains separate from CI. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+- Mainline P169 feature merge: `993acc42cf1cdde5ddc1df7a09c373f406b34f97` (PR #180); latest main commit: `ff3b2a4fdd07849c4e769b5f6fc3fdb2fdb09402`.
+- P169 exact-head validation: 52/52 workflows passed, zero failures and zero pending.
+- P170 active branch: `qa/p170-delegation-input-accessibility`. It rejects whitespace-only task submissions before creating approval requests and adds accessibility metadata to key delegation controls.
+- The 200-patch roadmap covers the whole BATMAN product, not just the UI. Continue feature work beyond interface tasks as the verified roadmap requires.
+- Physical-device acceptance is deferred by the user and must not block source/test development. Do not claim device acceptance from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
 
 ---
+
 
 # BATMAN 1.0 — current verified patch ledger (22 December 2026)
 
