@@ -20,13 +20,24 @@ def method(name):
 
 
 class AudioDeviceAccessibilityTests(unittest.TestCase):
-    def test_panel_and_primary_actions_are_named(self):
+    def test_panel_and_primary_actions_are_named_on_the_audio_overlay(self):
+        audio = next(
+            node for node in TREE.body
+            if isinstance(node, ast.ClassDef) and node.name == "AudioDeviceOverlay"
+        )
+        plugin = next(
+            node for node in TREE.body
+            if isinstance(node, ast.ClassDef) and node.name == "PluginManagerOverlay"
+        )
+        audio_source = ast.unparse(audio)
+        plugin_source = ast.unparse(plugin)
+        self.assertIn('setAccessibleName("Audio device settings")', audio_source)
+        self.assertNotIn("Audio device settings", plugin_source)
         for value in (
-            "Audio device settings", "Apply audio device settings",
-            "Close audio device settings", "Audio devices",
+            "Apply audio device settings", "Close audio device settings", "Audio devices",
         ):
             with self.subTest(value=value):
-                self.assertIn(value, SOURCE)
+                self.assertIn(value, audio_source)
 
     def test_device_rows_name_selectors_tests_meters_and_results_by_direction(self):
         init = method("__init__")
