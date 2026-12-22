@@ -1954,3 +1954,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Does not combine independent quotas into a single write ceiling, register every app data directory, or change any writer. See `handoff/P208.30.md`.
 
 - Follow-up validation: P208.27 false-positive audit fix passed on exact head `45438d5be8629ad1657d63a3a7d1525120c82a` (run `51183381798`); all 24 associated current-head workflow runs passed. Earlier failures/cancellations are superseded historical runs.
+
+
+## P208.31 — task persistence ownership and retention audit
+- Added `handoff/P208.31-task-persistence-ownership-audit.md` with source-backed findings for SQLite task history and file-backed task checkpoints/workdirs.
+- Confirmed `TaskHistoryStore` stores metadata only and applies a 500-record default retention bound; `TaskStore` writes task JSON, turns and workdirs and prunes older finished tasks beyond its 100-record retention bound.
+- Identified the unresolved product boundary: task-workspace pruning is automatic lifecycle cleanup, not quota-triggered cleanup, and must not be presented as satisfying the user's no-auto-delete storage requirement.
+- Constructor call sites and concrete task-root ownership remain untraced; no speculative root registration or writer/quota behavior changed. Documentation-only source audit; no tests run.
+- See `handoff/P208.31-task-persistence-ownership-audit.md`.
