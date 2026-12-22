@@ -762,7 +762,10 @@ class ProvidersOverlay(_HudOverlay):
             w.setAccessibleName(f"Provider setting: {f.label}")
             detail = f.hint or f"Configure {f.label.lower()} for this provider."
             requirement = "Required." if f.required else "Optional."
-            w.setAccessibleDescription(f"{requirement} {detail}")
+            w.setAccessibleDescription(f"{requirement} {detail}")
+            if isinstance(w, QComboBox) and w.isEditable() and w.lineEdit() is not None:
+                w.lineEdit().setAccessibleName(f"Provider setting: {f.label}")
+                w.lineEdit().setAccessibleDescription(f"{requirement} {detail}")
             if f.advanced:
                 advanced.append((f, w))
             else:
