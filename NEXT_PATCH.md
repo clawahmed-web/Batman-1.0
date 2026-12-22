@@ -1,4 +1,9 @@
 ## P208.5 next verification
+- Verify exact-head Ubuntu/Windows CI for quota, external recovery backups, legacy migration, manual backup cleanup and archive workflows.
+- Complete assistant-profile removal archival when that UX/service exists.
+- Finish the audit of other persistent writers and owner-device Windows acceptance before claiming full Library quota coverage.
+
+## P208.5 next verification
 - Run and inspect exact-head Ubuntu/Windows workflows for external backup roots, legacy migration, conflict handling and symlink rejection.
 - Complete assistant-profile removal archival when that UX/service exists.
 - Finish the audit of other persistent writers and owner-device Windows acceptance before claiming full Library quota coverage.
