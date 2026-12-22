@@ -16,7 +16,7 @@ on:
       - ".github/workflows/p208-39-explicit-task-delete.yml"
       - ".github/workflows/p208-38-task-review-export-ui.yml"
   push:
-    branches: [qa/p208-39-explicit-task-delete]
+    branches: [qa/p208-39-explicit-task-delete-v2]
     paths:
       - "app/core/task_bundle_review.py"
       - "app/core/task_bundle_export.py"
