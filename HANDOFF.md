@@ -2236,3 +2236,13 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - This supports later registration of the task-history SQLite file without registering the overlapping memory parent. See `handoff/P208.32.md`.
 
 - Initial exact-head Ubuntu run `51190200843` passed on the implementation head; a subsequent evidence-only handoff commit requires one final rerun before merge.
+# BATMAN 1.0 — P208.33 task-storage root registry handoff
+
+- Branch: `qa/p208-33-task-storage-root-registry`, stacked on P208.32 / PR #266.
+- Added `app/core/task_storage_roots.py` to describe the verified desktop task workspace, reports directory and task-history SQLite file as three separate usage-only roots.
+- Default paths come from the same production helpers used by the desktop TaskEngine and TaskHistoryStore. Tests also allow injected paths.
+- The adapter does not register the `memory` parent, avoiding overlap with `memory/tasks`; `UnifiedStorageInventoryService` remains the authoritative overlap validator.
+- Added four focused tests and `.github/workflows/p208-33-task-storage-roots.yml`, including P208.30 regression rerun.
+- No runtime/UI wiring, writer quota admission, retention change, deletion, or automatic cleanup. Existing 100-task / 500-record retention behavior remains; task review/export is still required.
+- Exact-head CI and Windows/owner-device acceptance are pending. Rollback: revert P208.33 commits on this branch; no user data is modified.
+
