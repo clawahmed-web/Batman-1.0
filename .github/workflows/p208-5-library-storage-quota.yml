@@ -6,7 +6,13 @@ on:
       - qa/p208-5-library-storage-quota
     paths:
       - "app/core/storage_quota.py"
+      - "app/core/assistant_session_store.py"
+      - "app/core/assistant_sessions.py"
       - "tests/test_p208_5_storage_quota.py"
+      - "tests/test_assistant_session_store.py"
+      - "tests/test_assistant_sessions.py"
+      - "tests/test_p208_2_automatic_persistence.py"
+      - "tests/test_p208_3_session_backup_recovery.py"
       - "tests/test_p206_session_capacity.py"
       - ".github/workflows/p208-5-library-storage-quota.yml"
   pull_request:
@@ -40,6 +46,13 @@ jobs:
         run: |
           set -e
           for attempt in 1 2 3; do
-            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_5_storage_quota.py"
-            PYTHONPATH=app python -m unittest discover -s tests -p "test_p206_session_capacity.py"
+            for test_file in \
+              test_assistant_sessions.py \
+              test_assistant_session_store.py \
+              test_p208_2_automatic_persistence.py \
+              test_p208_3_session_backup_recovery.py \
+              test_p208_5_storage_quota.py \
+              test_p206_session_capacity.py; do
+              PYTHONPATH=app python -m unittest discover -s tests -p "$test_file"
+            done
           done
