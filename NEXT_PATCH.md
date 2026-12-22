@@ -1,3 +1,9 @@
+## P208.5 archive and migration update
+- Archive-before-delete is integrated for one conversation with explicit no-backup fallback only after an archive failure.
+- Archive browser supports profile-scoped search, restore preserving the original session ID/timestamps, Markdown export and confirmed permanent deletion.
+- Verified migration is wired to Settings for one location at a time; it checks free space and destination quota, copies to staging, verifies SHA-256, switches settings only after success, and retains the source.
+- Remaining: archive-before-clear-history and assistant deletion, item-level storage review with size-aware selection, and broader quota enforcement for all writers.
+
 ## P208.5 first-run UI wiring
 - First-run Conversations setup now presents a Library Storage dialog for conversation, deleted-archive and recovery-backup folders, each with a configurable quota.
 - The dialog shows measured usage and physical free space for each selected volume; warning threshold is configurable.
