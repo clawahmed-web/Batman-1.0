@@ -1,3 +1,12 @@
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
+- P168 merged as `d6a8a910008dbd960d0b5a35fe94bd788936b65d` (PR #179). Exact-head PR validation: 53/53 completed successfully, zero failures; P105 Windows compatibility checks and A03 Windows x64 portable clean launches passed.
+- P169 is active on `qa/p169-audio-reconnect-feedback`. It guards audio-device/provider reconnect callbacks so Qt signal handlers do not leak callback exceptions and success logs are emitted only after a reconnect request is accepted.
+- P169 adds focused callback outcome tests and Ubuntu/Windows three-repeat CI, including P138/P139 audio and P166–P168 Customize regressions.
+- Owner-device microphone/speaker recovery remains separate from CI. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
 # BATMAN 1.0 — current verified patch ledger (22 December 2026)
 
 - Mainline: P167 merged as `e0e8c1e260623b41373f64a69795435c21144d09`. Exact-head validation had 49 successful workflows, including focused Ubuntu/Windows tests and A03 Windows x64 portable package plus three clean desktop launches; one unrelated workflow was cancelled and no failures remained.
