@@ -114,6 +114,7 @@ class AssistantProfileLifecycle:
             "active_conversation_ids": [session.session_id for session in sessions],
             "archived_conversation_count": len(archives),
             "archived_conversation_ids": [item.session.session_id for item in archives],
+            "archived_conversation_bytes": sum(_entry_size(item.path) for item in archives),
             "primary_snapshot_present": _entry_exists(primary),
             "primary_snapshot_bytes": _entry_size(primary),
             "recovery_backup_present": _entry_exists(backup),
