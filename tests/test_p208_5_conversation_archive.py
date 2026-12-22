@@ -37,6 +37,13 @@ class ConversationArchiveTests(unittest.TestCase):
             self.session,
         )
 
+
+    def test_archive_preserves_assistant_display_name(self):
+        archived = self.archive.archive(self.session, assistant_name="Jarvis")
+        self.assertEqual(archived.assistant_name, "Jarvis")
+        exported = self.archive.to_markdown(archived)
+        self.assertIn("- Assistant: Jarvis", exported)
+
     def test_archive_duplicate_never_overwrites_existing_copy(self):
         first = self.archive.archive(self.session)
         original = first.path.read_bytes()
