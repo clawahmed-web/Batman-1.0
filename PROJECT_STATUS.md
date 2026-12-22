@@ -7,7 +7,7 @@
 - P208 / PR #228: local JSON store adapter.
 - P208.1 / PR #230: strict snapshot validation.
 - P208.2 / PR #233: automatic persistence and restart restoration.
-- P208.3: backup/recovery and recovery warning; branch `qa/p208-3-session-backup-recovery`, stacked on P208.2. Exact-head CI pending.
+- P208.3 / PR #234: backup/recovery and recovery warning; branch `qa/p208-3-session-backup-recovery`, stacked on P208.2. Exact-head CI pending.
 
 ## Persistence status
 - Conversations are automatically persisted by the session registry and restored when the hub initializes.
