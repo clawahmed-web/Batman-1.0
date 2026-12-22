@@ -450,6 +450,7 @@ class StorageMigrationService:
         staging = None
         copied = 0
         copied_bytes = 0
+        verified_source_digests = {}
         try:
             staging = Path(tempfile.mkdtemp(prefix=".batman-storage-migration-", dir=target_parent))
             for source_file, relative, original_size, original_mtime in files:
@@ -472,11 +473,41 @@ class StorageMigrationService:
                     or after_hash.st_mtime_ns != original_mtime
                 ):
                     raise StorageMigrationError("A copied file failed its SHA-256/stability check")
+                verified_source_digests[relative.as_posix()] = source_digest
                 copied += 1
                 copied_bytes += original_size
 
             if copied != len(files) or copied_bytes != total_bytes:
                 raise StorageMigrationError("Migration inventory did not match copied data")
+
+            # A file can be created after the initial scan without changing any
+            # already-copied file. Re-scan the complete source immediately before
+            # publication so additions, removals, renames and late symlinks abort.
+            final_files, final_total = self._scan(source)
+            initial_inventory = {
+                relative.as_posix(): (size, mtime)
+                for _path, relative, size, mtime in files
+            }
+            final_inventory = {
+                relative.as_posix(): (size, mtime)
+                for _path, relative, size, mtime in final_files
+            }
+            if final_total != total_bytes or final_inventory != initial_inventory:
+                raise StorageMigrationError(
+                    "Source directory inventory changed during migration"
+                )
+            for source_file, relative, size, mtime in final_files:
+                current = source_file.stat()
+                if (
+                    current.st_size != size
+                    or current.st_mtime_ns != mtime
+                    or self._digest(source_file)
+                    != verified_source_digests.get(relative.as_posix())
+                ):
+                    raise StorageMigrationError(
+                        "Source directory content changed before migration publication"
+                    )
+
             directories = [path for path in staging.rglob("*") if path.is_dir()]
             for directory in sorted(directories, key=lambda item: len(item.parts), reverse=True):
                 self._fsync_directory(directory)
