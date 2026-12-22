@@ -194,7 +194,7 @@ class AssistantConversationWindow(QDialog):
 class AssistantConversationHub(QDialog):
     """Session switcher; each Open action creates or focuses an isolated window."""
 
-    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, can_delete=None, on_storage_settings=None, storage_quota_manager=None, archive_before_delete=None, on_open_archive=None, on_manage_storage=None, selected_profile=None, parent=None):
+    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, can_delete=None, on_storage_settings=None, storage_quota_manager=None, backup_quota_manager=None, archive_before_delete=None, on_open_archive=None, on_manage_storage=None, selected_profile=None, parent=None):
         super().__init__(parent)
         self._registry = registry
         self._profiles = profiles
@@ -205,6 +205,7 @@ class AssistantConversationHub(QDialog):
         self._can_delete = can_delete or (lambda _session: True)
         self._on_storage_settings = on_storage_settings
         self._storage_quota_manager = storage_quota_manager
+        self._backup_quota_manager = backup_quota_manager
         self._archive_before_delete = archive_before_delete
         self._on_open_archive = on_open_archive
         self._on_manage_storage = on_manage_storage
@@ -323,33 +324,41 @@ class AssistantConversationHub(QDialog):
             self._on_open_archive()
 
     def _refresh_storage_status(self):
-        manager = self._storage_quota_manager
-        if manager is None:
-            self._storage_status.setText("Library quota is not configured.")
-            self._storage_blocked = False
-            return
-        try:
-            usage = manager.snapshot()
-        except (OSError, ValueError, RuntimeError):
-            self._storage_status.setText(
-                "Library usage could not be measured safely. New conversations are disabled."
-            )
-            self._storage_blocked = True
-            return
-        used_gb = usage.used_bytes / (1024 ** 3)
-        quota_gb = usage.quota_bytes / (1024 ** 3)
-        remaining_gb = usage.remaining_bytes / (1024 ** 3)
-        state = " · WARNING" if usage.warning else ""
-        if usage.full:
-            state = " · FULL — new conversations paused"
-        status = (
-            f"Conversation Library: {used_gb:.2f} / {quota_gb:.2f} GB · "
-            f"{remaining_gb:.2f} GB remaining{state}"
+        managers = (
+            ("Conversations", self._storage_quota_manager, True),
+            ("Recovery backups", self._backup_quota_manager, True),
         )
-        if usage.full:
-            status += "\\nOpen MANAGE STORAGE to choose what to remove. Nothing is deleted automatically."
+        rows = []
+        blocked = False
+        for label, manager, required_for_new in managers:
+            if manager is None:
+                continue
+            try:
+                usage = manager.snapshot()
+            except (OSError, ValueError, RuntimeError):
+                rows.append(label + ": usage unavailable — new conversations paused")
+                if required_for_new:
+                    blocked = True
+                continue
+            used_gb = usage.used_bytes / (1024 ** 3)
+            quota_gb = usage.quota_bytes / (1024 ** 3)
+            remaining_gb = usage.remaining_bytes / (1024 ** 3)
+            state = " · WARNING" if usage.warning else ""
+            if usage.full:
+                state = " · FULL"
+                if required_for_new:
+                    blocked = True
+            rows.append(
+                f"{label}: {used_gb:.2f} / {quota_gb:.2f} GB · "
+                f"{remaining_gb:.2f} GB remaining{state}"
+            )
+        if not rows:
+            rows.append("Library quota is not configured.")
+        status = "\\n".join(rows)
+        if blocked:
+            status += "\\nNew conversations are paused. Open MANAGE STORAGE to choose what to remove; nothing is deleted automatically."
         self._storage_status.setText(status)
-        self._storage_blocked = usage.full
+        self._storage_blocked = blocked
 
     def _open_storage_settings(self):
         if self._on_storage_settings is not None:
