@@ -252,6 +252,7 @@ class TaskBundleDeleteService:
                 raise ValueError("invalid Deleted Items manifest")
 
             roots = {"task-workspace": self.tasks_root, "task-reports": self.reports_root}
+            _safe_root(self.tasks_root)
             for item in manifest.get("files", []):
                 if not isinstance(item, dict):
                     raise ValueError("invalid Deleted Items manifest entry")
@@ -259,6 +260,7 @@ class TaskBundleDeleteService:
                 if namespace not in roots:
                     raise ValueError("unknown storage root in Deleted Items manifest")
                 root = roots[namespace]
+                _safe_root(root)
                 original = _safe_relative(item["original_path"])
                 quarantine_relative = _safe_relative(item["quarantine_path"], allow_quarantine=True)
                 role = item.get("role")
