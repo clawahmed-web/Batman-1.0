@@ -28,8 +28,11 @@ class PermissionRevokeFeedbackTests(unittest.TestCase):
 
     def test_revoke_button_routes_through_status_preserving_handler(self):
         source = ast.unparse(method("_rebuild"))
-        self.assertIn("self._revoke_grant(a, r, s)", source)
-        self.assertNotIn("revoke_grant(a, r, s)", source)
+        self.assertEqual(source.count("self._revoke_grant(a, r, s)"), 1)
+        self.assertNotIn(
+            "revoke_grant(a, r, s)",
+            source.replace("self._revoke_grant(a, r, s)", ""),
+        )
 
     def test_revoke_handler_reports_success_and_missing_grant(self):
         source = ast.unparse(method("_revoke_grant"))
