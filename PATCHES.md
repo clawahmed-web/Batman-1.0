@@ -1581,3 +1581,5 @@ Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit A
 
 - Privacy-clear hardening: a separate `.json.clearing` marker now hides both snapshots while an explicit history clear commits the empty backup and primary. If the process stops between writes, a fresh store returns an empty history instead of exposing an older transcript. The marker is removed only after both snapshots are committed; failed pre-commit writes attempt rollback and retain the marker if rollback cannot be verified.
 - Added restart/interruption coverage for a clear operation stopped after the backup update, plus assertions that successful clear updates both copies before removing the marker.
+
+- Recovery follow-up: the first explicit save after an interrupted clear completes a fresh dual-snapshot commit and removes the clear marker without restoring the old transcript; a dedicated regression covers this path.
