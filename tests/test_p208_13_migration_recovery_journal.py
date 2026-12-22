@@ -336,6 +336,37 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertTrue((target / source.name).exists())
         self.assertEqual(len(service.list_pending_recoveries()), 1)
 
+    def test_recovery_source_digest_detects_same_size_edit_with_restored_mtime(self):
+        service, record, target, source = self._create_pending_recovery("recover-source-digest")
+        original_stat = source.stat()
+        source.write_text('{"evil":true}', encoding="utf-8")
+        self.assertEqual(source.stat().st_size, original_stat.st_size)
+        import os
+        os.utime(source, ns=(original_stat.st_atime_ns, original_stat.st_mtime_ns))
+        with self.assertRaisesRegex(StorageMigrationError, "Original source changed"):
+            service.resolve_pending_recovery(record["recovery_id"], action="activate")
+        self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
+        self.assertTrue((target / source.name).exists())
+        self.assertEqual(len(service.list_pending_recoveries()), 1)
+
+    def test_recovery_source_inventory_detects_added_file(self):
+        service, record, target, source = self._create_pending_recovery("recover-source-added")
+        added = source.parent / "newer-conversation.json"
+        added.write_text('{"new":true}', encoding="utf-8")
+        with self.assertRaisesRegex(StorageMigrationError, "Original source changed"):
+            service.resolve_pending_recovery(record["recovery_id"], action="activate")
+        self.assertTrue(added.exists())
+        self.assertTrue((target / source.name).exists())
+        self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
+
+    def test_recovery_source_inventory_detects_removed_file(self):
+        service, record, target, source = self._create_pending_recovery("recover-source-removed")
+        source.unlink()
+        with self.assertRaisesRegex(StorageMigrationError, "Original source changed"):
+            service.resolve_pending_recovery(record["recovery_id"], action="activate")
+        self.assertTrue((target / source.name).exists())
+        self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
+
     def test_recovery_rechecks_source_after_settings_switch_and_rolls_back_if_changed(self):
         service, record, target, source = self._create_pending_recovery("recover-source-race")
         original_save = self.settings_store.save
