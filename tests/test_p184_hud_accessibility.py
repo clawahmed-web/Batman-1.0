@@ -22,7 +22,7 @@ def method(name):
 class HudAccessibilityTests(unittest.TestCase):
     def test_visualizer_has_stable_accessible_name_and_initial_description(self):
         init = ast.unparse(method("__init__"))
-        self.assertIn('setAccessibleName("Assistant status visualizer")', init)
+        self.assertIn("setAccessibleName('Assistant status visualizer')", init)
         self.assertIn("_refresh_accessible_status()", init)
 
     def test_status_description_covers_assistant_mode_state_mute_and_speech(self):
@@ -41,7 +41,7 @@ class HudAccessibilityTests(unittest.TestCase):
         self.assertIn("_refresh_accessible_status", step)
         self.assertIn("self._avatar.step", step)
         self.assertIn("self._amp_disp", SOURCE)
-        self.assertIn("self.push_visemes", SOURCE)
+        self.assertTrue(any(node.name == "push_visemes" for node in HUD.body if isinstance(node, ast.FunctionDef)))
 
     def test_refresh_is_transition_based_not_frame_rate_text_churn(self):
         refresh = ast.unparse(method("_refresh_accessible_status"))
