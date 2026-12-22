@@ -21,6 +21,7 @@ from core.profile_editor import _LOCK
 
 
 _PROFILE_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+_BUILTIN_PROFILE_IDS = frozenset(profile.id for profile in DEFAULTS)
 
 
 def _entry_exists(path: Path) -> bool:
@@ -88,7 +89,7 @@ class AssistantProfileLifecycle:
         return {
             "profile_id": profile_id,
             "display_name": profile.display_name,
-            "built_in": profile_id in DEFAULTS,
+            "built_in": profile_id in _BUILTIN_PROFILE_IDS,
             "persona_ref": profile.persona_ref or None,
             "active_conversation_count": len(sessions),
             "archived_conversation_count": len(archives),
@@ -141,7 +142,7 @@ class AssistantProfileLifecycle:
             profile = profiles.get(profile_id)
             if profile is None:
                 raise KeyError("Assistant profile was not found")
-            if profile_id in DEFAULTS:
+            if profile_id in _BUILTIN_PROFILE_IDS:
                 raise PermissionError("Built-in assistant profiles cannot be removed")
             journal = self._journal_path(profile_id)
             if _entry_exists(journal):
