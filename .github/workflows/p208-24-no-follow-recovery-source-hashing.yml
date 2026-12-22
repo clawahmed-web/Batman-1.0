@@ -1,9 +1,7 @@
 name: BATMAN P208.24 no-follow recovery source hashing
-
 on:
   push:
-    branches:
-      - qa/p208-24-no-follow-recovery-source-hashing
+    branches: [qa/p208-24-no-follow-recovery-source-hashing]
     paths:
       - "app/core/storage_migration.py"
       - "tests/test_p208_13_migration_recovery_journal.py"
@@ -12,16 +10,13 @@ on:
       - "HANDOFF.md"
       - ".github/workflows/p208-24-no-follow-recovery-source-hashing.yml"
   pull_request:
-    branches:
-      - qa/p208-23-recovery-activation-rollback-guard
+    branches: [qa/p208-23-recovery-activation-rollback-guard]
     paths:
       - "app/core/storage_migration.py"
       - "tests/test_p208_13_migration_recovery_journal.py"
       - ".github/workflows/p208-24-no-follow-recovery-source-hashing.yml"
-
 permissions:
   contents: read
-
 jobs:
   recovery-source-hashing:
     strategy:

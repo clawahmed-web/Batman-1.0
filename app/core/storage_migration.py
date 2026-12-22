@@ -690,12 +690,7 @@ class StorageMigrationService:
                 opened = os.fstat(descriptor)
                 identity = (before.st_dev, before.st_ino)
                 opened_identity = (opened.st_dev, opened.st_ino)
-                if (
-                    not stat.S_ISREG(opened.st_mode)
-                    or identity != opened_identity
-                    or opened.st_size != expected_size
-                    or opened.st_mtime_ns != expected_mtime_ns
-                ):
+                if not stat.S_ISREG(opened.st_mode) or identity != opened_identity or opened.st_size != expected_size or opened.st_mtime_ns != expected_mtime_ns:
                     raise StorageMigrationError("Original source file changed during recovery verification")
                 digest = hashlib.sha256()
                 while True:
@@ -722,9 +717,7 @@ class StorageMigrationService:
         except StorageMigrationError:
             raise
         except OSError as exc:
-            raise StorageMigrationError(
-                "Original source file became unavailable or unsafe during recovery verification"
-            ) from exc
+            raise StorageMigrationError("Original source file became unavailable or unsafe during recovery verification") from exc
 
     @staticmethod
     def _digest(path: Path) -> str:
