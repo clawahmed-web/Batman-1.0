@@ -1,3 +1,9 @@
+## P208.5 — manual recovery-backup cleanup (22 December 2026)
+- Manage Storage includes individual recovery backup entries, grouped by assistant profile, with size display and explicit checkboxes.
+- Permanent backup removal requires the destructive no-backup action and confirmation; the UI warns that the last local recovery copy is being removed.
+- Backup deletion is confined to the configured backup root and refuses symlink/non-regular entries.
+- Matrix: 139 test methods per pass, 417 per OS, 834 total executions across Ubuntu and Windows. Exact-head CI remains pending.
+
 ## P208.5 — recovery migration conflict and path hardening (22 December 2026)
 - Live and backup roots are checked before snapshot writes/deletion; load honors deletion/clear markers before touching backup storage.
 - Legacy migration never overwrites a different valid backup. It keeps both files and treats the existing valid destination as authoritative for the active recovery path.
