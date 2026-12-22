@@ -11,7 +11,8 @@
 - P178 active as PR #193: confirmation, scoped data-sharing approval and persistent grant revocation accessibility.
 - P179 active as PR #194: profile-scoped memory viewer, storage/privacy summary, fact metadata and category-specific removal.
 - P180 active as PR #195: clipboard preview/dismiss controls and Translate/Summarise/Explain/Fix actions.
-- P181 active on `qa/p181-plugin-settings-accessibility`: schema-driven plugin fields, toggle states, action controls and status feedback.
+- P181 active as PR #196: schema-driven plugin settings fields, toggle states, action controls and status feedback.
+- P182 active on `qa/p182-remote-pairing-accessibility`: remote QR/manual pairing, temporary key, expiry and firewall feedback.
 - P001–P200 cover the whole BATMAN product, not only the UI.
 - Physical-device acceptance remains deferred and must not block source/test development. Do not claim device acceptance from CI.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.

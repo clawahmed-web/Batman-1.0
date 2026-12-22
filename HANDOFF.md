@@ -14,8 +14,9 @@
 - P178 / PR #193: sensitive-action confirmation, assistant data-sharing approval and persistent grant manager. See `handoff/P178.md`.
 - P179 / PR #194: profile-scoped memory viewer and fact-specific removal. See `handoff/P179.md`.
 - P180 / PR #195: clipboard quick-action labels and transformation descriptions. See `handoff/P180.md`.
-- P181: schema-driven Plugin Settings fields, actions and status accessibility. See `handoff/P181.md`.
-- Merge in order P174 → P175 → P176 → P177 → P178 → P179 → P180 → P181; retarget stacked branches after prerequisites merge.
+- P181 / PR #196: schema-driven Plugin Settings fields, actions and status accessibility. See `handoff/P181.md`.
+- P182: remote phone pairing QR, manual credentials, expiry and firewall feedback. See `handoff/P182.md`.
+- Merge in order P174 → P175 → P176 → P177 → P178 → P179 → P180 → P181 → P182; retarget stacked branches after prerequisites merge.
 
 ## Project-wide scope and acceptance
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.

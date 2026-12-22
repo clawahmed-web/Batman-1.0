@@ -14,7 +14,8 @@
 - P178 / PR #193: permission and confirmation UI accessibility.
 - P179 / PR #194: memory viewer accessibility.
 - P180 / PR #195: clipboard quick actions accessibility.
-- P181: schema-driven Plugin Settings accessibility.
+- P181 / PR #196: schema-driven Plugin Settings accessibility.
+- P182: remote phone pairing accessibility.
 
 ## Whole-product scope
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.

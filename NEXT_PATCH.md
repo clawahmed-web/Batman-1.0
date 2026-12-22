@@ -14,8 +14,9 @@
 - P178 / PR #193: sensitive-action confirmation, assistant data-sharing approval and persistent grant manager.
 - P179 / PR #194: profile-scoped memory viewer and fact-specific removal descriptions.
 - P180 / PR #195: clipboard quick-action accessibility and transformation descriptions.
-- P181: schema-driven Plugin Settings accessibility, including dynamic fields, toggle states and action results.
-- Preserve merge order P174 → P175 → P176 → P177 → P178 → P179 → P180 → P181. Retarget each stacked branch to main after its prerequisite merges and rerun exact-head validation.
+- P181 / PR #196: schema-driven Plugin Settings accessibility, including dynamic fields and live status descriptions.
+- P182: remote phone pairing QR, manual URL/key, expiry and firewall error accessibility.
+- Preserve merge order P174 → P175 → P176 → P177 → P178 → P179 → P180 → P181 → P182. Retarget each stacked branch to main after its prerequisite merges and rerun exact-head validation.
 - P001–P200 cover the entire BATMAN product, not only the interface. Continue through the complete project-wide roadmap after these UI patches.
 
 ## Acceptance boundaries
