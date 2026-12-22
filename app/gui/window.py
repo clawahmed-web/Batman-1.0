@@ -1643,7 +1643,7 @@ class MainWindow(QMainWindow):
         detail = (
             f"Assistant: {profile.display_name} ({profile_id})\n\n"
             f"Active conversations: {inventory['active_conversation_count']}\n"
-            f"Archived conversations: {inventory['archived_conversation_count']}\n"
+            f"Archived conversations: {inventory['archived_conversation_count']} ({size_mb(inventory['archived_conversation_bytes'])})\n"
             f"Primary snapshot: {size_mb(inventory['primary_snapshot_bytes'])}\n"
             f"Recovery backup: {size_mb(inventory['recovery_backup_bytes'])}\n"
             f"Legacy backup: {size_mb(inventory['legacy_recovery_backup_bytes'])}\n"
