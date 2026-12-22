@@ -781,3 +781,10 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added Ubuntu/Windows CI with compileall and three repeated recovery, quota, archive, transfer and migration regression runs.
 - Exact-head CI and manual Windows/external-drive acceptance remain pending. No local test run is claimed.
 - Next: extend reconciliation to normal completed migrations, retaining a durable acceptance record so the user can compare active-root measurements with the verified copy manifest before manually reviewing the retained old source.
+
+
+## P208.20 active candidate (22 December 2026)
+- Branch: `qa/p208-20-completed-migration-manifest-audit`, stacked on P208.19 / PR #252.
+- Adds durable completed-migration SHA-256 manifests after successful root activation, plus a read-only audit comparing retained source and destination and identifying the active destination.
+- Manifest-write failures do not roll back successful settings activation; the UI receives a separate warning.
+- Exact-head CI and manual Windows GUI acceptance pending. No local test run claimed.

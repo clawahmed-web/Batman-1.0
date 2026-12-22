@@ -51,6 +51,71 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertEqual(self.settings_store.load().conversation_root, str(target))
         self.assertTrue(nested.exists())
 
+    def test_successful_migration_writes_manifest_and_audits_both_roots_read_only(self):
+        source = self.conversations / "manifested.json"
+        source.write_text("manifest payload", encoding="utf-8")
+        target = self.destination_parent / "manifested-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        result = service.migrate("conversations", target)
+        self.assertTrue(result.switched)
+        self.assertTrue(result.source_retained)
+        self.assertIsNotNone(result.manifest_id)
+        self.assertIsNone(result.manifest_error)
+        records = service.list_completed_migrations()
+        self.assertEqual(len(records), 1)
+        record = records[0]
+        self.assertTrue(record["source_verified"])
+        self.assertTrue(record["destination_verified"])
+        self.assertTrue(record["destination_active"])
+        self.assertEqual(record["files"], 1)
+        self.assertEqual(record["bytes"], len(b"manifest payload"))
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+
+    def test_completed_manifest_audit_flags_changed_source_without_touching_destination(self):
+        source = self.conversations / "changed-source.json"
+        source.write_text("original", encoding="utf-8")
+        target = self.destination_parent / "changed-source-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        result = service.migrate("conversations", target)
+        source.write_text("changed after migration", encoding="utf-8")
+        record = service.list_completed_migrations()[0]
+        self.assertEqual(record["manifest_id"], result.manifest_id)
+        self.assertFalse(record["source_verified"])
+        self.assertTrue(record["destination_verified"])
+        self.assertTrue(source.exists())
+        self.assertEqual((target / source.name).read_text(encoding="utf-8"), "original")
+
+    def test_completed_manifest_audit_flags_modified_destination(self):
+        source = self.conversations / "changed-destination.json"
+        source.write_text("original", encoding="utf-8")
+        target = self.destination_parent / "changed-destination-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        result = service.migrate("conversations", target)
+        (target / source.name).write_text("modified destination", encoding="utf-8")
+        record = service.list_completed_migrations()[0]
+        self.assertEqual(record["manifest_id"], result.manifest_id)
+        self.assertTrue(record["source_verified"])
+        self.assertFalse(record["destination_verified"])
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+
+    def test_manifest_write_failure_does_not_undo_committed_migration(self):
+        source = self.conversations / "manifest-failure.json"
+        source.write_text("still migrated", encoding="utf-8")
+        target = self.destination_parent / "manifest-failure-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        with mock.patch.object(
+            service, "_write_completed_manifest", side_effect=OSError("manifest disk unavailable")
+        ):
+            result = service.migrate("conversations", target)
+        self.assertTrue(result.switched)
+        self.assertIsNone(result.manifest_id)
+        self.assertIn("manifest disk unavailable", result.manifest_error)
+        self.assertEqual(self.settings_store.load().conversation_root, str(target))
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+
     def test_destination_must_be_new_and_non_overlapping(self):
         (self.destination_parent / "already-there").mkdir()
         service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)

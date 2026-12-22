@@ -9,6 +9,7 @@ import stat
 import json
 import re
 import uuid
+from datetime import datetime, timezone
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -26,6 +27,8 @@ class StorageMigrationResult:
     bytes_copied: int
     switched: bool
     source_retained: bool
+    manifest_id: str | None = None
+    manifest_error: str | None = None
 
 
 class StorageMigrationService:
@@ -172,6 +175,192 @@ class StorageMigrationService:
                 "destination_bytes": destination_bytes,
                 "destination_verified": destination_verified,
                 "verification_error": verification_error,
+            })
+        return tuple(results)
+
+    @property
+    def _completed_manifest_directory(self) -> Path:
+        settings_path = getattr(self._settings_store, "path", None)
+        if settings_path is None:
+            raise StorageMigrationError("Settings store does not expose a completed-manifest location")
+        return Path(settings_path).expanduser().absolute().parent / ".batman-migration-manifests"
+
+    def _write_completed_manifest(
+        self, storage_kind: str, source: Path, target: Path,
+        expected_files: list, expected_digests: dict, expected_total: int,
+    ) -> str:
+        """Persist an immutable audit record after a successful root switch."""
+        directory = self._completed_manifest_directory
+        self._reject_symlink_components(directory)
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if directory.is_symlink() or not directory.is_dir():
+            raise StorageMigrationError("Completed migration manifest directory is unsafe")
+        files, total = self._scan(target)
+        expected_inventory = {
+            relative.as_posix(): (size, mtime)
+            for _path, relative, size, mtime in expected_files
+        }
+        current_inventory = {
+            relative.as_posix(): (size, mtime)
+            for _path, relative, size, mtime in files
+        }
+        if total != expected_total or current_inventory != expected_inventory:
+            raise StorageMigrationError(
+                "Activated destination changed before its completed manifest could be recorded"
+            )
+        inventory = []
+        for path, relative, size, mtime in files:
+            digest = self._digest(path)
+            after = path.stat()
+            if after.st_size != size or after.st_mtime_ns != mtime:
+                raise StorageMigrationError(
+                    "Activated destination changed while its completed manifest was recorded"
+                )
+            if digest != expected_digests.get(relative.as_posix()):
+                raise StorageMigrationError(
+                    "Activated destination no longer matches the verified migration source"
+                )
+            inventory.append({
+                "path": relative.as_posix(), "size": size,
+                "mtime_ns": mtime, "sha256": digest,
+            })
+        manifest_id = uuid.uuid4().hex
+        record = {
+            "schema_version": 1, "manifest_id": manifest_id,
+            "storage_kind": storage_kind, "source": str(source),
+            "destination": str(target),
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "files": inventory, "total_bytes": total,
+        }
+        payload = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        temporary = directory / (".pending-" + manifest_id + ".tmp")
+        final = directory / (manifest_id + ".json")
+        try:
+            with temporary.open("x", encoding="utf-8") as handle:
+                try:
+                    os.chmod(temporary, 0o600)
+                except OSError:
+                    pass
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, final)
+            self._fsync_directory(directory)
+        finally:
+            try:
+                temporary.unlink()
+            except FileNotFoundError:
+                pass
+        return manifest_id
+
+    def _measure_completed_manifest_root(self, root_value: str, entries: list) -> dict:
+        """Compare a retained or active root to an immutable migration manifest."""
+        try:
+            root = Path(root_value).expanduser()
+            files, total = self._scan(root)
+            expected = {
+                entry["path"]: (entry["size"], entry["mtime_ns"], entry["sha256"])
+                for entry in entries
+            }
+            actual = {}
+            for path, relative, size, mtime in files:
+                digest = self._digest(path)
+                after = path.stat()
+                if after.st_size != size or after.st_mtime_ns != mtime:
+                    raise StorageMigrationError("A file changed during completed-manifest audit")
+                actual[relative.as_posix()] = (size, mtime, digest)
+            verified = actual == expected and total == sum(item["size"] for item in entries)
+            return {
+                "verified": verified, "files": len(files), "bytes": total,
+                "error": None if verified else "Folder contents no longer match the completed migration manifest",
+            }
+        except (OSError, ValueError, RuntimeError, StorageMigrationError) as exc:
+            return {"verified": False, "files": None, "bytes": None, "error": str(exc)}
+
+    def list_completed_migrations(self) -> tuple[dict, ...]:
+        """Return read-only audits of completed migrations; never modify managed data."""
+        directory = self._completed_manifest_directory
+        try:
+            directory.lstat()
+        except FileNotFoundError:
+            return ()
+        except OSError as exc:
+            raise StorageMigrationError("Completed migration manifest directory cannot be inspected") from exc
+        if directory.is_symlink() or not directory.is_dir():
+            raise StorageMigrationError("Completed migration manifest directory is unsafe")
+        results = []
+        settings = self._settings_store.load()
+        for path in sorted(directory.glob("*.json")):
+            if path.is_symlink() or not re.fullmatch(r"[a-f0-9]{32}\.json", path.name):
+                continue
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+                raise StorageMigrationError("A completed migration manifest is unreadable") from exc
+            if (
+                not isinstance(record, dict)
+                or set(record) != {
+                    "schema_version", "manifest_id", "storage_kind", "source",
+                    "destination", "created_at", "files", "total_bytes",
+                }
+                or record.get("schema_version") != 1
+                or record.get("manifest_id") != path.stem
+                or record.get("storage_kind") not in self._FIELDS
+                or not isinstance(record.get("source"), str)
+                or not isinstance(record.get("destination"), str)
+                or not isinstance(record.get("created_at"), str)
+                or not isinstance(record.get("files"), list)
+                or type(record.get("total_bytes")) is not int
+                or record.get("total_bytes") < 0
+            ):
+                raise StorageMigrationError("A completed migration manifest has an invalid identity")
+            seen = set()
+            for entry in record["files"]:
+                if (
+                    not isinstance(entry, dict)
+                    or set(entry) != {"path", "size", "mtime_ns", "sha256"}
+                    or not isinstance(entry.get("path"), str)
+                    or type(entry.get("size")) is not int
+                    or entry.get("size") < 0
+                    or type(entry.get("mtime_ns")) is not int
+                    or not isinstance(entry.get("sha256"), str)
+                    or not re.fullmatch(r"[a-f0-9]{64}", entry["sha256"])
+                ):
+                    raise StorageMigrationError("A completed migration manifest contains an invalid file entry")
+                relative = Path(entry["path"])
+                if (
+                    relative.is_absolute() or not relative.parts
+                    or any(part in ("", ".", "..") for part in relative.parts)
+                    or entry["path"] in seen
+                ):
+                    raise StorageMigrationError("A completed migration manifest contains an unsafe or duplicate path")
+                seen.add(entry["path"])
+            if sum(entry["size"] for entry in record["files"]) != record["total_bytes"]:
+                raise StorageMigrationError("A completed migration manifest has inconsistent byte totals")
+            source_audit = self._measure_completed_manifest_root(record["source"], record["files"])
+            destination_audit = self._measure_completed_manifest_root(
+                record["destination"], record["files"]
+            )
+            field = self._FIELDS[record["storage_kind"]]
+            active_root = getattr(settings, field) if settings is not None else None
+            destination_active = bool(
+                active_root
+                and Path(active_root).expanduser().absolute()
+                == Path(record["destination"]).expanduser().absolute()
+            )
+            results.append({
+                "manifest_id": path.stem, "storage_kind": record["storage_kind"],
+                "source": record["source"], "destination": record["destination"],
+                "created_at": record["created_at"], "files": len(record["files"]),
+                "bytes": record["total_bytes"],
+                "source_verified": source_audit["verified"],
+                "source_files": source_audit["files"], "source_bytes": source_audit["bytes"],
+                "source_error": source_audit["error"],
+                "destination_verified": destination_audit["verified"],
+                "destination_files": destination_audit["files"],
+                "destination_bytes": destination_audit["bytes"],
+                "destination_error": destination_audit["error"],
+                "destination_active": destination_active,
             })
         return tuple(results)
 
@@ -570,14 +759,22 @@ class StorageMigrationService:
                     raise error from journal_error
                 raise error from exc
 
+            manifest_id = None
+            manifest_error = None
+            try:
+                manifest_id = self._write_completed_manifest(
+                    storage_kind, source, target, files,
+                    verified_source_digests, total_bytes,
+                )
+            except (OSError, ValueError, RuntimeError, StorageMigrationError) as exc:
+                # The destination is already active. Never misreport or roll back
+                # a committed migration solely because its audit record failed.
+                manifest_error = str(exc)
             return StorageMigrationResult(
-                storage_kind=storage_kind,
-                old_root=str(source),
-                new_root=str(target),
-                files_copied=copied,
-                bytes_copied=copied_bytes,
-                switched=True,
-                source_retained=source.exists(),
+                storage_kind=storage_kind, old_root=str(source), new_root=str(target),
+                files_copied=copied, bytes_copied=copied_bytes, switched=True,
+                source_retained=source.exists(), manifest_id=manifest_id,
+                manifest_error=manifest_error,
             )
         except StorageMigrationError:
             raise
