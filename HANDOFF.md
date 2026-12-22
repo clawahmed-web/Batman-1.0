@@ -2067,3 +2067,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Recovery journal directories/files are created with restrictive POSIX permissions where supported (directory 0700, record 0600); journal identity and every inventory entry now require an exact schema and valid SHA-256 format.
 - Recovery resolution refuses destinations overlapping another configured storage category or the application settings location.
 - The destructive confirmation names the exact destination path before the user approves discard.
+
+- Additional recovery guard: source and destination must be disjoint; a nested destination inside the original source is rejected before activation or discard. Regression coverage confirms the original folder cannot be recursively removed through a forged/nested recovery path.
