@@ -36,6 +36,7 @@ class AssistantSessionStore:
         if directory is None:
             raise ValueError("A caller-selected storage directory is required")
         self._directory = Path(directory).expanduser()
+        self._recovered_profiles: set[str] = set()
 
     @staticmethod
     def _profile(value: str) -> str:
@@ -118,40 +119,16 @@ class AssistantSessionStore:
             "created_at": cls._time(session.created_at, "created_at"),
             "updated_at": cls._time(session.updated_at, "updated_at"),
             "closed_at": cls._time(session.closed_at, "closed_at", True),
-            "pinned": session.pinned,
-            "messages": messages,
-        }
+            "pinned": session.pi    def _backup_path(self, profile_id: str) -> Path:
+        return self._path(profile_id).with_suffix(".json.bak")
 
-    def save(self, profile_id: str, sessions: Iterable[AssistantSession]) -> Path:
-        profile_id = self._profile(profile_id)
-        rows = list(sessions)
-        if len(rows) > _MAX_SESSIONS:
-            raise ValueError("Too many sessions")
-        encoded = [self._encode(item, profile_id) for item in rows]
-        ids = [item["session_id"] for item in encoded]
-        if len(ids) != len(set(ids)):
-            raise ValueError("Duplicate session IDs")
+    @property
+    def recovered_profiles(self) -> tuple[str, ...]:
+        """Profiles whose last readable snapshot came from a recovery backup."""
+        return tuple(sorted(self._recovered_profiles))
 
-        payload = json.dumps(
-            {
-                "schema_version": _SCHEMA_VERSION,
-                "profile_id": profile_id,
-                "sessions": encoded,
-            },
-            ensure_ascii=False,
-            separators=(",", ":"),
-            allow_nan=False,
-        ).encode("utf-8")
-        if len(payload) > _MAX_FILE_BYTES:
-            raise ValueError("Session snapshot exceeds size limit")
-
-        self._directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-        try:
-            os.chmod(self._directory, 0o700)
-        except OSError:
-            pass
-
-        destination, temp_name = self._path(profile_id), None
+    def _atomic_write(self, destination: Path, payload: bytes) -> None:
+        temp_name = None
         try:
             with tempfile.NamedTemporaryFile(
                 mode="wb",
@@ -170,7 +147,17 @@ class AssistantSessionStore:
                 pass
             os.replace(temp_name, destination)
             temp_name = None
-            return destination
+            # Persist the directory entry update where the platform supports it.
+            if os.name != "nt":
+                directory_fd = None
+                try:
+                    directory_fd = os.open(self._directory, os.O_RDONLY)
+                    os.fsync(directory_fd)
+                except OSError:
+                    pass
+                finally:
+                    if directory_fd is not None:
+                        os.close(directory_fd)
         finally:
             if temp_name is not None:
                 try:
@@ -178,18 +165,7 @@ class AssistantSessionStore:
                 except OSError:
                     pass
 
-    def load(self, profile_id: str) -> tuple[AssistantSession, ...]:
-        profile_id = self._profile(profile_id)
-        source = self._path(profile_id)
-        try:
-            if source.stat().st_size > _MAX_FILE_BYTES:
-                raise ValueError("Session snapshot exceeds size limit")
-            raw = json.loads(source.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            return ()
-        except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
-            raise ValueError("Session snapshot is corrupt or unreadable") from exc
-
+    def _decode_snapshot(self, profile_id: str, raw: object) -> tuple[AssistantSession, ...]:
         schema_version = raw.get("schema_version") if isinstance(raw, dict) else None
         if (
             not isinstance(raw, dict)
@@ -259,6 +235,84 @@ class AssistantSessionStore:
                 )
             )
         return tuple(sorted(result, key=lambda item: (not item.pinned, -item.updated_at)))
+
+    def _read_snapshot(self, source: Path, profile_id: str) -> tuple[AssistantSession, ...]:
+        if source.stat().st_size > _MAX_FILE_BYTES:
+            raise ValueError("Session snapshot exceeds size limit")
+        raw = json.loads(source.read_text(encoding="utf-8"))
+        return self._decode_snapshot(profile_id, raw)
+
+    def save(self, profile_id: str, sessions: Iterable[AssistantSession]) -> Path:
+        profile_id = self._profile(profile_id)
+        rows = list(sessions)
+        if len(rows) > _MAX_SESSIONS:
+            raise ValueError("Too many sessions")
+        encoded = [self._encode(item, profile_id) for item in rows]
+        ids = [item["session_id"] for item in encoded]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Duplicate session IDs")
+
+        payload = json.dumps(
+            {
+                "schema_version": _SCHEMA_VERSION,
+                "profile_id": profile_id,
+                "sessions": encoded,
+            },
+            ensure_ascii=False,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+        if len(payload) > _MAX_FILE_BYTES:
+            raise ValueError("Session snapshot exceeds size limit")
+
+        self._directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        try:
+            os.chmod(self._directory, 0o700)
+        except OSError:
+            pass
+
+        destination = self._path(profile_id)
+        backup = self._backup_path(profile_id)
+        # Rotate only a validated primary snapshot; never replace a known-good
+        # backup with corrupt bytes.
+        try:
+            self._read_snapshot(destination, profile_id)
+            previous_bytes = destination.read_bytes()
+        except FileNotFoundError:
+            previous_bytes = None
+        except (OSError, UnicodeError, json.JSONDecodeError, RecursionError, ValueError):
+            previous_bytes = None
+        if previous_bytes is not None:
+            self._atomic_write(backup, previous_bytes)
+
+        self._atomic_write(destination, payload)
+        self._recovered_profiles.discard(profile_id)
+        return destination
+
+    def load(self, profile_id: str) -> tuple[AssistantSession, ...]:
+        profile_id = self._profile(profile_id)
+        source = self._path(profile_id)
+        backup = self._backup_path(profile_id)
+        try:
+            return self._read_snapshot(source, profile_id)
+        except FileNotFoundError as primary_error:
+            try:
+                restored = self._read_snapshot(backup, profile_id)
+            except FileNotFoundError:
+                return ()
+            except (OSError, UnicodeError, json.JSONDecodeError, RecursionError, ValueError) as backup_error:
+                raise ValueError("Primary and backup session snapshots are unavailable or corrupt") from backup_error
+            self._recovered_profiles.add(profile_id)
+            return restored
+        except (OSError, UnicodeError, json.JSONDecodeError, RecursionError, ValueError) as primary_error:
+            try:
+                restored = self._read_snapshot(backup, profile_id)
+            except (OSError, UnicodeError, json.JSONDecodeError, RecursionError, ValueError) as backup_error:
+                raise ValueError("Primary and backup session snapshots are corrupt or unreadable") from primary_error
+            self._recovered_profiles.add(profile_id)
+            return restored
+
+ambda item: (not item.pinned, -item.updated_at)))
 
     def delete(self, profile_id: str) -> bool:
         try:
