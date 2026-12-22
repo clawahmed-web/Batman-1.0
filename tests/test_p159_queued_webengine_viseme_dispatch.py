@@ -85,8 +85,10 @@ class QueuedWebEngineVisemeDispatchTests(unittest.TestCase):
             for node in ast.walk(TREE)
             if isinstance(node, ast.Assign)
             and isinstance(node.value, ast.Call)
-            and isinstance(node.value.func, ast.Attribute)
-            and node.value.func.attr == "pyqtSignal"
+            and (
+                (isinstance(node.value.func, ast.Name) and node.value.func.id == "pyqtSignal")
+                or (isinstance(node.value.func, ast.Attribute) and node.value.func.attr == "pyqtSignal")
+            )
             and node.targets and isinstance(node.targets[0], ast.Name)
         }
         self.assertTrue({"_viseme_push_sig", "_viseme_clear_sig"} <= signal_names)
