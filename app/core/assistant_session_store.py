@@ -292,6 +292,11 @@ class AssistantSessionStore:
                     destination.unlink(missing_ok=True)
                     raise ValueError("Legacy recovery backup verification failed")
                 copied += 1
+            except FileExistsError:
+                # A conflicting archive for one profile must not prevent
+                # unrelated valid profiles from being migrated on this run.
+                skipped += 1
+                continue
             except (UnicodeError, json.JSONDecodeError, RecursionError, ValueError):
                 skipped += 1
         return (copied, skipped)
