@@ -54,6 +54,14 @@ class StorageQuotaTests(unittest.TestCase):
         self.manager.set_quota(80)
         self.assertTrue(self.manager.snapshot().full)
 
+
+    def test_warning_threshold_can_be_updated_without_changing_quota(self):
+        (self.root / "warning.bin").write_bytes(b"x" * 75)
+        self.manager.set_warning_ratio(0.75)
+        usage = self.manager.snapshot()
+        self.assertTrue(usage.warning)
+        self.assertEqual(usage.quota_bytes, 100)
+
     def test_reservation_rejects_over_quota_without_deleting_data(self):
         original = self.root / "keep.txt"
         original.write_bytes(b"keep")
