@@ -1,15 +1,15 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Mainline
-- Latest merged patch: P171 / PR #182.
-- Merge commit: `3fb47aa12937e7dc2643058e70b20694e6b08149`.
+- Latest merged patch: P172 / PR #184.
+- Merge commit: `dc82c57c98f9f36f3f830419c8ced603ed197e20`.
+- P172 exact-head validation: 54/54 workflows passed.
 - P171 exact-head validation: 52/52 workflows passed.
-- P170 remains merged: 43/43 exact-head workflows passed.
 
 ## Active development
-- P172: `qa/p172-main-window-accessibility-clean`, PR #183.
-- Adds accessible metadata to main-window navigation, command entry/send, microphone/interruption, quick drawer and daily controls.
-- Focused P172 Ubuntu/Windows workflow passed on equivalent code; exact-head broad CI is being rerun on the clean branch.
+- P173: clean main-based branch `qa/p173-provider-panel-accessibility-clean`; provider panel accessibility metadata and AST tests added.
+- P174: `qa/p174-audio-device-panel-accessibility-clean`, stacked on P173; audio device panel accessibility metadata and AST tests added.
+- Exact-head Ubuntu/Windows checks pending.
 
 ## Whole-product scope
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
