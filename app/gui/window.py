@@ -143,6 +143,11 @@ class MainWindow(QMainWindow):
         self._agent_dispatcher = None
         self._agent_task_panel = None
         self._assistant_session_registry = None
+        self._assistant_storage_settings = None
+        self._assistant_storage_settings_store = None
+        self._assistant_storage_quota_manager = None
+        self._assistant_archive_quota_manager = None
+        self._assistant_archive_store = None
         self._assistant_conversation_service = None
         self._assistant_conversation_hub = None
         self._assistant_conversation_windows = {}
@@ -3736,10 +3741,62 @@ class MainWindow(QMainWindow):
             from gui.assistant_conversations import AssistantConversationHub
 
             profiles = initialize_profiles()
+            from PyQt6.QtWidgets import QDialog
+            from core.paths import config_dir, data
+            from core.storage_settings import (
+                LibraryStorageSettings,
+                LibraryStorageSettingsStore,
+            )
+            from core.storage_quota import StorageQuotaManager
+            from gui.storage_settings_dialog import StorageSettingsDialog
+
+            settings_store = LibraryStorageSettingsStore(config_dir() / "storage.json")
+            try:
+                storage_settings = settings_store.load()
+            except (OSError, ValueError) as exc:
+                QMessageBox.warning(
+                    self,
+                    "Storage settings unavailable",
+                    "BATMAN could not safely read its Library settings. "
+                    "No new storage location will be selected automatically. "
+                    + str(exc),
+                )
+                return
+            if storage_settings is None:
+                defaults = LibraryStorageSettings(
+                    conversation_root=str(data("conversations").resolve()),
+                    conversation_quota_bytes=10 * 1024 ** 3,
+                    archive_root=str(data("deleted_archive").resolve()),
+                    archive_quota_bytes=5 * 1024 ** 3,
+                    backup_root=str(data("conversation_backups").resolve()),
+                    backup_quota_bytes=5 * 1024 ** 3,
+                )
+                setup_dialog = StorageSettingsDialog(
+                    settings_store, defaults=defaults, parent=self
+                )
+                if setup_dialog.exec() != QDialog.DialogCode.Accepted:
+                    return
+                storage_settings = setup_dialog.settings
+
+            self._assistant_storage_settings = storage_settings
+            self._assistant_storage_settings_store = settings_store
+            if self._assistant_storage_quota_manager is None:
+                self._assistant_storage_quota_manager = StorageQuotaManager(
+                    storage_settings.conversation_root,
+                    storage_settings.conversation_quota_bytes,
+                    warning_ratio=storage_settings.warning_ratio,
+                )
+            else:
+                self._assistant_storage_quota_manager.set_quota(
+                    storage_settings.conversation_quota_bytes
+                )
+
             if self._assistant_session_registry is None:
                 from core.assistant_session_store import AssistantSessionStore
-                from core.paths import data
-                session_store = AssistantSessionStore(data("conversations"))
+                session_store = AssistantSessionStore(
+                    storage_settings.conversation_root,
+                    quota_manager=self._assistant_storage_quota_manager,
+                )
                 self._assistant_session_registry = AssistantSessionRegistry(
                     store=session_store,
                     restore_profiles=tuple(profiles),
@@ -3768,6 +3825,11 @@ class MainWindow(QMainWindow):
                     on_rename=self._refresh_assistant_conversation_title,
                     on_clear=self._clear_assistant_conversation_history,
                     can_delete=self._can_delete_assistant_conversation,
+                    on_storage_settings=self._open_assistant_storage_settings,
+                    storage_quota_manager=self._assistant_storage_quota_manager,
+                    archive_before_delete=self._archive_assistant_conversation,
+                    on_open_archive=self._open_assistant_archive,
+                    on_manage_storage=self._open_assistant_storage_review,
                     selected_profile=get_active_profile().id,
                     parent=self,
                 )
@@ -3781,6 +3843,166 @@ class MainWindow(QMainWindow):
                 f"Could not open independent conversations ({type(exc).__name__}). "
                 "Check the local conversations folder permissions and assistant profile configuration.",
             )
+
+    def _open_assistant_storage_review(self):
+        """Let the user select specific conversations for safe manual cleanup."""
+        from core.assistant_profiles import initialize_profiles
+        from gui.storage_review_dialog import StorageReviewDialog
+
+        settings = getattr(self, "_assistant_storage_settings", None)
+        registry = getattr(self, "_assistant_session_registry", None)
+        if settings is None or registry is None:
+            QMessageBox.warning(
+                self, "Storage review unavailable",
+                "Open Conversations first to load the Library.",
+            )
+            return
+        try:
+            dialog = StorageReviewDialog(
+                registry,
+                initialize_profiles(),
+                settings,
+                self._archive_assistant_conversation,
+                self._can_delete_assistant_conversation,
+                self._forget_assistant_conversation,
+                parent=self,
+            )
+            dialog.exec()
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Storage review unavailable", str(exc))
+        hub = getattr(self, "_assistant_conversation_hub", None)
+        if hub is not None:
+            hub.refresh()
+
+    def _get_assistant_archive_store(self):
+        settings = getattr(self, "_assistant_storage_settings", None)
+        if settings is None or not settings.archive_root:
+            raise RuntimeError("Choose a deleted-conversation archive folder in Storage Settings.")
+        from core.conversation_archive import ConversationArchiveStore
+        from core.storage_quota import StorageQuotaManager
+
+        if self._assistant_archive_quota_manager is None:
+            self._assistant_archive_quota_manager = StorageQuotaManager(
+                settings.archive_root,
+                settings.archive_quota_bytes or settings.conversation_quota_bytes,
+                warning_ratio=settings.warning_ratio,
+            )
+        if self._assistant_archive_store is None:
+            self._assistant_archive_store = ConversationArchiveStore(
+                settings.archive_root,
+                quota_manager=self._assistant_archive_quota_manager,
+            )
+        return self._assistant_archive_store
+
+    def _archive_assistant_conversation(self, session):
+        """Create and verify an archive copy before the hub deletes a live session."""
+        from core.assistant_profiles import initialize_profiles
+
+        profile = initialize_profiles().get(session.profile_id)
+        assistant_name = str(getattr(profile, "display_name", session.profile_id))
+        return self._get_assistant_archive_store().archive(
+            session, assistant_name=assistant_name
+        )
+
+    def _open_assistant_archive(self):
+        """Browse archived copies without mixing them into live conversation history."""
+        from gui.conversation_archive_dialog import ConversationArchiveDialog
+
+        try:
+            dialog = ConversationArchiveDialog(
+                self._get_assistant_archive_store(),
+                self._assistant_session_registry,
+                self._open_assistant_conversation,
+                parent=self,
+            )
+            dialog.exec()
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Archive unavailable", str(exc))
+        hub = getattr(self, "_assistant_conversation_hub", None)
+        if hub is not None:
+            hub.refresh()
+
+    def _open_assistant_storage_settings(self):
+        """Change quotas immediately; migrate one location only after verification."""
+        from PyQt6.QtWidgets import QDialog
+        from core.storage_quota import StorageQuotaManager
+        from gui.storage_settings_dialog import StorageSettingsDialog
+
+        settings = getattr(self, "_assistant_storage_settings", None)
+        settings_store = getattr(self, "_assistant_storage_settings_store", None)
+        if settings is None or settings_store is None:
+            QMessageBox.warning(
+                self, "Storage settings unavailable",
+                "Open Conversations again to initialize the Library settings.",
+            )
+            return
+        if any(getattr(window, "_busy", False) for window in self._assistant_conversation_windows.values()):
+            QMessageBox.warning(
+                self, "Storage migration unavailable",
+                "Wait for every active assistant response to finish before changing a storage location.",
+            )
+            return
+
+        dialog = StorageSettingsDialog(
+            settings_store,
+            current=settings,
+            allow_location_change=True,
+            parent=self,
+        )
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+
+        updated = dialog.settings
+        conversation_changed = updated.conversation_root != settings.conversation_root
+        archive_changed = updated.archive_root != settings.archive_root
+        self._assistant_storage_settings = updated
+
+        if conversation_changed:
+            # All session mutations are persisted synchronously. Close old views
+            # and rebuild the registry from the verified destination on next open.
+            for window in list(self._assistant_conversation_windows.values()):
+                window.close()
+                window.deleteLater()
+            self._assistant_conversation_windows.clear()
+            old_hub = self._assistant_conversation_hub
+            self._assistant_conversation_hub = None
+            if old_hub is not None:
+                old_hub.close()
+                old_hub.deleteLater()
+            self._assistant_session_registry = None
+            self._assistant_conversation_service = None
+            self._assistant_storage_quota_manager = StorageQuotaManager(
+                updated.conversation_root,
+                updated.conversation_quota_bytes,
+                warning_ratio=updated.warning_ratio,
+            )
+            QMessageBox.information(
+                self,
+                "Conversation storage migrated",
+                "The new conversation folder was copied and verified. The previous folder "
+                "was retained. Reopen Conversations to load the verified destination.",
+            )
+            return
+
+        self._assistant_storage_quota_manager.set_quota(
+            updated.conversation_quota_bytes
+        )
+        self._assistant_storage_quota_manager.set_warning_ratio(
+            updated.warning_ratio
+        )
+        if archive_changed:
+            self._assistant_archive_store = None
+            self._assistant_archive_quota_manager = None
+        elif self._assistant_archive_quota_manager is not None:
+            self._assistant_archive_quota_manager.set_quota(
+                updated.archive_quota_bytes or updated.conversation_quota_bytes
+            )
+            self._assistant_archive_quota_manager.set_warning_ratio(
+                updated.warning_ratio
+            )
+        hub = getattr(self, "_assistant_conversation_hub", None)
+        if hub is not None:
+            hub.refresh()
 
     def _clear_assistant_conversation_history(self, session):
         """Clear one transcript without racing an active provider request."""

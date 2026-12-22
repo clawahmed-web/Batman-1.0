@@ -11,6 +11,7 @@ import json
 import math
 import os
 import tempfile
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Iterable
 
@@ -32,10 +33,25 @@ _MAX_FILE_BYTES = 16 * 1024 * 1024
 class AssistantSessionStore:
     """Save and restore one profile's sessions in a caller-selected directory."""
 
-    def __init__(self, directory: str | os.PathLike[str]) -> None:
+    def __init__(
+        self,
+        directory: str | os.PathLike[str],
+        *,
+        quota_manager=None,
+    ) -> None:
         if directory is None:
             raise ValueError("A caller-selected storage directory is required")
         self._directory = Path(directory).expanduser()
+        self._quota_manager = quota_manager
+        if quota_manager is not None:
+            reserve = getattr(quota_manager, "reserve", None)
+            root = getattr(quota_manager, "root", None)
+            if not callable(reserve) or root is None:
+                raise ValueError("quota_manager must provide root and reserve")
+            library_root = Path(root).expanduser().resolve()
+            storage_directory = self._directory.resolve()
+            if storage_directory != library_root and library_root not in storage_directory.parents:
+                raise ValueError("Session storage must be inside the quota-managed library")
         self._recovered_profiles: set[str] = set()
 
     @staticmethod
@@ -122,6 +138,13 @@ class AssistantSessionStore:
             "pinned": session.pinned,
             "messages": messages,
         }
+
+    @staticmethod
+    def _existing_size(path: Path) -> int:
+        try:
+            return path.stat().st_size
+        except FileNotFoundError:
+            return 0
 
     def _backup_path(self, profile_id: str) -> Path:
         return self._path(profile_id).with_suffix(".json.bak")
@@ -321,8 +344,17 @@ class AssistantSessionStore:
             )
             primary_committed = False
             try:
-                self._atomic_write(backup, payload)
-                self._atomic_write(destination, payload)
+                reservation = (
+                    self._quota_manager.reserve(
+                        max(0, len(payload) * 2
+                            - self._existing_size(backup)
+                            - self._existing_size(destination))
+                    )
+                    if self._quota_manager is not None else nullcontext()
+                )
+                with reservation:
+                    self._atomic_write(backup, payload)
+                    self._atomic_write(destination, payload)
                 primary_committed = True
                 clearing_marker.unlink()
             except Exception:
@@ -357,9 +389,20 @@ class AssistantSessionStore:
                 previous_bytes = None
             except (OSError, UnicodeError, json.JSONDecodeError, RecursionError, ValueError):
                 previous_bytes = None
+            reserve_bytes = len(payload) + (
+                len(previous_bytes) if previous_bytes is not None else 0
+            ) - self._existing_size(destination)
             if previous_bytes is not None:
-                self._atomic_write(backup, previous_bytes)
-        self._atomic_write(destination, payload)
+                reserve_bytes -= self._existing_size(backup)
+            reserve_bytes = max(0, reserve_bytes)
+            reservation = (
+                self._quota_manager.reserve(reserve_bytes)
+                if self._quota_manager is not None else nullcontext()
+            )
+            with reservation:
+                if previous_bytes is not None:
+                    self._atomic_write(backup, previous_bytes)
+                self._atomic_write(destination, payload)
         self._recovered_profiles.discard(profile_id)
         return destination
 

@@ -1,3 +1,61 @@
+## P208.5 follow-up hardening (22 December 2026)
+- Fixed P206's AST regression test: its class filter referenced the comprehension variable before binding. This was the cause of the P208.4 Ubuntu/Windows CI failure; the correction is committed on both the P208.4 base branch and the P208.5 branch.
+- Protected Library folders now mark every descendant file as protected in inventory, not just the folder entry or an exact file path.
+- Archive retries are idempotent when the exact same conversation and assistant metadata already exist. A different copy under the same conversation ID is never overwritten.
+- P208.5 regression matrix now contains 128 test methods per pass (384 test-method executions per OS (768 across Ubuntu and Windows)). Latest exact-head runs are queued; results are not yet green.
+
+## P208.5 manual storage review and clear-history protection
+- Added a size-aware Manage Storage dialog listing active conversations across assistants, largest estimated size first, with explicit checkboxes.
+- It reports measured usage against independent conversation/archive/backup quotas and supports two explicit actions: Archive & Delete Selected, or Delete Selected Without Backup.
+- Pinned conversations are visibly marked and are included only when individually selected; confirmation states when pinned items are included.
+- Archive failure skips that conversation in the Archive & Delete operation; it is never silently deleted without a backup.
+- Clear History now offers Archive then Clear, Clear without archive, or Cancel. Archive failure blocks clearing unless the user explicitly chooses the no-backup path.
+
+## P208.5 archive and verified migration integration
+- Added a per-conversation archive store separate from active session JSON and assistant memory. Archive entries retain the assistant display name and profile ID, conversation ID, title, timestamps, pin state and full transcript.
+- Archive writes use a temporary file, no-overwrite publication, quota reservation, reopen/validation, and comparison with the source session before success is returned.
+- Conversation deletion now offers **Archive then delete**, **Delete without archive**, or Cancel. If archiving fails, deletion remains blocked unless the user explicitly confirms proceeding without a backup.
+- Added archive search, restore with original conversation identity, Markdown export, and separately confirmed permanent archive deletion.
+- Storage Settings now permits one-at-a-time location migration using the existing copy/verify/switch service. Destination free space and category quota are checked first; every copied file is size/hash verified; source is retained. Conversation migration closes old views and reloads from the new root on next open.
+- Clear-history/assistant deletion archive prompts and full manual storage review remain outstanding.
+
+## P208.5 first-run UI wiring
+- Added a first-run Library Storage dialog for conversation, deleted-archive and recovery-backup folders, each with a configurable quota.
+- The dialog displays measured usage and physical free space for each selected volume; quota warning threshold is configurable.
+- Conversation hub now shows current conversation-library usage and remaining quota. New conversations pause when the quota is full or usage cannot be measured safely; quota can be raised from Storage Settings.
+- Existing storage roots are read-only in the settings dialog until verified migration is implemented. This prevents changing the configured path while the live registry still writes to the old directory.
+- Manual item-by-item Library cleanup remains outstanding. Archive-before-delete and archive-before-clear are implemented, with verified copies, explicit delete/clear-without-backup fallback, archive search/restore/export and confirmed permanent archive deletion.
+
+## P208.5 persistent storage settings and quota hardening (22 December 2026)
+- Canonical location/quota settings are in `app/core/storage_settings.py`: conversation, archive and recovery-backup roots; independent optional quotas; warning ratio; strict schema versioning; atomic replacement.
+- The settings store rejects malformed/unknown schemas, symlink config files, oversized settings, and a config file located inside any managed data root.
+- Live, archive and backup roots must be absolute, distinct and non-overlapping. The user may select separate folders on the same drive or different drives.
+- `StorageQuotaManager` now provides per-category usage and reports reserved bytes in warning/remaining-capacity metrics. It inventories symlinks without following targets and fails closed for an unsafe library root.
+- P208.5 still does not include Settings UI, archive workflows, or quota enforcement for every application writer.
+
+# P208.5 extension — persistent storage preferences (22 December 2026)
+
+- Added `LibraryStorageSettings` and `LibraryStorageSettingsStore` for atomic, versioned persistence of the user-selected conversation, archive, and backup directories.
+- Conversation, archive, and backup roots are distinct and non-overlapping; each can have its own byte quota. Archive/backup locations and quotas remain optional until the user chooses them.
+- Corrupt, unknown-version, or malformed settings fail closed rather than silently resetting storage paths.
+- Added tests for round-trip persistence, missing/corrupt settings, overlapping paths, and atomic replacement.
+- Still no Settings UI, folder picker, migration, or archive copy/delete flow.
+
+## P208.5 integration follow-up (22 December 2026)
+- `AssistantSessionStore` now accepts an optional `StorageQuotaManager`, rejects a store directory outside the managed library, and reserves net growth before atomic snapshot writes.
+- Quota rejection flows through the registry rollback behavior; the new regression verifies the failed exchange is absent from both memory and disk.
+- The quota CI workflow now includes the existing session, persistence, recovery, and capacity suites on Ubuntu and Windows, three repetitions. The first P208.5 run passed before this integration; exact-head revalidation remains required.
+
+# P208.5 — Library storage quota foundation (22 December 2026)
+
+- Branch: `qa/p208-5-library-storage-quota`, stacked on P208.4 / PR #236.
+- Adds `StorageQuotaManager` with user-set byte quota, usage/remaining/reserved metrics, configurable warning threshold, and atomic reservations for cooperating writers.
+- Adds largest-first, category-aware inventory. Symlinks are not followed; symlink entries are counted by their own metadata.
+- Protected paths are surfaced in inventory for review workflows. This layer does not delete, move, or overwrite anything.
+- Adds a dedicated Ubuntu/Windows workflow with three-repeat focused tests.
+- This is a backend foundation only: Settings UI, persistent preference storage, full library categories, archive UX, and wiring into the session store are still pending.
+- Exact-head CI and implementation acceptance are not yet verified.
+
 # BATMAN 1.0 — continuation through P208.4
 
 - P173 / PR #188: latest integrated mainline patch.

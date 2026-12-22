@@ -194,7 +194,7 @@ class AssistantConversationWindow(QDialog):
 class AssistantConversationHub(QDialog):
     """Session switcher; each Open action creates or focuses an isolated window."""
 
-    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, can_delete=None, selected_profile=None, parent=None):
+    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, can_delete=None, on_storage_settings=None, storage_quota_manager=None, archive_before_delete=None, on_open_archive=None, on_manage_storage=None, selected_profile=None, parent=None):
         super().__init__(parent)
         self._registry = registry
         self._profiles = profiles
@@ -203,6 +203,12 @@ class AssistantConversationHub(QDialog):
         self._on_rename = on_rename or (lambda _session: None)
         self._on_clear = on_clear or (lambda _session: None)
         self._can_delete = can_delete or (lambda _session: True)
+        self._on_storage_settings = on_storage_settings
+        self._storage_quota_manager = storage_quota_manager
+        self._archive_before_delete = archive_before_delete
+        self._on_open_archive = on_open_archive
+        self._on_manage_storage = on_manage_storage
+        self._storage_blocked = False
         self.setWindowTitle("BATMAN — Conversations")
         self.setMinimumSize(430, 360)
         self.resize(500, 440)
@@ -238,6 +244,11 @@ class AssistantConversationHub(QDialog):
         )
         layout.addWidget(self._capacity_status)
 
+        self._storage_status = QLabel()
+        self._storage_status.setAccessibleName("Library storage usage and quota")
+        self._storage_status.setWordWrap(True)
+        layout.addWidget(self._storage_status)
+
         self._list = QListWidget()
         self._list.setAccessibleName("Saved conversations")
         self._list.setAccessibleDescription(
@@ -270,6 +281,22 @@ class AssistantConversationHub(QDialog):
         self._export.setAccessibleName("Export selected conversation")
         self._export.clicked.connect(self._export_selected)
         buttons.addWidget(self._export)
+        storage_buttons = QHBoxLayout()
+        self._storage_settings = QPushButton("STORAGE SETTINGS")
+        self._storage_settings.setAccessibleName("Open Library storage settings")
+        self._storage_settings.clicked.connect(self._open_storage_settings)
+        self._storage_settings.setEnabled(self._on_storage_settings is not None)
+        storage_buttons.addWidget(self._storage_settings)
+        self._archive_button = QPushButton("ARCHIVE")
+        self._archive_button.setAccessibleName("Open deleted conversations archive")
+        self._archive_button.clicked.connect(self._open_archive)
+        self._archive_button.setEnabled(self._on_open_archive is not None)
+        storage_buttons.addWidget(self._archive_button)
+        self._manage_storage = QPushButton("MANAGE STORAGE")
+        self._manage_storage.setAccessibleName("Review and manually clean up Library storage")
+        self._manage_storage.clicked.connect(self._manage_storage_clicked)
+        self._manage_storage.setEnabled(self._on_manage_storage is not None)
+        storage_buttons.addWidget(self._manage_storage)
         self._clear_history = QPushButton("CLEAR HISTORY")
         self._clear_history.setAccessibleName("Clear selected conversation history")
         self._clear_history.clicked.connect(self._clear_selected_history)
@@ -278,10 +305,49 @@ class AssistantConversationHub(QDialog):
         self._delete.clicked.connect(self._delete_selected)
         buttons.addWidget(self._delete)
         layout.addLayout(buttons)
+        layout.addLayout(storage_buttons)
         self.refresh()
 
     def _profile_id(self):
         return self._profile.currentData()
+
+    def _manage_storage_clicked(self):
+        if self._on_manage_storage is not None:
+            self._on_manage_storage()
+
+    def _open_archive(self):
+        if self._on_open_archive is not None:
+            self._on_open_archive()
+
+    def _refresh_storage_status(self):
+        manager = self._storage_quota_manager
+        if manager is None:
+            self._storage_status.setText("Library quota is not configured.")
+            self._storage_blocked = False
+            return
+        try:
+            usage = manager.snapshot()
+        except (OSError, ValueError, RuntimeError):
+            self._storage_status.setText(
+                "Library usage could not be measured safely. New conversations are disabled."
+            )
+            self._storage_blocked = True
+            return
+        used_gb = usage.used_bytes / (1024 ** 3)
+        quota_gb = usage.quota_bytes / (1024 ** 3)
+        remaining_gb = usage.remaining_bytes / (1024 ** 3)
+        state = " · WARNING" if usage.warning else ""
+        if usage.full:
+            state = " · FULL — new conversations paused"
+        self._storage_status.setText(
+            f"Conversation Library: {used_gb:.2f} / {quota_gb:.2f} GB · "
+            f"{remaining_gb:.2f} GB remaining{state}"
+        )
+        self._storage_blocked = usage.full
+
+    def _open_storage_settings(self):
+        if self._on_storage_settings is not None:
+            self._on_storage_settings()
 
     def refresh(self, *_):
         self._list.clear()
@@ -294,7 +360,11 @@ class AssistantConversationHub(QDialog):
             f"{len(sessions)} for this assistant · "
             f"{self._registry.total_sessions}/{self._registry.capacity} total sessions"
         )
-        self._new.setEnabled(self._registry.total_sessions < self._registry.capacity)
+        self._refresh_storage_status()
+        self._new.setEnabled(
+            self._registry.total_sessions < self._registry.capacity
+            and not self._storage_blocked
+        )
         for session in sessions:
             if query and query not in session.title.casefold():
                 continue
@@ -409,15 +479,41 @@ class AssistantConversationHub(QDialog):
         session = self._selected_session()
         if session is None or not session.messages:
             return
-        answer = QMessageBox.question(
-            self, "Clear conversation history",
-            "Permanently clear all messages in this conversation? "
-            "The conversation name, pin and session remain.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if answer != QMessageBox.StandardButton.Yes:
+        if not self._can_delete(session):
             return
+        prompt = QMessageBox(self)
+        prompt.setWindowTitle("Clear conversation history")
+        prompt.setText(
+            "Archive a verified copy of this conversation before clearing its messages?"
+        )
+        archive_button = prompt.addButton(
+            "Archive then clear", QMessageBox.ButtonRole.AcceptRole
+        )
+        clear_button = prompt.addButton(
+            "Clear without archive", QMessageBox.ButtonRole.DestructiveRole
+        )
+        prompt.addButton(QMessageBox.StandardButton.Cancel)
+        prompt.setDefaultButton(archive_button)
+        prompt.exec()
+        choice = prompt.clickedButton()
+        if choice not in (archive_button, clear_button):
+            return
+        if choice is archive_button:
+            try:
+                if self._archive_before_delete is None:
+                    raise RuntimeError("Conversation archive is not configured")
+                self._archive_before_delete(session)
+            except Exception as exc:
+                answer = QMessageBox.question(
+                    self,
+                    "Archive failed",
+                    "The archive copy could not be verified. The current history is intact. "
+                    "Do you explicitly want to clear it without a backup?\n\n" + str(exc),
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No,
+                )
+                if answer != QMessageBox.StandardButton.Yes:
+                    return
         try:
             updated = self._on_clear(session)
         except (RuntimeError, KeyError, ValueError) as exc:
@@ -476,22 +572,52 @@ class AssistantConversationHub(QDialog):
         session = self._selected_session()
         if session is None:
             return
-        answer = QMessageBox.question(
-            self, "Delete conversation",
-            "Delete this conversation and its in-memory history? This cannot be undone.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
+        if not self._can_delete(session):
+            return
+
+        prompt = QMessageBox(self)
+        prompt.setWindowTitle("Delete conversation")
+        prompt.setText(
+            "Create a verified archive copy before deleting this conversation?"
         )
-        if answer == QMessageBox.StandardButton.Yes:
+        archive_button = prompt.addButton(
+            "Archive then delete", QMessageBox.ButtonRole.AcceptRole
+        )
+        delete_button = prompt.addButton(
+            "Delete without archive", QMessageBox.ButtonRole.DestructiveRole
+        )
+        prompt.addButton(QMessageBox.StandardButton.Cancel)
+        prompt.setDefaultButton(archive_button)
+        prompt.exec()
+        choice = prompt.clickedButton()
+        if choice not in (archive_button, delete_button):
+            return
+
+        if choice is archive_button:
             try:
-                if not self._can_delete(session):
-                    return
-                deleted = self._registry.delete(
-                    session.session_id, profile_id=session.profile_id
+                if self._archive_before_delete is None:
+                    raise RuntimeError("Conversation archive is not configured")
+                self._archive_before_delete(session)
+            except Exception as exc:
+                answer = QMessageBox.question(
+                    self,
+                    "Archive failed",
+                    "The archive copy could not be verified. The conversation is still intact. "
+                    "Do you explicitly want to delete it without a backup?\n\n"
+                    + str(exc),
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No,
                 )
-            except (KeyError, ValueError, RuntimeError) as exc:
-                QMessageBox.warning(self, "Delete failed", str(exc))
-                return
-            if deleted:
-                self._on_delete(session.session_id)
-            self.refresh()
+                if answer != QMessageBox.StandardButton.Yes:
+                    return
+
+        try:
+            deleted = self._registry.delete(
+                session.session_id, profile_id=session.profile_id
+            )
+        except (KeyError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Delete failed", str(exc))
+            return
+        if deleted:
+            self._on_delete(session.session_id)
+        self.refresh()

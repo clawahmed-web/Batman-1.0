@@ -6,6 +6,7 @@ session ID; delegated AgentTaskRuntime jobs remain a separate workflow.
 """
 from __future__ import annotations
 
+import math
 import threading
 import time
 import uuid
@@ -364,6 +365,73 @@ class AssistantSessionRegistry:
                 self._sessions[session_id] = previous
                 raise RuntimeError("Conversation close state could not be saved") from exc
             return self._snapshot(session_id, row)
+
+
+    def restore_archived(self, session: AssistantSession) -> AssistantSession:
+        """Restore one validated archived session without changing its identity."""
+        if not isinstance(session, AssistantSession):
+            raise ValueError("A validated archived conversation is required")
+        profile_id = self._require_profile(session.profile_id)
+        session_id = self._session_id(session.session_id)
+        title = self._title(session.title)
+        if (
+            session.session_id != session_id
+            or type(session.pinned) is not bool
+            or not isinstance(session.messages, (tuple, list))
+            or len(session.messages) > self._max_messages
+        ):
+            raise ValueError("Archived conversation metadata is invalid")
+        for timestamp in (session.created_at, session.updated_at):
+            if (
+                isinstance(timestamp, bool)
+                or not isinstance(timestamp, (int, float))
+                or not math.isfinite(float(timestamp))
+                or timestamp < 0
+            ):
+                raise ValueError("Archived conversation timestamp is invalid")
+        if session.closed_at is not None and (
+            isinstance(session.closed_at, bool)
+            or not isinstance(session.closed_at, (int, float))
+            or not math.isfinite(float(session.closed_at))
+            or session.closed_at < 0
+        ):
+            raise ValueError("Archived conversation close timestamp is invalid")
+        for message in session.messages:
+            if (
+                not isinstance(message, SessionMessage)
+                or message.role not in _ALLOWED_ROLES
+                or not isinstance(message.content, str)
+                or not message.content.strip()
+                or len(message.content) > _MAX_MESSAGE_CHARS
+                or isinstance(message.created_at, bool)
+                or not isinstance(message.created_at, (int, float))
+                or not math.isfinite(float(message.created_at))
+                or message.created_at < 0
+            ):
+                raise ValueError("Archived conversation contains an invalid message")
+
+        with self._lock:
+            if session_id in self._sessions:
+                raise ValueError("This conversation is already active")
+            if len(self._sessions) >= self._max_sessions:
+                raise RuntimeError("Interactive session limit reached")
+            self._sessions[session_id] = {
+                "profile_id": profile_id,
+                "title": title,
+                "created_at": float(session.created_at),
+                "updated_at": float(session.updated_at),
+                "closed_at": (
+                    float(session.closed_at) if session.closed_at is not None else None
+                ),
+                "messages": list(session.messages),
+                "pinned": session.pinned,
+            }
+            try:
+                self._persist_profile(profile_id)
+            except Exception as exc:
+                self._sessions.pop(session_id, None)
+                raise RuntimeError("Archived conversation could not be restored") from exc
+            return self._snapshot(session_id, self._sessions[session_id])
 
     def delete(self, session_id: str, *, profile_id: str) -> bool:
         """Delete one session only when the owning assistant ID is supplied."""

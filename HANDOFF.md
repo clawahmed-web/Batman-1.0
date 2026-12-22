@@ -1,3 +1,97 @@
+## P208.5 latest engineering handoff (22 December 2026)
+- The prior P208.4 workflow failed because P206's AST test comprehension used the wrong class-variable name (node instead of cls). Fixed on both P208.4 and P208.5 branches.
+- Protected folder inventory now propagates protection to descendant files.
+- Conversation archive publication is idempotent for an exact existing copy, supporting retry after archive success/live-delete failure without overwriting a different transcript.
+- P208.5 test matrix now contains 128 test methods per pass (384 test-method executions per OS (768 across Ubuntu and Windows)).
+- Exact-head P208.4 and P208.5 workflows are queued; verify their logs before describing them as passing.
+- Assistant-profile removal archival and complete quota enforcement for all additional persistent writers remain pending.
+
+## P208.5 manual cleanup follow-up
+- Manage Storage now lists active conversations across profiles, largest estimated size first, with explicit checkboxes and pinned markers.
+- The user can choose Archive & Delete Selected or the separate Delete Selected Without Backup action; each action requires confirmation. Archive failures skip those items rather than deleting them.
+- Clear History now offers Archive then Clear, Clear without archive, or Cancel; archive failure blocks the clear unless the user explicitly chooses no backup.
+- Archive browser supports search, restore, Markdown export and confirmed permanent deletion.
+- Assistant-profile removal archive handling and non-session writer quota enforcement are still outstanding.
+- Exact-head CI for the latest expanded workflow is pending in the Actions queue.
+
+## P208.5 latest verification and safety note (22 December 2026)
+- Archive copies now validate their profile-folder hash and conversation-ID filename against the embedded snapshot; archive roots reject symlinked path components.
+- Archive records preserve assistant display name as well as profile ID, original conversation ID, title, timestamps and transcript.
+- Migration now accepts a validated settings override so a selected root and quota edits are committed together only after the destination copy is verified. Destination quota is preflighted before copy.
+- Added tests for archive path identity, symlinked archive roots, assistant display-name export, migration override, and source scan failure.
+- The latest PR head must pass the expanded Ubuntu/Windows workflow. Earlier queued/green runs do not certify this latest head.
+
+## P208.5 archive and migration implementation
+- Single-conversation delete now offers a verified archive copy before deleting the live record. Archive failure does not delete unless the user explicitly chooses the no-backup option.
+- Archive records preserve assistant display name/profile, session ID, title, created/updated/closed times, pin state and messages.
+- Archive browser supports search, restore, Markdown export and confirmed permanent deletion.
+- Settings can migrate one storage root at a time through staging copy, SHA-256 verification, quota/free-space preflight, settings switch after success, and source retention.
+- Conversation root migration closes existing conversation windows and resets the registry so the next Conversations open loads the verified destination.
+- Still pending: clear-history/assistant deletion archive prompts, item-level size-aware storage review/cleanup, and enforcement in non-session writers.
+- Exact-head P208.5 and stacked P208.4 workflows are still queued; do not claim latest CI green yet.
+
+## P208.5 UI update
+- First-run Conversations setup now displays a folder-and-quota dialog for live conversations, deleted archive and recovery backups.
+- The dialog reports used bytes and physical free space for each configured root.
+- Conversation hub shows live usage and remaining quota; it pauses new session creation when full or when storage cannot be scanned safely.
+- Storage Settings can change the conversation quota and warning threshold immediately.
+- Location fields are intentionally read-only after initial setup until the copy/verify/switch migration path is implemented.
+- Manual item-by-item Library cleanup UI remains outstanding. Archive-before-delete and archive-before-clear are implemented; archive search, restore, export and confirmed permanent deletion are available. Assistant-profile removal archival and live migration acceptance remain pending.
+
+# P208.5 latest implementation note (22 December 2026)
+
+- Persistent storage choices are consolidated in `app/core/storage_settings.py` (`LibraryStorageSettings`, `LibraryStorageSettingsStore`); no duplicate settings model remains in `storage_quota.py`.
+- Settings separate conversation, archive and backup roots, allow independent quotas, reject overlapping paths, validate schema/version, and use atomic replacement. Config files must remain outside managed data roots; symlink and oversized config files are rejected.
+- Quota manager reports category usage, remaining and reserved bytes, warnings, and protected inventory; it does not perform cleanup.
+- Session store supports optional quota-manager integration and blocks over-quota snapshot growth while preserving registry rollback.
+- The newest P208.5 changes and tests have been pushed to PR #237. Exact-head Ubuntu/Windows CI must be checked again; earlier green runs predate the latest settings and integration changes.
+- UI, archive-before-delete, restore/search/export, all-writer enforcement, and migration remain pending.
+
+# BATMAN 1.0 — P208.5 storage quota continuation (22 December 2026)
+
+## Branch and PR
+- Branch: `qa/p208-5-library-storage-quota`
+- PR: #237, draft, stacked on P208.4 / PR #236.
+- Do not merge out of order. P208.4 and earlier persistence prerequisites must merge first.
+- P208.5 adds a backend quota manager, category usage reporting, non-destructive inventory, protected-item flags, and quota reservations.
+- Session snapshot writes now accept an optional quota manager and reserve estimated net growth before writing primary/backup snapshots. A quota failure propagates through the registry's existing rollback path.
+- The manager scans without following symlinks, counts symlink directory entries themselves, and fails closed if it cannot scan the library completely.
+- No automatic deletion, overwrite, or move is implemented.
+
+## Validation status
+- An early Windows run exposed an incorrect test expectation about a quota with one byte remaining; the assertion was corrected to verify the remaining capacity and preserved snapshot.
+- The later run at exact head `f4b3c882e085fad8fdb5543fc29e2148e242d420` passed quota and P206 focused tests on Windows and Ubuntu, but it predates subsequent store integration and expanded regression coverage.
+- Current exact-head CI must be checked again. Do not describe P208.5 as fully green until all six persistence/quota regression suites pass on both operating systems at the same PR head.
+- Settings UI, persistent user preferences, archive/restore workflow, storage-location migration, physical disk-space preflight, and user-facing manual cleanup selection remain unimplemented.
+
+## Safety boundaries
+- Quota is enforced only for cooperating writers using reservations; it is not an OS-level disk quota and cannot prevent external applications from filling the drive.
+- Usage includes measured file entries, not filesystem allocation overhead.
+- The review inventory labels protected items but deliberately offers no destructive API. The UI must require explicit item selection and confirmation before delete/move/export.
+- Live conversations, deleted archive, and recovery backups must remain distinct categories and must be capacity-checked before copy/migration.
+
+---
+
+# BATMAN 1.0 — handoff update (22 December 2026)
+
+## P208.5 Library quota foundation
+- Active branch: `qa/p208-5-library-storage-quota`; draft PR #237, stacked on P208.4 / PR #236.
+- `app/core/storage_quota.py` implements user-configurable quota bytes, usage snapshots, remaining/reserved capacity, warning/full states, safe inventory, and cooperating-writer reservations.
+- `AssistantSessionStore` accepts an optional quota manager, verifies its storage path is inside the managed library, and reserves only net snapshot growth before atomic primary/backup writes.
+- A failed quota check propagates through the registry's existing rollback path, so an unaccepted exchange does not remain in memory.
+- Inventory is non-destructive. Protected paths are labels only; there is no automatic cleanup.
+- P208.5 CI initially passed on Ubuntu and Windows before session-store integration. The integration and expanded regression workflow have since changed; their exact-head result must be checked again.
+- P208.4's P206 AST test was corrected; latest P208.4 exact-head Ubuntu/Windows run succeeded. PR #236 remains unmerged pending dependency order and any remaining checks.
+
+## Still not implemented
+- Persistent quota settings and Settings UI.
+- UI to choose live storage and archive locations.
+- Archive-before-delete, restore/search/export archive, and permanent archive deletion.
+- Full category accounting across all app files and attachments.
+- Quota enforcement in every writer outside AssistantSessionStore.
+- Manual cleanup review screen, safe move/migration and destination verification.
+- Owner-device Windows acceptance.
+
 # BATMAN 1.0 — developer handoff through P208.4
 
 ## Current stack
