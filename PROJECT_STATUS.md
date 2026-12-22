@@ -4,19 +4,20 @@ Date: 22 December 2026
 
 ## Mainline
 - Branch: `main`
-- Commit: `0a1ac86c0297d1ffbeb9be778bc29242d7b394db`
-- Latest merged patch: P162
-- P162 PR #173 merged; all 46 exact-head pull-request workflows passed.
-- P106 PR #172 merged after all 62 exact-head pull-request workflows passed.
+- Commit: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`
+- Latest merged patch: P163
+- P163 PR #174 merged; all 48 exact-head pull-request workflows passed with zero failures, including dedicated Ubuntu/Windows tests, A02 Windows source Alpha, A03 portable Alpha and P027–P030 actual UI capture.
 
 ## Active work
-- Patch: P163 — detect edits to the active assistant profile.
-- Branch: `qa/p163-profile-edits-apply-restart`
-- Objective: compare the full persisted Profile record against the process-frozen Profile, not only the stable assistant ID. Refresh APPLY & RESTART after profile selection and after editing the running assistant's name/Persona/reference.
-- Exact-head CI is pending; do not merge until Ubuntu/Windows focused and relevant compatibility checks pass.
+- Patch: P164 — enforce unique assistant display names during edits.
+- Branch: `qa/p164-profile-edit-name-uniqueness`
+- Verified gap: `create_profile()` rejects case-insensitive duplicate display names, while `edit_profile()` previously allowed a rename to collide with another built-in or custom assistant.
+- Planned correction: apply the same uniqueness rule to edits, excluding the profile being edited; reject before persistence and prove failed edits leave the registry unchanged.
+- Dedicated Ubuntu/Windows workflow repeats P164, P071, P067 and P163 profile regressions three times.
 
 ## Interface and acceptance
-- P162 provides a confirmed graceful APPLY & RESTART path through the existing runtime shutdown and process handoff boundary.
+- P162 provides confirmed graceful APPLY & RESTART through the existing runtime shutdown and process handoff.
+- P163 ensures edits to the active profile's display name, Persona instructions and saved Persona reference expose the restart action; identity remains frozen until restart.
 - Persona, Avatar and assistant identity remain separate.
 - Profile/Persona changes remain restart-to-apply. No live profile switching or independent simultaneous desktop chat sessions are claimed.
 - Multi-recipient delegation is not shared memory, shared conversation or automatic result forwarding.
@@ -25,6 +26,6 @@ Date: 22 December 2026
 - Autonomous Self-Development Engine remains deferred until the interface is complete and accepted.
 
 ## Next
-1. Complete exact-head P163 Ubuntu/Windows and compatibility CI.
-2. Merge P163 only after all required checks pass.
+1. Complete exact-head P164 Ubuntu/Windows tests and compatibility regressions.
+2. Merge P164 only after all required checks pass.
 3. Continue source/test-based interface work; keep owner-device acceptance distinct from CI.
