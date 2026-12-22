@@ -139,6 +139,13 @@ class AssistantSessionStore:
             "messages": messages,
         }
 
+    @staticmethod
+    def _existing_size(path: Path) -> int:
+        try:
+            return path.stat().st_size
+        except FileNotFoundError:
+            return 0
+
     def _backup_path(self, profile_id: str) -> Path:
         return self._path(profile_id).with_suffix(".json.bak")
 
@@ -338,7 +345,11 @@ class AssistantSessionStore:
             primary_committed = False
             try:
                 reservation = (
-                    self._quota_manager.reserve(len(payload) * 2)
+                    self._quota_manager.reserve(
+                        max(0, len(payload) * 2
+                            - self._existing_size(backup)
+                            - self._existing_size(destination))
+                    )
                     if self._quota_manager is not None else nullcontext()
                 )
                 with reservation:
@@ -378,7 +389,12 @@ class AssistantSessionStore:
                 previous_bytes = None
             except (OSError, UnicodeError, json.JSONDecodeError, RecursionError, ValueError):
                 previous_bytes = None
-            reserve_bytes = len(payload) + (len(previous_bytes) if previous_bytes is not None else 0)
+            reserve_bytes = len(payload) + (
+                len(previous_bytes) if previous_bytes is not None else 0
+            ) - self._existing_size(destination)
+            if previous_bytes is not None:
+                reserve_bytes -= self._existing_size(backup)
+            reserve_bytes = max(0, reserve_bytes)
             reservation = (
                 self._quota_manager.reserve(reserve_bytes)
                 if self._quota_manager is not None else nullcontext()
