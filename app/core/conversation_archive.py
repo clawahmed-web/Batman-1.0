@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import tempfile
 import time
@@ -82,6 +83,7 @@ class ConversationArchiveStore:
         if (
             isinstance(archived_at, bool)
             or not isinstance(archived_at, (int, float))
+            or not math.isfinite(float(archived_at))
             or archived_at < 0
         ):
             raise ValueError("Invalid archive timestamp")
@@ -113,11 +115,8 @@ class ConversationArchiveStore:
         ).encode("utf-8")
         if len(payload) > _MAX_ARCHIVE_BYTES:
             raise ValueError("Conversation is too large to archive")
-        destination.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        try:
-            os.chmod(destination.parent, 0o700)
-        except OSError:
-            pass
+        self._ensure_safe_directory(self._directory)
+        self._ensure_safe_directory(destination.parent)
 
         reservation = (
             self._quota_manager.reserve(len(payload))
@@ -128,11 +127,28 @@ class ConversationArchiveStore:
         else:
             with reservation:
                 self._write_new(destination, payload)
-        archived = self._decode(destination)
-        if archived.session != session:
+        try:
+            archived = self._decode(destination)
+            if archived.session != session:
+                raise ValueError("Archive verification did not match the source conversation")
+        except Exception:
             destination.unlink(missing_ok=True)
-            raise ValueError("Archive verification did not match the source conversation")
+            raise
         return archived
+
+    @staticmethod
+    def _ensure_safe_directory(directory: Path) -> None:
+        try:
+            info = directory.lstat()
+        except FileNotFoundError:
+            directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+            info = directory.lstat()
+        if directory.is_symlink() or not directory.is_dir():
+            raise ValueError("Archive directories must be real directories, not symlinks")
+        try:
+            os.chmod(directory, 0o700)
+        except OSError:
+            pass
 
     @staticmethod
     def _write_new(destination: Path, payload: bytes) -> None:
@@ -166,10 +182,12 @@ class ConversationArchiveStore:
                     pass
 
     def list_archives(self, profile_id: str | None = None) -> tuple[ArchivedConversation, ...]:
-        if not self._directory.exists():
+        try:
+            self._directory.lstat()
+        except FileNotFoundError:
             return ()
-        if self._directory.is_symlink():
-            raise ValueError("Archive root cannot be a symbolic link")
+        if self._directory.is_symlink() or not self._directory.is_dir():
+            raise ValueError("Archive root must be a real directory, not a symlink")
         profile_folder = self._profile_folder(profile_id) if profile_id is not None else None
         folders = (
             [self._directory / profile_folder]
