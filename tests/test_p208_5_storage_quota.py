@@ -428,8 +428,70 @@ class StorageQuotaTests(unittest.TestCase):
         )
         migrated_store._atomic_write(migrated_store._deleted_path("jarvis"), b"deleted")
         self.assertEqual(migrated_store.migrate_legacy_backups(), (0, 1))
-        self.assertTrue(legacy_path.exists())
+        self.assertFalse(legacy_path.exists())
+        self.assertFalse(migrated_store._path("jarvis").exists())
         self.assertFalse(migrated_store._backup_path("jarvis").exists())
+        self.assertEqual(migrated_store.load("jarvis"), ())
+
+    def test_delete_with_external_backup_root_removes_legacy_backup_copy(self):
+        conversation_root = self.root / "Conversations"
+        backup_root = self.root.parent / "RecoveryBackups"
+        legacy_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+        )
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=legacy_store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis", title="Delete legacy copy")
+        registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        legacy_backup = legacy_store._backup_path("jarvis")
+        external_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+            backup_directory=backup_root,
+            backup_quota_manager=StorageQuotaManager(backup_root, 8192),
+        )
+        self.assertEqual(external_store.migrate_legacy_backups(), (1, 0))
+        self.assertTrue(legacy_backup.exists())
+        self.assertTrue(external_store.delete("jarvis"))
+        self.assertFalse(legacy_backup.exists())
+        self.assertFalse(external_store._path("jarvis").exists())
+        self.assertFalse(external_store._backup_path("jarvis").exists())
+        self.assertEqual(external_store.load("jarvis"), ())
+
+    def test_clear_history_removes_legacy_backup_copy_after_new_snapshots_commit(self):
+        conversation_root = self.root / "Conversations"
+        backup_root = self.root.parent / "RecoveryBackups"
+        legacy_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+        )
+        registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=legacy_store,
+            restore_profiles=("jarvis",),
+        )
+        session = registry.create("jarvis", title="Clear legacy copy")
+        registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        legacy_backup = legacy_store._backup_path("jarvis")
+        self.assertTrue(legacy_backup.exists())
+        external_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+            backup_directory=backup_root,
+            backup_quota_manager=StorageQuotaManager(backup_root, 8192),
+        )
+        external_store.save("jarvis", (), preserve_backup=False)
+        self.assertFalse(legacy_backup.exists())
+        self.assertFalse(external_store._clearing_path("jarvis").exists())
+        self.assertEqual(external_store.load("jarvis"), ())
 
     def test_reserved_bytes_are_included_in_warning_ratio(self):
         with self.manager.reserve(85):
