@@ -111,7 +111,7 @@ class StorageMigrationService:
             raise StorageMigrationError("Migration recovery journal directory is unsafe")
         results = []
         for path in sorted(directory.glob("*.json")):
-            if path.is_symlink() or not re.fullmatch(r"[a-f0-9]{32}\\.json", path.name):
+            if path.is_symlink() or not re.fullmatch(r"[a-f0-9]{32}\.json", path.name):
                 continue
             try:
                 record = json.loads(path.read_text(encoding="utf-8"))
