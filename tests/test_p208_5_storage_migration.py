@@ -53,6 +53,23 @@ class StorageMigrationTests(unittest.TestCase):
         self.assertTrue((self.source / "one.txt").exists())
         self.assertEqual(self.store.load(), self.settings)
 
+
+    def test_destination_category_quota_is_checked_before_copy(self):
+        (self.source / "data.bin").write_bytes(b"x" * 200)
+        too_small = LibraryStorageSettings(
+            conversation_root=str(self.source),
+            conversation_quota_bytes=100,
+        )
+        self.store.save(too_small)
+        target = self.parent / "too-small-quota"
+        with self.assertRaisesRegex(StorageMigrationError, "quota is too small"):
+            StorageMigrationService(self.store, safety_margin_bytes=0).migrate(
+                "conversations", target
+            )
+        self.assertTrue((self.source / "data.bin").exists())
+        self.assertFalse(target.exists())
+        self.assertEqual(self.store.load(), too_small)
+
     def test_existing_destination_is_never_overwritten(self):
         (self.source / "one.txt").write_text("source", encoding="utf-8")
         target = self.parent / "already-there"
