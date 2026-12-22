@@ -180,7 +180,7 @@ class StorageSettingsDialog(QDialog):
         if operation == "discard":
             confirmation = QMessageBox.warning(
                 self, "Permanently discard copied folder?",
-                "This permanently removes only the verified destination copy. "
+                f"This permanently removes the verified destination copy at:\n{record['destination']}\n\n"
                 "The original configured folder remains active and is not deleted. "
                 "Continue?",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
