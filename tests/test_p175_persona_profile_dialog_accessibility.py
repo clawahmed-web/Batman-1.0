@@ -40,7 +40,7 @@ class PersonaProfileDialogAccessibilityTests(unittest.TestCase):
         ):
             with self.subTest(label=label):
                 self.assertIn(label, source)
-        self.assertIn("linked assistant instruction copies are preserved", source)
+        self.assertIn("preserving their copied instructions", source)
         self.assertIn("selected saved Persona to the assistant profile editor", source)
 
     def test_create_profile_fields_and_actions_are_named(self):
