@@ -229,6 +229,7 @@ class AssistantConversationHub(QDialog):
             "Sessions are listed only for the selected assistant profile."
         )
         self._list.itemDoubleClicked.connect(self._open_selected)
+        self._list.currentItemChanged.connect(lambda *_: self._sync_pin_button())
         layout.addWidget(self._list, 1)
 
         buttons = QHBoxLayout()
@@ -246,6 +247,10 @@ class AssistantConversationHub(QDialog):
         self._rename.setAccessibleName("Rename selected conversation")
         self._rename.clicked.connect(self._rename_selected)
         buttons.addWidget(self._rename)
+        self._pin = QPushButton("PIN")
+        self._pin.setAccessibleName("Pin selected conversation")
+        self._pin.clicked.connect(self._toggle_pin_selected)
+        buttons.addWidget(self._pin)
         self._delete = QPushButton("DELETE")
         self._delete.clicked.connect(self._delete_selected)
         buttons.addWidget(self._delete)
@@ -265,14 +270,39 @@ class AssistantConversationHub(QDialog):
             if query and query not in session.title.casefold():
                 continue
             state = " · CLOSED" if session.closed_at else ""
+            pin_mark = "★ " if session.pinned else ""
             item = QListWidgetItem(
-                f"{session.title}  ·  {len(session.messages)} messages{state}"
+                f"{pin_mark}{session.title}  ·  {len(session.messages)} messages{state}"
             )
             item.setData(Qt.ItemDataRole.UserRole, session.session_id)
             item.setToolTip(
                 f"Created {datetime.fromtimestamp(session.created_at).strftime('%Y-%m-%d %H:%M')}"
             )
             self._list.addItem(item)
+        self._sync_pin_button()
+
+    def _sync_pin_button(self):
+        session = self._selected_session()
+        pinned = bool(session and session.pinned)
+        self._pin.setText("UNPIN" if pinned else "PIN")
+        self._pin.setAccessibleName(
+            "Unpin selected conversation" if pinned else "Pin selected conversation"
+        )
+        self._pin.setEnabled(session is not None)
+
+    def _toggle_pin_selected(self):
+        session = self._selected_session()
+        if session is None:
+            return
+        updated = self._registry.set_pinned(
+            session.session_id, profile_id=session.profile_id, pinned=not session.pinned
+        )
+        self.refresh()
+        for index in range(self._list.count()):
+            item = self._list.item(index)
+            if item.data(Qt.ItemDataRole.UserRole) == updated.session_id:
+                self._list.setCurrentItem(item)
+                break
 
     def _selected_session(self):
         item = self._list.currentItem()

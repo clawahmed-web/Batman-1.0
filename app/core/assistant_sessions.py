@@ -35,6 +35,7 @@ class AssistantSession:
     updated_at: float
     closed_at: float | None
     messages: tuple[SessionMessage, ...]
+    pinned: bool = False
 
 
 class AssistantSessionRegistry:
@@ -106,6 +107,7 @@ class AssistantSessionRegistry:
             updated_at=row["updated_at"],
             closed_at=row["closed_at"],
             messages=tuple(row["messages"]),
+            pinned=bool(row.get("pinned", False)),
         )
 
     def create(self, profile_id: str, *, title: str | None = None) -> AssistantSession:
@@ -123,6 +125,7 @@ class AssistantSessionRegistry:
                 "updated_at": now,
                 "closed_at": None,
                 "messages": [],
+                "pinned": False,
             }
             return self._snapshot(session_id, self._sessions[session_id])
 
@@ -143,7 +146,7 @@ class AssistantSessionRegistry:
                 for session_id, row in self._sessions.items()
                 if row["profile_id"] == expected_profile
             ]
-        return tuple(sorted(rows, key=lambda item: item.updated_at, reverse=True))
+        return tuple(sorted(rows, key=lambda item: (not item.pinned, -item.updated_at)))
 
     def append_message(
         self, session_id: str, profile_id: str, role: str, content: str
@@ -212,6 +215,22 @@ class AssistantSessionRegistry:
             if row is None or row["profile_id"] != profile_id:
                 raise KeyError("Interactive session was not found for this assistant")
             row["title"] = title
+            row["updated_at"] = time.time()
+            return self._snapshot(session_id, row)
+
+    def set_pinned(
+        self, session_id: str, *, profile_id: str, pinned: bool
+    ) -> AssistantSession:
+        """Pin or unpin a conversation, enforcing its owning assistant profile."""
+        session_id = self._session_id(session_id)
+        profile_id = self._require_profile(profile_id)
+        if type(pinned) is not bool:
+            raise ValueError("pinned must be a boolean")
+        with self._lock:
+            row = self._sessions.get(session_id)
+            if row is None or row["profile_id"] != profile_id:
+                raise KeyError("Interactive session was not found for this assistant")
+            row["pinned"] = pinned
             row["updated_at"] = time.time()
             return self._snapshot(session_id, row)
 

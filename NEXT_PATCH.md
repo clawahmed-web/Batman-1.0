@@ -2,6 +2,26 @@
 
 ## Current state
 - Mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220 through P204 are an ordered dependency stack.
+- P202 integrates independent conversation windows; P203 adds search and rename; P204 adds pinning and pinned-first ordering.
+- Exact-head CI for P200–P204 is pending verification.
+
+## Next work
+1. Verify exact-head CI for P190–P204 and repair failures before merging in dependency order.
+2. Continue conversation lifecycle features with explicit retention/export controls and profile isolation.
+3. Run real desktop acceptance for simultaneous sessions, provider failure recovery, rename/search/pin and cross-profile boundaries.
+4. Audit remaining product-wide capabilities; the 200-patch roadmap covers the whole product, not just the UI.
+5. Keep audio, Android pairing, browser/WebGL/VRM and device acceptance separate from automated CI.
+
+## Gate
+The Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and user-accepted.
+
+---
+
+# BATMAN 1.0 — next verified continuation (22 December 2026)
+
+## Current state
+- Mainline remains P173 / PR #188.
 - P174–P199 remain an ordered unmerged stack. P200 / PR #220, P201 / PR #221, P202 / PR #222 and P203 are stacked in order.
 - P202 integrates independent conversation windows; P203 adds profile-scoped search and rename, plus provider-lazy history browsing.
 - Exact-head CI for P200–P203 is not yet confirmed green.
