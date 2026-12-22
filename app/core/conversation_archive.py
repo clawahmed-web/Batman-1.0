@@ -269,6 +269,8 @@ class ConversationArchiveStore:
         if confirmed is not True:
             raise PermissionError("Permanent archive deletion requires explicit confirmation")
         path = self._path(profile_id, session_id)
+        self._ensure_safe_directory(self._directory)
+        self._ensure_safe_directory(path.parent)
         if not path.exists() and not path.is_symlink():
             return False
         if path.is_symlink():
