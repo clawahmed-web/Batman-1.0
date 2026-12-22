@@ -52,9 +52,9 @@ class PermissionRevokeFeedbackTests(unittest.TestCase):
         source = ast.unparse(method("_revoke_grant"))
         self.assertIn("revoke_grant(sender, recipient, scope)", source)
         rebuild = ast.unparse(method("_rebuild"))
-        self.assertIn('grant["sender"]', rebuild)
-        self.assertIn('grant["recipient"]', rebuild)
-        self.assertIn('grant["scope"]', rebuild)
+        self.assertIn("grant['sender']", rebuild)
+        self.assertIn("grant['recipient']", rebuild)
+        self.assertIn("grant['scope']", rebuild)
 
     def test_empty_grant_state_keeps_the_revocation_outcome_visible(self):
         source = ast.unparse(method("_rebuild"))
