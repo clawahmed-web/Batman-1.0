@@ -864,5 +864,53 @@ class StorageReviewUiTests(unittest.TestCase):
         self.assertIn("on_manage_storage=self._open_assistant_storage_review", window)
         self.assertIn("StorageReviewDialog", window)
 
+    def test_audit_returns_usage_and_category_totals_from_one_scan(self):
+        conversations = self.root / "Conversations"
+        archives = self.root / "Archive"
+        conversations.mkdir()
+        archives.mkdir()
+        (conversations / "one.json").write_bytes(b"a" * 31)
+        (conversations / "two.json").write_bytes(b"b" * 19)
+        (archives / "old.json").write_bytes(b"c" * 17)
+        original_walk = self.manager._walk
+        calls = []
+
+        def counted_walk():
+            calls.append(True)
+            return original_walk()
+
+        self.manager._walk = counted_walk
+        audit = self.manager.audit()
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(audit.usage.used_bytes, 67)
+        self.assertEqual(dict(audit.category_bytes), {"Conversations": 50, "Archive": 17})
+        self.assertEqual(sum(size for _, size in audit.category_bytes), audit.usage.used_bytes)
+        self.assertEqual(audit.entry_count, 3)
+        self.assertEqual(audit.entries[0].size_bytes, 31)
+
+    def test_audit_includes_active_reservations_in_remaining_and_warning_state(self):
+        (self.root / "existing.bin").write_bytes(b"x" * 60)
+        self.manager.set_warning_ratio(0.8)
+        with self.manager.reserve(25):
+            audit = self.manager.audit()
+            self.assertEqual(audit.usage.used_bytes, 60)
+            self.assertEqual(audit.usage.reserved_bytes, 25)
+            self.assertEqual(audit.usage.remaining_bytes, 15)
+            self.assertTrue(audit.usage.warning)
+            self.assertFalse(audit.usage.full)
+
+    def test_audit_fails_closed_when_any_library_path_cannot_be_scanned(self):
+        (self.root / "valid.bin").write_bytes(b"safe")
+        original_walk = self.manager._walk
+
+        def failed_walk():
+            raise OSError("simulated unreadable directory")
+
+        self.manager._walk = failed_walk
+        with self.assertRaises(OSError):
+            self.manager.audit()
+        self.manager._walk = original_walk
+        self.assertEqual(self.manager.audit().usage.used_bytes, 4)
+
 if __name__ == "__main__":
     unittest.main()
