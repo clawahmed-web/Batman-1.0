@@ -1,3 +1,10 @@
+# BATMAN 1.0 — P208.24 handoff
+
+- Active candidate: `qa/p208-24-no-follow-recovery-source-hashing`, stacked on P208.23 / PR #256.
+- Recovery source SHA-256 reads now use a no-follow file descriptor where supported and validate identity/type/size/mtime around the read.
+- A regression injects a symlink replacement between the directory inventory and file open. The operation must fail closed without switching the configured root or deleting the recovery copy/journal.
+- CI and local execution are not yet verified. Manual Windows/external-drive acceptance remains outstanding.
+
 # BATMAN 1.0 — active handoff (22 December 2026)
 
 - P208.18 / PR #251 is the current storage-manifest dependency, head `f2d77a6bb669c0f4416187360653c21a95251cd3`; its exact-head workflows were queued at the audit snapshot.

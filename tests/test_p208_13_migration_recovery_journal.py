@@ -367,6 +367,36 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertTrue((target / source.name).exists())
         self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
 
+    def test_recovery_source_symlink_swap_before_open_is_rejected(self):
+        import os
+
+        service, record, target, source = self._create_pending_recovery("recover-source-symlink-race")
+        external = self.root / "outside-source.json"
+        external.write_text('{"outside":"must-not-be-read"}', encoding="utf-8")
+        original_open = os.open
+        swapped = {"value": False}
+
+        def swap_then_open(path, flags, *args, **kwargs):
+            if Path(path) == source and not swapped["value"]:
+                swapped["value"] = True
+                source.unlink()
+                try:
+                    source.symlink_to(external)
+                except OSError as exc:
+                    self.skipTest(f"symlink creation is unavailable on this platform: {exc}")
+            return original_open(path, flags, *args, **kwargs)
+
+        with mock.patch("core.storage_migration.os.open", side_effect=swap_then_open):
+            with self.assertRaisesRegex(StorageMigrationError, "regular file|changed|unsafe"):
+                service.resolve_pending_recovery(record["recovery_id"], action="activate")
+
+        self.assertTrue(swapped["value"])
+        self.assertTrue(source.is_symlink())
+        self.assertEqual(external.read_text(encoding="utf-8"), '{"outside":"must-not-be-read"}')
+        self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
+        self.assertTrue((target / source.name).exists())
+        self.assertEqual(len(service.list_pending_recoveries()), 1)
+
     def test_recovery_rechecks_source_after_settings_switch_and_rolls_back_if_changed(self):
         service, record, target, source = self._create_pending_recovery("recover-source-race")
         original_save = self.settings_store.save

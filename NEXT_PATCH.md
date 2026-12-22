@@ -1,3 +1,9 @@
+# P208.24 active continuation
+- Branch: `qa/p208-24-no-follow-recovery-source-hashing`, stacked on P208.23 / PR #256.
+- Hash recovery source files through a no-follow descriptor where available and verify file identity/type/size/mtime before and after reading.
+- Reject symlink swaps and file replacement during hashing; preserve source, destination and journal on failure.
+- Exact-head Ubuntu/Windows CI pending. No local test run or manual acceptance is claimed.
+
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Active storage sequence

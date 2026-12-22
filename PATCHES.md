@@ -1894,3 +1894,9 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Recovery activation re-verifies the original source immediately after the settings switch and before completed-manifest publication. This closes the preflight-to-activation race where a source write could occur after the initial SHA-256 scan but before the destination became active.
 - If the post-switch check detects a changed or unreadable source, BATMAN attempts to restore the original storage settings and leaves both folders plus the recovery journal intact. If settings rollback itself fails, a distinct high-severity error reports that the destination remains configured and both folders/journal were preserved for manual review.
 - Added regressions for a source mutation injected during settings save and for rollback failure. Ubuntu/Windows exact-head CI and manual Windows acceptance pending.
+
+
+## P208.24 — no-follow recovery source hashing
+- Recovery source hashing opens each verified file with no-follow semantics where supported, then compares pre-open, opened-descriptor and post-read file identity, type, size and modification time.
+- A file replaced by a symlink between inventory scan and hashing is rejected; a file replaced during hashing is also rejected. Recovery activation remains blocked and both storage roots plus the recovery journal are retained.
+- Added a deterministic symlink-swap regression. Ubuntu/Windows exact-head CI and owner-device Windows acceptance are pending; no test success is claimed.
