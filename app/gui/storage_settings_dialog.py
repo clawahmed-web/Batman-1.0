@@ -46,6 +46,7 @@ class StorageSettingsDialog(QDialog):
         if initial is None:
             raise ValueError("Initial storage settings are required")
         self._settings = initial
+        self.migration_result = None
         self.setWindowTitle("BATMAN — Library Storage")
         self.setMinimumWidth(620)
 
@@ -89,10 +90,14 @@ class StorageSettingsDialog(QDialog):
 
         self._note = QLabel()
         self._note.setWordWrap(True)
-        if self._allow_location_change:
+        if self._current is None:
             self._note.setText(
-                "The folders are created only when BATMAN first writes data. "
-                "Choose separate, non-overlapping folders. Existing data is not moved."
+                "Choose separate, non-overlapping folders. New folders are created when BATMAN writes data."
+            )
+        elif self._allow_location_change:
+            self._note.setText(
+                "Changing one existing location copies the data to a new folder, verifies every file, "
+                "and switches only after verification. The old folder is retained as a safety copy."
             )
         else:
             self._note.setText(
@@ -146,12 +151,22 @@ class StorageSettingsDialog(QDialog):
             if button is not None:
                 button.setEnabled(enabled)
 
-    @staticmethod
-    def _browse(field: QLineEdit) -> None:
+    def _browse(self, field: QLineEdit) -> None:
         selected = QFileDialog.getExistingDirectory(
-            field.window(), "Choose storage folder", field.text() or str(Path.home())
+            field.window(), "Choose a parent folder", field.text() or str(Path.home())
         )
-        if selected:
+        if not selected:
+            return
+        if self._current is not None and self._allow_location_change:
+            from PyQt6.QtWidgets import QInputDialog
+            folder_name, accepted = QInputDialog.getText(
+                self, "New storage folder", "Name for the new destination folder:"
+            )
+            folder_name = folder_name.strip()
+            if not accepted or not folder_name or Path(folder_name).name != folder_name:
+                return
+            field.setText(str(Path(selected) / folder_name))
+        else:
             field.setText(selected)
 
     @staticmethod
@@ -210,17 +225,37 @@ class StorageSettingsDialog(QDialog):
                 backup_quota_bytes=max(1, int(self._backup_quota.value() * _GIB)),
                 warning_ratio=self._warning_ratio.value() / 100,
             )
-            if self._current is not None and not self._allow_location_change:
-                if (
-                    settings.conversation_root != self._current.conversation_root
-                    or settings.archive_root != self._current.archive_root
-                    or settings.backup_root != self._current.backup_root
+            if self._current is not None:
+                changes = []
+                for kind, field_name in (
+                    ("conversations", "conversation_root"),
+                    ("archive", "archive_root"),
+                    ("backups", "backup_root"),
                 ):
-                    raise ValueError(
-                        "Storage locations cannot change until the safe migration flow is available."
-                    )
-            self._store.save(settings)
-        except (OSError, ValueError) as exc:
+                    old_path = getattr(self._current, field_name)
+                    new_path = getattr(settings, field_name)
+                    if old_path != new_path:
+                        changes.append((kind, old_path, new_path))
+                if changes and not self._allow_location_change:
+                    raise ValueError("Storage location changes are disabled in this dialog.")
+                if len(changes) > 1:
+                    raise ValueError("Migrate one storage location at a time.")
+                if changes:
+                    kind, old_path, new_path = changes[0]
+                    if old_path is not None and new_path is None:
+                        raise ValueError("A configured storage folder cannot be removed without migration.")
+                    if old_path is not None and new_path is not None:
+                        from core.storage_migration import StorageMigrationService
+                        self.migration_result = StorageMigrationService(self._store).migrate(
+                            kind, new_path
+                        )
+                    else:
+                        # Adding a previously unused category has no source data to migrate.
+                        self._store.save(settings)
+                self._store.save(settings)
+            else:
+                self._store.save(settings)
+        except (OSError, ValueError, RuntimeError) as exc:
             QMessageBox.warning(self, "Storage settings not saved", str(exc))
             return
         self._settings = settings
