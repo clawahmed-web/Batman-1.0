@@ -1,0 +1,39 @@
+name: P208.40 Disable silent task retention
+
+on:
+  pull_request:
+    paths:
+      - "app/core/tasks/store.py"
+      - "app/core/task_history_store.py"
+      - "app/gui/agent_tasks.py"
+      - "app/core/task_bundle_delete.py"
+      - "tests/test_p208_39_task_bundle_delete.py"
+      - "tests/test_p208_40_no_silent_task_retention.py"
+      - ".github/workflows/p208-40-no-silent-retention.yml"
+  push:
+    paths:
+      - "app/core/tasks/store.py"
+      - "app/core/task_history_store.py"
+      - "app/gui/agent_tasks.py"
+      - "app/core/task_bundle_delete.py"
+      - "tests/test_p208_39_task_bundle_delete.py"
+      - "tests/test_p208_40_no_silent_task_retention.py"
+      - ".github/workflows/p208-40-no-silent-retention.yml"
+
+jobs:
+  no-silent-task-retention:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile application and tests
+        run: python -m compileall -q app/core app/gui tests
+      - name: Run task retention and deletion regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest discover -s ../tests -p 'test_p208_40_no_silent_task_retention.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_39_task_bundle_delete.py' -v
