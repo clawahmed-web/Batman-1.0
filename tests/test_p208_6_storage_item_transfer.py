@@ -130,6 +130,33 @@ class StorageItemTransferTests(unittest.TestCase):
         self.assertTrue(self.source.exists())
         self.assertFalse(target.exists())
 
+    def test_source_mutation_after_publication_reports_verified_copy_and_retains_source(self):
+        import unittest.mock
+        original = self.source.read_bytes()
+        real_digest = self.service._digest
+        calls = 0
+
+        def mutate_before_final_source_check(path):
+            nonlocal calls
+            calls += 1
+            if calls == 3:
+                self.source.write_bytes(original + b"changed after publication")
+            return real_digest(path)
+
+        target = self.destination_root / "published-copy.json"
+        with unittest.mock.patch.object(
+            self.service, "_digest", side_effect=mutate_before_final_source_check
+        ):
+            result = self.service.transfer(self.source, target, operation="move")
+
+        self.assertTrue(target.is_file())
+        self.assertEqual(target.read_bytes(), original)
+        self.assertTrue(self.source.is_file())
+        self.assertNotEqual(self.source.read_bytes(), original)
+        self.assertTrue(result.source_retained)
+        self.assertEqual(result.sha256, real_digest(target))
+        self.assertEqual(calls, 3)
+
     def test_invalid_managed_root_configuration_is_rejected(self):
         with self.assertRaises(ValueError):
             StorageItemTransferService(())

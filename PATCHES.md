@@ -1858,3 +1858,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Refreshes selectable inventory and measured usage after the operation; adds UI contract tests and Ubuntu/Windows CI with three repeated transfer, export, archive and quota regression runs.
 - Exact-head CI and manual Windows/external-drive acceptance are pending. No local test run is claimed.
 - Scope boundary: active conversation roots and configured storage locations continue to use the separate transactional migration workflow.
+
+- P208.19 hardening: post-publication source mutation now returns a retained-source transfer result so the UI reports the verified destination and retained source rather than hiding the partial move under a generic failure. Regression added to `test_p208_6_storage_item_transfer.py`.
