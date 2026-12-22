@@ -116,19 +116,42 @@ class StorageQuotaManager:
                 self._protected.discard(key)
 
     def _walk(self) -> list[StorageEntry]:
-        if not self._root.exists():
+        try:
+            self._root.lstat()
+        except FileNotFoundError:
             return []
+        except OSError as exc:
+            raise StorageScanError("Could not inspect the library root") from exc
         if self._root.is_symlink():
             raise StorageScanError("Library root cannot be a symbolic link")
         entries: list[StorageEntry] = []
+
+        def fail_scan(error):
+            raise StorageScanError("Could not scan the complete library") from error
+
         try:
-            for current, dirs, files in os.walk(self._root, topdown=True, followlinks=False):
+            for current, dirs, files in os.walk(
+                self._root, topdown=True, followlinks=False, onerror=fail_scan
+            ):
                 current_path = Path(current)
                 safe_dirs = []
                 for name in dirs:
                     candidate = current_path / name
                     try:
-                        if not candidate.is_symlink():
+                        if candidate.is_symlink():
+                            info = candidate.lstat()
+                            relative = candidate.relative_to(self._root).as_posix()
+                            entries.append(
+                                StorageEntry(
+                                    relative_path=relative,
+                                    category=relative.split("/", 1)[0],
+                                    size_bytes=max(0, info.st_size),
+                                    modified_at=info.st_mtime,
+                                    protected=relative in self._protected,
+                                    symbolic_link=True,
+                                )
+                            )
+                        else:
                             safe_dirs.append(name)
                     except OSError as exc:
                         raise StorageScanError("Could not inspect a library directory") from exc
@@ -166,7 +189,7 @@ class StorageQuotaManager:
         with self._lock:
             used = sum(item.size_bytes for item in self._walk())
             remaining = max(0, self._quota_bytes - used - self._reserved_bytes)
-            ratio = used / self._quota_bytes
+            ratio = (used + self._reserved_bytes) / self._quota_bytes
             return StorageUsage(
                 used_bytes=used,
                 quota_bytes=self._quota_bytes,
