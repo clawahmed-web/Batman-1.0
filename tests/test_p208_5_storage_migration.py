@@ -42,6 +42,17 @@ class StorageMigrationTests(unittest.TestCase):
         self.assertTrue(self.source.exists())
         self.assertEqual(Path(self.store.load().conversation_root), target)
 
+
+    def test_relative_or_traversing_destination_is_rejected_before_copy(self):
+        (self.source / "one.txt").write_text("source", encoding="utf-8")
+        service = StorageMigrationService(self.store, safety_margin_bytes=0)
+        with self.assertRaises(ValueError):
+            service.migrate("conversations", "relative-target")
+        with self.assertRaises(ValueError):
+            service.migrate("conversations", self.parent / ".." / "outside")
+        self.assertTrue((self.source / "one.txt").exists())
+        self.assertEqual(self.store.load(), self.settings)
+
     def test_existing_destination_is_never_overwritten(self):
         (self.source / "one.txt").write_text("source", encoding="utf-8")
         target = self.parent / "already-there"
