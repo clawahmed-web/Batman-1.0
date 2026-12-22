@@ -136,9 +136,9 @@ class AssistantSessionStore:
 
     @staticmethod
     def _path_exists(path: Path) -> bool:
-        """Return False only for a missing path; propagate access and I/O errors."""
+        """Check the directory entry itself, including dangling symlinks."""
         try:
-            path.stat()
+            path.lstat()
             return True
         except FileNotFoundError:
             return False
