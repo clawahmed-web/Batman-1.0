@@ -1,3 +1,10 @@
+# P208.5 continuation — persistent storage preferences (22 December 2026)
+
+- Added atomic, versioned `LibraryStorageSettingsStore` for user-selected live conversation, archive, and backup roots with independent quotas.
+- Paths must be absolute and non-overlapping; archive and backup remain optional until explicitly selected.
+- Settings corruption/unknown schema fails closed.
+- Next: finish exact-head CI, integrate Settings UI/folder picker, wire settings into application startup, and implement safe migration/verification before switching active storage roots.
+
 # BATMAN 1.0 — current continuation (22 December 2026)
 
 ## P208.5 — storage quota foundation
