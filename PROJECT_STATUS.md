@@ -1,5 +1,5 @@
 ## P208.5 — manual recovery-backup cleanup (22 December 2026)
-- Manage Storage includes individual recovery backup entries, grouped by assistant profile, with size display and explicit checkboxes.
+- Manage Storage includes external and legacy same-folder recovery backup entries, grouped by assistant profile, with measured file sizes and explicit checkboxes. Legacy copies can be removed without touching the active primary snapshot.
 - Permanent backup removal requires the destructive no-backup action and confirmation; the UI warns that the last local recovery copy is being removed.
 - Backup deletion is confined to the configured backup root and refuses symlink/non-regular entries.
 - Matrix: 142 test methods per pass, 426 per OS, 852 total executions across Ubuntu and Windows. Exact-head CI remains pending.
