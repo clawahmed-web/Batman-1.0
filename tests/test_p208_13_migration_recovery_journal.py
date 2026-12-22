@@ -227,6 +227,26 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertTrue(target.exists())
         self.assertTrue(source.exists())
 
+    def test_recovery_activation_refreshes_dialog_model_and_accepts_for_runtime_rebind(self):
+        source = (self.repo_root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
+        activation = source.index('if result in {"activated", "already-active"}:')
+        refresh = source.index("refreshed = self._store.load()", activation)
+        model_update = source.index("self._settings = refreshed", refresh)
+        accept = source.index("self.accept()", model_update)
+        self.assertLess(activation, refresh)
+        self.assertLess(refresh, model_update)
+        self.assertLess(model_update, accept)
+        self.assertIn("self._current = refreshed", source[model_update:accept])
+        self.assertIn("self._conversation_path.setText(refreshed.conversation_root)", source[model_update:accept])
+        self.assertIn("self._backup_path.setText(refreshed.backup_root or \"\")", source[model_update:accept])
+
+    def test_recovery_activation_has_safe_runtime_rebind_fallback_if_settings_reload_fails(self):
+        source = (self.repo_root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
+        self.assertIn("except (OSError, ValueError, RuntimeError):", source)
+        self.assertIn("refreshed = replace(", source)
+        self.assertIn('field = {\n                    "conversations": "conversation_root"', source)
+        self.assertIn('self.accept()', source)
+
     def test_recovery_ui_exposes_review_and_explicit_discard_confirmation(self):
         source = (self.repo_root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
         self.assertIn('Review interrupted storage migrations', source)

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 from PyQt6.QtWidgets import (
@@ -195,13 +196,48 @@ class StorageSettingsDialog(QDialog):
         except (OSError, ValueError, RuntimeError, StorageMigrationError) as exc:
             QMessageBox.warning(self, "Recovery not completed", str(exc))
             return
-        message = (
-            "The copied folder is now the configured storage location."
-            if result == "activated"
-            else "The verified duplicate copy was discarded. The original remains active."
-            if result == "discarded"
-            else "The copied folder was already the configured storage location."
-        )
+        if result in {"activated", "already-active"}:
+            # Recovery changes the persisted root outside the normal Save path.
+            # Refresh the dialog model and close it as Accepted so the owning
+            # main window rebuilds every adapter against the newly active root.
+            try:
+                refreshed = self._store.load()
+            except (OSError, ValueError, RuntimeError):
+                refreshed = None
+            if refreshed is None:
+                # The activation call only returns after the settings save
+                # succeeded. If a subsequent read is transiently unavailable,
+                # derive the one changed root from the pre-activation model so
+                # the owner still rebuilds adapters instead of using stale paths.
+                field = {
+                    "conversations": "conversation_root",
+                    "archive": "archive_root",
+                    "backups": "backup_root",
+                }[record["storage_kind"]]
+                base_settings = self._current or self._settings
+                refreshed = replace(
+                    base_settings, **{field: record["destination"]}
+                )
+                QMessageBox.warning(
+                    self, "Storage settings reload delayed",
+                    "The verified destination was activated. BATMAN will refresh "
+                    "its storage adapters using the confirmed destination; reopen "
+                    "Storage Settings to verify all saved preferences.",
+                )
+            self._settings = refreshed
+            self._current = refreshed
+            self._conversation_path.setText(refreshed.conversation_root)
+            self._archive_path.setText(refreshed.archive_root or "")
+            self._backup_path.setText(refreshed.backup_root or "")
+            self._conversation_quota.setValue(refreshed.conversation_quota_bytes / _GIB)
+            self._archive_quota.setValue((refreshed.archive_quota_bytes or 5 * _GIB) / _GIB)
+            self._backup_quota.setValue((refreshed.backup_quota_bytes or 5 * _GIB) / _GIB)
+            self._warning_ratio.setValue(refreshed.warning_ratio * 100)
+            self.migration_result = None
+            self.accept()
+            return
+
+        message = "The verified duplicate copy was discarded. The original remains active."
         QMessageBox.information(self, "Storage recovery complete", message)
 
     @staticmethod
