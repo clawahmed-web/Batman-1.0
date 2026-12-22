@@ -4,10 +4,11 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 ## Current development state
 
-- Latest merged patch: **P161** on `main`.
-- Verified main commit: `6f0c739597f74b74cd75073974a2a48547e10c89`.
-- P161 exact-head CI passed all 47 triggered workflows.
-- P106 queued-approval cancellation is being refreshed on [PR #172](https://github.com/clawahmed-web/Batman-1.0/pull/172). It is not merged; exact-head compatibility reruns are in progress.
+- Latest merged patch: **P163** on `main`.
+- Verified main commit: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`.
+- P163 exact-head CI passed all 48 pull-request workflows.
+- P164 is under review on [PR #175](https://github.com/clawahmed-web/Batman-1.0/pull/175); its dedicated Ubuntu/Windows workflow passed, while one of 49 exact-head compatibility workflows was still running at the latest audit.
+- P165 is stacked on P164 in [PR #176](https://github.com/clawahmed-web/Batman-1.0/pull/176); registry-level name uniqueness is implemented and its Ubuntu job passed while Windows was still running. Do not merge P165 before P164.
 - The Windows x64 portable Alpha and A02 source acceptance have passed CI packaging/clean-launch gates. Owner-device installation and physical hardware acceptance remain separate.
 
 ## Windows Alpha
