@@ -159,13 +159,13 @@ class StorageReviewDialog(QDialog):
         except (OSError, ValueError, RuntimeError) as exc:
             self._usage.setText(
                 self._usage.text()
-                + "\\nRefresh failed; the timestamp above identifies the last completed measurement. "
+                + "\nRefresh failed; the timestamp above identifies the last completed measurement. "
                 + str(exc)
             )
             QMessageBox.warning(
                 self, "Storage refresh incomplete",
                 "The inventory could not be refreshed completely. The previous timestamped "
-                "measurement is retained and must not be treated as current.\\n\\n" + str(exc),
+                "measurement is retained and must not be treated as current.\n\n" + str(exc),
             )
         finally:
             self._refresh_usage_button.setText("REFRESH STORAGE MEASUREMENTS")
