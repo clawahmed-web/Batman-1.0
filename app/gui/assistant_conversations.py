@@ -1,0 +1,240 @@
+"""Independent Qt windows for profile-scoped interactive conversations."""
+from __future__ import annotations
+
+import threading
+from datetime import datetime
+
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtWidgets import (
+    QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+    QListWidgetItem, QMessageBox, QPushButton, QPlainTextEdit, QVBoxLayout,
+)
+
+from gui.style import px_font
+from gui.theme import C
+
+
+class AssistantConversationWindow(QDialog):
+    """One modeless chat window bound to exactly one session and profile."""
+
+    _reply_ready = pyqtSignal(object)
+    _reply_failed = pyqtSignal(str)
+
+    def __init__(self, service, registry, session, profile_name: str, parent=None):
+        super().__init__(parent)
+        self._service = service
+        self._registry = registry
+        self._session = session
+        self._profile_name = profile_name
+        self._busy = False
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
+        self.setWindowTitle(f"{profile_name} — {session.title}")
+        self.setMinimumSize(460, 420)
+        self.resize(620, 520)
+
+        layout = QVBoxLayout(self)
+        heading = QLabel(f"{profile_name}  ·  {session.title}")
+        heading.setAccessibleName("Conversation heading")
+        heading.setFont(px_font(12))
+        heading.setStyleSheet(f"color: {C.PRI}; background: transparent;")
+        layout.addWidget(heading)
+
+        self._transcript = QPlainTextEdit()
+        self._transcript.setReadOnly(True)
+        self._transcript.setAccessibleName(f"{profile_name} conversation transcript")
+        self._transcript.setAccessibleDescription(
+            "Messages belonging only to this assistant conversation."
+        )
+        self._transcript.setFont(px_font(11))
+        self._transcript.setStyleSheet(
+            f"QPlainTextEdit {{ color: {C.TEXT}; background: {C.BG}; "
+            f"border: 1px solid {C.PRI_DIM}; border-radius: 5px; padding: 8px; }}"
+        )
+        layout.addWidget(self._transcript, 1)
+
+        self._status = QLabel("Closed session — read only." if session.closed_at else "Ready")
+        self._status.setAccessibleName("Conversation status")
+        self._status.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        layout.addWidget(self._status)
+
+        row = QHBoxLayout()
+        self._input = QLineEdit()
+        self._input.setAccessibleName(f"Message {profile_name}")
+        self._input.setAccessibleDescription(
+            "Enter a message for this conversation. Its history is isolated from other sessions."
+        )
+        self._input.setPlaceholderText("Write a message…")
+        self._input.returnPressed.connect(self._send)
+        row.addWidget(self._input, 1)
+        self._send_button = QPushButton("SEND")
+        self._send_button.setAccessibleName("Send conversation message")
+        self._send_button.clicked.connect(self._send)
+        row.addWidget(self._send_button)
+        layout.addLayout(row)
+
+        self._reply_ready.connect(self._on_reply)
+        self._reply_failed.connect(self._on_failure)
+        self._render_history()
+        self._set_input_enabled(not bool(session.closed_at))
+
+    def _render_history(self):
+        self._transcript.clear()
+        for message in self._session.messages:
+            speaker = "YOU" if message.role == "user" else self._profile_name.upper()
+            self._transcript.appendPlainText(f"{speaker}\n{message.content}\n")
+
+    def _set_input_enabled(self, enabled: bool):
+        self._input.setEnabled(enabled and not self._busy)
+        self._send_button.setEnabled(enabled and not self._busy)
+
+    def _send(self):
+        if self._busy or self._session.closed_at:
+            return
+        text = self._input.text().strip()
+        if not text:
+            return
+        self._input.clear()
+        self._busy = True
+        self._set_input_enabled(True)
+        self._status.setText("Waiting for assistant response…")
+        self._worker_text = text
+        threading.Thread(target=self._run_request, args=(text,), daemon=True,
+                         name=f"batman-chat-{self._session.session_id[:8]}").start()
+
+    def _run_request(self, text: str):
+        try:
+            session = self._service.respond(
+                self._session.session_id, self._session.profile_id, text
+            )
+            self._reply_ready.emit(session)
+        except Exception as exc:
+            self._reply_failed.emit(type(exc).__name__)
+
+    def _on_reply(self, session):
+        self._session = session
+        self._busy = False
+        self._render_history()
+        self._status.setText("Response received")
+        self._set_input_enabled(not bool(session.closed_at))
+
+    def _on_failure(self, error_type: str):
+        self._busy = False
+        self._input.setText(getattr(self, "_worker_text", ""))
+        self._status.setText(
+            f"Request failed ({error_type}). Message was not saved; you can retry."
+        )
+        self._set_input_enabled(not bool(self._session.closed_at))
+        self._input.setFocus()
+
+
+class AssistantConversationHub(QDialog):
+    """Session switcher; each Open action creates or focuses an isolated window."""
+
+    def __init__(self, registry, profiles, open_session, *, selected_profile=None, parent=None):
+        super().__init__(parent)
+        self._registry = registry
+        self._profiles = profiles
+        self._open_session = open_session
+        self.setWindowTitle("BATMAN — Conversations")
+        self.setMinimumSize(430, 360)
+        self.resize(500, 440)
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel("ASSISTANT"))
+        self._profile = QComboBox()
+        self._profile.setAccessibleName("Choose assistant for conversations")
+        for profile in profiles.values():
+            self._profile.addItem(profile.display_name, profile.id)
+        if selected_profile:
+            index = self._profile.findData(selected_profile)
+            if index >= 0:
+                self._profile.setCurrentIndex(index)
+        self._profile.currentIndexChanged.connect(self.refresh)
+        layout.addWidget(self._profile)
+
+        self._list = QListWidget()
+        self._list.setAccessibleName("Saved in-memory conversations")
+        self._list.setAccessibleDescription(
+            "Sessions are listed only for the selected assistant profile."
+        )
+        self._list.itemDoubleClicked.connect(self._open_selected)
+        layout.addWidget(self._list, 1)
+
+        buttons = QHBoxLayout()
+        self._new = QPushButton("NEW")
+        self._new.setAccessibleName("Create a new conversation")
+        self._new.clicked.connect(self._create)
+        buttons.addWidget(self._new)
+        self._open = QPushButton("OPEN")
+        self._open.clicked.connect(self._open_selected)
+        buttons.addWidget(self._open)
+        self._close = QPushButton("END SESSION")
+        self._close.clicked.connect(self._end_selected)
+        buttons.addWidget(self._close)
+        self._delete = QPushButton("DELETE")
+        self._delete.clicked.connect(self._delete_selected)
+        buttons.addWidget(self._delete)
+        layout.addLayout(buttons)
+        self.refresh()
+
+    def _profile_id(self):
+        return self._profile.currentData()
+
+    def refresh(self, *_):
+        self._list.clear()
+        profile_id = self._profile_id()
+        if not profile_id:
+            return
+        for session in self._registry.list_sessions(profile_id=profile_id):
+            state = " · CLOSED" if session.closed_at else ""
+            item = QListWidgetItem(
+                f"{session.title}  ·  {len(session.messages)} messages{state}"
+            )
+            item.setData(Qt.ItemDataRole.UserRole, session.session_id)
+            item.setToolTip(
+                f"Created {datetime.fromtimestamp(session.created_at).strftime('%Y-%m-%d %H:%M')}"
+            )
+            self._list.addItem(item)
+
+    def _selected_session(self):
+        item = self._list.currentItem()
+        if item is None:
+            return None
+        try:
+            return self._registry.get(
+                item.data(Qt.ItemDataRole.UserRole), profile_id=self._profile_id()
+            )
+        except (KeyError, ValueError):
+            self.refresh()
+            return None
+
+    def _create(self):
+        session = self._registry.create(self._profile_id())
+        self._open_session(session)
+        self.refresh()
+
+    def _open_selected(self, *_):
+        session = self._selected_session()
+        if session is not None:
+            self._open_session(session)
+
+    def _end_selected(self):
+        session = self._selected_session()
+        if session is None or session.closed_at:
+            return
+        self._registry.close(session.session_id, profile_id=session.profile_id)
+        self.refresh()
+
+    def _delete_selected(self):
+        session = self._selected_session()
+        if session is None:
+            return
+        answer = QMessageBox.question(
+            self, "Delete conversation",
+            "Delete this conversation and its in-memory history? This cannot be undone.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self._registry.delete(session.session_id, profile_id=session.profile_id)
+            self.refresh()
