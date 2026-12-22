@@ -85,7 +85,13 @@ class StorageMigrationService:
             raise StorageMigrationError("Source must be a real directory, not a symbolic link")
         files = []
         total = 0
-        for current, dirs, names in os.walk(source, topdown=True, followlinks=False):
+
+        def fail_scan(error):
+            raise StorageMigrationError("Could not scan the complete source directory") from error
+
+        for current, dirs, names in os.walk(
+            source, topdown=True, followlinks=False, onerror=fail_scan
+        ):
             current_path = Path(current)
             safe_dirs = []
             for name in dirs:
