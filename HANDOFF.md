@@ -1,3 +1,22 @@
+# BATMAN 1.0 — active handoff (22 December 2026)
+
+- Mainline P166 merged as `0a3d46f4620792e64cdca1183226e79181e3eb0`; 58/58 exact-head workflows passed, including the Windows portable build and three clean launches.
+- P167 PR #178 is rebased directly onto main. It retains Customize after voice or general config persistence errors and warns about partial saves. Focused tests passed on the identical pre-rebase tree; new exact-head checks are pending.
+- A broad P106 compatibility workflow exposed a flaky temporary-directory cleanup race in `tests/test_p030_permissions.py`; rerun the failed Ubuntu job after its Windows companion finishes. Do not misclassify this as a P167 runtime regression.
+- Manual Windows GUI acceptance remains outstanding. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — active handoff (22 December 2026)
+
+- Mainline is P165 at `386a376498ec685f891530a70607a02c93f8bd88`.
+- P166 PR #177 is at `bc464188295e8325bbc9ac816b50a58c7e6cb407`. Focused Windows/Ubuntu checks passed; 57/58 associated workflows passed and the final A03 Windows x64 portable Alpha job is still running. P103 Windows retry passed; no current failures. Do not merge until the final workflow completes successfully.
+- P167 is committed on `qa/p167-customize-partial-save-recovery`, stacked on P166. It preserves Customize after voice or user-name/UI-accent persistence failures and explicitly reports partial saves. See `handoff/P167.md`.
+- After P166 merges, retarget P167 to main and rerun its exact-head checks.
+- Keep manual Windows GUI acceptance distinct from CI. Do not start Autonomous Self-Development Engine before interface completion and user acceptance.
+
+---
+
 # BATMAN 1.0 — current verified continuation (22 December 2026)
 
 - Mainline is at P165: `386a376498ec685f891530a70607a02c93f8bd88`.

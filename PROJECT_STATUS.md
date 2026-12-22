@@ -1,3 +1,50 @@
+# BATMAN 1.0 — current verified status (22 December 2026)
+
+## Mainline
+- Latest merged patch: P166
+- Main commit: `0a3d46f4620792e64cdca1183226e79181e3eb0`.
+- P166 passed 58/58 exact-head workflows, including A03 portable package build and three clean `BATMAN.exe` launches.
+
+## Active work
+- P167 PR #178 is based directly on main. It keeps Customize open when voice or user-name/UI-accent persistence fails after profile persistence, and shows explicit partial-save warnings. Focused tests passed on Ubuntu/Windows before rebase; new exact-head checks are pending.
+- P106 compatibility run on the P167 PR exposed a temporary-directory cleanup race in an existing permissions test. This is a test-lifecycle flake, not evidence of a P167 product-code failure; rerun after Windows job completes.
+
+## Acceptance boundaries
+- Persona, Avatar and assistant identity remain independent.
+- Profile edits remain restart-to-apply.
+- Manual Windows GUI acceptance, physical audio, Android pairing and browser/WebGL/VRM quality remain separate from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+## Next
+1. Finish P167 exact-head checks and rerun the flaky P106 compatibility job.
+2. Merge P167 only after success.
+3. Continue source/test-backed interface work.
+
+---
+
+# BATMAN 1.0 — current verified status (22 December 2026)
+
+## Mainline
+- Latest merged patch: P165
+- Main commit: `386a376498ec685f891530a70607a02c93f8bd88`.
+
+## Active work
+- P166 PR #177: exact head `bc464188295e8325bbc9ac816b50a58c7e6cb407`; focused Ubuntu/Windows workflow passed. 57/58 associated workflows succeeded; the remaining A03 Windows x64 portable Alpha workflow is still running. The P103 Windows retry passed after a transient temporary-directory cleanup race; no current failures.
+- P167: branch `qa/p167-customize-partial-save-recovery`, stacked on P166. Handles failed voice and general config persistence after profile save, retaining the Customize form and showing explicit partial-save warnings. Tests/workflow/handoff committed; CI pending.
+
+## Acceptance boundaries
+- Persona, Avatar and assistant identity remain independent.
+- Profile edits remain restart-to-apply.
+- Manual Windows GUI acceptance, physical audio, Android pairing and browser/WebGL/VRM quality remain separate from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+## Next
+1. Complete P166 exact-head checks and merge only after success.
+2. Retarget and validate P167 on main.
+3. Continue source/test-backed interface work.
+
+---
+
 # BATMAN 1.0 — verified status (22 December 2026)
 
 ## Mainline
