@@ -1,3 +1,29 @@
+# BATMAN 1.0 — verified continuation (P208.2)
+
+## Current sequence
+- Mainline integrated baseline: P173.
+- P174–P199: interface/accessibility stack.
+- P200–P207: independent interactive sessions and conversation lifecycle.
+- P208 / PR #228: explicit local JSON store.
+- P208.1 / PR #230: strict snapshot validation.
+- P208.2: automatic registry persistence and restart restoration; branch `qa/p208-2-automatic-session-persistence`, stacked on P208.1. Exact-head CI pending.
+
+## P208.2 behavior
+- Conversation hub initialization restores saved sessions for all currently known assistant profiles.
+- Every registry mutation writes the owning profile's complete snapshot.
+- Failed writes roll back the in-memory mutation.
+- No task history, profile memory or cloud synchronization is involved.
+- Storage is local plaintext; manual Windows restart acceptance remains mandatory.
+
+## Next
+1. Verify exact-head P208.2 Ubuntu/Windows CI and repair failures.
+2. Run owner-device restart acceptance: create a conversation, complete several turns, close BATMAN, relaunch, reopen Conversations, and continue the same session.
+3. Only after P208.2 passes, proceed to explicit storage settings, retention controls and restore/backup UX.
+4. Preserve merge order P174–P199 → P200–P207 → P208 → P208.1 → P208.2.
+5. Keep Self-Development Engine deferred until interface completion and user acceptance.
+
+---
+
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Current state
