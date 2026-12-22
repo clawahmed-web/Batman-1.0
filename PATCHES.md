@@ -2,6 +2,30 @@
 
 ## Ordered development status
 - Integrated mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 is PR #220; P201 is PR #221; P202 is PR #222; P203 is this branch, stacked on P202.
+- P200 provides bounded profile-scoped sessions; P201 adds session-scoped provider routing and atomic exchange storage.
+- P202 adds a profile-scoped session hub and separate modeless Qt conversation windows.
+- P203 adds case-insensitive profile-scoped conversation search and safe renaming, including immediate updates to open windows.
+
+## P203 — conversation search and rename
+- Search filters only the selected assistant's conversations.
+- Existing session history remains accessible without provider configuration; provider creation is deferred until Send.
+- Rename enforces profile ownership and the 80-character title limit.
+- Existing history and session identity are preserved.
+- Five UI guards and registry rename tests added; Ubuntu and Windows workflow repeats P200–P203 regression suites.
+- See handoff/P203.md.
+
+## Verification
+- Exact-head CI for P200–P203 must be checked; no green claim is made until completed.
+- Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- Autonomous Self-Development Engine remains deferred until the interface is complete and user-accepted.
+
+---
+
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## Ordered development status
+- Integrated mainline remains P173 / PR #188.
 - P174–P199 remain an ordered unmerged stack. P200 is PR #220; P201 is PR #221; P202 is this branch, stacked on P201.
 - P200 provides bounded profile-scoped sessions; P201 adds session-scoped provider routing and atomic exchange storage.
 - P202 adds a profile-scoped session hub and separate modeless Qt conversation windows. Provider requests run in workers and UI updates return via Qt signals.

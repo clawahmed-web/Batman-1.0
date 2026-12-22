@@ -6,7 +6,7 @@ from datetime import datetime
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
-    QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+    QComboBox, QDialog, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMessageBox, QPushButton, QPlainTextEdit, QVBoxLayout,
 )
 
@@ -20,9 +20,10 @@ class AssistantConversationWindow(QDialog):
     _reply_ready = pyqtSignal(object)
     _reply_failed = pyqtSignal(str)
 
-    def __init__(self, service, registry, session, profile_name: str, parent=None):
+    def __init__(self, service, registry, session, profile_name: str, *, service_factory=None, parent=None):
         super().__init__(parent)
         self._service = service
+        self._service_factory = service_factory
         self._registry = registry
         self._session = session
         self._profile_name = profile_name
@@ -109,6 +110,18 @@ class AssistantConversationWindow(QDialog):
         text = self._input.text().strip()
         if not text:
             return
+        if self._service is None:
+            try:
+                if self._service_factory is None:
+                    raise RuntimeError("No text provider is configured")
+                self._service = self._service_factory()
+            except Exception as exc:
+                QMessageBox.warning(
+                    self, "Text provider unavailable",
+                    f"Cannot send this message ({type(exc).__name__}). "
+                    "Configure a text LLM provider in Engine & Providers.",
+                )
+                return
         self._input.clear()
         self._busy = True
         self._set_input_enabled(True)
@@ -180,12 +193,13 @@ class AssistantConversationWindow(QDialog):
 class AssistantConversationHub(QDialog):
     """Session switcher; each Open action creates or focuses an isolated window."""
 
-    def __init__(self, registry, profiles, open_session, *, on_delete=None, selected_profile=None, parent=None):
+    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, selected_profile=None, parent=None):
         super().__init__(parent)
         self._registry = registry
         self._profiles = profiles
         self._open_session = open_session
         self._on_delete = on_delete or (lambda _session_id: None)
+        self._on_rename = on_rename or (lambda _session: None)
         self.setWindowTitle("BATMAN — Conversations")
         self.setMinimumSize(430, 360)
         self.resize(500, 440)
@@ -202,6 +216,12 @@ class AssistantConversationHub(QDialog):
                 self._profile.setCurrentIndex(index)
         self._profile.currentIndexChanged.connect(self.refresh)
         layout.addWidget(self._profile)
+
+        self._search = QLineEdit()
+        self._search.setAccessibleName("Search conversations")
+        self._search.setPlaceholderText("Search this assistant's conversations…")
+        self._search.textChanged.connect(self.refresh)
+        layout.addWidget(self._search)
 
         self._list = QListWidget()
         self._list.setAccessibleName("Saved in-memory conversations")
@@ -222,6 +242,10 @@ class AssistantConversationHub(QDialog):
         self._close = QPushButton("END SESSION")
         self._close.clicked.connect(self._end_selected)
         buttons.addWidget(self._close)
+        self._rename = QPushButton("RENAME")
+        self._rename.setAccessibleName("Rename selected conversation")
+        self._rename.clicked.connect(self._rename_selected)
+        buttons.addWidget(self._rename)
         self._delete = QPushButton("DELETE")
         self._delete.clicked.connect(self._delete_selected)
         buttons.addWidget(self._delete)
@@ -236,7 +260,10 @@ class AssistantConversationHub(QDialog):
         profile_id = self._profile_id()
         if not profile_id:
             return
+        query = self._search.text().strip().casefold()
         for session in self._registry.list_sessions(profile_id=profile_id):
+            if query and query not in session.title.casefold():
+                continue
             state = " · CLOSED" if session.closed_at else ""
             item = QListWidgetItem(
                 f"{session.title}  ·  {len(session.messages)} messages{state}"
@@ -268,6 +295,30 @@ class AssistantConversationHub(QDialog):
         session = self._selected_session()
         if session is not None:
             self._open_session(session)
+
+    def _rename_selected(self):
+        session = self._selected_session()
+        if session is None:
+            return
+        title, accepted = QInputDialog.getText(
+            self, "Rename conversation", "Conversation name:", text=session.title
+        )
+        if not accepted:
+            return
+        try:
+            renamed = self._registry.rename(
+                session.session_id, profile_id=session.profile_id, title=title
+            )
+        except (KeyError, ValueError) as exc:
+            QMessageBox.warning(self, "Rename failed", str(exc))
+            return
+        self._on_rename(renamed)
+        self.refresh()
+        for index in range(self._list.count()):
+            item = self._list.item(index)
+            if item.data(Qt.ItemDataRole.UserRole) == session.session_id:
+                self._list.setCurrentItem(item)
+                break
 
     def _end_selected(self):
         session = self._selected_session()

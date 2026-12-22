@@ -3733,7 +3733,6 @@ class MainWindow(QMainWindow):
             from core.assistant_sessions import AssistantSessionRegistry
             from core.assistant_profiles import initialize_profiles
             from core.active_profile import get_active_profile
-            from core.assistant_conversations import AssistantConversationService
             from gui.assistant_conversations import AssistantConversationHub
 
             if self._assistant_session_registry is None:
@@ -3745,6 +3744,7 @@ class MainWindow(QMainWindow):
                     profiles,
                     self._open_assistant_conversation,
                     on_delete=self._forget_assistant_conversation,
+                    on_rename=self._refresh_assistant_conversation_title,
                     selected_profile=get_active_profile().id,
                     parent=self,
                 )
@@ -3759,6 +3759,14 @@ class MainWindow(QMainWindow):
                 "Check Engine & Providers and select a text LLM provider.",
             )
 
+    def _refresh_assistant_conversation_title(self, session):
+        """Keep an already-open window synchronized with the renamed session."""
+        window = self._assistant_conversation_windows.get(session.session_id)
+        if window is not None:
+            window._session = session
+            window.setWindowTitle(f"{window._profile_name} — {session.title}")
+            window._heading.setText(f"{window._profile_name}  ·  {session.title}")
+
     def _forget_assistant_conversation(self, session_id: str):
         """Purge every visible copy when the user explicitly deletes a session."""
         window = self._assistant_conversation_windows.pop(session_id, None)
@@ -3767,23 +3775,19 @@ class MainWindow(QMainWindow):
             window.close()
             window.deleteLater()
 
-    def _open_assistant_conversation(self, session):
-        """Focus an existing session window or create one bound to this session."""
-        from gui.assistant_conversations import AssistantConversationWindow
+    def _get_assistant_conversation_service(self):
+        """Build the text provider only when a conversation sends its first turn."""
         if self._assistant_conversation_service is None:
             from core.assistant_conversations import AssistantConversationService
-            try:
-                self._assistant_conversation_service = AssistantConversationService.from_config(
-                    self._assistant_session_registry,
-                    log=lambda message: self._log.append_log(message),
-                )
-            except Exception as exc:
-                QMessageBox.warning(
-                    self, "Text provider unavailable",
-                    f"Cannot start a conversation ({type(exc).__name__}). "
-                    "Configure a text LLM provider in Engine & Providers.",
-                )
-                return None
+            self._assistant_conversation_service = AssistantConversationService.from_config(
+                self._assistant_session_registry,
+                log=lambda message: self._log.append_log(message),
+            )
+        return self._assistant_conversation_service
+
+    def _open_assistant_conversation(self, session):
+        """Open history without requiring a provider until the first send."""
+        from gui.assistant_conversations import AssistantConversationWindow
         existing = self._assistant_conversation_windows.get(session.session_id)
         if existing is not None:
             existing._session = session
@@ -3805,6 +3809,7 @@ class MainWindow(QMainWindow):
             self._assistant_session_registry,
             session,
             profile.display_name,
+            service_factory=self._get_assistant_conversation_service,
             parent=self,
         )
         self._assistant_conversation_windows[session.session_id] = window

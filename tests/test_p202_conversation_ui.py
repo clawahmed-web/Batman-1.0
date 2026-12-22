@@ -21,7 +21,7 @@ class ConversationUiIntegrationTests(unittest.TestCase):
 
     def test_each_window_is_bound_to_one_profile_and_session(self):
         text = source("app/gui/assistant_conversations.py")
-        self.assertIn("self._session.session_id, self._session.profile_id, text", text)
+        self.assertIn("args=(self._session.session_id, self._session.profile_id, text)", text)
         self.assertIn("self._registry.get(", text)
         self.assertIn("profile_id=self._session.profile_id", text)
 
