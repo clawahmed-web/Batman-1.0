@@ -493,7 +493,7 @@ class AgentTaskPanel(QDialog):
         self.share_result_button.setEnabled(can_share)
         self.delete_record_button.setEnabled(can_delete)
         self.revoke_share_button.setEnabled(can_revoke)
-        self.cancel_queued_button.setEnabled(queued_count > 0)
+        self.cancel_queued_button.setEnabled(True)
 
         task_label = f"Selected task {task_id[:8]}" if task_id else "No task selected"
         self.cancel_button.setAccessibleDescription(
@@ -531,8 +531,8 @@ class AgentTaskPanel(QDialog):
             if can_revoke else "Select a pending result-share request to revoke it."
         )
         self.cancel_queued_button.setAccessibleDescription(
-            f"{queued_count} approval request(s) are queued. The active approval is not affected."
-            if queued_count else "No queued approval requests are currently available to cancel."
+            f"{queued_count} queued approval request(s) are visible in task history. The live queue is checked again when you activate this action; active approvals are not affected."
+            if queued_count else "No queued requests are visible in task history. Activate to check the live queue; active approvals are not affected."
         )
 
     def refresh(self):
