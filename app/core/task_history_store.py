@@ -264,7 +264,6 @@ class TaskHistoryStore:
     def profile_inventory(self, profile_id: str) -> dict:
         """Count task/share metadata and active work involving a profile as sender or recipient."""
         profile_id = self._text(profile_id, "profile_id")
-        marks = ",".join("?" for _ in ACTIVE_STATUSES)
         with self._connect() as db:
             tasks = db.execute(
                 f"""SELECT status, COUNT(*) AS count FROM task_history
