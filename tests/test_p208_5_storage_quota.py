@@ -152,6 +152,20 @@ class StorageQuotaTests(unittest.TestCase):
         manager = StorageQuotaManager(missing, 123)
         self.assertEqual(manager.snapshot().remaining_bytes, 123)
 
+
+    def test_hidden_item_protection_preserves_dot_prefix(self):
+        item = self.root / ".important"
+        item.write_bytes(b"secret")
+        self.manager.protect(".important")
+        self.assertTrue(self.manager.inventory()[0].protected)
+
+    def test_session_store_rejects_path_outside_managed_library(self):
+        outside = Path(self.temp.name) / "outside"
+        with self.assertRaises(ValueError):
+            AssistantSessionStore(
+                outside, quota_manager=StorageQuotaManager(self.root, 100)
+            )
+
     def test_invalid_quota_and_unsafe_protected_paths_are_rejected(self):
         with self.assertRaises(ValueError):
             StorageQuotaManager(self.root, True)
