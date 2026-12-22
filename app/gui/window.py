@@ -3855,6 +3855,10 @@ class MainWindow(QMainWindow):
                     self._close_request_pending = True
                     self._close_requested_sig.emit()
                 return
+        # Stop conversation worker callbacks before child dialogs are destroyed.
+        # Provider requests may finish later; they must not emit into deleted Qt objects.
+        for conversation_window in tuple(self._assistant_conversation_windows.values()):
+            conversation_window.prepare_close()
         # Stop periodic UI work only after the shutdown gate permits closing.
         # Timers can otherwise reopen profile-scoped stores during teardown.
         for name in (
