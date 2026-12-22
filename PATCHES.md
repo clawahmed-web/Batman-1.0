@@ -1,5 +1,21 @@
 # BATMAN 1.0 — current implementation ledger (22 December 2026)
 
+- Main: P165 merged as `386a376498ec685f891530a70607a02c93f8bd88`.
+- P164: merged after 49/49 exact-head workflows passed.
+- P165: merged after 25/25 exact-head workflows passed, including registry-level case-folded assistant name uniqueness and profile/Persona/restart regressions.
+- P166: PR #177 on `qa/p166-customize-validation-recovery`, head `88458bcb5f238727d9f6fa9ffe3e3c7fb001f9c1`. Customize remains open after rejected profile saves. Focused Ubuntu/Windows workflow passed; broader exact-head compatibility workflows are running with no failures observed at the latest check.
+- P166 is based directly on main. Manual Windows GUI acceptance remains outstanding.
+- The approved roadmap is 200 patches; no fixed interface-only patch count is verified. End-to-end interface/device acceptance remains incomplete.
+
+## Current sequence
+1. Complete P166 exact-head compatibility checks and merge when required checks pass.
+2. Manually verify duplicate-name recovery, successful correction and Cancel accent rollback on Windows.
+3. Continue the next source/test-backed interface gap.
+
+---
+
+# BATMAN 1.0 — current implementation ledger (22 December 2026)
+
 - Main: P164 merged as `2df79340707655737df84f2a38d618a735f716ad` after 49/49 exact-head workflows passed.
 - P165: PR #176 retargeted to main; exact branch head `1a3ba390ddb7f424626c935194fce7416535510c`. Registry-level case-folded assistant name uniqueness is implemented; focused workflow passed on the previous base. Retargeted full exact-head CI pending.
 - P166: active branch `qa/p166-customize-validation-recovery`, stacked on P165. Customize now retains the form after profile validation errors; tests and Ubuntu/Windows workflow added. Exact-head CI pending.
