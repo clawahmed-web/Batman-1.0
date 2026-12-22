@@ -7,8 +7,9 @@
 - P170 exact-head validation: 43/43 workflows passed.
 
 ## Active development
-- P172: PR #184, `qa/p172-main-window-accessibility-clean`, based directly on main. Exact-head broad CI pending.
-- P173: `qa/p173-provider-panel-accessibility`, stacked on P172. Provider settings accessibility metadata and AST contract tests added; validation pending.
+- P172 / PR #184: main-window accessibility; focused Ubuntu/Windows workflow passed, broad exact-head checks pending.
+- P173 / PR #185: provider panel accessibility; CI pending.
+- P174: audio device panel accessibility; CI pending.
 
 ## Whole-product scope
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
