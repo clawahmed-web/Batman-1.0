@@ -159,13 +159,13 @@ class AssistantProfileLifecycle:
                 raise RuntimeError("Assistant windows or response workers are still active")
             if tasks_disposed(profile_id) is not True:
                 raise RuntimeError("Delegated tasks are active or task history has no approved disposition")
-            backup_paths = tuple(
+            backup_paths = tuple(dict.fromkeys(
                 path for path in (
                     self.session_store._backup_path(profile_id),
                     self.session_store._legacy_backup_path(profile_id),
                 )
                 if _entry_exists(path)
-            )
+            ))
             if backup_paths and backups_disposed(profile_id, backup_paths) is not True:
                 raise RuntimeError(
                     "Recovery backups were not exported, retained elsewhere, or explicitly approved for deletion"
