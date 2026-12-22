@@ -62,11 +62,40 @@ class DelegationInputTests(unittest.TestCase):
                 self.assertFalse(panel.task_input.cleared)
                 self.assertEqual(calls, [])
 
-    def test_task_input_and_submit_control_have_accessibility_metadata(self):
-        self.assertIn('self.task_input.setAccessibleName("Task instructions")', SOURCE)
-        self.assertIn('self.recipient.setAccessibleName("Task recipients")', SOURCE)
-        self.assertIn('self.submit_button.setAccessibleName("Send task")', SOURCE)
-        self.assertIn('self.status_label.setAccessibleName("Task submission status")', SOURCE)
+    def test_every_interactive_panel_control_gets_accessibility_metadata(self):
+        node = next(
+            item for item in PANEL.body
+            if isinstance(item, ast.FunctionDef)
+            and item.name == "_apply_accessibility_metadata"
+        )
+        module = ast.Module(body=[node], type_ignores=[])
+        ast.fix_missing_locations(module)
+        namespace = {}
+        exec(compile(module, "agent_tasks.py", "exec"), namespace)
+
+        class AccessibleStub:
+            def setAccessibleName(self, value):
+                self.name = value
+
+            def setAccessibleDescription(self, value):
+                self.description = value
+
+        names = (
+            "recipient", "task_input", "submit_button", "status_label",
+            "cancel_button", "cancel_queued_button", "retry_button",
+            "recover_button", "retention_days", "prune_button",
+            "clear_history_button", "history_search", "history_status",
+            "export_history_button", "share_result_button", "delete_record_button",
+            "batch_overview", "tasks", "share_audit", "revoke_share_button",
+        )
+        panel = SimpleNamespace(**{name: AccessibleStub() for name in names})
+        namespace["_apply_accessibility_metadata"](panel)
+        for name in names:
+            control = getattr(panel, name)
+            self.assertTrue(control.name, name)
+            self.assertTrue(control.description, name)
+        self.assertEqual(panel.task_input.name, "Task instructions")
+        self.assertEqual(panel.status_label.name, "Task submission status")
 
 
 if __name__ == "__main__":
