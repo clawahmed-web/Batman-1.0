@@ -282,6 +282,51 @@ class StorageQuotaTests(unittest.TestCase):
         self.assertTrue(legacy_path.exists())
         self.assertFalse(migrated_store._backup_path("jarvis").exists())
 
+
+    def test_legacy_backup_conflict_does_not_block_other_profile_migration(self):
+        conversation_root = self.root / "Conversations"
+        backup_root = self.root.parent / "RecoveryBackups"
+        live_quota = StorageQuotaManager(conversation_root, 16384)
+        legacy_store = AssistantSessionStore(
+            conversation_root, quota_manager=live_quota
+        )
+        registry = AssistantSessionRegistry(
+            lambda profile: profile in {"jarvis", "edith"},
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=legacy_store,
+            restore_profiles=("jarvis", "edith"),
+        )
+        for profile in ("jarvis", "edith"):
+            session = registry.create(profile, title="Legacy " + profile)
+            registry.append_exchange(
+                session.session_id, profile, "Question", "Answer"
+            )
+
+        sources = sorted(conversation_root.glob("assistant-sessions-*.json.bak"))
+        self.assertEqual(len(sources), 2)
+        first_raw = __import__("json").loads(sources[0].read_text(encoding="utf-8"))
+        conflicting_profile = first_raw["profile_id"]
+        migrated_store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=live_quota,
+            backup_directory=backup_root,
+            backup_quota_manager=StorageQuotaManager(backup_root, 16384),
+        )
+        conflict_path = migrated_store._backup_path(conflicting_profile)
+        conflict_path.parent.mkdir(parents=True, exist_ok=True)
+        conflict_path.write_bytes(b"existing different backup")
+
+        self.assertEqual(migrated_store.migrate_legacy_backups(), (1, 1))
+        self.assertTrue(sources[0].exists())
+        self.assertTrue(sources[1].exists())
+        other_profile = next(
+            profile for profile in ("jarvis", "edith")
+            if profile != conflicting_profile
+        )
+        self.assertTrue(migrated_store._backup_path(other_profile).exists())
+        self.assertEqual(conflict_path.read_bytes(), b"existing different backup")
+
     def test_legacy_backup_migration_skips_deleted_profiles(self):
         conversation_root = self.root / "Conversations"
         backup_root = self.root.parent / "RecoveryBackups"
