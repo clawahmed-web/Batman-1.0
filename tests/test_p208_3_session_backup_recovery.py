@@ -123,6 +123,7 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertTrue(self.store.delete("edith"))
         self.assertFalse(self.store._path("edith").exists())
         self.assertFalse(self.store._backup_path("edith").exists())
+        self.assertTrue(self.store._deleted_path("edith").exists())
         self.assertFalse(self.store.delete("edith"))
 
     def test_corrupt_primary_and_backup_fail_closed(self):
@@ -178,6 +179,50 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertEqual(self.store.recovered_profiles, ())
         self.assertEqual(self.store.load("jarvis"), recovered)
         self.assertNotEqual(self.store._path("jarvis").read_text(encoding="utf-8"), "broken")
+
+    def test_delete_tombstone_blocks_backup_resurrection_when_unlink_fails(self):
+        session = self.registry.create("jarvis")
+        self.store.save("jarvis", [session])
+        self.store.save("jarvis", [session])
+        backup = self.store._backup_path("jarvis")
+        original_unlink = Path.unlink
+
+        def fail_backup_unlink(path, *args, **kwargs):
+            if path == backup:
+                raise OSError("simulated backup unlink failure")
+            return original_unlink(path, *args, **kwargs)
+
+        with patch.object(Path, "unlink", fail_backup_unlink):
+            with self.assertRaisesRegex(OSError, "backup unlink failure"):
+                self.store.delete("jarvis")
+
+        self.assertTrue(self.store._deleted_path("jarvis").exists())
+        self.assertTrue(backup.exists())
+        self.assertEqual(self.store.load("jarvis"), ())
+        self.assertEqual(self.store.recovered_profiles, ())
+
+    def test_explicit_save_reactivates_deleted_profile_without_stale_backup(self):
+        self.registry.create("jarvis", title="Old")
+        old_session = self.registry.list_sessions(profile_id="jarvis")[0]
+        self.store.save("jarvis", [old_session])
+        self.store.save("jarvis", [old_session])
+        backup = self.store._backup_path("jarvis")
+        original_unlink = Path.unlink
+
+        def fail_backup_unlink(path, *args, **kwargs):
+            if path == backup:
+                raise OSError("simulated backup unlink failure")
+            return original_unlink(path, *args, **kwargs)
+
+        with patch.object(Path, "unlink", fail_backup_unlink):
+            with self.assertRaisesRegex(OSError, "backup unlink failure"):
+                self.store.delete("jarvis")
+
+        new_session = self.registry.create("jarvis", title="New")
+        self.store.save("jarvis", [new_session])
+        self.assertFalse(self.store._deleted_path("jarvis").exists())
+        self.assertFalse(backup.exists())
+        self.assertEqual(self.store.load("jarvis"), (new_session,))
 
 
 if __name__ == "__main__":
