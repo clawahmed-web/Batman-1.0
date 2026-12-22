@@ -41,6 +41,11 @@ class ProfileRemovalUiIntegrationTests(unittest.TestCase):
         self.assertIn('self._agent_dispatcher.forget_profile_context(profile_id)', self.window)
         self.assertIn('self._assistant_session_registry.refresh_profile_catalog(remaining_profiles.keys())', self.window)
 
+    def test_removing_another_profile_does_not_change_saved_active_assistant(self):
+        self.assertIn("QSignalBlocker(self._profile_selector)", self.window)
+        self.assertIn("active_id = get_active_profile().id", self.window)
+        self.assertIn("self._profile_selector.setCurrentIndex(active_index)", self.window)
+
     def test_create_profile_copy_explains_reviewed_removal(self):
         self.assertIn('can be removed later from the assistant selector', self.overlays)
 
