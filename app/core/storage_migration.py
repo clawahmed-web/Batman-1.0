@@ -245,6 +245,33 @@ class StorageMigrationService:
             return "already-active"
         if configured != source:
             raise StorageMigrationError("Configured storage root changed; recovery requires manual review")
+        target_resolved = target.resolve(strict=False)
+        for other_field in self._FIELDS.values():
+            if other_field == field:
+                continue
+            other_value = getattr(settings, other_field)
+            if other_value is None:
+                continue
+            other_root = Path(other_value).expanduser().resolve(strict=False)
+            if (
+                target_resolved == other_root
+                or target_resolved in other_root.parents
+                or other_root in target_resolved.parents
+            ):
+                raise StorageMigrationError(
+                    "Recovery destination overlaps another managed storage category"
+                )
+        settings_path = getattr(self._settings_store, "path", None)
+        if settings_path is not None:
+            config_path = Path(settings_path).expanduser().resolve(strict=False)
+            if (
+                target_resolved == config_path
+                or target_resolved in config_path.parents
+                or config_path in target_resolved.parents
+            ):
+                raise StorageMigrationError(
+                    "Recovery destination overlaps the application settings location"
+                )
         if action == "activate":
             quota_field = {
                 "conversations": "conversation_quota_bytes",
