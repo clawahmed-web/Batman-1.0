@@ -126,22 +126,22 @@ class AssistantSessionRegistry:
             }
             return self._snapshot(session_id, self._sessions[session_id])
 
-    def get(self, session_id: str, *, profile_id: str | None = None) -> AssistantSession:
+    def get(self, session_id: str, *, profile_id: str) -> AssistantSession:
         session_id = self._session_id(session_id)
-        expected_profile = self._require_profile(profile_id) if profile_id is not None else None
+        expected_profile = self._require_profile(profile_id)
         with self._lock:
             row = self._sessions.get(session_id)
             if row is None or (expected_profile is not None and row["profile_id"] != expected_profile):
                 raise KeyError("Interactive session was not found")
             return self._snapshot(session_id, row)
 
-    def list_sessions(self, *, profile_id: str | None = None) -> tuple[AssistantSession, ...]:
-        expected_profile = self._require_profile(profile_id) if profile_id is not None else None
+    def list_sessions(self, *, profile_id: str) -> tuple[AssistantSession, ...]:
+        expected_profile = self._require_profile(profile_id)
         with self._lock:
             rows = [
                 self._snapshot(session_id, row)
                 for session_id, row in self._sessions.items()
-                if expected_profile is None or row["profile_id"] == expected_profile
+                if row["profile_id"] == expected_profile
             ]
         return tuple(sorted(rows, key=lambda item: item.updated_at, reverse=True))
 
@@ -150,7 +150,7 @@ class AssistantSessionRegistry:
     ) -> AssistantSession:
         session_id = self._session_id(session_id)
         profile_id = self._require_profile(profile_id)
-        if role not in _ALLOWED_ROLES:
+        if not isinstance(role, str) or role not in _ALLOWED_ROLES:
             raise ValueError("Only user and assistant messages are accepted")
         if (not isinstance(content, str) or not content.strip()
                 or len(content) > _MAX_MESSAGE_CHARS):
