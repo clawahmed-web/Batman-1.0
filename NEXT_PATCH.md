@@ -1,3 +1,9 @@
+## P208.5 verification and remaining work
+- Verify legacy backup migration and external backup recovery on exact-head Ubuntu/Windows CI.
+- Complete assistant-profile removal archival when a profile-removal UX/service is introduced.
+- Continue auditing additional persistent writers before claiming every BATMAN Library category is covered by the quota.
+- Perform owner-device Windows acceptance for storage setup, quota exhaustion, backup recovery, manual cleanup, archive restore and migration.
+
 ## P208.5 remaining work
 - Verify the external recovery-backup implementation on exact-head Ubuntu and Windows CI and inspect all logs.
 - Complete assistant-profile removal archival once the profile-removal UX/service exists; preserve built-in assistants and separate assistant memory.
