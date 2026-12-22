@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
 
 from core.assistant_session_store import AssistantSessionStore
 from core.conversation_archive import ConversationArchiveStore
+from core.storage_export import build_export_filename
 from core.storage_item_transfer import StorageItemTransferService
 from core.storage_quota import StorageQuotaManager
 
@@ -232,7 +233,7 @@ class StorageReviewDialog(QDialog):
                     item.setCheckState(Qt.CheckState.Unchecked)
                     key = f"archive:{archived.session.profile_id}:{archived.session.session_id}"
                     item.setData(Qt.ItemDataRole.UserRole, key)
-                    self._items[key] = ("archive", archived.path)
+                    self._items[key] = ("archive", archived.session.profile_id, archived.session.session_id, archived.path)
                     self._list.addItem(item)
             except (OSError, ValueError, RuntimeError):
                 # Usage summary remains available; unsafe or unreadable archive
@@ -436,20 +437,34 @@ class StorageReviewDialog(QDialog):
             transfer = StorageItemTransferService(roots)
             completed = []
             skipped = []
+            destinations = set()
             for entry in selected:
                 kind = entry[0]
-                source = Path(entry[1] if kind == "archive" else entry[2])
-                destination = Path(destination_root) / source.name
+                if kind == "archive":
+                    _, profile_id, session_id, source_value = entry
+                else:
+                    _, profile_id, source_value = entry
+                    session_id = ""
+                source = Path(source_value)
                 try:
+                    filename = build_export_filename(
+                        kind, profile_id, source, session_id
+                    )
+                    destination = Path(destination_root) / filename
+                    normalized = os.path.normcase(str(destination.absolute()))
+                    if normalized in destinations:
+                        raise ValueError("Two selected items resolve to the same export filename")
+                    destinations.add(normalized)
                     result = transfer.transfer(source, destination, operation="copy")
                     completed.append(
-                        f"{source.name} ({result.bytes_copied / (1024 ** 2):.2f} MB)"
+                        f"{filename} ({result.bytes_copied / (1024 ** 2):.2f} MB, "
+                        f"SHA-256 {result.sha256})"
                     )
                 except (OSError, ValueError, RuntimeError) as exc:
                     skipped.append(f"{source.name}: {exc}")
             summary = f"Exported {len(completed)} of {len(selected)} selected file(s)."
             if completed:
-                summary += "\n\nCopied:\n" + "\n".join(completed)
+                summary += "\n\nCopied and verified:\n" + "\n".join(completed)
             if skipped:
                 summary += "\n\nNot copied:\n" + "\n".join(skipped)
             QMessageBox.information(self, "Storage export result", summary)
