@@ -404,7 +404,7 @@ class AssistantConversationHub(QDialog):
             return
         try:
             updated = self._on_clear(session)
-        except RuntimeError as exc:
+        except (RuntimeError, KeyError, ValueError) as exc:
             QMessageBox.warning(self, "Cannot clear history", str(exc))
             return
         self.refresh()
