@@ -327,6 +327,8 @@ class StorageSettingsDialogTests(unittest.TestCase):
         self.assertIn("verifies every file", source)
         self.assertIn("StorageMigrationService", source)
         self.assertIn("setReadOnly(not enabled)", source)
+        self.assertIn("directory_has_entries", source)
+        self.assertIn("existing files will not be adopted or overwritten", source)
 
     def test_conversation_hub_displays_quota_and_blocks_new_when_full(self):
         root = Path(__file__).resolve().parents[1]
