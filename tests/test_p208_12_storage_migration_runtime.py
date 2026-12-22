@@ -131,6 +131,12 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertIn("migration.new_root", source)
         self.assertIn("migration.old_root", source)
 
+    def test_archive_only_migration_reports_verified_copy_details(self):
+        source = (self.repo_root / "app/gui/window.py").read_text(encoding="utf-8")
+        self.assertIn("if archive_changed and dialog.migration_result is not None:", source)
+        self.assertIn('"Archive storage updated"', source)
+        self.assertIn("migration.files_copied", source)
+
     def test_activation_error_names_the_orphaned_verified_copy(self):
         source = (self.repo_root / "app/core/storage_migration.py").read_text(encoding="utf-8")
         self.assertIn('"Verified copy exists at " + str(target)', source)
