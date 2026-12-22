@@ -294,7 +294,26 @@ class AssistantSessionStore:
         else:
             # Explicit clear/delete is a privacy boundary: both copies must
             # reflect the erased state so recovery cannot resurrect old text.
+            try:
+                previous_backup = backup.read_bytes()
+            except FileNotFoundError:
+                previous_backup = None
             self._atomic_write(backup, payload)
+            try:
+                self._atomic_write(destination, payload)
+            except Exception:
+                # If the primary commit fails, restore the previous backup so
+                # the failed operation does not leave a mismatched snapshot pair.
+                try:
+                    if previous_backup is None:
+                        backup.unlink(missing_ok=True)
+                    else:
+                        self._atomic_write(backup, previous_backup)
+                except OSError:
+                    pass
+                raise
+            self._recovered_profiles.discard(profile_id)
+            return destination
 
         self._atomic_write(destination, payload)
         self._recovered_profiles.discard(profile_id)
