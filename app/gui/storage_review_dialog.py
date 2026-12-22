@@ -135,6 +135,38 @@ class StorageReviewDialog(QDialog):
             self._sessions[session.session_id] = session
             self._list.addItem(item)
 
+        # Legacy same-folder recovery copies remain visible after a
+        # verified move to a separate Backups root. They still consume the
+        # Conversations quota and may be removed only by explicit selection.
+        legacy_store = AssistantSessionStore(self._settings.conversation_root)
+        separate_backup_root = bool(
+            self._settings.backup_root
+            and Path(self._settings.backup_root).expanduser().absolute()
+            != Path(self._settings.conversation_root).expanduser().absolute()
+        )
+        for profile_id, profile in self._profiles.items():
+            path = legacy_store._legacy_backup_path(profile_id)
+            try:
+                info = path.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError:
+                continue
+            if not stat.S_ISREG(info.st_mode) or path.is_symlink():
+                continue
+            assistant_name = str(getattr(profile, "display_name", profile_id))
+            label = "LEGACY RECOVERY BACKUP" if separate_backup_root else "RECOVERY BACKUP"
+            item = QListWidgetItem(
+                f"{label} · {assistant_name} · "
+                f"{info.st_size / (1024 ** 2):.2f} MB · Conversations folder"
+            )
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Unchecked)
+            key = f"legacy-backup:{profile_id}"
+            item.setData(Qt.ItemDataRole.UserRole, key)
+            self._items[key] = ("legacy_backup", profile_id, path)
+            self._list.addItem(item)
+
         backup_root = self._settings.backup_root
         if backup_root:
             backup_store = AssistantSessionStore(
@@ -178,7 +210,7 @@ class StorageReviewDialog(QDialog):
 
     def _sync_actions(self) -> None:
         selected = self._selected()
-        has_backup = any(entry[0] == "backup" for entry in selected)
+        has_backup = any(entry[0] in ("backup", "legacy_backup") for entry in selected)
         has_conversation = any(entry[0] == "session" for entry in selected)
         self._archive_delete.setEnabled(
             has_conversation and not has_backup and self._archive_before_delete is not None
@@ -187,7 +219,7 @@ class StorageReviewDialog(QDialog):
 
     def _confirm(self, selected, action: str) -> bool:
         sessions = [entry[1] for entry in selected if entry[0] == "session"]
-        backups = [entry for entry in selected if entry[0] == "backup"]
+        backups = [entry for entry in selected if entry[0] in ("backup", "legacy_backup")]
         pinned = sum(1 for session in sessions if session.pinned)
         detail = (
             f"{len(sessions)} conversation(s) and {len(backups)} recovery backup(s) "
@@ -198,8 +230,9 @@ class StorageReviewDialog(QDialog):
             detail += f" This includes {pinned} pinned conversation(s)."
         if backups:
             detail += (
-                " Deleting a recovery backup removes that assistant profile's last "
-                "local fallback snapshot."
+                " Deleting a recovery backup removes that copy. If it is the only "
+                "valid fallback for the profile, recovery from that snapshot will no "
+                "longer be possible."
             )
         return QMessageBox.question(
             self, "Confirm storage cleanup", detail,
@@ -241,6 +274,23 @@ class StorageReviewDialog(QDialog):
         path.unlink()
         self._fsync_directory(root)
 
+    def _delete_legacy_backup(self, profile_id: str, path: Path) -> None:
+        root = Path(self._settings.conversation_root).expanduser().absolute()
+        expected = AssistantSessionStore(root)._legacy_backup_path(profile_id)
+        if path != expected or path.parent != root:
+            raise ValueError("Selected legacy backup is outside the Conversations folder")
+        quota = StorageQuotaManager(
+            root,
+            self._settings.conversation_quota_bytes,
+            warning_ratio=self._settings.warning_ratio,
+        )
+        quota.snapshot()
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or path.is_symlink():
+            raise ValueError("Refusing to delete a non-regular or symbolic-link legacy backup")
+        path.unlink()
+        self._fsync_directory(root)
+
     def _apply_delete(self, selected, *, archive_first: bool) -> None:
         completed_sessions = 0
         completed_backups = 0
@@ -276,7 +326,10 @@ class StorageReviewDialog(QDialog):
                 skipped.append(profile_id + ": an assistant is still responding")
                 continue
             try:
-                self._delete_backup(profile_id, path)
+                if kind == "legacy_backup":
+                    self._delete_legacy_backup(profile_id, path)
+                else:
+                    self._delete_backup(profile_id, path)
                 completed_backups += 1
             except (OSError, ValueError, RuntimeError) as exc:
                 skipped.append(profile_id + ": recovery backup delete failed — " + str(exc))
