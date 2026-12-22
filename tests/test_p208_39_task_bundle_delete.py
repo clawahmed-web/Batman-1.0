@@ -101,5 +101,70 @@ class TaskBundleDeleteTests(unittest.TestCase):
         self.assertTrue((self.tasks / "t001.json").exists())
 
 
+    def test_live_worker_is_protected_and_taskstore_cache_is_synchronized(self):
+        import threading
+
+        class FakeStore:
+            def __init__(self):
+                self._lock = threading.RLock()
+                self._tasks = {"t001": {"id": "t001", "status": "done"}}
+
+        class FakeEngine:
+            def __init__(self, worker=None):
+                self._lock = threading.RLock()
+                self.store = FakeStore()
+                self._workers = {"t001": worker} if worker else {}
+
+        class LiveWorker:
+            def is_alive(self):
+                return True
+
+        self.make_task()
+        live_engine = FakeEngine(LiveWorker())
+        with self.assertRaisesRegex(ValueError, "worker is still active"):
+            TaskBundleDeleteService(
+                self.tasks, self.reports, task_engine=live_engine
+            ).delete("t001", confirmed=True)
+        self.assertTrue((self.tasks / "t001.json").exists())
+
+        engine = FakeEngine()
+        service = TaskBundleDeleteService(
+            self.tasks, self.reports, task_engine=engine
+        )
+        service.delete("t001", confirmed=True)
+        self.assertNotIn("t001", engine.store._tasks)
+        service.restore("t001", confirmed=True)
+        self.assertEqual(engine.store._tasks["t001"]["id"], "t001")
+
+    def test_missing_reports_root_is_allowed_when_bundle_has_no_report(self):
+        self.make_task()
+        record = json.loads((self.tasks / "t001.json").read_text(encoding="utf-8"))
+        record.pop("report", None)
+        (self.tasks / "t001.json").write_text(json.dumps(record), encoding="utf-8")
+        (self.reports / "t001.md").unlink()
+        missing_reports = self.base / "not-created-reports"
+        service = TaskBundleDeleteService(self.tasks, missing_reports)
+        service.delete("t001", confirmed=True)
+        self.assertFalse((self.tasks / "t001.json").exists())
+
+
+class TaskBundleDeleteUiTests(unittest.TestCase):
+    def test_review_dialog_exposes_confirmed_delete_and_restore(self):
+        source = (
+            Path(__file__).resolve().parents[1]
+            / "app" / "gui" / "task_storage_review_dialog.py"
+        ).read_text(encoding="utf-8")
+        for expected in (
+            "MOVE SELECTED TO DELETED ITEMS",
+            "RESTORE SELECTED TASK",
+            "QMessageBox.question",
+            "service.delete(task_id, confirmed=True)",
+            "service.restore(task_id, confirmed=True)",
+        ):
+            self.assertIn(expected, source)
+
+
+
+
 if __name__ == "__main__":
     unittest.main()
