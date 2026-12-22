@@ -2,7 +2,7 @@
 - The prior P208.4 workflow failed because P206's AST test comprehension used the wrong class-variable name (node instead of cls). Fixed on both P208.4 and P208.5 branches.
 - Protected folder inventory now propagates protection to descendant files.
 - Conversation archive publication is idempotent for an exact existing copy, supporting retry after archive success/live-delete failure without overwriting a different transcript.
-- P208.5 test matrix now contains 128 test methods per pass (384 executions across three passes, on Ubuntu and Windows).
+- P208.5 test matrix now contains 128 test methods per pass (384 test-method executions per OS (768 across Ubuntu and Windows)).
 - Exact-head P208.4 and P208.5 workflows are queued; verify their logs before describing them as passing.
 - Assistant-profile removal archival and complete quota enforcement for all additional persistent writers remain pending.
 
