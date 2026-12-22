@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 from datetime import datetime
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
-    QListWidgetItem, QMessageBox, QPushButton, QPlainTextEdit, QVBoxLayout,
+    QFileDialog, QListWidgetItem, QMessageBox, QPushButton, QPlainTextEdit, QVBoxLayout,
 )
 
 from gui.style import px_font
@@ -251,6 +252,10 @@ class AssistantConversationHub(QDialog):
         self._pin.setAccessibleName("Pin selected conversation")
         self._pin.clicked.connect(self._toggle_pin_selected)
         buttons.addWidget(self._pin)
+        self._export = QPushButton("EXPORT")
+        self._export.setAccessibleName("Export selected conversation")
+        self._export.clicked.connect(self._export_selected)
+        buttons.addWidget(self._export)
         self._delete = QPushButton("DELETE")
         self._delete.clicked.connect(self._delete_selected)
         buttons.addWidget(self._delete)
@@ -356,6 +361,48 @@ class AssistantConversationHub(QDialog):
             return
         self._registry.close(session.session_id, profile_id=session.profile_id)
         self.refresh()
+
+    def _export_selected(self):
+        """Export one explicitly selected session to a user-chosen local file."""
+        session = self._selected_session()
+        if session is None:
+            return
+        safe_title = "".join(
+            char if char.isalnum() or char in "-_" else "-"
+            for char in session.title
+        ).strip("-_") or "conversation"
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Export conversation",
+            f"{safe_title}.md",
+            "Markdown (*.md)",
+        )
+        if not path:
+            return
+        try:
+            lines = [
+                f"# {session.title}",
+                "",
+                f"- Assistant profile: {session.profile_id}",
+                f"- Created: {datetime.fromtimestamp(session.created_at).astimezone().isoformat()}",
+                f"- Updated: {datetime.fromtimestamp(session.updated_at).astimezone().isoformat()}",
+                f"- Status: {'Closed' if session.closed_at else 'Open'}",
+                f"- Pinned: {'Yes' if session.pinned else 'No'}",
+                "",
+            ]
+            for message in session.messages:
+                speaker = "You" if message.role == "user" else "Assistant"
+                lines.extend((f"## {speaker}", "", message.content, ""))
+            Path(path).write_text("\n".join(lines), encoding="utf-8", newline="\n")
+            QMessageBox.information(
+                self, "Conversation exported",
+                f"Exported {len(session.messages)} messages to the selected file.",
+            )
+        except OSError as exc:
+            QMessageBox.warning(
+                self, "Export failed",
+                f"Could not write the selected file ({type(exc).__name__}).",
+            )
 
     def _delete_selected(self):
         session = self._selected_session()
