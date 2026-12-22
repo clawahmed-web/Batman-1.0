@@ -312,6 +312,8 @@ class AssistantConversationHub(QDialog):
             "Unpin selected conversation" if pinned else "Pin selected conversation"
         )
         self._pin.setEnabled(session is not None)
+        if hasattr(self, "_clear_history"):
+            self._clear_history.setEnabled(bool(session and session.messages))
 
     def _toggle_pin_selected(self):
         session = self._selected_session()
