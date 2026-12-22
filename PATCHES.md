@@ -19,7 +19,7 @@
 - See handoff/P207.md.
 
 ## Verification
-- Exact-head CI for P200–P207 must be checked; no green claim is made until completed.
+- P200 and P201 exact-head Ubuntu/Windows workflows passed. P202–P207 workflows are queued; no green claim is made for them.
 - Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
 
