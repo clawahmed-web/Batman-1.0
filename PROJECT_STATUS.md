@@ -1,4 +1,4 @@
-# BATMAN 1.0 — project status through P208.3
+# BATMAN 1.0 — project status through P208.4
 
 ## Integrated and active
 - Latest mainline merge: P173 / PR #188.
@@ -7,14 +7,17 @@
 - P208 / PR #228: local JSON store adapter.
 - P208.1 / PR #230: strict snapshot validation.
 - P208.2 / PR #233: automatic persistence and restart restoration.
-- P208.3 / PR #234: backup/recovery and recovery warning; branch `qa/p208-3-session-backup-recovery`, stacked on P208.2. Exact-head CI pending.
+- P208.3 / PR #234: backup/recovery and recovery warning, stacked on P208.2.
+- P208.4 / PR #236: transactional profile deletion, privacy-safe transcript clear, and active-turn deletion guard; branch `qa/p208-4-transactional-profile-delete-v2`, stacked on P208.3. Exact-head CI pending.
 
 ## Persistence status
 - Conversations are automatically persisted by the session registry and restored when the hub initializes.
 - Each assistant has a separate local snapshot and last-known-good backup.
 - Valid primary snapshots take precedence; damaged primaries may recover from validated backups with an explicit UI warning.
-- Explicit clear/delete updates both copies, preventing deleted transcript content from being restored; store-level profile deletion removes both files.
+- Explicit clear/delete updates both copies. P208.4 adds durable `.json.deleted` and `.json.clearing` barriers so interrupted operations cannot restore stale transcripts; GUI deletion is blocked during an active provider turn.
 - Both copies invalid: fail closed.
+- Unreadable or dangling privacy markers: fail closed.
+- Marker guarantees cover application recovery, not encryption or physical disk erasure.
 - Files remain plaintext local JSON; no cloud synchronization or encryption.
 - Manual Windows restart/recovery acceptance is not complete.
 
