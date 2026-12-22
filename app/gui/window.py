@@ -4388,6 +4388,7 @@ class MainWindow(QMainWindow):
                 f"New location: {migration.new_root}\n"
                 f"Old location retained: {migration.old_root}.",
             )
+
     def _clear_assistant_conversation_history(self, session):
         """Clear one transcript without racing an active provider request."""
         window = self._assistant_conversation_windows.get(session.session_id)
