@@ -1,5 +1,21 @@
 # BATMAN 1.0 — verified continuation state (22 December 2026)
 
+- Main remains at P163: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`.
+- P164 is open as PR #175 on `qa/p164-profile-edit-name-uniqueness`, head `2a6367a42ae6933a59383825216792b7d88577b5`. Its dedicated P164 workflow passed on the exact head; several broader compatibility workflows were still running at the audit snapshot.
+- P165 is active on `qa/p165-profile-registry-name-invariant`, stacked directly on the exact P164 head. It adds defense-in-depth uniqueness validation at the profile registry persistence boundary.
+- P165 CI has not yet completed. Do not merge P165 before P164; do not merge either patch until required exact-head checks pass.
+- The approved roadmap is 200 patches; no fixed interface-only patch count is verified. Full interface acceptance remains incomplete; owner-device Windows, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate.
+- Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and accepted.
+
+## Immediate continuation
+1. Complete P164 exact-head compatibility checks and merge P164 only when all required checks pass.
+2. Rebase/retarget P165 onto the merged P164 mainline without force-pushing; then complete P165 Ubuntu/Windows CI.
+3. Continue source/test-based interface work and keep device acceptance distinct from CI.
+
+---
+
+# BATMAN 1.0 — verified continuation state (22 December 2026)
+
 - Repository: `clawahmed-web/Batman-1.0`; integration baseline: `main`.
 - Main head: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`; latest merged patch: P163.
 - P163 PR #174 merged as `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2` after all 48 exact-head pull-request workflows passed, with zero failures. This included the dedicated P163 Ubuntu/Windows tests, A02 Windows source Alpha, A03 portable Alpha and P027–P030 actual UI capture.
