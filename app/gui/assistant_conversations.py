@@ -194,7 +194,7 @@ class AssistantConversationWindow(QDialog):
 class AssistantConversationHub(QDialog):
     """Session switcher; each Open action creates or focuses an isolated window."""
 
-    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, selected_profile=None, parent=None):
+    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, can_delete=None, selected_profile=None, parent=None):
         super().__init__(parent)
         self._registry = registry
         self._profiles = profiles
@@ -202,6 +202,7 @@ class AssistantConversationHub(QDialog):
         self._on_delete = on_delete or (lambda _session_id: None)
         self._on_rename = on_rename or (lambda _session: None)
         self._on_clear = on_clear or (lambda _session: None)
+        self._can_delete = can_delete or (lambda _session: True)
         self.setWindowTitle("BATMAN — Conversations")
         self.setMinimumSize(430, 360)
         self.resize(500, 440)
@@ -483,6 +484,8 @@ class AssistantConversationHub(QDialog):
         )
         if answer == QMessageBox.StandardButton.Yes:
             try:
+                if not self._can_delete(session):
+                    return
                 deleted = self._registry.delete(
                     session.session_id, profile_id=session.profile_id
                 )
