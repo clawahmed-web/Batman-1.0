@@ -1,0 +1,44 @@
+name: BATMAN P175 Persona and profile dialog accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/overlays.py"
+      - "tests/test_p175_persona_profile_dialog_accessibility.py"
+      - ".github/workflows/batman-p175-persona-profile-dialog-accessibility.yml"
+  push:
+    branches: ["qa/p175-persona-profile-dialog-accessibility"]
+permissions:
+  contents: read
+jobs:
+  persona-profile-dialogs:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONPATH: app
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Qt test runtime
+        run: python -m pip install PyQt6
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat Persona and profile UI regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p175_persona_profile_dialog_accessibility
+            python -m unittest tests.test_p090_persona_library_ui
+            python -m unittest tests.test_p092_persona_unsaved_edit_guard
+            python -m unittest tests.test_p096_persona_link_controls
+            python -m unittest tests.test_p098_explicit_persona_detach
+            python -m unittest tests.test_p071_custom_profiles
+          done
