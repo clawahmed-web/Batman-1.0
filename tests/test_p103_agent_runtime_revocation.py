@@ -112,6 +112,61 @@ class AgentRuntimeRevocationTests(unittest.TestCase):
         self.assertTrue(runtime.cancel(second.task_id))
         self.assertEqual(runtime.approval_state(second.task_id), "none")
 
+    def test_cancel_queued_includes_request_registered_before_submit_returns(self):
+        calls = []
+        hub = AgentHub()
+        hub.register("edith", lambda envelope: calls.append(envelope.payload["task"]) or "done")
+        runtime = AgentTaskRuntime(hub, max_workers=1, max_outstanding=3)
+        self.addCleanup(runtime.close)
+        first = runtime.submit(
+            "jarvis", "edith", {"task": "visible"},
+            title="Visible task", detail="Keep this approval visible."
+        )
+        self.assertEqual(runtime.approval_state(first.task_id), "active")
+
+        entered = threading.Event()
+        release = threading.Event()
+        original_transfer = hub.transfer
+
+        def delayed_transfer(*args, **kwargs):
+            status = original_transfer(*args, **kwargs)
+            entered.set()
+            if not release.wait(2):
+                raise TimeoutError("test did not release the submit handoff")
+            return status
+
+        hub.transfer = delayed_transfer
+        submitted = {}
+        worker = threading.Thread(target=lambda: submitted.setdefault(
+            "ticket", runtime.submit(
+                "friday", "edith", {"task": "registered-but-submitting"},
+                title="Queued task", detail="Cancel while submit is returning."
+            )
+        ))
+        worker.start()
+        self.assertTrue(entered.wait(2))
+        second = next(ticket for ticket in runtime._tickets.values()
+                      if ticket.task_id != first.task_id)
+        self.assertEqual(second.status, "requesting_approval")
+        self.assertEqual(runtime.approval_state(second.task_id), "queued")
+
+        self.assertEqual(runtime.cancel_queued(), 1)
+        self.assertEqual(second.status, "cancelled")
+        self.assertEqual(runtime.approval_state(second.task_id), "none")
+        self.assertEqual(runtime.approval_state(first.task_id), "active")
+        self.assertFalse(first.future.done())
+        release.set()
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertIs(submitted.get("ticket"), second)
+        with self.assertRaises(PermissionError):
+            second.future.result(timeout=1)
+        self.assertTrue(permissions.resolve_request(
+            self.shown[-1][0], "once"
+        ))
+        self.assertEqual(first.future.result(timeout=2), "done")
+        self.assertEqual(calls, ["visible"])
+
     def test_cancel_queued_leaves_visible_approval_untouched(self):
         calls = []
         runtime, first, first_request = self._runtime_and_ticket(calls)

@@ -142,7 +142,8 @@ class AgentTaskRuntime:
         with self._lock:
             ticket = self._tickets.get(task_id)
             request_id = self._permission_requests.get(task_id)
-            if (ticket is None or ticket.status != "awaiting_approval"
+            if (ticket is None or ticket.status not in {
+                    "requesting_approval", "awaiting_approval"}
                     or not request_id or ticket.future.done()):
                 return False
             self._cancel_requested.add(task_id)
@@ -164,8 +165,8 @@ class AgentTaskRuntime:
         with self._lock:
             candidates = [
                 task_id for task_id, ticket in self._tickets.items()
-                if (ticket.status == "awaiting_approval" and not ticket.future.done()
-                    and self._permission_requests.get(task_id))
+                if (ticket.status in {"requesting_approval", "awaiting_approval"}
+                    and not ticket.future.done() and self._permission_requests.get(task_id))
             ]
         cancelled = 0
         for task_id in candidates:
