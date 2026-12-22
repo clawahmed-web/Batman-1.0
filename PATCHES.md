@@ -1,3 +1,10 @@
+## P208.5 persistent storage settings and quota hardening (22 December 2026)
+- Canonical location/quota settings are in `app/core/storage_settings.py`: conversation, archive and recovery-backup roots; independent optional quotas; warning ratio; strict schema versioning; atomic replacement.
+- The settings store rejects malformed/unknown schemas, symlink config files, oversized settings, and a config file located inside any managed data root.
+- Live, archive and backup roots must be absolute, distinct and non-overlapping. The user may select separate folders on the same drive or different drives.
+- `StorageQuotaManager` now provides per-category usage and reports reserved bytes in warning/remaining-capacity metrics. It inventories symlinks without following targets and fails closed for an unsafe library root.
+- P208.5 still does not include Settings UI, archive workflows, or quota enforcement for every application writer.
+
 # P208.5 extension — persistent storage preferences (22 December 2026)
 
 - Added `LibraryStorageSettings` and `LibraryStorageSettingsStore` for atomic, versioned persistence of the user-selected conversation, archive, and backup directories.
