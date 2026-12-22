@@ -1767,3 +1767,15 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added migration regressions for successful copy/switch/source retention, existing/overlapping destination rejection, symlink rejection, source mutation during copy, settings activation failure, archive/backup root migrations and runtime adapter rebind/feedback. Ubuntu/Windows CI repeats migration plus P208.6–P208.11 regressions three times.
 - Exact-head CI and manual external-drive/Windows acceptance remain pending; no local test run is claimed.
 - Follow-up: add recovery tooling for a verified destination left behind after settings activation failure, then test the full migration flow with live app restart/reopen and quota usage reconciliation.
+
+
+## P208.13 — interrupted storage migration recovery journal (22 December 2026)
+- Branch: `qa/p208-13-migration-recovery-journal`, stacked on P208.12 / PR #244.
+- If the destination copy has been fully verified and published but the settings store refuses activation, BATMAN now writes a durable recovery record beside the settings file. The record contains a random recovery ID, storage category, original and destination roots, and a per-file inventory (relative path, size, mtime and SHA-256).
+- Added a read-only pending-recovery inventory and an explicit resolution API. The user may activate the verified copy or discard only that copy; the original configured root is retained in both cases.
+- Recovery revalidates both roots, rejects symlink traversal, checks that the configured source is still the recorded source, compares the destination's complete file inventory and SHA-256 values, and enforces the current quota before activation. Modified or ambiguous copies are left untouched for manual review.
+- Added a desktop review action in Storage Settings. It lists pending copies and asks the user to choose activation, discard, or cancel. Discard requires a separate destructive confirmation whose default is No.
+- Added regression coverage for journal creation, listing, activation, discard, tampering, changed configured roots, invalid actions/IDs, and UI confirmation. Added Ubuntu/Windows CI with three repeated runs of P208.6–P208.13 regression suites.
+- No local test run or successful exact-head CI is claimed. Manual external-drive and GUI acceptance remain deferred.
+- Safety boundary: if the recovery journal itself cannot be written, the migration error explicitly warns the user to preserve both folders. The tool does not attempt speculative cleanup.
+- Next: consolidate repeated test coverage and add a settings-level recovery audit/report so a user can export the recovery record before resolving it.
