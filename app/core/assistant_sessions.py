@@ -67,6 +67,17 @@ class AssistantSessionRegistry:
         self._sessions: dict[str, dict] = {}
         self._lock = threading.RLock()
 
+    @property
+    def capacity(self) -> int:
+        """Configured global interactive-session capacity."""
+        return self._max_sessions
+
+    @property
+    def total_sessions(self) -> int:
+        """Current number of sessions across all assistant profiles."""
+        with self._lock:
+            return len(self._sessions)
+
     @staticmethod
     def _profile_id(value: str) -> str:
         if (not isinstance(value, str) or not value.strip()
