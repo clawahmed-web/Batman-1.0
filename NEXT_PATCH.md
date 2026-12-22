@@ -1,3 +1,9 @@
+# P208.35 active continuation — task persistence retention and review audit
+- Branch: `qa/p208-35-task-retention-gap-audit`, stacked on P208.34 / PR #268.
+- Audits count-based TaskStore pruning, event truncation, TaskHistoryStore max-record pruning and the metadata-only AgentTaskPanel export.
+- Confirms task payloads/checkpoints/workdirs/reports are not yet individually selectable from Manage Storage.
+- Next: implement a unified task-bundle review/export/delete flow, then remove silent pruning/truncation and add per-writer quota admission. Do not claim the no-auto-delete requirement is met yet.
+
 # P208.34 active continuation — task storage visibility in Manage Storage
 - Branch: `qa/p208-34-task-storage-review-integration`, stacked on P208.33 / PR #267.
 - Storage Review now includes separate usage-only rows for desktop task workspace, reports and task-history SQLite metadata.

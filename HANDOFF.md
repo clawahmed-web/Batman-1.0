@@ -2255,3 +2255,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - No task item deletion/export/move UI, writer quota admission, retention changes or automatic cleanup. Existing automatic retention remains unresolved and must be addressed before quota enforcement.
 - Cloud/server task roots and owner-device Windows acceptance remain outstanding.
 
+# BATMAN 1.0 — P208.35 task retention audit
+
+- Branch: `qa/p208-35-task-retention-gap-audit`, stacked on P208.34 / PR #268.
+- Added `handoff/P208.35-task-retention-gap-audit.md` with source-backed findings for TaskStore, TaskHistoryStore and AgentTaskPanel.
+- Confirmed TaskStore count-prunes finished task JSON/turn files/workdirs beyond 100 and truncates task events beyond 200; TaskHistoryStore count-prunes metadata beyond its default 500 records.
+- Existing AgentTaskPanel export is metadata-only. Task payloads, checkpoints, workdirs and generated reports still lack unified per-task review/export/delete controls.
+- Documentation-only. No retention or writer behavior changed. Next patch should implement a task-bundle inventory and explicit export/delete, then remove silent pruning/truncation and integrate quota admission after root ownership is registered.
+- Cloud/server paths and Windows acceptance remain outstanding.
+
