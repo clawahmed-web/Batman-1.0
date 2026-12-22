@@ -240,6 +240,10 @@ class AssistantSessionStore:
         """
         if self._backup_directory.resolve() == self._directory.resolve():
             return (0, 0)
+        if self._quota_manager is not None:
+            self._quota_manager.snapshot()
+        if self._backup_quota_manager is not None:
+            self._backup_quota_manager.snapshot()
         self._backup_directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         copied = 0
         skipped = 0
@@ -534,6 +538,10 @@ class AssistantSessionStore:
 
     def load(self, profile_id: str) -> tuple[AssistantSession, ...]:
         profile_id = self._profile(profile_id)
+        if self._quota_manager is not None:
+            self._quota_manager.snapshot()
+        if self._backup_quota_manager is not None:
+            self._backup_quota_manager.snapshot()
         source = self._path(profile_id)
         backup = self._backup_path(profile_id)
         # The marker is authoritative even if a crash or filesystem error left
