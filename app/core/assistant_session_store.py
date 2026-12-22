@@ -394,7 +394,7 @@ class AssistantSessionStore:
         backup = self._backup_path(profile_id)
         marker = self._deleted_path(profile_id)
         clearing_marker = self._clearing_path(profile_id)
-        deleted = primary.exists() or backup.exists()
+        deleted = primary.exists() or backup.exists() or clearing_marker.exists()
         if not deleted and not marker.exists():
             self._recovered_profiles.discard(profile_id)
             return False
