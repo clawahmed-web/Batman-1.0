@@ -44,7 +44,7 @@ class StorageReviewDialog(QDialog):
             "Conversation estimates approximate both live and recovery snapshot copies; "
             "storage-root totals are measured. "
             "Nothing is deleted until you choose an action and confirm it. "
-            "Use ARCHIVE in the Conversations hub to review and remove archived conversation copies. "
+            "Use the dedicated archive action below to permanently remove only the archived copies you select. "
             "Deleting a recovery backup removes that profile's last local fallback copy."
         )
         intro.setWordWrap(True)
@@ -66,6 +66,13 @@ class StorageReviewDialog(QDialog):
         )
         self._archive_delete.clicked.connect(self._archive_delete_selected)
         actions.addWidget(self._archive_delete)
+        self._delete_archives = QPushButton("DELETE SELECTED ARCHIVED COPIES")
+        self._delete_archives.setAccessibleDescription(
+            "Permanently delete only the selected archived conversation copies after confirmation. "
+            "Live conversations and recovery backups are not affected."
+        )
+        self._delete_archives.clicked.connect(self._delete_selected_archives)
+        actions.addWidget(self._delete_archives)
         self._export_selected = QPushButton("EXPORT SELECTED FILES TO ANOTHER DRIVE")
         self._export_selected.setAccessibleDescription(
             "Copy selected archived conversations or recovery backup files to a folder you choose. "
@@ -271,18 +278,25 @@ class StorageReviewDialog(QDialog):
             for entry in selected
         )
         self._export_selected.setEnabled(transferable)
+        self._delete_archives.setEnabled(
+            bool(selected) and all(entry[0] == "archive" for entry in selected)
+        )
 
     def _confirm(self, selected, action: str) -> bool:
         sessions = [entry[1] for entry in selected if entry[0] == "session"]
         backups = [entry for entry in selected if entry[0] in ("backup", "legacy_backup")]
+        archives = [entry for entry in selected if entry[0] == "archive"]
         pinned = sum(1 for session in sessions if session.pinned)
         detail = (
-            f"{len(sessions)} conversation(s) and {len(backups)} recovery backup(s) "
+            f"{len(sessions)} active conversation(s), {len(archives)} archived copy/copies and "
+            f"{len(backups)} recovery backup(s) "
             f"selected for {action}. "
             "Pinned items are included only because you explicitly selected them."
         )
         if pinned:
             detail += f" This includes {pinned} pinned conversation(s)."
+        if archives:
+            detail += " Archived copies selected for permanent deletion cannot be restored from this archive. Export them first if you need an external copy."
         if backups:
             detail += (
                 " Deleting a recovery backup removes that copy. If it is the only "
@@ -355,9 +369,35 @@ class StorageReviewDialog(QDialog):
     def _apply_delete(self, selected, *, archive_first: bool) -> None:
         completed_sessions = 0
         completed_backups = 0
+        completed_archives = 0
         skipped = []
         for entry in selected:
             kind = entry[0]
+            if kind == "archive":
+                _, profile_id, session_id, path = entry
+                try:
+                    root_value = self._settings.archive_root
+                    if not root_value:
+                        raise ValueError("Archive storage is not configured")
+                    root = Path(root_value).expanduser().absolute()
+                    archive_store = ConversationArchiveStore(root)
+                    expected = archive_store._path(profile_id, session_id)
+                    if Path(path).absolute() != expected.absolute():
+                        raise ValueError("Selected archive is outside its expected profile/session path")
+                    quota_bytes = self._settings.archive_quota_bytes
+                    if quota_bytes is not None:
+                        StorageQuotaManager(
+                            root, quota_bytes, warning_ratio=self._settings.warning_ratio
+                        ).snapshot()
+                    deleted = archive_store.delete(
+                        session_id, profile_id, confirmed=True
+                    )
+                    if deleted:
+                        completed_archives += 1
+                except (OSError, ValueError, RuntimeError, PermissionError) as exc:
+                    skipped.append(profile_id + "/" + session_id + ": archive delete failed — " + str(exc))
+                continue
+
             if kind == "session":
                 session = entry[1]
                 if not self._can_delete(session):
@@ -396,7 +436,8 @@ class StorageReviewDialog(QDialog):
                 skipped.append(profile_id + ": recovery backup delete failed — " + str(exc))
 
         message = (
-            f"Deleted {completed_sessions} conversation(s) and "
+            f"Deleted {completed_sessions} active conversation(s), "
+            f"{completed_archives} archived copy/copies and "
             f"{completed_backups} recovery backup(s)."
         )
         if skipped:
@@ -413,6 +454,13 @@ class StorageReviewDialog(QDialog):
             entry[0] == "session" for entry in selected
         ):
             self._apply_delete(selected, archive_first=True)
+
+    def _delete_selected_archives(self) -> None:
+        selected = self._selected()
+        if not selected or any(entry[0] != "archive" for entry in selected):
+            return
+        if self._confirm(selected, "permanently delete archived copies"):
+            self._apply_delete(selected, archive_first=False)
 
     def _export_selected_files(self) -> None:
         """Copy explicitly selected archive/backup files to a user-chosen drive."""
