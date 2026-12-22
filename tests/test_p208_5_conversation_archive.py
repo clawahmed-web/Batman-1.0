@@ -85,6 +85,26 @@ class ConversationArchiveTests(unittest.TestCase):
             archive.archive(self.session)
         self.assertEqual(archive.list_archives(), ())
 
+
+    def test_archive_path_must_match_embedded_profile_and_conversation_identity(self):
+        archived = self.archive.archive(self.session)
+        renamed = archived.path.with_name("different-id.json")
+        archived.path.rename(renamed)
+        with self.assertRaisesRegex(ValueError, "path does not match"):
+            self.archive.list_archives("jarvis")
+
+    def test_archive_root_cannot_traverse_symlinked_parent(self):
+        external = Path(self.temp.name) / "external"
+        external.mkdir()
+        link = Path(self.temp.name) / "linked-parent"
+        try:
+            link.symlink_to(external, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is not available")
+        unsafe = ConversationArchiveStore(link / "archive")
+        with self.assertRaisesRegex(ValueError, "symbolic links"):
+            unsafe.archive(self.session)
+
     def test_corrupt_archive_is_not_silently_returned(self):
         folder = self.archive_root / self.archive._profile_folder("jarvis")
         folder.mkdir(parents=True)
