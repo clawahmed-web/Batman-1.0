@@ -212,7 +212,12 @@ class TaskBundleDeleteService:
                 if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
                     continue
                 item = json.loads(manifest_path.read_text(encoding="utf-8"))
-                if item.get("format") == "batman-task-deleted-items-v1" and item.get("task_id") == entry_dir.name:
+                if (
+                    isinstance(item, dict)
+                    and item.get("format") == "batman-task-deleted-items-v1"
+                    and item.get("task_id") == entry_dir.name
+                    and isinstance(item.get("files"), list)
+                ):
                     entries.append(item)
             except (OSError, ValueError, UnicodeError):
                 continue
@@ -233,11 +238,18 @@ class TaskBundleDeleteService:
             if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
                 raise OSError("Deleted Items manifest is not a safe regular file")
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            if manifest.get("format") != "batman-task-deleted-items-v1" or manifest.get("task_id") != task_id:
+            if (
+                not isinstance(manifest, dict)
+                or manifest.get("format") != "batman-task-deleted-items-v1"
+                or manifest.get("task_id") != task_id
+                or not isinstance(manifest.get("files"), list)
+            ):
                 raise ValueError("invalid Deleted Items manifest")
 
             roots = {"task-workspace": self.tasks_root, "task-reports": self.reports_root}
             for item in manifest.get("files", []):
+                if not isinstance(item, dict):
+                    raise ValueError("invalid Deleted Items manifest entry")
                 namespace = item.get("storage_root")
                 if namespace not in roots:
                     raise ValueError("unknown storage root in Deleted Items manifest")
@@ -268,7 +280,7 @@ class TaskBundleDeleteService:
                     raise FileExistsError(f"restore would overwrite existing file: {original}")
                 _ensure_safe_dirs(root, original.parent)
                 os.replace(source, destination)
-                moved.append((source, destination))
+                moved.append((root, source, destination))
             shutil.rmtree(self.tasks_root / ".batman-deleted-tasks" / task_id, ignore_errors=True)
             report_quarantine = self.reports_root / ".batman-deleted-tasks" / task_id
             shutil.rmtree(report_quarantine, ignore_errors=True)
@@ -279,9 +291,9 @@ class TaskBundleDeleteService:
                     store._tasks[task_id] = restored
             return self.tasks_root
         except Exception:
-            for source, destination in reversed(moved):
+            for root, source, destination in reversed(moved):
                 try:
-                    source.parent.mkdir(parents=True, exist_ok=True)
+                    _ensure_safe_dirs(root, source.relative_to(root).parent)
                     if destination.exists() and not source.exists():
                         os.replace(destination, source)
                 except OSError:
