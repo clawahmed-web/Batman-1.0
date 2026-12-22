@@ -1,0 +1,36 @@
+name: BATMAN P197 permission revoke feedback
+on:
+  pull_request:
+    paths:
+      - "app/gui/overlays.py"
+      - "tests/test_p197_permission_revoke_feedback.py"
+      - ".github/workflows/batman-p197-permission-revoke-feedback.yml"
+  push:
+    branches: ["qa/p197-permission-revoke-feedback"]
+permissions:
+  contents: read
+jobs:
+  permission-revoke-feedback:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat P197 and adjacent permission regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p197_permission_revoke_feedback
+            python -m unittest tests.test_p178_permission_accessibility
+            python -m unittest tests.test_p103_agent_runtime_revocation
+          done
