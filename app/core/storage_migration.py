@@ -112,7 +112,13 @@ class StorageMigrationService:
                 total += info.st_size
         return files, total
 
-    def migrate(self, storage_kind: str, destination: str | os.PathLike[str]) -> StorageMigrationResult:
+    def migrate(
+        self,
+        storage_kind: str,
+        destination: str | os.PathLike[str],
+        *,
+        settings_override=None,
+    ) -> StorageMigrationResult:
         if storage_kind not in self._FIELDS:
             raise ValueError("storage_kind must be conversations, archive, or backups")
         settings = self._settings_store.load()
@@ -199,6 +205,16 @@ class StorageMigrationService:
             staging = None
 
             updated = replace(settings, **{field: str(target)})
+            if settings_override is not None:
+                if type(settings_override) is not type(settings):
+                    raise StorageMigrationError("Replacement settings have an invalid type")
+                for other_field in self._FIELDS.values():
+                    if other_field != field and getattr(settings_override, other_field) != getattr(settings, other_field):
+                        raise StorageMigrationError("Migrate only one storage location at a time")
+                override_path = Path(getattr(settings_override, field)).expanduser()
+                if override_path != target:
+                    raise StorageMigrationError("Replacement settings do not match the verified destination")
+                updated = settings_override
             try:
                 self._settings_store.save(updated)
             except Exception as exc:
