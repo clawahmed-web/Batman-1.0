@@ -9,11 +9,13 @@ from pathlib import Path
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMessageBox,
-    QPushButton, QVBoxLayout,
+    QFileDialog, QPushButton, QVBoxLayout,
 )
 
 from core.assistant_session_store import AssistantSessionStore
 from core.storage_quota import StorageQuotaManager
+from core.conversation_archive import ConversationArchiveStore
+from core.storage_item_transfer import StorageItemTransferService
 
 
 class StorageReviewDialog(QDialog):
@@ -63,6 +65,13 @@ class StorageReviewDialog(QDialog):
         )
         self._archive_delete.clicked.connect(self._archive_delete_selected)
         actions.addWidget(self._archive_delete)
+        self._export_selected = QPushButton("EXPORT SELECTED FILES TO ANOTHER DRIVE")
+        self._export_selected.setAccessibleDescription(
+            "Copy selected archived conversations or recovery backup files to a folder you choose. "
+            "The original managed items remain in place; this action never moves or deletes them."
+        )
+        self._export_selected.clicked.connect(self._export_selected_files)
+        actions.addWidget(self._export_selected)
         self._delete_no_backup = QPushButton("DELETE SELECTED WITHOUT BACKUP")
         self._delete_no_backup.setAccessibleDescription(
             "Delete selected conversations without an archive and permanently remove "
@@ -195,6 +204,33 @@ class StorageReviewDialog(QDialog):
                 self._items[key] = ("backup", profile_id, path)
                 self._list.addItem(item)
 
+        archive_root = self._settings.archive_root
+        if archive_root:
+            try:
+                archive_store = ConversationArchiveStore(archive_root)
+                for archived in archive_store.list_archives():
+                    profile = self._profiles.get(archived.session.profile_id)
+                    assistant_name = archived.assistant_name or str(
+                        getattr(profile, "display_name", archived.session.profile_id)
+                    )
+                    info = archived.path.lstat()
+                    if not stat.S_ISREG(info.st_mode) or archived.path.is_symlink():
+                        continue
+                    item = QListWidgetItem(
+                        f"ARCHIVED CONVERSATION · {archived.session.title} · "
+                        f"{assistant_name} · {info.st_size / (1024 ** 2):.2f} MB"
+                    )
+                    item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                    item.setCheckState(Qt.CheckState.Unchecked)
+                    key = f"archive:{archived.session.profile_id}:{archived.session.session_id}"
+                    item.setData(Qt.ItemDataRole.UserRole, key)
+                    self._items[key] = ("archive", archived.path)
+                    self._list.addItem(item)
+            except (OSError, ValueError, RuntimeError):
+                # Usage summary remains available; unsafe or unreadable archive
+                # entries are not offered as transfer candidates.
+                pass
+
         self._refresh_usage()
         self._sync_actions()
 
@@ -216,6 +252,11 @@ class StorageReviewDialog(QDialog):
             has_conversation and not has_backup and self._archive_before_delete is not None
         )
         self._delete_no_backup.setEnabled(bool(selected))
+        transferable = bool(selected) and all(
+            entry[0] in ("backup", "legacy_backup", "archive")
+            for entry in selected
+        )
+        self._export_selected.setEnabled(transferable)
 
     def _confirm(self, selected, action: str) -> bool:
         sessions = [entry[1] for entry in selected if entry[0] == "session"]
@@ -358,6 +399,50 @@ class StorageReviewDialog(QDialog):
             entry[0] == "session" for entry in selected
         ):
             self._apply_delete(selected, archive_first=True)
+
+    def _export_selected_files(self) -> None:
+        """Copy explicitly selected archive/backup files to a user-chosen drive."""
+        selected = self._selected()
+        if not selected or any(
+            entry[0] not in ("backup", "legacy_backup", "archive")
+            for entry in selected
+        ):
+            return
+        destination_root = QFileDialog.getExistingDirectory(
+            self, "Choose export destination folder", str(Path.home())
+        )
+        if not destination_root:
+            return
+        roots = [
+            self._settings.conversation_root,
+            self._settings.archive_root,
+            self._settings.backup_root,
+        ]
+        roots = [root for root in roots if root]
+        try:
+            transfer = StorageItemTransferService(roots)
+            completed = []
+            skipped = []
+            for entry in selected:
+                kind = entry[0]
+                source = Path(entry[1] if kind == "archive" else entry[2])
+                destination = Path(destination_root) / source.name
+                try:
+                    result = transfer.transfer(source, destination, operation="copy")
+                    completed.append(
+                        f"{source.name} ({result.bytes_copied / (1024 ** 2):.2f} MB)"
+                    )
+                except (OSError, ValueError, RuntimeError) as exc:
+                    skipped.append(f"{source.name}: {exc}")
+            summary = f"Exported {len(completed)} of {len(selected)} selected file(s)."
+            if completed:
+                summary += "\n\nCopied:\n" + "\n".join(completed)
+            if skipped:
+                summary += "\n\nNot copied:\n" + "\n".join(skipped)
+            QMessageBox.information(self, "Storage export result", summary)
+            self._refresh_usage()
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Storage export unavailable", str(exc))
 
     def _delete_without_backup_selected(self) -> None:
         selected = self._selected()
