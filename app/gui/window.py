@@ -3813,6 +3813,24 @@ class MainWindow(QMainWindow):
                     backup_directory=storage_settings.backup_root,
                     backup_quota_manager=self._assistant_backup_quota_manager,
                 )
+                try:
+                    migrated_backups, skipped_backups = session_store.migrate_legacy_backups()
+                    if skipped_backups:
+                        QMessageBox.warning(
+                            self,
+                            "Some legacy backups were not migrated",
+                            f"{skipped_backups} old recovery backup(s) were invalid, deleted, "
+                            "or conflicted with an existing copy. Original files were retained.",
+                        )
+                except (OSError, ValueError, RuntimeError) as exc:
+                    QMessageBox.warning(
+                        self,
+                        "Recovery backup migration incomplete",
+                        "BATMAN could not copy every legacy recovery backup into the selected "
+                        "Backups folder. The original files were retained and current primary "
+                        "conversation files can still be opened. Check the Backups quota and "
+                        "folder permissions. " + str(exc),
+                    )
                 self._assistant_session_registry = AssistantSessionRegistry(
                     store=session_store,
                     restore_profiles=tuple(profiles),
