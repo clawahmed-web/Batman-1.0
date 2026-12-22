@@ -2283,3 +2283,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added five focused export tests and `.github/workflows/p208-37-task-bundle-export.yml`; P208.36 inventory regressions run again.
 - No GUI, delete/move, quota admission or retention changes. Windows/owner-device acceptance remains outstanding.
 
+# BATMAN 1.0 — P208.38 task storage review UI handoff
+
+- Branch: `qa/p208-38-task-review-export-ui`, stacked on P208.37 / PR #271.
+- Added `app/gui/task_storage_review_dialog.py`, reachable through the new REVIEW BACKGROUND TASKS button in Manage Storage.
+- Lists task bundles with title, assistant, status, file count and measured size. Active tasks and bundles with unresolved inventory issues are non-selectable for export.
+- Adds refresh and export-selected flow using QFileDialog and P208.37's verified TaskBundleExportService. Originals are retained; destination collisions and unsafe bundles are refused by the service.
+- Added three focused source-wiring tests and a dedicated workflow that reruns P208.36 inventory and P208.37 export tests.
+- No task deletion/move, quota admission or retention change. Windows/owner-device GUI acceptance remains outstanding.
+
