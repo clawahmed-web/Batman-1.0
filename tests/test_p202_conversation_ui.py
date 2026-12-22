@@ -45,6 +45,14 @@ class ConversationUiIntegrationTests(unittest.TestCase):
         self.assertIn("self._sessions_button.clicked.connect(self._open_assistant_conversations)", text)
         self.assertIn("AssistantConversationService.from_config(", text)
 
+    def test_delete_purges_open_transcripts_and_ignores_queued_replies(self):
+        dialog = source("app/gui/assistant_conversations.py")
+        window = source("app/gui/window.py")
+        self.assertIn("def purge(self)", dialog)
+        self.assertIn("if self._deleted:", dialog)
+        self.assertIn("on_delete=self._forget_assistant_conversation", window)
+        self.assertIn("window.purge()", window)
+
     def test_worker_callbacks_are_guarded_during_main_window_shutdown(self):
         dialog = source("app/gui/assistant_conversations.py")
         window = source("app/gui/window.py")
