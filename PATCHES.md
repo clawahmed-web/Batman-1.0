@@ -2056,6 +2056,6 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - The Background Task Storage dialog now catches Deleted Items inventory failures (including unsafe/symlinked, unreadable or malformed quarantine state) instead of allowing that secondary inventory to crash the whole dialog.
 - Failures appear as an explicit UNAVAILABLE — REVIEW REQUIRED row with an accessible status explanation. The quarantine is not presented as empty, and restore remains disabled until a later successful scan.
 - A successful empty inventory is separately reported as zero quarantined bundles, avoiding confusion with an unavailable inventory.
-- Added four focused UI safety/source-wiring tests and an Ubuntu workflow that runs P208.39–P208.42 regressions.
+- Added four focused UI safety/source-wiring tests and an Ubuntu workflow that runs P208.39–P208.42 plus P034/P170/P190/P191 compatibility regressions. The P208.41 run exposed two compatibility issues (older accessibility test doubles and stale-cleanup expectations); this stack now keeps pagination accessibility optional for legacy adapters and updates the legacy cleanup test to assert the no-auto-delete policy.
 - Exact-head CI and Windows/owner-device GUI acceptance are pending. This does not change the underlying quarantine or purge policy.
 - Next: paginate result-share audit and complete metadata export; implement permanent purge only as a separately confirmed irreversible action; then add quota admission that rejects writes without deleting or overwriting existing data.
