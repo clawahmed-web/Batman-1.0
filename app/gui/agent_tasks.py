@@ -58,26 +58,12 @@ class AgentTaskPanel(QDialog):
             "Describe the task to delegate, or enter replacement text for an interrupted task…"
         )
         self.task_input.setMaximumHeight(110)
-        self.task_input.setAccessibleName("Task instructions")
-        self.task_input.setAccessibleDescription(
-            "Enter the task text that will be sent independently to each selected assistant."
-        )
-        self.recipient.setAccessibleName("Task recipients")
-        self.recipient.setAccessibleDescription(
-            "Select one or more assistants. Each recipient receives a separate approval request."
-        )
         root.addWidget(self.task_input)
         actions = QHBoxLayout()
         self.submit_button = QPushButton("SEND TASK")
         self.submit_button.clicked.connect(self._submit)
         actions.addWidget(self.submit_button)
-        self.submit_button.setAccessibleName("Send task")
-        self.submit_button.setAccessibleDescription(
-            "Submit the task to every checked assistant. Empty task text is not sent."
-        )
         self.status_label = QLabel("READY")
-        self.status_label.setAccessibleName("Task submission status")
-        self.status_label.setAccessibleDescription("Reports whether task requests were created.")
         actions.addWidget(self.status_label, 1)
         root.addLayout(actions)
         controls = QHBoxLayout()
@@ -154,11 +140,61 @@ class AgentTaskPanel(QDialog):
         self.revoke_share_button.clicked.connect(self._revoke_selected_share)
         root.addWidget(self.share_audit)
         root.addWidget(self.revoke_share_button)
+        self._apply_accessibility_metadata()
         self._timer = QTimer(self)
         self._timer.setInterval(500)
         self._timer.timeout.connect(self.refresh)
         self._timer.start()
         self.refresh()
+
+
+    def _apply_accessibility_metadata(self):
+        """Give every interactive task-panel control a stable spoken label."""
+        controls = (
+            (self.recipient, "Task recipients",
+             "Select one or more assistants. Each recipient receives a separate approval request."),
+            (self.task_input, "Task instructions",
+             "Enter the task text sent independently to each selected assistant."),
+            (self.submit_button, "Send task",
+             "Submit the task to every checked assistant. Empty task text is not sent."),
+            (self.status_label, "Task submission status",
+             "Reports whether task requests were created or an action was blocked."),
+            (self.cancel_button, "Cancel selected pending task",
+             "Withdraw the selected task while its approval is still pending."),
+            (self.cancel_queued_button, "Cancel queued approvals",
+             "Cancel all requests waiting in the approval queue after confirmation."),
+            (self.retry_button, "Retry selected failed task",
+             "Create a retry for the selected failed task."),
+            (self.recover_button, "Resubmit interrupted task",
+             "Submit replacement text for the selected interrupted task."),
+            (self.retention_days, "Task history retention period",
+             "Choose how long task metadata is retained."),
+            (self.prune_button, "Apply task history retention",
+             "Delete task metadata older than the selected retention period."),
+            (self.clear_history_button, "Clear task history",
+             "Delete all saved task metadata after confirmation."),
+            (self.history_search, "Search task history",
+             "Filter task history by task ID, assistant or batch."),
+            (self.history_status, "Filter task history by status",
+             "Show all tasks or only tasks in the selected status."),
+            (self.export_history_button, "Export task history",
+             "Export filtered task metadata as JSON or CSV."),
+            (self.share_result_button, "Share selected completed result",
+             "Request approval before sharing a completed task result with one assistant."),
+            (self.delete_record_button, "Delete selected task record",
+             "Delete the selected task metadata after confirmation."),
+            (self.batch_overview, "Task batch overview",
+             "Select a batch to filter the task list to its recipients."),
+            (self.tasks, "Task results and history",
+             "Select a task to inspect its status or use an available task action."),
+            (self.share_audit, "Result sharing audit",
+             "Review metadata for result-sharing requests."),
+            (self.revoke_share_button, "Revoke pending result share",
+             "Withdraw the selected pending result-share request after confirmation."),
+        )
+        for widget, name, description in controls:
+            widget.setAccessibleName(name)
+            widget.setAccessibleDescription(description)
 
     def _selected_recipients(self):
         return tuple(
