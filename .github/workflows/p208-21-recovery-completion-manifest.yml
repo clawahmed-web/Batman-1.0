@@ -8,6 +8,10 @@ on:
       - "app/core/storage_migration.py"
       - "app/gui/storage_settings_dialog.py"
       - "tests/test_p208_13_migration_recovery_journal.py"
+      - "PATCHES.md"
+      - "NEXT_PATCH.md"
+      - "HANDOFF.md"
+      - "PROJECT_STATUS.md"
       - ".github/workflows/p208-21-recovery-completion-manifest.yml"
   pull_request:
     branches:
