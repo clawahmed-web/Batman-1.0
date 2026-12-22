@@ -1,3 +1,21 @@
+# BATMAN 1.0 — P208.28 continuation documentation reconciliation
+
+- Branch: `qa/p208-28-continuation-doc-reconciliation`, based on P208.27 head `7bbd976ace114b069df7f8b5a09bb33e743341c6`.
+- Parent: P208.27 / PR #260, Draft, stacked on P208.26 / PR #259.
+- Objective: reconcile top-level continuation documents so mainline, active development, CI evidence and acceptance limitations cannot be confused.
+- Changes: current-state blocks added to README.md, PATCHES.md, PROJECT_STATUS.md, HANDOFF.md and NEXT_PATCH.md; a focused documentation consistency test and workflow added.
+- No source runtime behavior changes. No PR is merged or retargeted.
+- Validation: exact-head Ubuntu workflow pending. No local test or CI success is claimed.
+- Rollback: revert the P208.28 commit(s) on this branch; do not reset or force-push parent branches.
+- Continue only after P208.27 and its prerequisites have exact-head validation. Preserve the P208.17 divergent-branch reconciliation requirement before merging dependent storage work.
+
+# BATMAN 1.0 — P208.27 handoff
+
+- Active candidate: `qa/p208-27-ci-doc-trigger-scope`, stacked on P208.26 / PR #259.
+- CI audit found that the P133–P156 workflows included global `PATCHES.md` and `NEXT_PATCH.md` path filters. Each storage patch changed these shared files, causing 24 unrelated audio/shutdown workflows to queue.
+- Removed shared-document path filters from the affected workflows; unrelated approval-cancellation tests were also being queued by documentation-only changes while retaining runtime/test/workflow-specific triggers.
+- Added a focused workflow to verify the trigger cleanup. Already queued runs cannot be assumed cancelled; exact-head CI and follow-up fan-out inspection remain pending.
+
 # BATMAN 1.0 — P208.27 handoff
 
 - Active candidate: `qa/p208-27-ci-doc-trigger-scope`, stacked on P208.26 / PR #259.
