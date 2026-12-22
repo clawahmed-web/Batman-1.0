@@ -336,6 +336,17 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertTrue((target / source.name).exists())
         self.assertEqual(len(service.list_pending_recoveries()), 1)
 
+    def test_recovery_can_discard_verified_duplicate_after_source_changed(self):
+        service, record, target, source = self._create_pending_recovery("recover-source-discard")
+        source.write_text('{"newer":"source data"}', encoding="utf-8")
+        result = service.resolve_pending_recovery(record["recovery_id"], action="discard")
+        self.assertEqual(result.status, "discarded")
+        self.assertTrue(source.exists())
+        self.assertEqual(source.read_text(encoding="utf-8"), '{"newer":"source data"}')
+        self.assertFalse(target.exists())
+        self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
+        self.assertEqual(service.list_pending_recoveries(), ())
+
     def test_recovery_source_change_ui_blocks_activation_but_allows_safe_copy_discard(self):
         source = (self.repo_root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
         self.assertIn('"SOURCE CHANGED · ACTIVATION BLOCKED"', source)
