@@ -374,6 +374,46 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertEqual(self.store._read_snapshot(backup, "jarvis"), (new_session,))
         self.assertEqual(self.store._read_snapshot(primary, "jarvis"), (new_session,))
 
+    def test_failed_clearing_marker_commit_preserves_both_snapshots(self):
+        session = self.registry.create("edith", title="Keep if clear cannot start")
+        self.store.save("edith", [session])
+        self.store.save("edith", [session])
+        primary = self.store._path("edith")
+        backup = self.store._backup_path("edith")
+        marker = self.store._clearing_path("edith")
+        previous_primary = primary.read_bytes()
+        previous_backup = backup.read_bytes()
+        original_write = self.store._atomic_write
+
+        def fail_marker(destination, payload):
+            if destination == marker:
+                raise OSError("simulated clear marker commit failure")
+            return original_write(destination, payload)
+
+        with patch.object(self.store, "_atomic_write", side_effect=fail_marker):
+            with self.assertRaisesRegex(OSError, "clear marker commit failure"):
+                self.store.save("edith", [], preserve_backup=False)
+
+        self.assertFalse(marker.exists())
+        self.assertEqual(primary.read_bytes(), previous_primary)
+        self.assertEqual(backup.read_bytes(), previous_backup)
+        self.assertEqual(self.store.load("edith"), (session,))
+
+    def test_interrupted_clear_marker_is_scoped_to_its_profile(self):
+        jarvis_session = self.registry.create("jarvis", title="Jarvis history")
+        edith_session = self.registry.create("edith", title="Edith history")
+        self.store.save("jarvis", [jarvis_session])
+        self.store.save("edith", [edith_session])
+        self.store._atomic_write(
+            self.store._clearing_path("jarvis"),
+            b'{"schema_version":1,"profile_id":"jarvis"}',
+        )
+
+        restarted = AssistantSessionStore(self.directory)
+        self.assertEqual(restarted.load("jarvis"), ())
+        self.assertEqual(restarted.load("edith"), (edith_session,))
+        self.assertEqual(restarted.recovered_profiles, ())
+
 
 if __name__ == "__main__":
     unittest.main()
