@@ -5,6 +5,7 @@ on:
     paths:
       - "app/core/tasks/store.py"
       - "app/core/task_history_store.py"
+      - "app/core/agent_task_board.py"
       - "app/gui/agent_tasks.py"
       - "app/core/task_bundle_delete.py"
       - "tests/test_p208_39_task_bundle_delete.py"
