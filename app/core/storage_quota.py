@@ -92,10 +92,12 @@ class StorageQuotaManager:
     def _normalise_relative(value) -> str:
         if not isinstance(value, (str, os.PathLike)):
             raise ValueError("Protected paths must be relative paths")
+        if not str(value).strip():
+            raise ValueError("Protected paths cannot be empty")
         path = Path(value)
-        if path.is_absolute() or ".." in path.parts:
+        if path.is_absolute() or ".." in path.parts or path == Path("."):
             raise ValueError("Protected paths must stay inside the library")
-        return path.as_posix().strip("./")
+        return path.as_posix()
 
     def set_quota(self, quota_bytes: int) -> StorageUsage:
         """Change the ceiling without deleting or modifying existing files."""
