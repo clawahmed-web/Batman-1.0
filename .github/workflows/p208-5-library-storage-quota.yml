@@ -14,7 +14,6 @@ on:
       - "app/gui/storage_settings_dialog.py"
       - "app/gui/conversation_archive_dialog.py"
       - "app/gui/storage_review_dialog.py"
-      - "app/gui/storage_review_dialog.py"
       - "app/gui/assistant_conversations.py"
       - "app/gui/window.py"
       - "tests/test_p208_5_storage_quota.py"
@@ -35,6 +34,7 @@ on:
       - qa/p208-4-transactional-profile-delete-v2
     paths:
       - "app/core/storage_quota.py"
+      - "app/gui/storage_review_dialog.py"
       - "app/core/storage_settings.py"
       - "app/core/storage_migration.py"
       - "app/core/conversation_archive.py"
