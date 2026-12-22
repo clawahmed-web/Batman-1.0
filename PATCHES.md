@@ -1,6 +1,19 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 - P170–P173 merged on main; P173 PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`, 34/34 exact-head workflows passed.
+- P174–P181 are open as PRs #189–#196 in dependency order: audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
+- P182 / PR #197: remote phone pairing accessibility; corrected malformed test assertion in `88242299fc1d8654fc02f2e2877d19c823429268`.
+- P183 / PR #198: lock-screen accessibility.
+- P184: HUD status accessibility on `qa/p184-hud-status-accessibility`, stacked on P183.
+- P001–P200 cover the entire BATMAN product, not just the interface.
+- Continue code/automated testing without waiting for physical-device acceptance. Do not claim owner-device acceptance from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+
+
+- P170–P173 merged on main; P173 PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`, 34/34 exact-head workflows passed.
 - P174–P181 are open as PRs #189–#196 in a dependent sequence: audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
 - P182 / PR #197: remote phone pairing accessibility. Corrected malformed private-key assertion in commit `88242299fc1d8654fc02f2e2877d19c823429268`; CI pending.
 - P183: lock-screen accessibility, branch `qa/p183-lock-screen-accessibility`, stacked on P182.
