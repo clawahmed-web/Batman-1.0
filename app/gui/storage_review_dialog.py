@@ -38,7 +38,8 @@ class StorageReviewDialog(QDialog):
         layout = QVBoxLayout(self)
         intro = QLabel(
             "Select exactly which active conversations or recovery backups to remove. "
-            "Conversation sizes are estimates; storage-root totals are measured. "
+            "Conversation estimates approximate both live and recovery snapshot copies; "
+            "storage-root totals are measured. "
             "Nothing is deleted until you choose an action and confirm it. "
             "Deleting a recovery backup removes that profile's last local fallback copy."
         )
@@ -76,7 +77,9 @@ class StorageReviewDialog(QDialog):
 
     def _estimated_size(self, session) -> int:
         row = self._encoder._encode(session, session.profile_id)
-        return len(json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+        # A deleted session is removed from both the live snapshot and its
+        # recovery snapshot, so estimate the combined space contribution.
+        return 2 * len(json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
     def _refresh_usage(self) -> None:
         rows = []
