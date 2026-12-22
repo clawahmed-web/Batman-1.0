@@ -2301,3 +2301,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added nine service/UI tests and .github/workflows/p208-39-explicit-task-delete.yml; CI also reruns P208.36–P208.38 regressions.
 - No permanent purge, quota admission or automatic-retention changes. Cloud/server roots and Windows/owner-device acceptance remain outstanding.
 
+# BATMAN 1.0 — P208.40 no-silent-retention handoff
+
+- Branch: qa/p208-40-disable-silent-task-retention, stacked on P208.39 / PR #275.
+- TaskStore.create no longer calls automatic _prune; _prune is retained as a compatibility no-op. TaskStore.mutate no longer truncates event arrays to the old 200-event limit.
+- TaskHistoryStore.record and record_result_share no longer delete older metadata when max_records is reached. max_records remains a query page-size bound, not a persistence ceiling.
+- AgentTaskPanel's APPLY RETENTION action now requires an explicit confirmation before deleting old terminal metadata. Explicit DELETE SELECTED and CLEAR HISTORY remain user-initiated.
+- Added seven tests covering >100 completed tasks, no-op legacy prune, >200 events, task/share history persistence, explicit manual prune and confirmation UI.
+- Added .github/workflows/p208-40-no-silent-retention.yml. No quota admission, full history pagination, permanent task purge or Windows/owner-device acceptance yet.
+
