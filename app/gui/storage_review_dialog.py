@@ -53,6 +53,18 @@ class StorageReviewDialog(QDialog):
         self._usage.setAccessibleName("Measured storage usage by category")
         self._usage.setWordWrap(True)
         layout.addWidget(self._usage)
+        audit_actions = QHBoxLayout()
+        self._refresh_audit = QPushButton("REFRESH STORAGE AUDIT")
+        self._refresh_audit.setAccessibleDescription(
+            "Re-scan all configured Conversations, Archive and Backups roots. "
+            "The usage figures and item inventory are refreshed without changing files."
+        )
+        self._refresh_audit.clicked.connect(self.refresh)
+        audit_actions.addWidget(self._refresh_audit)
+        self._audit_scope = QLabel("Measurements include configured active roots only; retained old migration sources are not counted.")
+        self._audit_scope.setWordWrap(True)
+        audit_actions.addWidget(self._audit_scope, 1)
+        layout.addLayout(audit_actions)
         self._list = QListWidget()
         self._list.setAccessibleName("Select conversations and recovery backups for manual cleanup")
         self._list.itemChanged.connect(lambda *_: self._sync_actions())
@@ -524,7 +536,11 @@ class StorageReviewDialog(QDialog):
             if skipped:
                 summary += "\n\nNot copied:\n" + "\n".join(skipped)
             QMessageBox.information(self, "Storage export result", summary)
-            self._refresh_usage()
+            # Refresh both the measured roots and selectable inventory after
+            # every explicit transfer action. External exports do not reduce
+            # active-root usage because originals are deliberately retained.
+            self.refresh()
+            self._status_message(summary)
         except (OSError, ValueError, RuntimeError) as exc:
             QMessageBox.warning(self, "Storage export unavailable", str(exc))
 
