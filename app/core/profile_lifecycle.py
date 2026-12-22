@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import tempfile
 import uuid
 from pathlib import Path
@@ -30,6 +31,14 @@ def _entry_exists(path: Path) -> bool:
         return True
     except FileNotFoundError:
         return False
+
+
+def _entry_size(path: Path) -> int:
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return 0
+    return info.st_size if stat.S_ISREG(info.st_mode) else 0
 
 
 def _remove_path(path: Path) -> None:
@@ -92,9 +101,13 @@ class AssistantProfileLifecycle:
             "built_in": profile_id in _BUILTIN_PROFILE_IDS,
             "persona_ref": profile.persona_ref or None,
             "active_conversation_count": len(sessions),
+            "active_conversation_ids": [session.session_id for session in sessions],
             "archived_conversation_count": len(archives),
+            "archived_conversation_ids": [item.session.session_id for item in archives],
             "primary_snapshot_present": _entry_exists(primary),
+            "primary_snapshot_bytes": _entry_size(primary),
             "recovery_backup_present": _entry_exists(backup),
+            "recovery_backup_bytes": _entry_size(backup),
             "recovery_backup_path": str(backup) if _entry_exists(backup) else None,
             "legacy_recovery_backup_path": (
                 str(legacy_backup) if legacy_backup != backup and _entry_exists(legacy_backup) else None
@@ -102,7 +115,14 @@ class AssistantProfileLifecycle:
             "legacy_recovery_backup_present": (
                 legacy_backup != backup and _entry_exists(legacy_backup)
             ),
+            "legacy_recovery_backup_bytes": (
+                _entry_size(legacy_backup) if legacy_backup != backup else 0
+            ),
             "avatar_data_present": _entry_exists(avatar_dir),
+            "avatar_data_bytes": sum(
+                item.stat().st_size for item in avatar_dir.rglob("*")
+                if item.is_file() and not item.is_symlink()
+            ) if avatar_dir.is_dir() and not avatar_dir.is_symlink() else _entry_size(avatar_dir),
             "avatar_hud_enabled": self.avatar_store.hud_enabled(profile_id),
             "pending_removal": _entry_exists(self._journal_path(profile_id)),
         }
