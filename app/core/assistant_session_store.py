@@ -275,9 +275,17 @@ class AssistantSessionStore:
                     existing = destination.read_bytes()
                     if existing == payload:
                         continue
-                    raise FileExistsError(
-                        "A different recovery backup already exists; legacy copy was retained"
-                    )
+                    try:
+                        existing_raw = json.loads(existing.decode("utf-8"))
+                        self._decode_snapshot(profile_id, existing_raw)
+                    except (UnicodeError, json.JSONDecodeError, RecursionError, ValueError) as exc:
+                        raise FileExistsError(
+                            "An invalid recovery backup already occupies the destination; "
+                            "the legacy copy was retained"
+                        ) from exc
+                    # A different but valid backup may be newer than the legacy
+                    # copy. Never replace either copy automatically.
+                    continue
                 reservation = (
                     self._backup_quota_manager.reserve(len(payload))
                     if self._backup_quota_manager is not None else None
