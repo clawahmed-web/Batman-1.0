@@ -200,21 +200,10 @@ class AgentTaskBoard:
         return self._history_store.list_result_shares(sender_profile=self._sender)
 
     def cleanup_stale(self, *, max_age_seconds: float = 86400.0) -> int:
+        """Deprecated compatibility no-op; persistent task history is user-owned."""
         if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, (int, float)) or max_age_seconds <= 0:
             raise ValueError("max_age_seconds must be positive")
-        cutoff = time.monotonic() - float(max_age_seconds)
-        terminal = {"completed", "failed", "denied", "cancelled"}
-        with self._lock:
-            stale = [
-                task_id for task_id, (_recipient, ticket, _task, created) in self._tickets.items()
-                if created < cutoff and ticket.future.done() and str(ticket.status) in terminal
-            ]
-            for task_id in stale:
-                self._tickets.pop(task_id, None)
-                self._ticket_batches.pop(task_id, None)
-                if self._history_store is not None:
-                    self._history_store.delete_for_profile(task_id, self._sender)
-            return len(stale)
+        return 0
 
     def snapshots(self) -> tuple[TaskSnapshot, ...]:
         with self._lock:

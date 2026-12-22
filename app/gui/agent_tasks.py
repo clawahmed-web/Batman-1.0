@@ -396,6 +396,16 @@ class AgentTaskPanel(QDialog):
 
     def _prune_history(self):
         days = int(self.retention_days.currentData())
+        answer = QMessageBox.question(
+            self,
+            "Apply task-history retention?",
+            f"Delete terminal task metadata older than {days} days for this assistant? "
+            "This is a manual bulk deletion and cannot be undone. Export the history first if you need a copy.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
         removed = self._board.prune_history(retention_days=days)
         self.status_label.setText(f"RETENTION APPLIED · {removed} old records removed")
         self.refresh()
@@ -545,7 +555,6 @@ class AgentTaskPanel(QDialog):
             self.batch_overview.currentItem().data(Qt.ItemDataRole.UserRole)
             if self.batch_overview.currentItem() is not None else None
         )
-        self._board.cleanup_stale()
         all_snapshots = self._board.snapshots()
         self.batch_overview.clear()
         groups = {}

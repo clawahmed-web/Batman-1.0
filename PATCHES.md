@@ -2030,3 +2030,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Active/non-terminal tasks, live worker threads, unsafe paths, symlinks, corrupt/incomplete bundles and shared reports are protected.
 - Integrates Delete/Restore controls into Background Task Storage. Both operations require explicit confirmation; restore refuses to overwrite any existing file.
 - Adds focused service tests and Ubuntu CI. Permanent purge, quota admission and automatic-retention removal remain separate work.
+
+
+## P208.40 — disable silent task retention (candidate)
+- Branch: qa/p208-40-disable-silent-task-retention, stacked on P208.39 / PR #275.
+- Removes TaskStore's automatic pruning of finished tasks beyond the old 100-task threshold and removes automatic event-history truncation beyond 200 entries. Legacy _prune remains as a no-op for compatibility.
+- Removes automatic max_records pruning from TaskHistoryStore task records and result-share audit metadata. max_records now limits query page sizes only.
+- Preserves explicit user-invoked retention/delete/clear methods; adds a confirmation dialog before bulk age-based retention in AgentTaskPanel.
+- Adds seven behavioral/source-wiring tests and Ubuntu CI. Quota admission and full paginated history review remain future work.
+- Also disables AgentTaskBoard stale-history cleanup from the 500 ms UI refresh loop; the legacy cleanup_stale method is now a no-op. The in-memory ticket cache may still evict old transient result objects, but persistent history rows are preserved.

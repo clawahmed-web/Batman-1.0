@@ -1,3 +1,10 @@
+# P208.40 active continuation — disable silent task retention
+- Branch: qa/p208-40-disable-silent-task-retention, stacked on P208.39 / PR #275.
+- TaskStore no longer deletes old finished task files or truncates event arrays automatically; TaskHistoryStore no longer prunes task/share metadata on writes.
+- Also disables AgentTaskBoard cleanup_stale from the periodic panel refresh; persistent metadata is no longer deleted as a side effect of opening the panel.
+- Bulk age-based metadata retention now requires explicit confirmation. Explicit selected-record delete and clear controls remain available.
+- Exact-head CI pending. Next: add full Deleted Items review/purge controls and complete storage-writer ownership/quota admission without automatic cleanup.
+
 # P208.39 active continuation — explicit reversible task deletion
 - Branch: qa/p208-39-explicit-task-delete-v3, stacked on P208.38 / PR #272.
 - Adds confirmed per-task move to Deleted Items quarantine and restore; no permanent erase or overwrite.
