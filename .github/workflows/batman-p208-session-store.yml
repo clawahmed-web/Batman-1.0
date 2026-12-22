@@ -1,0 +1,35 @@
+name: BATMAN P208 explicit local session store
+on:
+  pull_request:
+    paths:
+      - "app/core/assistant_session_store.py"
+      - "app/core/assistant_sessions.py"
+      - "tests/test_assistant_session_store.py"
+      - ".github/workflows/batman-p208-session-store.yml"
+  push:
+    branches: ["qa/p208-explicit-local-session-store"]
+permissions:
+  contents: read
+jobs:
+  session-store:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run persistence and session regression suites
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            PYTHONPATH=app python -m unittest tests.test_assistant_sessions tests.test_assistant_session_store tests.test_assistant_conversations tests.test_p202_conversation_ui tests.test_p203_session_search_rename tests.test_p204_pinned_conversations tests.test_p205_conversation_export tests.test_p206_session_capacity tests.test_p207_clear_history
+          done
