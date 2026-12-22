@@ -6,6 +6,9 @@ import os
 import shutil
 import tempfile
 import stat
+import json
+import re
+import uuid
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -49,6 +52,181 @@ class StorageMigrationService:
             raise ValueError("safety_margin_bytes must be a non-negative integer")
         self._settings_store = settings_store
         self._safety_margin = safety_margin_bytes
+
+    @property
+    def _recovery_directory(self) -> Path:
+        settings_path = getattr(self._settings_store, "path", None)
+        if settings_path is None:
+            raise StorageMigrationError("Settings store does not expose a recovery-journal location")
+        return Path(settings_path).expanduser().absolute().parent / ".batman-migration-recovery"
+
+    def _write_recovery_record(self, storage_kind: str, source: Path, target: Path) -> str:
+        directory = self._recovery_directory
+        directory.mkdir(parents=True, exist_ok=True)
+        if directory.is_symlink():
+            raise StorageMigrationError("Migration recovery journal directory is unsafe")
+        files, total = self._scan(target)
+        inventory = [
+            {
+                "path": relative.as_posix(),
+                "size": size,
+                "mtime_ns": mtime,
+                "sha256": self._digest(path),
+            }
+            for path, relative, size, mtime in files
+        ]
+        recovery_id = uuid.uuid4().hex
+        record = {
+            "schema_version": 1,
+            "recovery_id": recovery_id,
+            "storage_kind": storage_kind,
+            "source": str(source),
+            "destination": str(target),
+            "files": inventory,
+            "total_bytes": total,
+        }
+        payload = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        temporary = directory / (".pending-" + recovery_id + ".tmp")
+        final = directory / (recovery_id + ".json")
+        try:
+            with temporary.open("x", encoding="utf-8") as handle:
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, final)
+            self._fsync_directory(directory)
+        finally:
+            try:
+                temporary.unlink()
+            except FileNotFoundError:
+                pass
+        return recovery_id
+
+    def list_pending_recoveries(self) -> tuple[dict, ...]:
+        """List verified-copy recovery records without modifying any managed data."""
+        directory = self._recovery_directory
+        if not directory.exists():
+            return ()
+        if directory.is_symlink() or not directory.is_dir():
+            raise StorageMigrationError("Migration recovery journal directory is unsafe")
+        results = []
+        for path in sorted(directory.glob("*.json")):
+            if path.is_symlink() or not re.fullmatch(r"[a-f0-9]{32}\\.json", path.name):
+                continue
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+                raise StorageMigrationError("A migration recovery record is unreadable") from exc
+            if (
+                not isinstance(record, dict)
+                or record.get("schema_version") != 1
+                or record.get("recovery_id") != path.stem
+                or record.get("storage_kind") not in self._FIELDS
+            ):
+                raise StorageMigrationError("A migration recovery record has an invalid identity")
+            results.append({
+                "recovery_id": path.stem,
+                "storage_kind": record["storage_kind"],
+                "source": record.get("source"),
+                "destination": record.get("destination"),
+                "files": len(record.get("files", [])),
+                "bytes": record.get("total_bytes", 0),
+            })
+        return tuple(results)
+
+    def _load_recovery_record(self, recovery_id: str) -> tuple[Path, dict]:
+        if not isinstance(recovery_id, str) or not re.fullmatch(r"[a-f0-9]{32}", recovery_id):
+            raise ValueError("Invalid migration recovery ID")
+        directory = self._recovery_directory
+        if directory.is_symlink() or not directory.is_dir():
+            raise StorageMigrationError("Migration recovery journal directory is unavailable")
+        path = directory / (recovery_id + ".json")
+        if path.is_symlink() or not path.is_file():
+            raise StorageMigrationError("Migration recovery record does not exist")
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+            raise StorageMigrationError("Migration recovery record is unreadable") from exc
+        if (
+            not isinstance(record, dict)
+            or record.get("schema_version") != 1
+            or record.get("recovery_id") != recovery_id
+            or record.get("storage_kind") not in self._FIELDS
+            or not isinstance(record.get("files"), list)
+        ):
+            raise StorageMigrationError("Migration recovery record is invalid")
+        return path, record
+
+    def _verify_recovery_destination(self, record: dict) -> tuple[Path, Path]:
+        source = Path(record["source"]).expanduser()
+        target = Path(record["destination"]).expanduser()
+        if not source.is_absolute() or not target.is_absolute() or source == target:
+            raise StorageMigrationError("Migration recovery paths are invalid")
+        self._reject_symlink_components(source)
+        self._reject_symlink_components(target)
+        if not source.is_dir() or not target.is_dir() or source.is_symlink() or target.is_symlink():
+            raise StorageMigrationError("Both original and copied storage folders must remain available")
+        actual, total = self._scan(target)
+        expected = {}
+        for item in record["files"]:
+            if not isinstance(item, dict) or not isinstance(item.get("path"), str):
+                raise StorageMigrationError("Migration recovery inventory is invalid")
+            relative = Path(item["path"])
+            if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+                raise StorageMigrationError("Migration recovery inventory contains an unsafe path")
+            if relative.as_posix() in expected:
+                raise StorageMigrationError("Migration recovery inventory contains duplicate paths")
+            expected[relative.as_posix()] = item
+        if len(actual) != len(expected) or total != record.get("total_bytes"):
+            raise StorageMigrationError("Copied folder no longer matches its recovery inventory")
+        for path, relative, size, mtime in actual:
+            item = expected.get(relative.as_posix())
+            if (
+                item is None
+                or item.get("size") != size
+                or item.get("mtime_ns") != mtime
+                or item.get("sha256") != self._digest(path)
+            ):
+                raise StorageMigrationError("Copied folder changed after the failed migration")
+        return source, target
+
+    def resolve_pending_recovery(self, recovery_id: str, *, action: str) -> str:
+        """Explicitly activate a verified copy or discard it; never touches the source."""
+        if action not in {"activate", "discard"}:
+            raise ValueError("action must be activate or discard")
+        journal, record = self._load_recovery_record(recovery_id)
+        source, target = self._verify_recovery_destination(record)
+        settings = self._settings_store.load()
+        if settings is None:
+            raise StorageMigrationError("Storage settings are unavailable")
+        field = self._FIELDS[record["storage_kind"]]
+        configured = Path(getattr(settings, field)).expanduser()
+        if configured == target:
+            journal.unlink()
+            self._fsync_directory(journal.parent)
+            return "already-active"
+        if configured != source:
+            raise StorageMigrationError("Configured storage root changed; recovery requires manual review")
+        if action == "activate":
+            quota_field = {
+                "conversations": "conversation_quota_bytes",
+                "archive": "archive_quota_bytes",
+                "backups": "backup_quota_bytes",
+            }[record["storage_kind"]]
+            quota = getattr(settings, quota_field)
+            if quota is not None and record["total_bytes"] > quota:
+                raise StorageMigrationError("Current quota is too small to activate this recovery copy")
+            updated = replace(settings, **{field: str(target)})
+            self._settings_store.save(updated)
+            result = "activated"
+        else:
+            # Only remove a byte-for-byte unchanged copy whose source is still active.
+            shutil.rmtree(target)
+            self._fsync_directory(target.parent)
+            result = "discarded"
+        journal.unlink()
+        self._fsync_directory(journal.parent)
+        return result
 
     @staticmethod
     def _fsync_directory(directory: Path) -> None:
@@ -250,11 +428,25 @@ class StorageMigrationService:
             try:
                 self._settings_store.save(updated)
             except Exception as exc:
-                raise StorageMigrationError(
+                recovery_id = None
+                journal_error = None
+                try:
+                    recovery_id = self._write_recovery_record(storage_kind, source, target)
+                except Exception as record_exc:
+                    journal_error = record_exc
+                detail = (
                     "Verified copy exists at " + str(target)
                     + ", but settings were not switched; the old location remains active "
                     "and the source folder was retained."
-                ) from exc
+                )
+                if recovery_id:
+                    detail += " Recovery ID: " + recovery_id + "."
+                else:
+                    detail += " WARNING: the recovery journal could not be written; preserve both folders."
+                error = StorageMigrationError(detail)
+                if journal_error is not None:
+                    raise error from journal_error
+                raise error from exc
 
             return StorageMigrationResult(
                 storage_kind=storage_kind,
