@@ -407,6 +407,10 @@ class AssistantSessionStore:
         if len(payload) > _MAX_FILE_BYTES:
             raise ValueError("Session snapshot exceeds size limit")
 
+        if self._quota_manager is not None:
+            self._quota_manager.snapshot()
+        if self._backup_quota_manager is not None:
+            self._backup_quota_manager.snapshot()
         self._directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self._backup_directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         for storage_directory in {self._directory, self._backup_directory}:
@@ -585,6 +589,10 @@ class AssistantSessionStore:
         if not deleted and not self._path_exists(marker):
             self._recovered_profiles.discard(profile_id)
             return False
+        if self._quota_manager is not None:
+            self._quota_manager.snapshot()
+        if self._backup_quota_manager is not None:
+            self._backup_quota_manager.snapshot()
         self._directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         tombstone = json.dumps(
             {"schema_version": _SCHEMA_VERSION, "profile_id": profile_id},
