@@ -194,7 +194,7 @@ class AssistantConversationWindow(QDialog):
 class AssistantConversationHub(QDialog):
     """Session switcher; each Open action creates or focuses an isolated window."""
 
-    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, can_delete=None, on_storage_settings=None, storage_quota_manager=None, selected_profile=None, parent=None):
+    def __init__(self, registry, profiles, open_session, *, on_delete=None, on_rename=None, on_clear=None, can_delete=None, on_storage_settings=None, storage_quota_manager=None, archive_before_delete=None, selected_profile=None, parent=None):
         super().__init__(parent)
         self._registry = registry
         self._profiles = profiles
@@ -205,6 +205,7 @@ class AssistantConversationHub(QDialog):
         self._can_delete = can_delete or (lambda _session: True)
         self._on_storage_settings = on_storage_settings
         self._storage_quota_manager = storage_quota_manager
+        self._archive_before_delete = archive_before_delete
         self._storage_blocked = False
         self.setWindowTitle("BATMAN — Conversations")
         self.setMinimumSize(430, 360)
@@ -523,22 +524,52 @@ class AssistantConversationHub(QDialog):
         session = self._selected_session()
         if session is None:
             return
-        answer = QMessageBox.question(
-            self, "Delete conversation",
-            "Delete this conversation and its in-memory history? This cannot be undone.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
+        if not self._can_delete(session):
+            return
+
+        prompt = QMessageBox(self)
+        prompt.setWindowTitle("Delete conversation")
+        prompt.setText(
+            "Create a verified archive copy before deleting this conversation?"
         )
-        if answer == QMessageBox.StandardButton.Yes:
+        archive_button = prompt.addButton(
+            "Archive then delete", QMessageBox.ButtonRole.AcceptRole
+        )
+        delete_button = prompt.addButton(
+            "Delete without archive", QMessageBox.ButtonRole.DestructiveRole
+        )
+        prompt.addButton(QMessageBox.StandardButton.Cancel)
+        prompt.setDefaultButton(archive_button)
+        prompt.exec()
+        choice = prompt.clickedButton()
+        if choice not in (archive_button, delete_button):
+            return
+
+        if choice is archive_button:
             try:
-                if not self._can_delete(session):
-                    return
-                deleted = self._registry.delete(
-                    session.session_id, profile_id=session.profile_id
+                if self._archive_before_delete is None:
+                    raise RuntimeError("Conversation archive is not configured")
+                self._archive_before_delete(session)
+            except Exception as exc:
+                answer = QMessageBox.question(
+                    self,
+                    "Archive failed",
+                    "The archive copy could not be verified. The conversation is still intact. "
+                    "Do you explicitly want to delete it without a backup?\n\n"
+                    + str(exc),
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No,
                 )
-            except (KeyError, ValueError, RuntimeError) as exc:
-                QMessageBox.warning(self, "Delete failed", str(exc))
-                return
-            if deleted:
-                self._on_delete(session.session_id)
-            self.refresh()
+                if answer != QMessageBox.StandardButton.Yes:
+                    return
+
+        try:
+            deleted = self._registry.delete(
+                session.session_id, profile_id=session.profile_id
+            )
+        except (KeyError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Delete failed", str(exc))
+            return
+        if deleted:
+            self._on_delete(session.session_id)
+        self.refresh()
