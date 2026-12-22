@@ -352,6 +352,7 @@ class StorageSettingsDialogTests(unittest.TestCase):
         source = (root / "app/gui/storage_review_dialog.py").read_text(encoding="utf-8")
         self.assertIn("list_sessions(profile_id=profile_id)", source)
         self.assertIn("ItemIsUserCheckable", source)
+        self.assertIn("itemChanged.connect", source)
         self.assertIn("ARCHIVE & DELETE SELECTED", source)
         self.assertIn("DELETE SELECTED WITHOUT BACKUP", source)
         self.assertIn("Pinned items are included only because you explicitly selected them", source)
