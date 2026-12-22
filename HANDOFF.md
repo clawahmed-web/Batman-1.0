@@ -2152,3 +2152,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Corrected the completed-manifest writer specifically (the earlier similar change had affected the recovery journal writer instead).
 - Completed manifests now publish via atomic hard-link creation and fail closed on an existing ID; no `os.replace` is used for immutable audit records.
 - Added a forced-ID-collision regression that verifies the original manifest remains byte-for-byte identical and temporary files are cleaned up.
+
+- Additional collision hardening: the recovery-journal writer now reports its own recovery-record collision accurately. Regression tests force both completed-manifest and recovery-journal ID collisions and verify that existing records remain byte-for-byte unchanged and pending temporary files are cleaned up.

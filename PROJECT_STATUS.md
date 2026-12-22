@@ -793,3 +793,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 ## P208.20 audit-manifest publication correction
 - Completed migration manifests use atomic no-overwrite publication. A deterministic ID-collision regression protects the pre-existing audit record and checks temporary-file cleanup.
 - Exact-head CI remains pending.
+
+- Additional collision hardening: the recovery-journal writer now reports its own recovery-record collision accurately. Regression tests force both completed-manifest and recovery-journal ID collisions and verify that existing records remain byte-for-byte unchanged and pending temporary files are cleaned up.

@@ -1870,3 +1870,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Ubuntu/Windows CI compiles and repeats migration/recovery/storage regressions three times. Exact-head CI and owner-device acceptance pending.
 
 - P208.20 hardening: completed-manifest publication now uses atomic no-overwrite hard-link creation (not `os.replace`). A forced manifest-ID collision is covered by a regression proving the original audit record remains byte-for-byte unchanged and temporary files are cleaned up.
+
+- Additional collision hardening: the recovery-journal writer now reports its own recovery-record collision accurately. Regression tests force both completed-manifest and recovery-journal ID collisions and verify that existing records remain byte-for-byte unchanged and pending temporary files are cleaned up.

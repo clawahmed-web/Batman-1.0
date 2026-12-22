@@ -1335,3 +1335,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Reconcile P208.17 PR #249 and #250 into one accepted branch; PR #251/#252 depend on the #249 branch today.
 - Complete exact-head CI for P208.18–P208.20 before advancing the storage sequence.
 - Continue storage review/export and owner-device acceptance, then resume the remaining assistant/session product backlog.
+
+- Additional collision hardening: the recovery-journal writer now reports its own recovery-record collision accurately. Regression tests force both completed-manifest and recovery-journal ID collisions and verify that existing records remain byte-for-byte unchanged and pending temporary files are cleaned up.
