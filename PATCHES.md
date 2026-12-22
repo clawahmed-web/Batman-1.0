@@ -1,33 +1,1359 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
+## Current ordered stack
+- Integrated mainline: P173 / PR #188, merge 3897e717cb3512d610367d952af8e246619622f3.
+- P174–P199 remain an ordered, unmerged PR stack. Latest links and branch names are retained in the historical ledger below.
+- P200: PR #220, branch qa/p200-independent-assistant-sessions, stacked on P199 v3 / PR #219.
+
+## P200 — independent interactive session foundation
+- Adds a bounded, thread-safe in-memory session registry with a unique ID and isolated message history per conversation.
+- Requires the owning assistant profile ID for reads, listing, writes, close and delete; cross-profile access is rejected.
+- Accepts only user/assistant messages and enforces session, message-count, title and content limits.
+- Eight focused tests and a dedicated Ubuntu/Windows workflow are included.
+- Backend foundation only: UI/provider wiring and simultaneous desktop acceptance remain future work.
+
+## Verification
+- P190–P199 exact-head workflow reruns were queued/pending at the last check; no green exact-head claim is made.
+- P200 exact-head CI is pending. Physical Windows GUI/screen-reader, audio, Android pairing and browser/WebGL/VRM acceptance remain separate.
+- The 200-patch plan covers the entire product. Autonomous Self-Development Engine remains deferred until the interface is complete and user-accepted; P200 is not the engine.
+
+---
+
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
 ## Integrated mainline
-- Latest merged patch: P173 / PR #188, merge commit 3897e717cb3512d610367d952af8e246619622f3.
-- P174–P199 remain unmerged in an ordered PR stack. See the PR list below and preserve each dependency.
+- Latest merged patch: P173 / PR #188, merge commit `3897e717cb3512d610367d952af8e246619622f3`.
+- `main` remains unchanged by the P174–P199 continuation stack.
 
 ## Active ordered development
-- P190: PR #205, qa/p190-task-history-accessibility.
-- P191: PR #207, qa/p191-task-action-availability-v2.
-- P192: PR #208, qa/p192-holo-panel-accessibility.
-- P193: PR #209, qa/p193-profile-restart-accessibility.
-- P194: PR #210, qa/p194-persona-source-accessibility.
-- P195: PR #211, qa/p195-persona-library-row-accessibility.
-- P196: PR #212, qa/p196-persona-search-accessibility.
-- P197: PR #213, qa/p197-permission-revoke-feedback.
-- P198: PR #218, qa/p198-avatar-studio-live-status-v3.
-- P199: PR #219, qa/p199-first-run-setup-feedback-v3.
-- P200: this branch, qa/p200-independent-assistant-sessions, stacked on P199 v3. See handoff/P200.md.
-- PRs #206 and #214–#217 are superseded attempts, closed unmerged.
-
-## P200 — independent interactive sessions
-- Adds a bounded in-memory session registry with a unique ID and isolated message history per conversation.
-- Requires the owning profile ID for reads, listing, writes, close and delete; cross-profile access is rejected.
-- Accepts only user/assistant messages and enforces session, message-count, title and content limits.
-- Eight focused tests and a dedicated Ubuntu/Windows CI workflow are included.
-- This is a backend foundation only. Interactive desktop UI/provider wiring and simultaneous desktop acceptance remain future work.
+- P174–P188: PRs #189–#203.
+- P189: PR #204, `qa/p189-content-quiz-media-accessibility`.
+- P190: PR #205, `qa/p190-task-history-accessibility`.
+- P191: PR #207, `qa/p191-task-action-availability-v2`.
+- P192: PR #208, `qa/p192-holo-panel-accessibility`.
+- P193: PR #209, `qa/p193-profile-restart-accessibility`.
+- P194: PR #210, `qa/p194-persona-source-accessibility`.
+- P195: PR #211, `qa/p195-persona-library-row-accessibility`.
+- P196: PR #212, `qa/p196-persona-search-accessibility`.
+- P197: PR #213, `qa/p197-permission-revoke-feedback`.
+- P198: PR #218, `qa/p198-avatar-studio-live-status-v3`.
+- P199: PR #219, `qa/p199-first-run-setup-feedback-v3`.
+- PRs #206, #214–#217 are superseded attempts, closed unmerged. Do not use them as the active patch heads.
 
 ## Verification and acceptance
-- Latest P190–P199 branch-head workflow reruns were queued/pending at the last check. No green exact-head claim is made.
-- P200 CI must also pass on its exact head before it is considered verified.
-- Physical Windows GUI/screen-reader, audio, Android pairing and browser/WebGL/VRM acceptance remain separate.
-- The 200-patch plan covers the entire product, not only UI.
-- Autonomous Self-Development Engine remains deferred until the interface is complete and user-accepted. P200 is not the engine.
+- Preserve the PR dependency order. Do not retarget or merge child PRs ahead of their parents.
+- Latest branch heads have new CI reruns pending after test and workflow corrections. Earlier failures were identified and corrected; do not count earlier runs as validation of the current heads.
+- Physical Windows GUI/screen-reader, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- P001–P200 cover the whole BATMAN product, not just the interface.
+- Independent interactive desktop sessions are not yet claimed; delegated multi-assistant tasks and per-profile data separation do not by themselves prove multiple simultaneous interactive desktop sessions.
+- Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and accepted. Do not begin it early.
+
+---
+
+# BATMAN 1.0 — current verified patch ledger (22 December 2026)
+
+- Mainline: P167 merged as `e0e8c1e260623b41373f64a69795435c21144d09`. Exact-head validation had 49 successful workflows, including focused Ubuntu/Windows tests and A03 Windows x64 portable package plus three clean desktop launches; one unrelated workflow was cancelled and no failures remained.
+- P168: PR #179, branch `qa/p168-customize-save-outcome-summary`, now based directly on main. It aggregates voice/config persistence failures into one warning and one partial-save log, suppresses success logs for partial outcomes, catches unexpected profile- and voice-store exceptions, and defers accent persistence on voice failure so Cancel does not leave a hidden saved colour. Ten-file P168-only diff. Focused and broad exact-head checks are pending.
+- Manual Windows GUI acceptance remains separate. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — current verified patch ledger (22 December 2026)
+
+- Mainline: P166 merged as `0a3d46f4620792e64cdca1183226e79181e3eb0`; 58/58 exact-head workflows passed, including Windows x64 portable package and three clean desktop launches.
+- P167: PR #178, branch `qa/p167-customize-partial-save-recovery`, directly based on main. On exact head `cc285e9c76dba93194439d743ed24555350e06ff`, 15 associated workflows succeeded, 11 were in progress, 23 queued, one unrelated workflow cancelled, and no failures were reported at last check. Focused P167 Ubuntu passed; Windows was queued. A P106 Windows retry passed; its Ubuntu retry remained queued.
+- P168: PR #179, branch `qa/p168-customize-save-outcome-summary`, stacked on P167. It aggregates voice and general-config persistence errors into one warning and one partial-save log, avoids success logs for partial outcomes, and keeps the form open. If voice saving fails, it defers accent persistence so Cancel cannot roll back the live preview while leaving the new colour stored. Dedicated Ubuntu/Windows workflow and regression tests added; exact-head CI pending.
+- Merge order: P167 first, then rebase/retarget P168 to main and rerun its exact-head checks.
+- Manual Windows GUI acceptance remains separate. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — current verified patch ledger (22 December 2026)
+
+- Mainline: P166 merged as `0a3d46f4620792e64cdca1183226e79181e3eb0`; all 58/58 exact-head workflows passed. A03 built the Windows x64 portable package and its clean-launch job opened `BATMAN.exe` three times successfully.
+- P167: PR #178, branch `qa/p167-customize-partial-save-recovery`, rebased directly onto main. It retains Customize after voice or user-name/UI-accent persistence failures and displays explicit partial-save warnings. Its focused workflow passed on the earlier identical code tree on Ubuntu and Windows; checks for the new main-based exact head are pending.
+- A P106 compatibility workflow exposed a flaky `test_p030_permissions` temporary-directory cleanup race after daemon work. This is unrelated to P167 product code; investigate/rerun rather than treating it as a P167 regression.
+- Manual owner-device Windows GUI acceptance remains separate. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — current verified patch ledger (22 December 2026)
+
+- Mainline: P165 at `386a376498ec685f891530a70607a02c93f8bd88`.
+- P166: PR #177, branch `qa/p166-customize-validation-recovery`, exact head `bc464188295e8325bbc9ac816b50a58c7e6cb407`. Focused P166 workflow passed on Windows and Ubuntu; 57/58 workflows associated with the exact PR head have passed, with A03 Windows x64 portable Alpha still running. P103 Windows retry passed; no current failures.
+- P167: branch `qa/p167-customize-partial-save-recovery`, stacked on P166. It keeps Customize open and displays an explicit warning when voice or user-name/UI-accent persistence fails after profile persistence. Dedicated tests/workflow and handoff added; exact-head CI pending.
+- Dependency: merge P166 only after all exact-head workflows complete successfully; then retarget P167 to main and rerun its full checks.
+- Manual Windows GUI acceptance remains separate. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — current implementation ledger (22 December 2026)
+
+- Main: P165 merged as `386a376498ec685f891530a70607a02c93f8bd88`.
+- P164: merged after 49/49 exact-head workflows passed.
+- P165: merged after 25/25 exact-head workflows passed, including registry-level case-folded assistant name uniqueness and profile/Persona/restart regressions.
+- P166: PR #177 on `qa/p166-customize-validation-recovery`, head `88458bcb5f238727d9f6fa9ffe3e3c7fb001f9c1`. Customize remains open after rejected profile saves. Focused Ubuntu/Windows workflow passed; broader exact-head compatibility workflows are running with no failures observed at the latest check.
+- P166 is based directly on main. Manual Windows GUI acceptance remains outstanding.
+- The approved roadmap is 200 patches; no fixed interface-only patch count is verified. End-to-end interface/device acceptance remains incomplete.
+
+## Current sequence
+1. Complete P166 exact-head compatibility checks and merge when required checks pass.
+2. Manually verify duplicate-name recovery, successful correction and Cancel accent rollback on Windows.
+3. Continue the next source/test-backed interface gap.
+
+---
+
+# BATMAN 1.0 — current implementation ledger (22 December 2026)
+
+- Main: P164 merged as `2df79340707655737df84f2a38d618a735f716ad` after 49/49 exact-head workflows passed.
+- P165: PR #176 retargeted to main; exact branch head `1a3ba390ddb7f424626c935194fce7416535510c`. Registry-level case-folded assistant name uniqueness is implemented; focused workflow passed on the previous base. Retargeted full exact-head CI pending.
+- P166: active branch `qa/p166-customize-validation-recovery`, stacked on P165. Customize now retains the form after profile validation errors; tests and Ubuntu/Windows workflow added. Exact-head CI pending.
+- Dependency: P165 → P166. Do not merge P166 before P165.
+- The approved roadmap is 200 patches; no fixed interface-only patch count is verified. End-to-end interface/device acceptance remains incomplete.
+
+## Current sequence
+1. Complete and merge P165 after retargeted exact-head checks pass.
+2. Retarget P166 to main and complete Ubuntu/Windows checks.
+3. Continue the next source/test-backed interface gap.
+
+---
+
+# BATMAN 1.0 — implementation and verification ledger
+
+## Verified continuation — 22 December 2026
+- Mainline: P163 at `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`.
+- P164: open PR #175; exact head `2a6367a42ae6933a59383825216792b7d88577b5`; dedicated P164 CI passed. Broad compatibility checks were still in progress at audit time.
+- P165: active branch `qa/p165-profile-registry-name-invariant`, based on the exact P164 head. It enforces case-insensitive display-name uniqueness in `save_profiles()`, preventing callers from bypassing the UI/editor validation.
+- P165 tests and Ubuntu/Windows workflow are committed; CI result pending.
+- Preserve PR dependency order: P164 first, then P165. Do not force-push or merge P165 ahead of its base.
+- The approved roadmap is 200 patches. No fixed interface-only patch count is verified; end-to-end interface and owner-device acceptance remain incomplete.
+
+## Current work
+1. Finish P164 exact-head checks and merge when all required workflows pass.
+2. Retarget P165 onto the merged P164 mainline and validate its exact head on Ubuntu and Windows.
+3. Continue only from source/test-backed gaps; keep Persona, Avatar and assistant identity separate.
+
+---
+
+# BATMAN 1.0 — implementation and verification ledger
+
+## Verified continuation state — 22 December 2026
+- Main: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`; latest merged patch: P163.
+- P163 PR #174 merged after all 48 exact-head pull-request workflows passed with zero failures, including focused Ubuntu/Windows tests, A02, A03 and actual UI capture.
+- P163 closes the active-profile edit gap: the full persisted Profile is compared with the process-frozen runtime snapshot, so name, Persona text and saved Persona-reference edits expose APPLY & RESTART.
+- P164 is active on `qa/p164-profile-edit-name-uniqueness`. It aligns `edit_profile()` with `create_profile()` by rejecting case-insensitive duplicate assistant display names, excluding the profile being edited. Rejected edits must leave the saved registry byte-for-byte unchanged.
+- Persona, Avatar and assistant identity remain independent; each assistant's memory remains separate. Multi-recipient requests retain independent consent and private contexts.
+- The approved roadmap is 200 patches; no fixed interface-only patch count is verified.
+- End-to-end user acceptance remains incomplete. Autonomous Self-Development Engine is deferred until interface completion and acceptance.
+- Keep CI, portable packaging, owner-device installation, physical audio/Android pairing and browser/WebGL/VRM quality as separate acceptance states.
+
+## Current next work
+1. Complete exact-head P164 Ubuntu/Windows tests and profile/Persona/restart compatibility checks.
+2. Merge P164 only after every required check succeeds.
+3. Continue source/test-based interface work; keep owner-device acceptance distinct from CI.
+
+> Historical ledger below: retain for traceability; older dated status snapshots are superseded by this verified continuation block.
+
+> Historical ledger below: retain for traceability; older dated status snapshots are superseded by this verified continuation block.
+
+> Historical ledger below: retain for traceability; the dated status snapshots below are superseded by the verified continuation block above.\n\n# BATMAN 1.0 — current status (20 December 2026)
+
+## Verified mainline
+- Main: `afb7ee51524902344447095139d742309a955edb`.
+- P111 responsive BATMAN header merged as `9b91a3781d9cc72e5ae526c0015ce15bf867b08b` (PR #101); Ubuntu and Windows checks passed.
+- P112 Alfred default assistant and Batman role separation merged as `afb7ee51524902344447095139d742309a955edb` (PR #102); focused Ubuntu/Windows tests passed three times each.
+- P113 multilingual Edge voice provider open as PR #103; exact-head live voice/audio smoke and profile/UI compatibility checks pending.
+- P089–P099 are merged. P111 and P112 are now merged as listed above.
+- P096–P098 completed the saved Persona lifecycle: linked Persona visibility, safe delete-impact warning, and separately confirmed DETACH LINKS while preserving copied instructions.
+- P099 PR #87 merged as `f3c89fba163c2f3f9c1c8252347fd9f1af516125`.
+- P099 exact-head workflow `50633725211`: Ubuntu and Windows passed; focused delegation regressions ran three times per platform.
+- P027–P030 actual Qt capture workflow `50633560108` passed three capture cycles after updating P071 to recognize the multi-recipient list.
+- P034 and P067 regressions passed on both platforms for the P099 code head. P035 also passed.
+
+## Current Persona behavior
+- Persona remains separate from assistant identity, avatar/VRM, voice and memory.
+- Built-in presets remain immutable; users copy them into their own library.
+- Linked profiles resolve saved Persona instructions by stable ID; copied profile instructions remain the fallback when the record is unavailable.
+- Manual instruction edits detach the library reference. UNLINK preserves visible instructions.
+- Changes follow the existing restart-to-apply boundary.
+
+## Current multi-assistant task behavior
+- The task panel supports selecting one or more recipient assistants.
+- Each selected assistant receives a separate task request and an independent consent prompt.
+- Recipient task contexts and private memories remain isolated.
+- Partial failures are reported without discarding successful requests. Unavailable recipients are not counted as created requests.
+- Selecting no recipients blocks dispatch.
+- P099 is fan-out, not shared memory, shared conversation, or automatic synthesis.
+
+## P100 — in progress
+- Add a stable opaque batch ID to one multi-recipient send action.
+- Persist only the batch ID beside task metadata, keeping task text and model output out of SQLite.
+- Show the shared batch ID on each recipient row and support history search by batch.
+- Preserve independent task tickets, approvals and private contexts.
+- Add an additive SQLite migration for existing databases; legacy rows keep NULL batch IDs.
+- Metadata exports include batch_id and JSON export schema v2.
+- PR #89: https://github.com/clawahmed-web/Batman-1.0/pull/89
+- Exact-head Ubuntu/Windows CI is required before merge.
+
+## Acceptance boundaries
+- CI Qt/offscreen tests establish automated behavior, not visual acceptance on the owner's Windows PC.
+- No owner-device visual acceptance, packaged-build acceptance, physical Android pairing/audio acceptance, or GPU/VRM acceptance is claimed without separate evidence.
+- Keep implementation, CI verification, merge and owner-device acceptance as separate states.
+
+## Next
+- Complete P100 migration and batch-grouping validation.
+- After P100, assess whether grouped results need a user-controlled, consent-gated share action. Never auto-forward one assistant's private output to another.
+
+
+---
+
+# BATMAN 1.0 — current mainline status (20 December 2026)
+
+Runtime main is at `21be5de96e9572dc8f4d8c5916c8ec08064738ec`. This status was reconciled after P086 merged.
+
+## Latest merged work
+- P082 — selected-accessory bounds overlay: PR #60, merge `7640b393`.
+- P083 — transient accessory transform/anchor preview: PR #63, merge `33566af9`.
+- Documentation reconciliation through P083: PR #64, merge `57d75fef`.
+- P084 — restore persisted accessory transforms on selection change: PR #65, merge `2809f686`.
+- P085 — explicit discard of unsaved accessory preview: PR #66, merge `8f1136c5`.
+- P086 — saved/unsaved mapping-state indicator: PR #67, merge `21be5de9`.
+
+## P086 verification
+The dedicated GitHub Actions workflow ran against PR head `2b59d6c34fe939ea077ba38bfc877b3fa9c61e9a`. Both Ubuntu and Windows jobs passed; the focused accessory preview, attachment and mapping test files were run three times on each platform. This verifies the CI test suite, not visual acceptance on the owner's PC.
+
+## Accessory editor behavior now in main
+- Accessory attachment remains restricted to catalog-approved assets matching the exact VRM model hash.
+- Transform and anchor edits can be previewed transiently; explicit APPLY / SAVE POSITION persists them.
+- Selection changes and DISCARD restore the persisted mapping.
+- The UI reports MAPPING SAVED or UNSAVED PREVIEW.
+- Bounds overlay is opt-in and limited to the selected accessory. Fit diagnostics are heuristic bounds comparisons, not collision detection or guaranteed fit.
+
+## Acceptance boundaries
+- P086 is implemented, CI-verified on Ubuntu and Windows, and merged.
+- No owner-device visual acceptance is claimed.
+- CI phone-audio/WebSocket checks do not establish physical Android-to-Windows pairing, microphone, speaker, or real-device acceptance.
+- Profile/persona changes remain restart-to-apply; do not claim live desktop profile switching or multiple interactive desktop sessions.
+- A CI packaging launch is not a substitute for the owner testing the build on the actual Windows PC.
+
+## Next
+- Select P087 only after reviewing current mainline behavior and tests.
+- Keep implementation, CI verification, merge, and owner-device acceptance as separate statuses.
+- Before owner-device readiness, run the packaged build on the owner's Windows PC and test Android pairing/audio with explicit permissions.
+
+
+The historical entries below are retained for audit. Their earlier “in progress” states are superseded by this current status.
+
+
+
+## 19 December 2026 · A04 Qwen provider retry
+
+The first A04 Qwen3 run timed out on its Arabic prompt after the English prompt passed (HTTP read timeout at 180 seconds); this is a test failure, not a passing model result. `checks/qwen.py` now records transient read timeouts and retries each affected prompt once with a 240-second request timeout; the Ollama CI job timeout is 45 minutes. Validation runs [50464930916](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464930916) and [50464935656](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464935656) are in progress. Do not mark A04 accepted until a full Qwen3 run passes. The A04b protocol suite already passed four tests three times in run 50464607097; A02/A03 Windows Alpha and portable clean-launch checks passed in runs 50464453424 and 50464453372.
+
+## 19 December 2026 · A04b Windows protocol validation
+
+A04b now has corrected PCM16 byte fixtures and asserts WebSocket close codes (4001 for an invalid token; 1003 for invalid frames). Windows run [50464607097](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464607097): integration job passed 99 provider assertions on each of three runs, four phone-dashboard tests on each of three runs, and four parity fixtures on each of three runs. Evidence artifact: [BATMAN-A04-fixtures](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464607097/artifacts/17300491560). A02 source Alpha run [50464453424](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464453424) passed; A03 portable build and three clean launches run [50464453372](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464453372) passed. The A04 local Qwen3 provider job in run 50464607097 is still running; A04 remains open until it finishes. Physical Android-to-Windows pairing, live microphone, interruption and disconnect cleanup still require owner-device testing. Automated protocol tests are not hardware acceptance.
+
+## 19 December 2026 · A04b CI repair in progress
+
+The latest A04b protocol-test update exposed a test-environment issue: the broad A02/A03 unittest discovery imports the FastAPI dashboard test even in the dependency-free source-test stage. The dashboard test now skips only when TestClient is unavailable, while the A04 Windows integration workflow explicitly runs that test after installing app requirements. Validation runs are pending; do not mark A04b accepted until the new A04/A02 checks pass. Physical Android-to-Windows pairing, text command, live microphone, interruption and disconnect cleanup still require owner-device acceptance. The previous A04 Ollama job also hit a transient provider ReadTimeout on its Arabic prompt; a failed-job rerun is in progress.
+
+# BATMAN implementation ledger
+
+## 18 December 2026 · A04a integration checks
+
+[A04a](handoff/A04a.md) adds Windows provider and local Qwen3 tests. Three local runs passed 38 regression and four integration tests each. Verify Windows evidence before accepting any additional features. A04 remains open.
+
+## 18 December 2026 · A03 Windows packaging verified
+
+The build at 938eb10 passed 38 tests three times, three native setup launches and clean exits in [run 50257829463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50257829463). The A02 appearance check confirmed the existing animated head and three saved accents. See [A03 evidence and limits](handoff/A03.md), [file hashes](handoff/evidence/A03/verification.json), [A02 captures](handoff/A02.md) and [MARK capabilities](handoff/MARK-CAPABILITIES.md). The next outstanding checks are a clean Windows device and A04 live parity. P027/P028 functionality is now integrated in current main; the old candidate commits are historical and must not be cherry-picked. New avatar and mobile ideas remain proposals. Older entries below are historical.
+
+## Earlier preview implementation ledger for 001–020
+
+
+The numbered items below are scope units shipped in one update, not 20 separate Git commits.
+All are provisional until Windows acceptance. The upstream full clone was unavailable;
+GUI and plugin entry contracts were inspected through GitHub file retrieval.
+
+| Patch | Delivered change |
+|---|---|
+| 001 | Inspect upstream PLUGIN/run and UI command entry contracts |
+| 002 | Bridge schema core-tier/brief metadata |
+| 003 | Bridge accepts JSON-string tool argument object |
+| 004 | Bridge accepts decoded arguments_json object |
+| 005 | Explicit invalid argument handling |
+| 006 | Preserve existing endpoint settings and credential handling |
+| 007 | Direct /mark command parser |
+| 008 | GUI text-entry hook before model dispatch |
+| 009 | Background worker with existing Qt log signal |
+| 010 | Dedicated workspace and path boundary |
+| 011 | Verified folder creation |
+| 012 | Exclusive text-file creation and readback |
+| 013 | Bounded text reading with external-data wrapper |
+| 014 | Directory listing and path metadata |
+| 015 | Direct HTTP(S) URL opening with unverified result |
+| 016 | Exported-message text search (not live delivery confirmation) |
+| 017 | Separate opt-in model read and write permissions |
+| 018 | Minimal action/status audit |
+| 019 | Guarded installer and code rollback with change detection |
+| 020 | Regression tests and Windows acceptance guide |
+
+Deferred: exact Wrong Entry Method root cause, natural-language tool invocation acceptance,
+live messaging APIs and delivery receipts, global permission enforcement, multi-agent engine.
+
+## BATMAN 1.0 continuation
+021–040: multi-assistant profiles and customizable names — planned, not yet implemented.
+041–060: personalities, voices, memory.
+061–080: task orchestration and council.
+081–100: HUD and Avatar Studio.
+101–120: independent Academy alternatives.
+121–140: productivity and messaging.
+141–160: AI Hub.
+161–180: accounts, permissions, performance.
+181–200: tests and final installer.
+
+## P021 update
+Stable identity module implemented; local tests 3/3 on three runs. Windows integration pending. Next P022. See handoff/021.md.
+
+## P022 update
+Profile validation implemented. Local Linux unittest discovery: 6/6 passed on each of three actual runs, including P021 regression. Windows integration pending. Next P023. Earlier P021 test claim lacked execution evidence; the current rerun supplies it.
+
+
+## P023 update
+Profile persistence implemented; three new tests passed on each of three local Linux runs. App integration and Windows acceptance pending. Next P024. See handoff/023.md.
+
+
+## P024 update — partial runtime integration
+P021-P023 registry integrated into app/core and initialized at desktop startup. BATMAN portable root retains upstream config/memory layout, with a guard against the known %LOCALAPPDATA%/Mark-LVIII installation. Eight actual isolated Linux tests passed on each of three runs. The full GUI, startup hook, other legacy path consumers, installer, model routing and Windows acceptance remain untested. Historical P021-P023 test claims are not independently verified; P024 tests cover their integrated registry behavior. Next P025: active profile selection and complete path/installer audit. See handoff/024.md.
+
+
+## P025 update
+Active profile selection backend with stable ID and atomic persistence. Actual local Linux runs: P024+P025 14/14 three times (0.104s, 0.108s, 0.088s). P024 fixture sources verified against remote blob IDs. UI, prompt routing, full path audit and Windows acceptance pending. Next P026 profile editing. See handoff/025.md.
+
+
+## P026 update
+Validated profile editor and local management CLI (list, active, select, edit), with stable IDs and independent names/personas. Actual Linux tests P024–P026 20/20 on each of three runs (0.141s, 0.119s, 0.119s). CLI is for source use while desktop application is closed; desktop UI and model still use upstream assistant config and do not yet consume active selection. Next P027: unify identity readers and prompt routing, then audit installer/path consumers. Windows build pending. See handoff/026.md.
+
+
+## Alpha-first priority (owner approved)
+See ALPHA_ROADMAP.md. A01 clean source package builder and fixture tests (6/6 three runs); full package/Windows launch pending. Next A02 Windows CI and actual GUI smoke. P027/P028 functionality is integrated in current main; old candidate branches are stale and must not be cherry-picked. Preserve the 200-patch scope. See handoff/A01.md.
+
+
+## A02 candidate — Windows CI
+Added checksum verification/extraction, actual packaged Qt desktop smoke harness and Windows workflow with three regression and three GUI runs. Local packaging fixture tests A01+A02 passed 12/12 three times (0.051s, 0.035s, 0.038s); GUI harness syntax compiled. Windows CI, full package, screenshots, model and audio acceptance pending. See handoff/A02.md. Do not proceed to A03 until Windows CI is verified.
+
+
+## A02 Windows retry 1
+Run 50127331607 failed at the first regression pass: 31/32 passed, test_frozen_root compared an 8.3 Windows temporary directory alias (RUNNER~1) with its resolved long path (runneradmin). The production path is intentionally resolved. Fix the fixture expectation to resolve the same path; leave the isolation guard unchanged. Compilation reached test execution; dependency installation, full package and GUI captures were skipped. No artifacts. Retry pending; A03 remains gated on Windows GUI acceptance.
+
+
+## A02 accepted for source packaging and Windows GUI startup
+
+[Windows run 50152061775](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50152061775) at 20ade5fbdfb87939481f0d032b2fc84199a67134 passed all 32 tests on three passes, the dependency check and three Qt window launches. See [A02 evidence](handoff/evidence/A02/verification.json) and [limitations](handoff/A02.md). Next is A03 portable EXE packaging. Live conversations, speech and hardware remain unverified.
+
+## A03 portable EXE candidate
+
+[Packaging and tests](handoff/A03.md) · [Files and hashes](handoff/A03-files.json). All 38 tests passed three times locally. Windows EXE build and three native launches are pending. Check the dedicated standalone Windows workflow before acceptance. Preserve the A02 baseline.
+
+## A03 retry 1
+
+Run 50256907288 built the native ZIP after 38/38 tests three times. The clean runner detected a Python command in the Windows-only PATH and stopped before launch. Give the test an empty search directory and retain all checks on the runtime DLL paths and GUI. Local regression 38/38 on three passes. Source workflow 50256907328 also passed. Await fresh Windows evidence. Revert this test change independently to undo it.
+
+## A02 additional appearance check
+
+See [the A02 follow-up](handoff/A02.md). Windows will check the existing LOOK and FACE controls in three colours. This only extends the capture harness and adds no avatar code. Local regressions passed 38/38 on three passes. Track A03 launch evidence separately.
+
+
+## A04a — Windows fixture and real local-model verification
+
+GitHub Actions run [50329315257](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50329315257) completed successfully on Windows. Integration job: 99/99 fixture assertions passed on each of three separate executions (297 assertions total); same installed Windows dependencies used. This is automated fixture coverage, not physical microphone, speaker, phone or laptop testing. Ollama job fetched and verified portable Ollama, ran the app provider against actual local Qwen3 weights with cloud disabled, and passed three English, three Arabic and three context-retention prompts. Replies: English `42`, Arabic `القاهرة`, context `LIME-27`. Per-run response times ranged approximately 33–155 seconds; owner's RTX 3050 performance remains unmeasured. Artifacts: `BATMAN-A04-fixtures` and `BATMAN-A04-Qwen`. This proves the provider can converse with local Qwen3 in Windows CI; it does not establish production quality, speech input/output, unrestricted content behavior or full MARK parity. Next: A04b live voice and phone dashboard acceptance, then the full-body avatar. User wants a Joi-like full-body humanoid with editable body, clothes and appearance; a rendered hologram effect on a display is separate from physical hologram hardware.
+
+
+## A04b — phone audio input boundary
+Added authenticated phone-audio WebSocket checks and bounded PCM16 frame validation. Empty, odd-byte and over-64-KiB frames are rejected before queueing; valid frames remain routed to the live audio queue. Automated tests cover bearer-token enforcement and valid/invalid phone audio. These are protocol tests, not microphone or phone hardware acceptance.
+
+
+## 19 December 2026 · A04 Qwen3 Windows result
+
+Run [50464935656](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464935656) passed both integration and Ollama jobs. Actual local Qwen3 weights, Ollama cloud disabled: three English arithmetic prompts returned 42; three Arabic capital prompts returned القاهرة; three context prompts retained LIME-27. Total 9/9 assertions passed. Run [50464930916](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50464930916) is retained as failed because the Arabic answer `قاهرة` did not match the expected `القاهرة` in three trials despite the timeout retry. This validates provider capability in Windows CI, not local RTX 3050 speed or physical audio hardware. A04 automated gate passes; physical Android pairing and microphone acceptance remain open.
+
+
+## P027 — Runtime identity and BATMAN branding
+Implemented on `qa/p027-p028-autonomous` in PR [#1](https://github.com/clawahmed-web/Batman-1.0/pull/1). Runtime identity is cached per process and shared by GUI/config reader/Gemini Live prompt. Branding is BATMAN 1.0. Profile-name edits persist and apply after restart. Persona is stylistic only. Tests: all six built-ins and restart boundary. See [handoff/027.md](handoff/027.md).
+
+## P028 — Six-assistant desktop selector
+Implemented six profile choices in the actual Qt header, persisted by stable ID. The selector communicates restart-to-apply; at P028 time memory was shared, and P029 subsequently added separate profile-scoped memory and session-summary stores. Actual Qt window capture ran three times and verified the selector, selected VISION ID and unchanged runtime JARVIS identity until restart. See [handoff/028.md](handoff/028.md).
+
+## P027/P028 CI evidence
+[Run 50467659864](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864) and duplicate PR run [50467664982](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467664982) both passed regression and actual-ui jobs. Each regression run: 44 tests, OK, with four A04-specific dashboard tests skipped by design in this dependency-free suite. Three separate GUI captures succeeded per run. Artifact: [screenshots](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50467659864/artifacts/17300794372). Owner Windows-device acceptance is still distinct from CI.
+
+## Next
+P029: per-assistant conversation-memory isolation keyed by profile ID, with backward-compatible preservation of the current shared memory and an explicit migration/rollback design. Do not claim isolation until every read/write/summary/search path is audited and tested.
+
+
+## P029 — Per-assistant memory isolation
+
+Implemented in PR [#2](https://github.com/clawahmed-web/Batman-1.0/pull/2). Memory read/write/search/UI/forget/session-summary APIs use a registered profile ID and separate stores. Existing shared `memory/long_term.json` is copied non-destructively to JARVIS's store; original remains untouched. Other assistants start isolated. Writes are atomic; unknown IDs rejected. See [handoff/029.md](handoff/029.md).
+
+### P029 validation
+
+[Run 50468115388](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468115388) passed compile, 49 tests × 3 runs (45 pass + 4 intentional A04-specific skips each run), and three actual Qt window captures. Artifact: [UI captures](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468115388/artifacts/17301024314). First run [50468041961](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50468041961) is retained as a test-only failure caused by an underscore/space mismatch in the query fixture; corrected test passed in the final run.
+
+No encryption claim. Next P030: granular permissions and consent, including per-operation approval and assistant-scoped Always Allow with revocation; private adult-fantasy conversations remain excluded from persistent sharing grants.
+
+
+## P030 — Human consent and assistant-scoped permissions
+
+Implemented on PR [#3](https://github.com/clawahmed-web/Batman-1.0/pull/3). Every share requires per-operation approval by default. ALWAYS ALLOW is scoped to the exact sender, recipient and permission category; revocation is available from the Permission Manager. adult_fantasy is always once-only. No UI fails closed. File-share grants do not grant device/filesystem access. Audit logs contain metadata only. See [handoff/030.md](handoff/030.md).
+
+### P030 CI evidence
+
+[Run 50469532976](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469532976): 58 tests × 3 runs (54 pass + 4 A04-specific skips each), and three actual Qt captures of the profile selector, consent banner and permission manager. The UI test approved a scoped grant, revoked it, and verified adult-fantasy has no permanent option. Artifact: [BATMAN-P030-consent-and-profile-UI](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469532976/artifacts/17302276668).
+
+P030 is the policy/UI foundation only. No transfer action is connected yet. Next P031: build the Agent Communication Hub and require request_share for every memory/task/file/context transfer.
+
+
+### P030 final Windows + UI acceptance
+
+Final [run 50469942176](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176) passed all jobs. Windows repeated P029 (5 tests) + P030 (9 tests) three times (42 passing test executions). Linux passed 58 tests × 3 (54 pass + 4 A04 skips each). Actual Qt consent/permission UI passed three captures. Artifact: [BATMAN-P030-consent-and-profile-UI](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50469942176/artifacts/17303150220). Windows console Unicode failure was fixed in production diagnostics by replacing emoji print markers with ASCII.
+
+
+## P030 merged to main
+
+P030 merged as `677d9e04783a9b888021fcb222d3f98bc2195aa0` after final CI run 50469942176 passed Linux regression, Windows P029/P030 security tests, and three actual Qt captures. See [handoff/030.md](handoff/030.md).
+
+## P031 — Agent Communication Hub (implementation candidate)
+
+Added `app/core/agent_hub.py`: explicit profile-keyed handler registry, message/task/memory/file transfer envelope, mandatory delegation to P030 `permissions.request_share`, 64 KiB JSON-safe payload limit, immutable pre-approval snapshot, and recipient revalidation at delivery. Missing/unregistered recipients fail closed. File scope does not grant filesystem or device access. Added six unit tests and Linux/Windows three-pass CI. This is a routing foundation only; no production assistant handlers or autonomous orchestration are wired yet. See [handoff/031.md](handoff/031.md). P031 awaits CI acceptance.
+
+
+## P031 accepted and merged
+
+P031 merged to main as `7ace3034ee9e577f883ffecf5eebe5d76905bd81`. CI [run 50470252463](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470252463) passed the complete Linux suite (64 tests × 3; four intentional A04 skips each pass) and Windows P029/P030/P031 suites (5 + 9 + 6 tests × 3). The hub enforces P030 consent for message/task/memory/file routes, 64 KiB JSON-safe snapshots and recipient revalidation. See [handoff/031.md](handoff/031.md). Next P032: bounded concurrent task runtime and per-assistant handler lifecycle.
+
+
+## P032 — Bounded concurrent assistant task runtime (candidate)
+
+Added `app/core/agent_runtime.py`: bounded worker pool, explicit per-profile handler registration, task tickets/Future lifecycle, denial handling, and max-outstanding queue limits. Every task goes through P031 AgentHub and P030 consent. Added four focused tests and Linux/Windows three-pass CI. This scheduler is not yet wired to the desktop live model/provider session; no automatic built-in agent adapters are claimed. See [handoff/032.md](handoff/032.md). Await CI.
+
+
+## P032 accepted and merged
+
+P032 merged as `25304f70e9d56563a7bf14f15588a8b88d9668ff`. Final CI [run 50470576849](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50470576849) passed the Linux suite (69 tests × 3; four intentional A04 skips per run) and Windows P029–P032 suites (5 + 9 + 6 + 5 tests × 3). The scheduler bounds concurrency, task count and shutdown lifecycle; all tasks still require P030/P031 consent. See [handoff/032.md](handoff/032.md). Next P033: connect profile-specific runtime adapters to actual provider instances and isolated context.
+
+
+## P033 — provider-backed assistant dispatch (candidate)
+
+Implemented on `qa/p033-agent-provider-dispatch`:
+- Register the six stable built-in profile IDs with the P032 bounded task runtime.
+- Route approved task envelopes to the configured LLM provider using recipient-specific persona and memory only.
+- Keep a bounded, in-process conversation history per assistant; clearing one assistant does not clear another.
+- Delegated requests are text-only, have no desktop tools, and fail closed if a provider unexpectedly emits tool calls.
+- Validate task payload type/length and bound generated response size.
+
+Tests added: seven focused tests for registration, profile-context isolation, recipient-only memory, payload validation, fail-closed tool handling, and targeted context clearing. Validation passed in [P033 PR workflow run 50476390399](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476390399): Linux full regression 75 tests × 3 (four intentional skips per pass); Windows P029/P030/P031/P032/P033 suites 5 + 9 + 6 + 5 + 6 tests × 3. Local execution was not performed in this session. A separate repository-wide PR UI workflow remains in progress; keep the PR open until it completes.
+
+Limits: this adds the provider-backed dispatch service and runtime registration API; it does not yet add a desktop delegation control, live model switching, persistent task queues, cross-device agent sessions, or speech/voice identity per assistant. No claim of full production multi-agent integration until the UI/task entry point is connected and owner-device tested.
+
+
+## P033 accepted and merged — 19 December 2026
+
+- PR [#6](https://github.com/clawahmed-web/Batman-1.0/pull/6) merged to main as `60b65e58517cc7e03a230b28e752ea2a04019f75`.
+- P033 provider dispatch and the repository-wide P027–P030 UI workflow both passed on the PR head: [P033 run 50476481585](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476481585) and [UI run 50476481630](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50476481630).
+- Linux regression: 75 tests × 3; Windows focused P029–P033: 31 tests × 3. No local or owner-device run is claimed.
+
+## P034 — desktop assistant task panel (candidate)
+
+- Adds a bounded task board model, a Qt desktop panel with recipient selection, text task submission, and live task status/result refresh.
+- Adds an ASSISTANT TASKS header action. The panel lazily builds the configured provider dispatcher and bounded runtime; P030 permission UI is bound to the existing human consent banner. No task is auto-approved.
+- Task input is limited to 8,000 characters; displayed task history is capped at 100 entries. Results are capped at 12,000 characters by P033.
+- Tests: five task-board tests plus an offscreen Qt panel smoke test. CI runs full Linux regression three times and Windows board/dispatch/UI tests three times.
+- Branch: `qa/p034-desktop-agent-task-panel`. Await both P034 CI jobs before merging. Physical laptop acceptance remains separate.
+
+
+## P034 accepted and merged — 19 December 2026
+
+- PR [#7](https://github.com/clawahmed-web/Batman-1.0/pull/7) merged to main as `d1808ddf0db2776e8c772ebe3fbdbbb01efb7535`.
+- P034 workflow run [50497637070](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497637070): Linux full regression ×3 and Windows task-board/dispatch/UI suites ×3 passed.
+- Companion P027–P030 workflow [50497637098](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497637098): actual UI capture, Windows memory/permissions, and regression jobs all passed.
+- The desktop ASSISTANT TASKS panel is integrated with the configured provider dispatcher and existing P030 consent banner. Physical laptop acceptance remains separate.
+
+## P035 — task lifecycle controls (candidate)
+
+- Adds request-ID tracking from P030 permissions through AgentHub to AgentTaskRuntime, enabling cancellation only while the task is awaiting human approval.
+- Running/approved work cannot be force-killed; cancellation returns false instead of pretending to stop model execution.
+- Retry is allowed only for completed failed, denied, or cancelled tasks and submits a new consent-gated request.
+- Old terminal task-history rows can be cleaned after a configurable age; active or awaiting-approval tasks are never removed by stale cleanup.
+- Desktop panel adds CANCEL PENDING and RETRY FAILED controls.
+- Tests cover cancellation boundaries, retry gating, and stale cleanup. Full Linux regression ×3 and Windows lifecycle/dispatch/UI suites ×3 are configured.
+- Branch: `qa/p035-task-lifecycle-controls-main`. Await CI before merge.
+
+
+## P035 accepted and merged — 19 December 2026
+
+- PR [#8](https://github.com/clawahmed-web/Batman-1.0/pull/8) merged to main as `4c4fd0b6c03107d390b72cce636fdd49adec1184`.
+- P035 workflow [50497997235](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497997235): Linux full regression ×3 and Windows task lifecycle/board/UI/dispatch tests ×3 passed.
+- Companion P034 [50497997300](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497997300), P031 [50497997249](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497997249), P032 [50497997247](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497997247), and P027–P030 UI/Windows checks [50497997233](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50497997233) all passed.
+- P035 boundary remains: only pending approval can be cancelled; approved/running work is not force-killed. Retry always requires fresh consent.
+
+## P036 — privacy-minimal persistent task history (candidate)
+
+- Adds a bounded SQLite history containing opaque task IDs, sender/recipient profile IDs, lifecycle status, and timestamps only.
+- Explicitly excludes task text, prompts, provider responses, conversation content, credentials, and other payloads.
+- Startup recovery marks stale nonterminal records as interrupted; retention can prune terminal records after a selected number of days, and users can clear all saved metadata.
+- Desktop task panel now exposes KEEP HISTORY, APPLY RETENTION, and CLEAR HISTORY controls.
+- Six focused tests cover metadata-only storage, recovery, status updates, retention, capacity bounds, and clearing.
+- Branch: `qa/p036-private-task-history-main`. Await Linux and Windows CI before merge.
+
+
+## P036 accepted and merged — 19 December 2026
+
+- PR [#9](https://github.com/clawahmed-web/Batman-1.0/pull/9) merged to main as `6f51f56c8fb256ddcd01dce7e6aac2991fe30a66`.
+- P036 Linux full regression and Windows focused history suite passed in runs [50503702568](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50503702568) and [50503698020](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50503698020).
+- Companion P034 desktop task panel [50503702477](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50503702477), P035 lifecycle [50503702402](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50503702402), and P027–P030 UI/security [50503702458](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50503702458) passed all jobs.
+- The history persists metadata only. No task body, prompt, response, or conversation payload is retained.
+
+## P037 — explicit interrupted-task recovery (candidate)
+
+- Adds a profile-scoped lookup for metadata-only task records.
+- Interrupted tasks appear in the task board after restart; users can select one and explicitly resubmit replacement text.
+- Original task text is intentionally unavailable because P036 never persists it. The user must provide the replacement text manually.
+- Resubmission uses the normal AgentTaskBoard → AgentTaskRuntime → AgentHub → P030 consent path. It creates a new task ID and always requires fresh approval unless an exact existing consent grant already applies.
+- No task is replayed automatically. Non-interrupted, missing, and cross-profile records are rejected.
+- Adds five focused recovery tests and an assertion for the desktop recovery control.
+- Await Linux full regression ×3 and Windows recovery/UI tests ×3 before merge.
+
+
+## P037 accepted and merged — 19 December 2026
+
+- PR #10 merged to main as `0c3169d888a7b82dcb603f6bab1c77b9739450b5`.
+- Latest-SHA P037 Linux recovery regression and Windows recovery/UI suites passed; companion P034 task-panel and P035 lifecycle Windows/Linux suites passed.
+- Interrupted tasks are never auto-replayed; recovery requires user-entered replacement text and the ordinary P030 consent path.
+
+## P038 — task-history search and per-record deletion (candidate)
+
+- Adds sender-profile-scoped search across task ID, recipient assistant, and status, plus status filtering.
+- Adds individual deletion for owned terminal metadata records. Active tasks and records belonging to another assistant profile cannot be deleted through the board.
+- Persists metadata only; no task body, prompt, result, or conversation content is added to storage.
+- Adds focused search, filter, profile-isolation, and deletion tests plus three-pass Linux/Windows CI.
+
+
+## 19 December 2026 · P039 candidate — safe task-history export
+
+- Adds an explicit Save As action for JSON or CSV export of the active assistant's filtered history.
+- Export schema is allow-listed to task ID, sender profile, recipient profile, status, and timestamps only. Task text, prompts, model results, and conversation content are excluded.
+- CSV cells beginning with spreadsheet formula prefixes are escaped to reduce formula injection risk.
+- Implements profile-scoped retention/clear store methods invoked by the P038 board; clearing affects only terminal records owned by the active sender and preserves active work.
+- Requires full Linux regression ×3 and focused Windows export/history + Qt UI tests ×3 before merge.
+
+
+## 19 December 2026 · P039 merged; P040 candidate
+
+P039 PR [#12](https://github.com/clawahmed-web/Batman-1.0/pull/12) merged to main as `79ff376b847916bdfdb8544d1ce36ac08ddfd438`. Linux full regression and Windows focused history/UI tests passed three times each. JSON/CSV export is metadata-only and requires an explicit Save As action. No physical owner-device acceptance is claimed.
+
+P040 completes task-history status filtering by exposing all lifecycle states, including requesting approval, awaiting approval, and running. Require Linux regression ×3 and Windows task-panel tests ×3 before merge.
+
+
+## P041 — per-assistant humanoid appearance profile foundation (candidate)
+- Adds a strict appearance model for body proportions, face/hair, colors, outfit, expression and pose.
+- Saves independent assistant-specific JSON profiles atomically; supports safe per-profile reset.
+- Rejects unknown assistant IDs, traversal attempts, invalid enums/colors/ranges, malformed documents and profile ownership mismatches.
+- Configuration layer only: no rigged humanoid renderer or visual editor is claimed.
+- Requires full Linux regression ×3 and focused Windows P041 tests ×3 before merge. See handoff/041.md.
+
+
+## P042 — source Alpha runtime module closure (candidate)
+- Fixes the Windows clean-package launch failure caused by missing `core.runtime_identity`.
+- Adds `core.runtime_identity.py` and the P041 `core.avatar_profiles.py` to the explicit source Alpha extension allow-list.
+- Builder tests assert both modules are present; secret/path exclusions remain unchanged.
+- Require Linux full regression ×3 and Windows package-builder tests ×3, then verify the main-branch A02 clean GUI launch ×3. See handoff/042.md.
+
+
+## P043 — complete source Alpha extension inventory (candidate)
+- A02's next clean Windows launch exposed `core.permissions` missing after P042 added `core.runtime_identity`.
+- Expands the explicit source-package allow-list to every project-added Python extension absent from the pinned upstream manifest: profile, identity, permission, AgentHub/runtime/dispatch, task board/history/UI, and avatar profile modules.
+- Builder tests assert every allow-listed extension is packaged.
+- Requires Linux full regression ×3 and Windows package-builder tests ×3, then main-branch A02 real GUI launch ×3. See handoff/043.md.
+
+
+## P045 — portable Alpha smoke-test branding (candidate)
+- A03's clean executable launch opened a visible `JARVIS — BATMAN 1.0` window but the smoke script waited for obsolete `MARK LVIII` branding.
+- Corrects the title assertion and portable setup README; adds a regression test against the stale title.
+- Requires Linux full regression ×3 and Windows portable tests ×3, then a new A03 clean-launch run ×3. See handoff/045.md.
+
+
+## P044 — phone microphone lifecycle and diagnostics (merged)
+- PR #17 merged as `d43de6660c70c78946b245598e26229052adeb36`.
+- Authenticated status diagnostics; token revalidation throughout the WebSocket; one active phone mic stream; malformed/drop counters; buffered audio flush and immediate desktop-mic restoration.
+- Linux full regression ×3 and Windows A04b dashboard protocol tests ×3 passed. P027–P030 companion UI regression passed.
+- Physical Android microphone, Wi-Fi, playback and interruption acceptance remains open. See handoff/044.md.
+
+
+## P045 — portable Alpha smoke-test branding (merged)
+- PR #18 merged as `a1cc4df27eed0ede4a7e127dba4f3c0b10b32a6d`.
+- Corrected the A03 clean-launch title check from legacy `MARK LVIII` to `BATMAN 1.0`; updated the setup README.
+- Linux full regression and Windows portable tests passed three times; companion UI regression passed. A03 still requires a new three-launch clean run.
+
+## P046 — phone microphone health in the mobile dashboard (candidate)
+- Adds a live/off/busy microphone indicator, authenticated status polling, received/dropped/invalid frame counters and queue depth.
+- Displays distinct expiry/concurrent-stream messages and stops polling when voice ends.
+- Requires Linux full regression ×3 and Windows dashboard contract tests ×3. Physical phone acceptance remains separate. See handoff/046.md.
+
+
+## P046 — phone microphone health in the mobile dashboard (merged)
+- PR #19 merged as `021115cf800719bd3149d154023489ac4f33da17`.
+- Dashboard now shows MIC OFF/LIVE/BUSY, polls the authenticated P044 status endpoint during capture, exposes received/dropped/invalid counts and queue depth, and explains expired/concurrent sessions.
+- Linux full regression ×3, Windows dashboard contract tests ×3, and companion UI regression/capture passed.
+- Physical Android microphone, Wi-Fi, speaker and interruption tests remain open.
+
+## P047 — phone microphone input-level diagnostics (candidate)
+- Adds transient PCM16 RMS/peak metrics and last-frame age; raw audio is not persisted.
+- Adds a live input meter to the mobile dashboard and resets it on disconnect.
+- Requires Linux full regression ×3 and Windows phone-audio/dashboard suites ×3. See handoff/047.md.
+
+
+## P047 — phone microphone input-level diagnostics (merged)
+- PR #20 merged as `de422fa940fd9b0516d9dbdd93058e690e97c588`.
+- Added transient PCM16 RMS/peak metrics, last-frame age and a live dashboard input meter; no raw audio is recorded or persisted.
+- Linux full regression ×3, Windows phone-audio/dashboard tests ×3 and companion UI regression passed.
+- Owner-device microphone/speaker tests remain open.
+
+## P048 — mobile speaker self-test (candidate)
+- Adds a tap-to-play low-amplitude 440 Hz tone through the phone browser's local AudioContext.
+- No audio upload, network request or recording is used.
+- Requires Linux full regression ×3 and Windows speaker UI tests ×3. See handoff/048.md.
+
+
+## P048 — mobile speaker self-test (merged)
+- PR #21 merged as `9da7129390620efba1e24b074b84ae0a2f85eca6`.
+- Adds a tap-to-play low-amplitude 440 Hz tone through local browser AudioContext; no network request, upload, recording or persistence.
+- Linux full regression ×3, Windows speaker UI tests ×3 and companion UI capture passed.
+- Physical speaker/Bluetooth routing remains owner-device acceptance.
+
+## P049 — pinned full-body avatar creator pack (candidate)
+- Pins MIT editor code and CC0 MakeHuman avatar assets from `ffunch/vrm-avatar-maker` at `1435345c66da752e0e7a3b6cbae2c09bb1766c98`.
+- Adds a reproducible optional pack workflow that validates licenses and publishes a release asset; does not enlarge the base installer.
+- P050 will add checksum-verified local installation; P051 will integrate VRM handoff per assistant. See handoff/049.md.
+
+
+## P049 — pinned full-body avatar creator pack (merged)
+- PR #22 merged as `ce6eee0b32f62dc90a6d879cf3f902c2a0521dc3`.
+- Published release [BATMAN Avatar Creator Pack v1](https://github.com/clawahmed-web/Batman-1.0/releases/tag/avatar-creator-pack-v1).
+- Pack asset: 136,023,544 bytes; SHA-256 `05c2ddf57566fb59ccdc72e8d8820615e477857e0a7a4b550414b42232d85f83`.
+- Pinned VRM Avatar Maker commit `1435345c66da752e0e7a3b6cbae2c09bb1766c98`; MIT editor, CC0 avatar assets, vendor notices retained.
+
+## P050 — checksum-verified avatar creator installer (candidate)
+- Adds explicit, optional download/install of the P049 release; no download at app startup.
+- Verifies the pinned SHA-256, checks licenses and required files, blocks zip traversal/symlinks/oversized archives and atomically installs.
+- Adds the installer module to source and portable package manifests. See handoff/050.md.
+
+
+## P050 — checksum-verified avatar creator installer (merged)
+- PR #23 merged as `f071ebd1c0628023027245721cf0f7e7d18791b3`.
+- Adds explicit install of P049 release with pinned SHA-256 `05c2ddf57566fb59ccdc72e8d8820615e477857e0a7a4b550414b42232d85f83`.
+- Validates release checksum, archive size, CRC, paths, symlinks, licenses and editor files; installs atomically and preserves prior valid installation on failure.
+- Adds installer to Alpha source and portable executable manifests.
+- Linux full regression ×3 and Windows installer/source/portable builder suites ×3 passed.
+
+## P051 — local VRM creator and per-assistant import (candidate)
+- Adds AVATAR STUDIO to the Appearance panel.
+- Installs/opens the local browser editor on loopback only; imports validated VRM files separately for each assistant profile.
+- Imported VRM is stored safely but not yet rendered inside BATMAN. P052 adds the in-app full-body preview. See handoff/051.md.
+
+
+## P054 — Avatar Studio startup regression (candidate)
+- Fixed P051 initialization order: create `AvatarModelStore` before constructing `AvatarCreatorServer`. Previously AVATAR STUDIO raised `AttributeError` on open.
+- Added a real offscreen PyQt6 dialog-construction and close test, in addition to source contract checks.
+- Clarified preview scope: full-body VRM preview opens in the local browser; main HUD remains head-only. Requires Linux regression ×3 and Windows dialog tests ×3. See handoff/054.md.
+
+
+## P055 — embedded full-body VRM preview (candidate)
+- Adds an in-app Qt WebEngine preview window for imported VRM avatars, using the pinned local Three.js/three-vrm assets and loopback-only model endpoint.
+- Adds PyQt6-WebEngine as an application dependency and verifies the portable Windows bundle contains QtWebEngineCore/Widgets, its process executable and core resource pack.
+- Keeps a browser fallback for source environments without WebEngine. Tests cover local preview URL loading and portable asset requirements.
+- Requires Linux full regression ×3 and Windows dialog/portable-package tests ×3. Main HUD replacement and live facial/body animation remain separate milestones.
+
+
+## P056 — make an assistant's full-body VRM the main HUD visual (candidate)
+- Adds USE AS MAIN AVATAR to AVATAR STUDIO for a profile with an imported VRM and installed creator pack.
+- Adds a full-body WebEngine widget to the main HUD stack, with RETURN TO HOLOGRAM control.
+- MainWindow owns a separate loopback preview server while the full-body avatar is active and shuts it down when returning to the holographic head or closing BATMAN.
+- Camera/video pages remain available; returning from them restores the selected full-body avatar instead of silently switching to the head.
+- Requires Linux regression ×3 and Windows Qt HUD widget tests ×3. Requires an imported VRM and physical Windows/GPU validation before claiming actual device rendering. See handoff/056.md.
+
+
+## P057 — speech-reactive full-body avatar (candidate)
+- Routes MainWindow SPEAKING/idle state into the active profile's full-body VRM HUD widget.
+- The local preview animates the VRM `aa` mouth expression while BATMAN is speaking and closes it when speech ends.
+- State is retained if the WebEngine page is still loading and applied on load completion; no audio is recorded, uploaded or analyzed.
+- Requires Linux full regression ×3 and Windows Qt/avatar tests ×3. This is speech-state mouth movement, not phoneme-level lip sync. See handoff/057.md.
+
+
+## P058 — idle full-body avatar animation (candidate)
+- Adds periodic VRM blink expression and subtle chest/spine breathing movement to the local full-body preview.
+- Preserves the P057 speech-reactive `aa` mouth expression and head idle motion.
+- No audio capture, model inference or remote rendering. Animation is local and frame-driven.
+- Requires Linux full regression ×3 and Windows avatar preview tests ×3. See handoff/058.md.
+
+
+## P059 — full-body avatar camera reset controls (candidate)
+- Adds a RESET VIEW action to both AVATAR preview dialogs and the main HUD avatar toolbar.
+- The local preview resets OrbitControls camera position and target without reloading the VRM or restarting the server.
+- Adds a regression test for the JavaScript reset hook and Qt button-to-page call.
+- Requires Linux full regression ×3 and Windows avatar tests ×3. See handoff/059.md.
+
+
+## P060 — persist per-assistant main HUD avatar selection (candidate)
+- Adds an atomic, validated `hud_selection.json` preference map to AvatarModelStore, isolated by assistant profile.
+- USE AS MAIN AVATAR persists the selected profile; RETURN TO HOLOGRAM clears only that profile's selection.
+- BATMAN restores the active runtime profile's saved full-body avatar after startup. Closing the app stops the preview server but preserves the preference.
+- Deleting a VRM clears its HUD selection. Corrupt or unsafe preference files fail closed.
+- Requires Linux full regression ×3 and Windows model-store/dialog tests ×3. See handoff/060.md.
+
+
+## P061 — per-assistant VRM facial expression presets (candidate)
+- Connects the existing AvatarProfileStore `expression` setting to AVATAR STUDIO and the full-body renderer.
+- Adds a per-profile selector: neutral, happy, thinking, concerned, focused. Selection is saved independently for each assistant.
+- Preview and main HUD apply the selected expression after WebEngine page load; speech-reactive mouth, blink and camera reset remain active.
+- Maps presets to standard VRM expressions: happy, surprised, sad and angry at low weights; neutral clears preset weights.
+- Requires Linux full regression ×3 and Windows avatar/profile tests ×3. See handoff/061.md.
+
+
+## P062 — avatar preview reload and WebGL failure recovery (candidate)
+- Adds RELOAD MODEL to both the preview dialog and main HUD avatar toolbar.
+- Catches WebGL renderer creation failure and displays a clear fallback message; handles WebGL context loss with recovery guidance.
+- Reload reuses the existing loopback URL and does not reinstall the creator or reimport the VRM.
+- Adds Qt reload-button and WebGL failure-path tests. Requires Linux full regression ×3 and Windows avatar tests ×3. See handoff/062.md.
+
+
+## P063 — auto-fit VRM camera to imported model bounds (candidate)
+- Computes the imported VRM's world-space bounding box and centers the orbit target on the model.
+- Fits camera distance, clipping planes, orbit limits and floor footprint to each model's actual dimensions.
+- RESET VIEW now returns to that model-specific fitted camera rather than a fixed-size assumption.
+- Requires Linux full regression ×3 and Windows avatar preview tests ×3. See handoff/063.md.
+
+
+## P064 — aspect-aware VRM camera fit (candidate)
+- Replaces the fixed camera-distance heuristic with a bounding-sphere fit constrained by both vertical and horizontal field of view.
+- Adapts to portrait/landscape viewport aspect ratios, keeps reset view model-specific, and derives clipping/orbit limits from model bounds.
+- No model/profile data or network behavior changes. Requires Linux regression ×3 and Windows avatar tests ×3. See handoff/064.md.
+
+
+## P065 — correct profile selector memory disclosure
+- Corrects the selector tooltip and selection log: each assistant has a separate conversation-memory store through P029; switching remains next-startup only.
+- Extends the actual Qt capture to assert that the selector accurately explains separate memory.
+- Requires full Linux regression ×3, Windows profile-memory tests ×3 and actual UI captures ×3. Live switching is not introduced.
+
+
+## P052 — Qwen3 actual-weight acceptance retest after P065
+- Rebased the P052 test correction onto the P065 mainline to avoid documentation conflicts.
+- The real Qwen3 workflow accepts `قاهرة` and `القاهرة` (including common spelling variants), allows 360 seconds per request, and has a 60-minute Windows Ollama budget.
+- A04 runs on pull requests with actual local `qwen3:4b` weights, cloud disabled, three trials and evidence upload. Keep A04 open until it passes.
+
+
+## 20 December 2026 · P072–P074
+
+- P072 merged: `8e2f9a025d040c6c9e4b8c5606a5881054eeff81` — eight editable persona presets, separate from avatar appearance; Linux and Windows/Qt acceptance passed.
+- P073 merged: `a36fced33f02c8fa4a2461559a690d95b8c812d6` — saved per-assistant appearance is applied to the local VRM preview.
+- P074 candidate PR #52 — profile-scoped appearance editor for body/face presets, hair/outfit preferences, proportions and color values. Compatible bone/material mappings are applied where available; mesh replacement for arbitrary VRMs is explicitly not claimed. Await focused Linux/Windows Qt CI ×3 before merge.
+\n\n## P075 — VRM capability-aware preview (candidate)\n- Added a local capability inspector for the active VRM: humanoid bones, available expression presets, mesh names and material names.\n- Preview shows supported/unavailable appearance capabilities per loaded model instead of implying every VRM supports every control.\n- No generic hair/clothing mesh replacement is claimed.\n- Validation pending: Linux and Windows focused regression ×3.\n\n\n## P076 — Licensed accessory asset catalog (candidate)\n- Adds a local, per-assistant catalog for hair/outfit GLB accessories.\n- Requires explicit license and attribution fields; accepts optional HTTPS source provenance.\n- Validates GLB structure, disallows external resource URLs, and verifies SHA-256 on listing.\n- Records optional compatible VRM model hash. No automatic attachment is claimed; assets remain catalogued until model-specific mapping exists.\n- Linux/Windows validation pending ×3.\n
+
+## Mainline reconciliation — P077–P083 (20 December 2026)
+
+The entries above contain stale candidate labels. Current merged status:
+
+- **P077 — merged:** rigid GLB accessory attachment bound to assistant profile, exact VRM SHA-256, asset SHA-256 and explicit allowlisted humanoid anchor. Skinned/morph-target accessories are rejected.
+- **P078 — merged:** local accessory catalog selection, anchor selection, and preview attach/remove controls.
+- **P079 — merged:** validated humanoid anchor and bounded position/rotation/scale mapping.
+- **P080 — merged:** size-ratio fit diagnostics are heuristic only; not collision detection.
+- **P081 — merged:** opt-in world-space bounds overlay.
+- **P082 — merged:** bounds overlay is exclusive to the currently selected attached accessory and refreshes/cleans up on selection changes/removal.
+- **P083 — merged:** live transient preview for position, rotation, scale and anchor edits. The same profile/model-bound transform validation is applied; only explicit APPLY / SAVE POSITION persists. Selected bounds refresh during edits.
+
+P082 merge commit: `7640b393670fd0be9801a758467ba2ecbe875e2d` (PR #60).
+P083 merge commit: `33566af97535858859486199fc79aabaeb9da600` (PR #63). Dedicated P083 Linux and Windows accessory regression suites passed three repetitions each.
+
+Limitations remain: no arbitrary hair/clothing mesh replacement, skinned-mesh retargeting, collision detection, or owner-device visual acceptance is claimed.
+
+## Mainline reconciliation — P084–P088 (20 December 2026)
+
+- **P084 — merged:** restore persisted accessory transforms and anchors when selection changes; transient previews are discarded.
+- **P085 — merged:** explicit DISCARD UNSAVED PREVIEW restores the saved transform without persisting the preview.
+- **P086 — merged:** expose MAPPING SAVED / UNSAVED PREVIEW state and clear the unsaved state after save or discard.
+- **P087 — merged:** reset mapping save-state after successful accessory attach/removal.
+- **P088 — merged:** reset transform input controls after removing the selected accessory; saved-state indicator returns to MAPPING SAVED.
+
+P088 PR #70 was merged as `034371b23c9bbff97ee25b1e583e2dc82957f165`. Its exact head `bd7a95ae545c2a7c623771f7154351b5934f0f62` passed the dedicated Ubuntu and Windows accessory UI regression job three times per platform.
+
+These CI results verify the focused UI contract tests, not visual acceptance on the owner's PC. The editor still requires owner-device review with a real VRM and compatible GLB.
+
+
+## P089 — Saved Persona Library (20 December 2026)
+
+- **P089 — merged:** persistent user-owned persona storage independent from assistant profiles and avatar assets.
+- Supports create, list, retrieve, edit and delete; stable collision-safe IDs; case-insensitive unique names; 64-entry cap; bounded text; optional source preset provenance.
+- Writes atomically and refuses to overwrite malformed/corrupt existing library data.
+- PR #72 merged as `66ecf579fc150ea313f512c3ec9498ee0dc99d28`. The exact PR head `a7780da256262d43bb0424492349262168f6fad7` passed dedicated Ubuntu and Windows tests three times each.
+- Scope boundary: P089 adds the storage/API layer only. The Qt Persona Library UI and apply-to-assistant workflow are not yet connected. No owner-device acceptance is claimed.
+
+
+## P090 — Persona Library UI (20 December 2026)
+
+- **P090 — merged:** Qt Persona Library manager supports browse, create, edit, delete with confirmation, and select.
+- Entry points are available in Create Assistant and Customize Assistant. Choosing a saved Persona copies its instruction text into the active editor; Persona remains separate from avatar, voice, profile identity and memory.
+- Dedicated workflow run `50625060578` passed on exact PR head `01e89db038e6cfefbae30df3cfab1213a745dbaf`: four Qt behavior tests passed three times each on Ubuntu and Windows. Ubuntu installs required Qt runtime libraries; tests fail rather than silently skip on Qt import errors.
+- PR #74 merged as `39c1b3a3537c638fb4a48630556cf516994c71cf`.
+- No owner-device visual acceptance is claimed.
+
+## P091 — Built-in preset import and Persona search (20 December 2026)
+
+- **P091 — merged:** Persona Library can copy any built-in preset into an editable user-owned draft; only SAVE creates the saved copy.
+- Source preset ID is retained as provenance. Live case-insensitive search filters saved persona names without modifying or deleting records.
+- Dedicated workflow run `50625203295` passed on exact PR head `e824462370b4346296ef1f1c5c104f28507736ea`: two Qt behavior tests passed three times each on Ubuntu and Windows.
+- PR #75 merged as `fc50c987377a758521fa850cee1d757f6a4d3db1`.
+- No owner-device visual acceptance is claimed.
+
+
+## P096 — linked Persona lifecycle controls (20 December 2026)
+- **P096 — merged:** Customize Assistant displays the linked saved Persona's human-readable name, identifies missing library entries while retaining copied instructions, and provides UNLINK without clearing the current instruction text.
+- PR #83 merged as `2a94fd580713c65faa553e0c16e13e3a5b4f0fd8`. Exact head `c54e83f2d215cb520c791a584f06f70102300d0c`; dedicated Ubuntu and Windows jobs passed, including three repetitions of P096/P095/P094/P093 focused tests.
+- No owner-device visual acceptance is claimed.
+
+## P097 — disclose linked assistants before Persona deletion (candidate)
+- Adds a read-only lookup for assistant profiles that reference a saved Persona.
+- DELETE confirmation names all linked assistants and explains that deletion preserves their profile records and copied-instruction fallback; cancellation leaves the library record intact.
+- Adds regression coverage for multiple linked assistants, fallback after confirmed deletion, cancellation, and invalid reference rejection.
+- Await exact-head Ubuntu and Windows focused regressions ×3 before merge. See `handoff/P097.md`.
+
+
+## P097 — linked-assistant deletion impact disclosure (20 December 2026)
+- **Merged:** Persona deletion now identifies all linked assistant profiles before asking for confirmation.
+- PR #84 merged as `c9ab25dc715c1e06c171256cccb930e07a0f3c6b`; exact-head dedicated workflow `50631088158` passed on Ubuntu and Windows, including three repetitions of the P097/P096/P095/P094 focused suites.
+- Deletion does not rewrite assistant profiles. Their copied instructions remain the fallback when the library entry is gone.
+- No owner-device visual acceptance is claimed.
+
+## P098 — explicit detach of linked assistants (candidate)
+- Adds a separate DETACH LINKS action for a selected saved Persona.
+- Requires confirmation and names all affected assistants. Detaching clears only their saved Persona reference while preserving each profile's copied instruction text.
+- The Persona library entry remains saved. Cancel leaves all references untouched. Identity, avatar, voice and memory are not changed.
+- Await exact-head Ubuntu and Windows focused regressions ×3 before merge. See `handoff/P098.md`.
+
+
+## P098 — explicit detach of linked assistants (20 December 2026)
+- **Merged:** Persona Library now provides a separate DETACH LINKS action for a selected saved Persona.
+- PR #85 merged as `8da5e8ac0d2da6946d38f2dc0cbf2049ac58781d`; exact-head workflow `50631463256` passed on Ubuntu and Windows. P098/P097/P096/P095/P094 focused tests ran three times on each platform.
+- Detaching clears only the profile's Persona library reference. Each assistant's own copied instruction text remains unchanged; the saved Persona entry, identity, avatar, voice and memory remain intact. Cancel preserves all links.
+- No owner-device visual acceptance is claimed.
+
+## P099 — multi-recipient task delegation (candidate)
+- Replaces the single-recipient picker with a checkable list of assistants.
+- One submitted task is delivered as separate recipient-scoped requests; each assistant receives an independent consent prompt and existing private context.
+- Partial recipient failure does not discard successful submissions; no selection blocks dispatch.
+- Adds Qt coverage for multi-recipient delivery, independent approvals, partial failure and empty selection.
+- Await exact-head Ubuntu and Windows focused regressions ×3 before merge. See `handoff/P099.md`.
+
+
+## P100 — persistent task batch grouping (20 December 2026)
+- **Merged:** PR #89, merge commit `1a33f9a0b56c67b466f8c2ebafb36a17bc73e05a`.
+- Multi-recipient dispatch now has a stable opaque batch UUID; each recipient retains a separate task, approval and private context.
+- Batch identity persists in metadata and exports, supports search, and survives retry/interrupted-task resubmission. Task prompts and provider output remain out of SQLite.
+- Exact-head P100 regression and related task-history CI passed on Ubuntu and Windows. This does not constitute owner-device visual acceptance.
+
+## P101 — batch overview and consent-gated result sharing (candidate)
+- Adds a selectable Batch Overview with per-recipient status counts while retaining individual task rows and results.
+- Adds a separate SHARE RESULT action. The user must select exactly one recipient and confirm; the share is dispatched as a new task through the normal recipient approval flow.
+- Shared output is treated as untrusted reference context. It does not merge assistant memories, profiles, or conversations.
+- Adds a bounded SQLite audit table containing source task ID, share task ID, sender, recipient, status and timestamps only. Result content is never passed to the audit store.
+- Adds tests for share eligibility, new approval requests, sender-scoped audit metadata, content exclusion from SQLite, and UI controls.
+- Branch: `qa/p101-batch-overview-sharing`. Await exact-head Ubuntu/Windows CI ×3 before merge.
+
+
+## P101 — batch overview and consent-gated result sharing (20 December 2026)
+- **Merged:** PR #90, merge commit `b6100f5cd77a0bdd8dd226083dce4e9d76207f97`.
+- Batch Overview groups recipients and shows per-recipient status counts while preserving independent task rows and contexts.
+- Result sharing requires sender confirmation and creates a separate recipient approval request.
+- Share audit records only IDs, sender/recipient, status and timestamps; no result content is stored.
+- Exact-head Ubuntu/Windows tests, Qt capture, and Windows Alpha/portable packaging workflows passed.
+
+## P102 — pending-share revocation (candidate)
+- Adds a separate REVOKE PENDING SHARE control with a second explicit confirmation.
+- Revocation is permitted only while the recipient approval request remains pending; running or completed shares cannot be retracted.
+- Successful revocation cancels the recipient task and records `revoked` in the metadata-only share audit.
+- Automatic expiry is intentionally deferred until a reliable scheduler and runtime cancellation contract are available.
+- Branch: `qa/p102-share-revocation`; await exact-head Ubuntu/Windows regression ×3.
+
+- P102 extends task-history retention/clear/delete semantics to metadata-only share audit rows; active share requests remain preserved.
+
+
+
+## P102 — pending-share revocation (20 December 2026)
+- **Merged:** PR #91, merge commit `cbc83e41ca0620477fe6bee17da1d2cb530ac17c`.
+- Added a separately confirmed REVOKE PENDING SHARE action.
+- Revocation is permitted only while recipient approval remains pending and the runtime ticket is available.
+- Successful revocation cancels the recipient task and records `revoked` in metadata-only audit; task history records `cancelled`.
+- Share-audit cleanup now follows retention, profile clear, and explicit delete semantics while preserving active events.
+- Exact-head Ubuntu and Windows regressions passed three repetitions: 7 UI + 18 board + 14 SQLite tests per repetition on each platform.
+- P034–P040, P069, P099–P101, actual UI capture, Windows Alpha and portable clean-launch workflows passed on the exact head.
+- Automatic expiry remains deferred.
+
+## P103 — candidate
+- Inspect and harden the runtime's approval-versus-revocation state transition.
+- Add race, duplicate-revoke and cancellation-failure coverage.
+- Do not implement expiry without reliable scheduler and cancellation guarantees.
+
+
+## P103 — approval/revocation race safety (candidate)
+- Uses the real `AgentTaskRuntime` and `permissions.resolve_request` path, not a fake cancellation runtime.
+- Approval and revocation race through the same pending-request registry; its atomic removal allows exactly one winner.
+- Releases the resolved permission-request ID from runtime memory when a task finishes, preventing stale mapping accumulation.
+- Adds 40 simultaneous approval/revocation races per test invocation, plus duplicate-revoke and failed-resolution recovery tests.
+- Dedicated Ubuntu/Windows workflow repeats the runtime race and existing permission-consent suites three times.
+- Branch: `qa/p103-approval-revocation-race`; do not merge until exact-head CI passes.
+
+
+## P104 — queued independent consent requests (candidate)
+- Replaces the single-pending-request rejection with a FIFO queue, capped at 32.
+- Only the visible request can be approved. A queued request may be cancelled independently by its owning runtime.
+- Resolving the active request promotes the next unexpired request. Expired queued requests are denied and their task callbacks are cancelled.
+- Consent UI is not shown until the runtime has registered the request ID; this closes a shutdown-before-registration race.
+- Runtime shutdown revokes all still-pending requests, including queued requests; approved/running work is not forcibly interrupted.
+- Adds tests for independent approvals, FIFO promotion, queued cancellation, request-registration ordering, expiry, queue capacity and shutdown cleanup.
+- Dedicated Ubuntu/Windows workflow repeats P030, P031, P032, P034 board and P103 runtime regressions three times.
+- Branch: `qa/p104-queued-consent-requests`; do not merge until exact-head CI passes.
+
+
+## P104 — queued independent consent requests (merged)
+- **Merged:** PR #94, commit `cddf510c61c7528ca555fbb8655e40c9f518c4ae`.
+- Exact-head workflow `50644767109` passed Ubuntu and Windows; P030, P031, P032, P034 task-board and P103 runtime suites ran three repetitions per platform.
+- P031 workflow `50644767133` and P069 workflow `50644767122` passed on both platforms.
+- Bounded FIFO queue (32), independent approvals, queued cancellation, fail-closed expiry, request-registration barrier, serialized banner transitions and runtime-shutdown cleanup.
+- Task/result content is not persisted. CI does not equal owner-device acceptance.
+
+## P105 — approval queue visibility (candidate)
+- Add a read-only active/queued state query from permissions through runtime and task board.
+- Distinguish the request currently displayed in the consent banner from requests waiting in FIFO order.
+- Keep this state ephemeral; do not add queue positions to SQLite or treat queueing as approval.
+- Add runtime, board and Qt UI coverage for promotion and cancellation.
+- Branch: `qa/p105-approval-queue-visibility`; await exact-head CI before merge.
+
+
+## P112 — Alfred default assistant and Batman role separation (candidate)
+- Adds ALFRED as a new built-in assistant profile; JARVIS, EDITH, FRIDAY, ULTRON, VISION and KAREN remain selectable under their existing stable IDs.
+- Fresh installs without an explicit active-profile choice now default to ALFRED. An explicitly saved profile selection, including JARVIS, is preserved.
+- Existing six-profile configuration files are migrated additively. Existing display names, Persona text and Persona references are retained; ALFRED is appended. The profile cap rises by one to avoid dropping custom profiles.
+- Runtime prompt makes the role boundary explicit: BATMAN is the product, the user is Batman, and the selected assistant is not Batman.
+- Alfred's instructions request composed, discreet, tactful behavior and refined British English; they only request a British audio accent when the selected voice actually supports it.
+- Alfred defaults to the existing Gemini Live Charon voice. The 100+ multilingual voice browser and confirmed British-accent audio selection are not part of P112 and remain follow-up work.
+- Focused tests cover fresh install, additive migration, preserved JARVIS selection, prompt roles, Persona preset preservation and voice isolation. Ubuntu/Windows CI ×3 pending exact-head validation.
+- See [handoff/P112.md](handoff/P112.md). No owner-device audio or visual acceptance is claimed.
+
+
+## P113 — multilingual Microsoft Edge voice catalogue (candidate)
+- Adds an optional Microsoft Edge TTS provider to the pipeline engine. It uses the real remote voice catalogue and does not require an API key; it does require internet access.
+- The catalogue is fetched asynchronously when ENGINE & PROVIDERS opens, cached for the session, and displayed with friendly name, locale and gender while preserving stable voice IDs as stored values.
+- Alfred's provider default is `en-GB-RyanNeural`, a British English male voice. Users can choose from the live multilingual catalogue; the exact count is provider-controlled and is never hard-coded.
+- MP3 is decoded to BATMAN's 24 kHz mono PCM using PyAV and NumPy. Optional packages: `edge-tts`, `av` and `numpy`.
+- The provider uses the current `edge-tts` stream constructor and resolves a retired Ryan voice ID to a currently published British voice; it fails clearly if the live catalogue contains no British English voice.
+- Provider registry now distinguishes online no-key services from key-required cloud providers.
+- Focused metadata and registry tests run three times on Ubuntu and Windows. A live network smoke test verifies 100+ voices, Arabic and British English locales, and successful British-voice MP3-to-PCM synthesis. Physical speaker playback still needs owner-device acceptance.
+- See [handoff/P113.md](handoff/P113.md). This provider is currently a pipeline-wide TTS selection; per-assistant voice routing remains a separate follow-up.
+
+
+## P115 — profile-registry expansion compatibility (candidate, 20 December 2026)
+- P112 added ALFRED while preserving the existing assistant identities, increasing the built-in registry from six profiles to seven.
+- Replaced the P034 task-recipient UI test's hard-coded count with the registry-derived count minus the sender.
+- Replaced the Windows Alpha smoke's hard-coded profile count with an explicit required built-in identity set (ALFRED, JARVIS, EDITH, FRIDAY, ULTRON, VISION, KAREN).
+- This is a test-contract correction; it does not change runtime profile registration or user profile data.
+- Trigger exact-head Ubuntu/Windows P034 UI, P105 approval-queue, and Windows Alpha smoke workflows. Merge only after relevant checks pass.
+- See handoff/P115.md.
+
+## P115 — profile-registry CI compatibility (open; exact-head validation pending)
+- PR #106: https://github.com/clawahmed-web/Batman-1.0/pull/106
+- Corrected stale fixed-size expectations after P112 introduced ALFRED as the seventh built-in assistant identity.
+- P034 task-recipient tests now derive the count from the registry, excluding the sender.
+- Windows source-Alpha UI capture validates the required built-in IDs.
+- Windows x64 portable smoke validates the required IDs in the extracted package; it no longer rejects the valid seven-profile configuration.
+- Added a regression test to prevent reintroducing the portable fixed-count assertion.
+- On prior head `6047ce82a05cf5e479e82247151b4055e41a21a6`, P027–P030, P105, A02, P103, P037 and P038 checks passed. A03 packaging passed but clean-launch exposed the remaining fixed-six assertion in `windows_alpha/smoke.ps1`.
+- Follow-up head: `acf538d9754c50f7d8cac7a4f7f4194cd92c8c24`. Exact-head A03, P045, P027–P030, P105 and Windows source-Alpha checks have been triggered; results are pending.
+- Keep draft until all exact-head required checks pass. CI is not owner-device acceptance.
+
+## P117 — preserve dynamic VRM avatar motion (candidate)
+- Removes the experimental static Pose selector and manual bone-rotation overrides from Avatar Studio and the local preview.
+- Preserves the VRM runtime update and facial expression hooks. Before P118, the preview's procedural body movement was limited to subtle head/chest offsets; `vrm.update(delta)` alone did not prove a full-body idle animation or imported motion clip.
+- Leaves legacy AvatarAppearance.pose values untouched for backward compatibility; the preview no longer reads or applies them.
+- Adds regression assertions that static pose overrides stay absent and vrm.update(delta) remains active.
+- Branch: qa/p117-avatar-pose-editor; exact-head Ubuntu/Windows and P057/P058 avatar-motion workflows must pass before merge.
+
+
+## P118 — smart additive full-body avatar motion (candidate)
+- Adds `avatar_motion.js`, a continuous additive motion layer for humanoid VRM bones: hips, spine, chest, head, arms and upper legs.
+- State inputs cover idle, listening, speaking, thinking, happy, concerned, focused and standby. Speaking creates restrained rhythmic arm/head gestures while the underlying idle movement continues.
+- Built-in motion styles vary by assistant identity; Persona behavior and avatar motion remain separate systems.
+- The controller removes its prior offset before `vrm.update(delta)`, then reapplies a new offset, avoiding cumulative rotations and preserving the source pose/animation as the base.
+- Respects `prefers-reduced-motion` and skips absent bones. The capability panel reports whether the loaded humanoid has the minimum rig for procedural body motion.
+- Exact-head CI and real VRM/browser visual acceptance are pending; Node unit tests are not visual or hardware acceptance.
+- See `qa/p118-smart-avatar-motion-rebased` and the P118 handoff entry in `NEXT_PATCH.md` (PR #117).
+
+## P119 — avatar state lifecycle (merged)
+- PR #118 merged as `de43d5b320ccb5b142fed1d12cff97df87b5bb66` after all 32 exact-head workflow runs succeeded.
+- Adds one shared JavaScript normalizer for motion states and aliases: PROCESSING maps to THINKING; MUTED maps to STANDBY; unsupported states are rejected.
+- Makes speaking temporary. The motion controller remembers the state that was active before speech and restores it when speech ends, including LISTENING and THINKING.
+- Aligns the preview's public JavaScript state API and Python AvatarHudWidget behavior; changing expression updates the active state without leaving a stale speaking flag.
+- Adds regression coverage for aliases, invalid states, speech resume, Python HUD state transitions and preview integration.
+- P058 now runs when the Python HUD state bridge changes.
+- See `handoff/P119.md`. Keep the PR draft until exact-head Node, Ubuntu and Windows checks pass.
+
+
+## P120 — VRM load and disposal lifecycle (candidate)
+- Loads the selected VRM binary once and uses the exact same bytes for SHA-256 verification and GLTF parsing.
+- Adds cancellable, generation-guarded model loads so a superseded request or closed preview cannot replace the current Avatar. A failed replacement leaves the current Avatar intact.
+- Adds an explicit reload hook, deterministic old Avatar/accessory/motion cleanup, resource disposal, and animation-frame cancellation on pagehide.
+- Guards asynchronous accessory attachment against model replacement.
+- Adds regression assertions for single-payload loading, stale-result rejection, accessory races and cleanup. Exact-head CI and real browser/WebGL visual acceptance are pending.
+- Branch: `qa/p120-vrm-load-lifecycle`.
+
+## 21 December 2026 — P120 merged / P121 candidate
+- P120 PR #119 merged as `c06acae1bc357cc428f059174733b7fcb42f755e` after all 32 exact-head GitHub Actions workflows passed.
+- Exact P120 head `8c6bb3ff3c094e508dcd9deda67bc206a0679346` included the final accessory-catalog cancellation fix and passed dedicated Windows/Ubuntu lifecycle regression jobs.
+- P121 branch: `qa/p121-smart-eye-head-attention`.
+- Adds continuous, subtle gaze/head attention for idle, listening, speaking, thinking, focused and standby states; respects reduced motion; safely skips absent eye bones.
+- Attention offsets are removed before the VRM animation update and layered after the full-body motion controller, preserving imported clips as the base pose.
+- Dedicated Node and Python tests plus `.github/workflows/batman-p121-smart-attention.yml` repeat on Ubuntu and Windows three times.
+- Exact-head CI and real VRM visual review are pending. See `handoff/P121.md`.
+
+
+## P122 — humanoid rig diagnostics (candidate)
+- Adds read-only normalized-bone inspection and a structured report for full, partial, limited and unsupported rigs.
+- Feature flags independently gate full-body/upper-body motion, head/eye attention, hand gestures and leg motion.
+- Safe fallbacks preserve imported animation and disable only unsupported procedural layers.
+- Dedicated Node tests cover full/partial/limited/non-VRM cases; Ubuntu/Windows workflow repeats the suite three times. Results pending exact-head CI.
+- Branch: `qa/p122-humanoid-rig-diagnostics` (stacked on P121 candidate).
+- Follow-up integration: the live VRM preview now runs the read-only rig diagnostic after model installation and displays rig status, enabled motion layers, missing core bones, fallbacks and warnings in a dedicated panel; it also exposes the report as `window.batmanVrmRigDiagnostics` for acceptance/debugging.
+- Preview integration is covered by the Python page-contract suite, now included in the three-repeat Windows/Ubuntu P122 workflow. Latest exact-head CI is running; no browser/WebGL visual acceptance is claimed.
+
+
+
+## P123 — rig-aware procedural motion fallbacks (in progress)
+- Adds a capability-driven bone allowlist. The preview diagnoses each candidate VRM before constructing its motion controller and only enables motion layers justified by the actual rig.
+- Incomplete core hips/spine/head chain disables procedural body offsets entirely, leaving imported animation authoritative. Partial rigs retain only supported torso/head, arm and leg layers; missing limbs are never synthesized.
+- Controller accepts an optional `allowedBones` list; default behavior remains backward-compatible for existing callers.
+- Adds tests for selected bone sets and controller allowlist enforcement, plus three-repeat Node/Python suites on Ubuntu and Windows.
+- Browser/WebGL and owner-device visual acceptance remain separate.
+
+
+## P124 — smooth expression state layer (candidate)
+- Adds a lifecycle-managed VRM expression controller that blends emotion presets instead of snapping expression weights each frame.
+- Keeps speech mouth (aa) and blink channels independent while clamping weights and smoothing transitions.
+- Creates the controller with the candidate VRM, disposes it on failed load/replacement/pagehide, and preserves the existing assistant expression presets.
+- Adds focused Node tests, preview integration assertions and three-repeat Ubuntu/Windows regression workflow.
+- Real browser/WebGL expression quality and model-specific preset support remain separate acceptance checks.
+
+
+## P125 — audio-driven VRM viseme input (candidate)
+- Replaces the preview's synthetic time-based mouth flap with an explicit receiver for real playback viseme frames: `window.setBatmanVisemeFrame([level, openness, width])`.
+- Maps actual playback frame values into standard VRM `aa/ih/ou/ee/oh` expression weights; applies silence gating, clamping and smooth interpolation while keeping emotion and blink independent.
+- Adds focused JS tests and preview contract assertions; Ubuntu/Windows three-repeat CI workflow is included.
+- The current browser preview receiver is not yet wired to the Python playback producer. P126 is the end-to-end transport bridge; until then this is a receiver/controller implementation, not complete audio lip-sync.
+
+
+## P126 — browser VRM audio-viseme playback bridge (candidate)
+- Connects the existing PCM-derived playback viseme frames to the full-body VRM HUD. The previous P125 receiver was browser-side only; the desktop playback path still fed only the classic Qt HUD.
+- Adds a QWebEngine widget forwarding method and a main-window routing method that preserves the classic HUD while also forwarding the same frames to the active VRM widget.
+- Browser preview now consumes a bounded, timestamped frame schedule against the desktop's predicted audible start time, appends contiguous audio batches and clears the mouth after the schedule ends.
+- No audio/transcript network transport or new server endpoint is introduced; frames travel only through the existing local embedded WebEngine page.
+- Adds focused source-contract tests and a dedicated three-repeat Ubuntu/Windows workflow.
+- Browser/WebGL visual quality and real speaker synchronization on the owner's PC remain separate acceptance checks. Arabic transcript phoneme mapping remains limited by P125; audio-derived fallback is retained.
+
+
+## P127 — interruption-safe VRM viseme reset (candidate)
+- Adds an explicit browser-side viseme schedule clear operation that clears queued frames and the currently applied mouth target together.
+- The desktop VRM widget invokes the clear operation whenever its speaking state transitions to non-speaking, including interruption, normal completion and shutdown paths that already publish the idle/listening state.
+- Prevents queued frames from becoming active again on the next animation tick after a stop event; no new audio transport or permission surface is introduced.
+- Adds focused Python source-contract coverage and a three-repeat Ubuntu/Windows workflow with Node scheduler/expression regressions.
+- Real device interruption timing and WebGL facial recovery remain separate acceptance checks.
+
+ 
+## P128 — reject late viseme frames without rewinding playback (candidate)
+- Track the latest browser playback timestamp sampled by the scheduler.
+- Drop incoming audio-derived batches whose audible window has already elapsed; trim only the elapsed prefix from partially late batches.
+- Ignore backward wall-clock samples so a system clock adjustment cannot replay an earlier mouth frame.
+- Reset the monotonic guard only when the viseme schedule is explicitly cleared.
+- Add Node regressions for fully late batches, partial late trimming and backward-clock movement.
+- Exact-head Ubuntu/Windows CI is required; this does not establish real speaker synchronization or visual quality.
+- Branch: `qa/p128-viseme-late-frame-guard`; stacked on P127.
+
+
+## P131 — expression controller hardening (candidate)
+- Ignores malformed expression mapping containers/descriptors and only registers non-empty names with finite weights.
+- Uses one validated mapping for both target computation and managed channel registration.
+- Makes target changes reject work after disposal.
+- Makes teardown idempotent and best-effort: all managed channels are attempted even if one external VRM manager setter throws; failed channel names are returned to the caller.
+- Adds malformed-config and throwing-manager regressions plus a three-repeat Node workflow on Ubuntu and Windows.
+- Browser/WebGL quality with real VRM files remains a separate acceptance gate.
+- Branch: qa/p131-expression-controller-hardening, stacked on P130 candidate.
+
+
+## P132 — viseme scheduler overlap merge guard (candidate)
+- Prevents delayed, earlier-starting audio callbacks from replacing a newer queued viseme window.
+- Merges only the unique prefix and any suffix beyond the queued window; existing overlap remains authoritative. Rejects disjoint stale batches.
+- Short forward overlaps preserve queued future frames; one-frame gaps become explicit closed-mouth frames instead of compressing playback time.
+- Adds scheduler regressions and three-repeat Ubuntu/Windows CI. Real audio-device timing and WebGL acceptance remain separate.
+- Branch: qa/p132-viseme-overlap-merge-guard, stacked on P131.
+
+
+## P129 — clear visemes on every speech-state exit (candidate)
+- Branch: `qa/p129-viseme-state-transition-guard`.
+- Centralizes the transition rule: clear queued and active visemes when leaving SPEAKING, but preserve continuous batches while remaining in SPEAKING.
+- Adds Python preview-contract regressions and a three-repeat Ubuntu/Windows workflow.
+- Exact-head P129 CI at `d67d024044ed2e4143964ca38b12fe3d7478f7ad` passed on both platforms; the stacked P122–P128 workflows also passed on that head.
+
+## P130 — reset viseme state across avatar reload and teardown (candidate)
+- Branch: `qa/p130-viseme-model-lifecycle-guard`, stacked on P129.
+- Adds one `clearCurrentAvatar()` cleanup path that clears queued/active visemes before disposing expression, attention and motion controllers, detaches accessory handles, disposes the previous VRM scene and resets model capability state.
+- A successful replacement calls the cleanup only after the candidate VRM has loaded and its controllers have been constructed, so a failed replacement leaves the current avatar intact.
+- Uses model-generation checks and AbortController to reject stale fetch/parse/appearance work; pagehide teardown also routes through the central cleanup path.
+- Regression tests cover cleanup order, replacement, stale speech state and pagehide routing.
+- Exact-head `110ea9d9550fae917f3ceb650a7d6ed16fddd60a`: P130 lifecycle workflow run [50776598024](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50776598024) passed on Ubuntu and Windows; each platform ran the focused lifecycle, preview and Node regression suites three times.
+- CI is source-level evidence. Real browser/WebGL model replacement, actual audio interruption and owner-PC GPU behavior remain separate acceptance checks.
+
+
+## P132 timing-safety correction
+- Mixed-validity batches preserve frame timing: malformed frame slots become closed-mouth silence rather than being filtered and shifting later visemes earlier.
+- Fully malformed batches remain rejected. Regression coverage asserts the exact audible timestamps around an invalid middle frame.
+
+
+## P133 — reject stale viseme batches after interruption (CI-verified; device acceptance pending)
+- Branch: `qa/p133-viseme-interrupt-epoch-guard`; exact current head at code validation: `1bb2a831a837b851b9da8a3fffe9b2da84770291`.
+- Tags received PCM chunks with the current monotonic speech generation; rejects stale chunks before viseme generation/dispatch; batches never mix generations; newer-generation chunks are held for the next playback pass.
+- Advances generation on interruption, normal stop and reconnect; serializes generation checks/clears in the classic HUD and full-body VRM widget; browser preview rejects stale schedule calls.
+- Preserved the original CRLF line endings in `app/main.py`, reducing its reported diff from 6,290 line changes to 124 meaningful additions/deletions.
+- Exact-head dedicated push run [50782137700](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782137700), dedicated PR run [50782144114](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782144114), and integrated lifecycle run [50782144191](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50782144191) passed on Ubuntu and Windows. Focused suites repeated three times per platform.
+- Audio already submitted to the physical output device may finish within its existing buffer. Physical interruption/restart timing, Arabic lip-sync quality, representative browser/WebGL facial appearance and owner-device acceptance remain separate checks.
+
+
+## P134 — interruptible speaker output (candidate)
+- Branch: `qa/p134-interruptible-output-flush-v2`, based on the latest P133 branch head.
+- Adds a thread-safe controller around the existing `RawOutputStream`. Explicit interruption advances the output generation and calls PortAudio `abort()` to discard pending device-buffered audio where supported.
+- Old-generation writes are rejected; the playback worker restarts the stream on demand for the next generation. Normal turn completion does not abort, preserving natural audio drain.
+- Adds fake-stream regressions for in-flight abort, stale-generation rejection, restart, detach and monotonic generation handling. Dedicated workflow repeats P134/P133/P127 suites three times on Ubuntu and Windows.
+- Automated fake-stream tests do not prove hardware/driver behavior. Physical speaker, Bluetooth/USB endpoint and owner-PC rapid interruption/restart acceptance remain pending.
+
+
+## P135 — output stream identity guard (candidate)
+- Stacked on P134 PR #136 branch `qa/p134-interruptible-output-flush-v2`.
+- Adds a monotonically increasing stream epoch so an in-flight write from a detached/replaced output stream cannot report success merely because its playback generation still matches.
+- Preserves genuine active-stream exceptions and treats stale stream/generation completions as cancellation.
+- Adds concurrency regressions for same-generation stream replacement and verifies the replacement receives current output.
+- Dedicated workflow repeats P135/P134/P133/P127 audio lifecycle suites three times on Ubuntu and Windows.
+- Hardware endpoint behavior remains outside fake-stream CI; owner-device acceptance is still required.
+
+
+## P136 — audio device handover (candidate)
+- Stacked on P135 PR #138 branch `qa/p135-output-stream-identity-guard`.
+- Serializes output endpoint replacement and releases the previous stream before opening a new one, supporting exclusive audio endpoints during session reconnect.
+- Prevents old playback coroutines from writing into a replacement stream by requiring their expected stream identity.
+- Rejects stale opens, including an interrupt that occurs while the OS audio host is opening the device.
+- Uses ownership-aware detach/teardown to prevent an old session from closing the new session's endpoint.
+- Focused P136/P135/P134/P133/P127 regressions run three times on Ubuntu and Windows.
+- No automatic OS hot-plug watcher is added; physical endpoint acceptance remains manual.
+
+- Final teardown is serialized under the lifecycle lock through abort/stop/close, preventing a racing reconnect from opening before the old endpoint releases the host API; stale finalizers cannot clear the replacement session's HUD.
+
+
+## P137 — audio hot-plug recovery (candidate)
+- Stacked on P136 PR #139 branch `qa/p136-audio-device-handover`.
+- Adds a cheap, immutable audio endpoint topology snapshot and debounce detector. The snapshot includes input/output endpoints and operating-system default-device IDs without opening streams.
+- A session-scoped worker-thread poller checks every three seconds and reconnects only after two consecutive matching topology changes; reconnect preserves conversation context and uses P136's serialized endpoint handover.
+- Regressions cover endpoint/default IDs, missing defaults, no stream probes, transient changes, stable arrival/removal, and session wiring.
+- P137/P136/P135/P134/P133/P127 suites repeat three times on Ubuntu and Windows.
+- Polling can miss very brief changes and does not replace physical device acceptance.
+
+
+## P138 — audio health and routing dashboard (candidate)
+- Adds non-invasive configured-route inspection for microphone and speaker endpoints, host API, saved choice, OS-default target and fallback state. It does not open or probe streams.
+- AUDIO DEVICES now has a live route panel with four-second refresh while visible, manual refresh, and Qt-safe worker-thread snapshots.
+- Keeps the existing TEST buttons as the actual signal checks; topology presence alone does not prove working audio.
+- Adds regression coverage for selected, default, fallback and unavailable routes, invalid directions, no stream probing, and UI-thread safety wiring.
+- P138/P137/P136/P135/P134/P133/P127 regressions run three times on Ubuntu and Windows.
+- Physical endpoint acceptance remains manual. Merge order: P133 → P134 → P135 → P136 → P137 → P138.
+
+
+## P139 — audio runtime health telemetry (candidate)
+- Adds a thread-safe monitor for mic callback/frame counts, input overflow/underflow flags, speaker writes/bytes, output exceptions, fallbacks and reconnects.
+- Tracks last input/output activity age with monotonic time. No audio payload or transcript is stored.
+- Exposes snapshots to the AUDIO DEVICES overlay through the UI wrapper and MainWindow; the existing worker refresh path fetches them away from Qt's GUI thread.
+- Tests include concurrent counter updates, empty snapshots, error/fallback/reconnect tracking and end-to-end instrumentation wiring.
+- P139/P138/P137/P136/P135/P134/P133/P127 regressions repeat three times on Ubuntu and Windows.
+- Metrics are diagnostic only; physical signal checks remain manual. Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139.
+
+
+## P140 — microphone stream liveness watchdog (candidate, 21 December 2026)
+- Branch: `qa/p140-audio-stream-liveness-watchdog`, stacked on P139 PR #142.
+- Adds a thread-safe callback heartbeat watchdog. It starts an eight-second grace window when the input stream opens and requires two stale observations two seconds apart before reconnecting.
+- Heartbeats are recorded before mute, wake-word, input-lock, speaking and push-to-talk gates; silence and user inactivity cannot trigger a false stall.
+- A confirmed callback stall requests a context-preserving reconnect. Callback recovery resets the stale debounce and re-arms detection.
+- P140/P139/P138/P137/P136/P135/P134/P133/P127 regressions repeat three times on Ubuntu and Windows.
+- This detects callback delivery failure, not microphone audibility. Physical USB/Bluetooth/built-in device acceptance remains manual.
+- Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140.
+
+
+## P141 — session-owned microphone watchdog lifecycle (candidate, 21 December 2026)
+- Branch: `qa/p141-audio-watchdog-session-lifecycle`, stacked on P140 PR #143.
+- Removes the detached watchdog task and performs liveness polling inside `_listen_audio`, a child of the session TaskGroup.
+- Deactivates heartbeat state in `finally` before stream teardown; late callbacks are ignored. Unexpectedly inactive streams now request a context-preserving reconnect.
+- Preserves P140's callback-only detection, eight-second grace period and two-observation debounce.
+- Adds five lifecycle regressions and a three-repeat Ubuntu/Windows workflow covering P141/P140/P139/P138/P137/P136/P135/P134/P133/P127.
+- Physical built-in/USB/Bluetooth microphone acceptance remains manual.
+- Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141.
+
+
+## P142 — reconnect request coalescing and precedence (candidate, 21 December 2026)
+- Branch: `qa/p142-reconnect-request-coalescing`, stacked on P141 PR #144.
+- Adds lock-protected reconnect request batching. Fresh-session requests (`keep_context=False`) dominate ordinary resumable requests independent of arrival order.
+- Merges unique causes with a bounded reason summary, consumes each batch atomically, and preserves pending requests across TaskGroup teardown/session startup.
+- Adds nine arbitration/integration tests and three-repeat Ubuntu/Windows regressions covering P142/P141/P140/P139/P138/P137/P136/P135/P134/P133/P127.
+- Merge order: P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142.
+
+
+## P143 — reconnect event handoff audit (candidate, 21 December 2026)
+- Branch: qa/p143-reconnect-event-handoff, stacked on P142 PR #145.
+- Adds deterministic asyncio regressions for simultaneous reconnect causes, duplicate scheduled Event.set callbacks, a request arriving during old-session unwind, worker-thread delivery, distinct next-session batches and fresh-session precedence.
+- Audits production source ordering: request metadata is stored before call_soon_threadsafe; the watcher consumes then clears without yielding; an empty wake is ignored; session startup preserves a pending batch.
+- No production behavior was changed because the audited ordering is internally consistent. The event harness mirrors the production sequence and source-contract checks tie the assertions to app/main.py; it is not a full live-session integration test.
+- Exact-head workflow [50798797230](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50798797230) passed on Ubuntu and Windows for head `9a556009e9bfcef6170d7b6fdfc7cbdf2db0dd71`. Each platform ran twelve focused suites three times (300 test executions per platform), plus compileall.
+- Physical audio, Qt event-loop and provider reconnect acceptance remain manual.
+- Preserve merge order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142 → P143.
+
+
+## P144 — reconnect retry backoff and failure containment (candidate, 21 December 2026)
+- Branch: `qa/p144-reconnect-backoff-containment`, stacked on P143 PR #146.
+- Fixes stale retry-delay state: only a session that remains connected for at least 30 seconds resets the consecutive network-failure streak; short connect/drop flaps retain the accumulated delay.
+- Adds `app/core/reconnect_backoff.py` with explicit 3-second base, ×2 progression and 60-second cap; removes the ad-hoc `_conn_backoff` field.
+- Preserves deliberate immediate reconnects, 15-second all-models-quota wait, model-switch behavior and invalid-key reconfiguration delay.
+- Adds ten policy tests and two production source-contract tests; CI repeats P144 and P143–P133/P127 lifecycle suites three times on Ubuntu and Windows.
+- Exact-head workflow [50800394344](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50800394344) passed on Ubuntu and Windows; each platform compiled `app` and `tests` and ran all thirteen focused reconnect/audio lifecycle suites three times.
+- Real DNS/provider outage, API quota and physical audio acceptance remain manual.
+- Preserve dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142 → P143 → P144.
+
+
+## P145 — supervisor cancellation boundary (candidate, 21 December 2026)
+- Branch: `qa/p145-supervisor-cancellation-boundary`, stacked on P144 PR #147.
+- Root finding: the outer `except BaseException` can also catch `asyncio.CancelledError` and cancellation nested in `BaseExceptionGroup`; treating it as a provider failure risks scheduling a reconnect during shutdown.
+- Add `core.supervisor_errors.contains_cancellation` to recursively detect direct and grouped cancellation.
+- Re-raise cancellation before voluntary reconnect, quota, network, logging or retry handling; remove the obsolete `CancelledError` text token from network classification.
+- Preserve normal timeout/socket backoff and explicit `KeyboardInterrupt`/`SystemExit` propagation.
+- Add six focused classification/source-contract tests and a dedicated Ubuntu/Windows workflow repeating P145 and P144–P133/P127 lifecycle suites three times.
+- CI and source-contract tests do not replace a real GUI-close-during-session and physical-device shutdown check.
+- Preserve dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142 → P143 → P144 → P145.
+
+
+## P146 — transient failure classification (candidate, 21 December 2026)
+- Branch: `qa/p146-transient-failure-classification`, stacked on P145 PR #148.
+- Replace generic network-message matching (including broad `OSError`) with conservative typed/status/errno classification.
+- Only known timeouts, connection failures, temporary DNS, recognized transient HTTP/provider statuses and explicit transient provider messages enter the existing bounded P144 backoff.
+- Nested exception groups are retryable only when every leaf is transient; mixed groups fail closed.
+- Preserve P145 cancellation guard and existing Gemini quota/model fallback, API-key prompt and Live-config compatibility branches.
+- Unknown/local/actionable failures now log an explicit stop message, set the UI to SLEEPING and re-raise after session cleanup instead of silently retrying forever.
+- Add nine focused tests and a dedicated Ubuntu/Windows workflow repeating P146 and P145–P133/P127 lifecycle regressions three times.
+- CI does not replace real provider outage, invalid credential, GUI and physical audio acceptance.
+
+
+## P147 — stopped supervisor reporting (candidate, 21 December 2026)
+- Branch: `qa/p147-supervisor-failure-reporting`, stacked on P146 PR #149.
+- Catch non-transient supervisor failures at the worker-thread boundary after `asyncio.run` exits; preserve the complete traceback in the terminal.
+- Add a thread-safe HUD notice: SLEEPING state, explicit error log and content panel with close/reopen recovery steps.
+- HUD displays exception type only; raw provider exception text is not copied into the visible notice.
+- Keep a fallback state/log path if the richer UI reporting call fails; KeyboardInterrupt remains a separate shutdown path.
+- Add four focused source-contract tests and a dedicated Ubuntu/Windows workflow repeating P147 and P146–P133/P127 regressions three times.
+- Owner-device visual acceptance is required. An in-app restart button is not included or claimed.
+
+
+## P148 — safe in-app runtime restart (candidate, 21 December 2026)
+- Branch: `qa/p148-safe-runtime-restart`, stacked on P147 PR #150.
+- Add a hidden-by-default RESTART BATMAN action to the stopped-runtime content panel; reveal it only after the runtime failure signal reaches the Qt thread.
+- Guard restart requests until `asyncio.run(jarvis.run())` has fully unwound; disable duplicate clicks.
+- On request, quit the Qt loop, call the existing `jarvis.finish()` cleanup, then launch a replacement source/frozen process with the same arguments. The old process uses the existing controlled exit path after successful process creation.
+- If process creation fails, keep the current UI, show a safe notice, re-enable the button and permit another attempt.
+- Add seven focused tests and a dedicated Ubuntu/Windows workflow repeating P148, P147–P133 and P127 regressions three times.
+- CI verifies code wiring/order only. Real GUI, process handoff, audio-device and dashboard-port acceptance remains required on the owner device.
+
+
+## P149 — runtime resource quiescence before restart (candidate, 21 December 2026)
+- Branch: `qa/p149-runtime-resource-quiescence`, stacked on P148 PR #151.
+- Make TaskEngine.shutdown join both its scheduler and workers against one shared deadline, returning True only when every owned thread has stopped.
+- Make JarvisLive.finish serialized and retryable when background workers remain active; explicitly retire any still-owned playback stream and clear audio-liveness state after the asyncio runtime unwinds.
+- Gate P148 replacement-process creation on successful background-task quiescence. If workers remain alive, retain the UI and allow a later retry rather than starting another assistant process.
+- Add eight tests for audio retirement, scheduler/worker join behavior, empty-engine shutdown, owned-worker self-shutdown and production restart gating.
+- Add Ubuntu/Windows workflow with three repetitions of P149, P148, P147–P133 and P127 regression suites. Physical audio, microphone, dashboard-port and plugin-worker acceptance remains required on the owner device.
+
+
+## P150 — graceful voice-triggered shutdown (candidate, 21 December 2026)
+- Branch: `qa/p150-graceful-voice-shutdown`, stacked on P149 PR #152.
+- Replace the voice shutdown command's in-coroutine `_exit_process(0)` with a session-scoped event watched by a TaskGroup-owned shutdown task.
+- Normalize the shutdown signal when TaskGroup wraps it in an ExceptionGroup; propagate it as control flow rather than classifying it as a provider failure.
+- Wait for `asyncio.run` and the session context managers to unwind before quitting the Qt event loop; then reuse `JarvisLive.finish()` for audio, routine and task cleanup.
+- Avoid scheduling a duplicate session summary after the voice shutdown path has already awaited it.
+- Add nine source-contract tests and a dedicated Ubuntu/Windows workflow repeating P150, P149, P148, P147–P133 and P127 regressions three times.
+- CI is not physical-device acceptance. Voice shutdown during active speech/background work, microphone/speaker release and no-orphan-process behavior still require owner-device testing.
+
+
+## P151 — testable graceful shutdown coordinator (candidate, 21 December 2026)
+- Branch: `qa/p151-testable-shutdown-coordinator`, stacked on P150 PR #153.
+- Extract one-shot request state, event binding/signalling, TaskGroup watcher behavior and nested exception-group recognition into `app/core/runtime_shutdown.py`.
+- Route the live runtime through the coordinator without changing the goodbye, summary, cleanup or process-exit sequence.
+- Add seven executable tests against the real coordinator, replacing source-only confidence for the core coordination behavior.
+- Add Ubuntu/Windows CI with three repetitions of P151, P150, P149, P148, P147–P133 and P127 suites.
+- Physical audio-device and owner-machine process cleanup still require device acceptance.
+
+
+## P152 — post-asyncio runtime unwind boundary (candidate, 21 December 2026)
+- Branch: `qa/p152-runtime-unwind-boundary`, stacked on P151 PR #154.
+- Add `run_runtime(coroutine_factory, on_shutdown)` so the Qt quit callback cannot run until `asyncio.run` has completed TaskGroup cancellation and async context cleanup.
+- Route the production runner through the helper while preserving ordinary runtime failure reporting.
+- Tighten exception-group recognition: a group containing a shutdown signal plus a real sibling failure must propagate as a failure, not be silently treated as a clean shutdown.
+- Add five executable integration tests, including a real TaskGroup worker cancellation + async resource finalizer ordering test.
+- Add Ubuntu/Windows CI with three repetitions of P152, P151, P150, P149, P148, P147–P133 and P127 regressions.
+- Physical hardware and owner-device process-tree acceptance remains outstanding.
+
+## P153 — graceful desktop window close (candidate, 21 December 2026)
+- Branch: `qa/p153-graceful-window-close`, stacked on the fully green P152 candidate head.
+- Intercept the Qt close event while the runtime is active; request shutdown instead of allowing the last window to terminate the process.
+- Bridge the close request through JarvisUI and schedule it onto the asyncio loop with `call_soon_threadsafe`; do not touch asyncio.Event from Qt.
+- Reuse the same one-shot goodbye, summary and unwind sequence for voice shutdown and the window close.
+- Make no-engine and reconnect-backoff waits interruptible so an idle runtime can close without waiting for the entire delay.
+- Allow close during initial setup to cancel the API-key wait without creating a runtime.
+- Add executable coordinator/TaskGroup ordering tests and source-wiring regressions; require Ubuntu/Windows three-repeat CI.
+- Add a retryable ordinary-close gate: a false/raising `JarvisLive.finish()` cannot reach `_exit_process`; keep the window alive with RETRY SHUTDOWN until routine/task workers are quiescent.
+- Report root `asyncio.CancelledError` through the stopped-runtime HUD after `asyncio.run` cleanup rather than leaving a dead runtime behind an apparently live window.
+- Owner-device acceptance remains required for Windows close-button behavior, active speech/tasks, provider reconnect, physical audio release, dashboard/phone cleanup and no-orphan-process behavior.
+
+
+## P154 — thread-safe Qt application quit (merged into main)
+Added a queued QObject signal bridge from runtime threads to QApplication.quit and routed production main.py quit paths through JarvisUI.request_app_quit(). The patch is specifically driven by the A03 Windows portable smoke failure after the real setup window opened but the process did not exit after WM_CLOSE. No smoke checks were relaxed. Added source-contract tests and a three-repeat Ubuntu/Windows P153 regression workflow. Exact-head CI and three clean portable launches are required before acceptance. See handoff/P154.md.
+ 
+
+## P155 — shutdown regression contract alignment (merged into main)
+Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit API. Added a three-repeat Ubuntu/Windows combined shutdown regression workflow. No runtime safety assertion was relaxed. See handoff/P155.md.
+
+### Merge reconciliation — 21 December 2026
+- P154 and P155 are merged into `main` by PR #162, merge commit `4b3991a08797c1da80f06846e2ab23c08f6b1e28`.
+- P154/P155 exact-head Ubuntu and Windows regression workflows passed; the A03 portable clean-launch acceptance passed three fresh extraction/launch cycles.
+- The earlier candidate labels above are superseded by this merged status. Physical-device audio, Android and VRM visual acceptance remain open.
+
+
+## P156 — Arabic-script transcript viseme support (candidate)
+- Branch: `qa/p156-arabic-viseme-support`, based on current main.
+- Add conservative Arabic-script letter-to-articulation hints in `app/core/viseme.py`; PCM remains the timing/intensity authority.
+- Add focused tests for Arabic words, diacritics, punctuation, Latin digraph compatibility and unsupported-script fallback.
+- CI and visual/audio acceptance are pending. See `handoff/P156.md`.
+
+
+## P169 — merged verification (22 December 2026)
+- PR #180 merged into `main` as `993acc42cf1cdde5ddc1df7a09c373f406b34f97` from `qa/p169-audio-reconnect-feedback`.
+- Exact-head pull-request workflows: 52/52 completed successfully; 0 failures; 0 pending.
+- The 3 previously pending broad checks (A03 Windows x64 portable Alpha, A02 Windows source Alpha, and P106 queued-approval regressions) all completed successfully.
+- Dedicated P169 audio reconnect feedback workflow passed on Ubuntu and Windows.
+- P169 makes audio-device/provider reconnect feedback truthful and contains callback failures; it does not prove physical microphone/speaker recovery.
+- Remaining acceptance is on the owner's Windows device and physical audio hardware. CI is not a substitute for that check.
+- Autonomous Self-Development Engine remains deferred until the user-facing interface is completed and accepted.
