@@ -24,4 +24,4 @@ jobs:
         with:
           python-version: "3.12"
       - name: Verify continuation document consistency
-        run: python -m unittest tests.test_p208_28_continuation_docs -v
+        run: python -m unittest discover -s tests -p 'test_p208_28_continuation_docs.py' -v
