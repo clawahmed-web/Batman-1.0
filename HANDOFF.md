@@ -8,8 +8,9 @@
 ## Active sequence
 - P173 / PR #188: provider mode cards, selectors, dynamic fields, actions and status accessibility. See `handoff/P173.md`.
 - P174 / PR #189: microphone/speaker device, live test, routing status, volume and apply/close accessibility. See `handoff/P174.md`.
-- P175: Persona Library and Create Assistant Profile dialog accessibility. See `handoff/P175.md`.
-- Merge in order P173 → P174 → P175; retarget each stacked branch to main after its prerequisite merges.
+- P175 / PR #190: Persona Library and Create Assistant Profile dialog accessibility. See `handoff/P175.md`.
+- P176: Customize Assistant accessibility and keyboard hue-wheel controls. See `handoff/P176.md`.
+- Merge in order P173 → P174 → P175 → P176; retarget each stacked branch to main after its prerequisite merges.
 
 ## Project-wide scope and acceptance
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
