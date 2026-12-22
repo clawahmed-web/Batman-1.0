@@ -1,6 +1,30 @@
 # BATMAN 1.0 — current verified status (22 December 2026)
 
 ## Mainline
+- Latest merged patch: P168
+- Merge commit: `d6a8a910008dbd960d0b5a35fe94bd788936b65d` (PR #179).
+- Exact-head PR validation: 53/53 workflows completed successfully, zero failures.
+
+## Active work
+- P169 branch: `qa/p169-audio-reconnect-feedback`.
+- Protects Qt audio-device/provider apply handlers from reconnect callback exceptions and avoids claiming reconnection before the runtime accepts the request.
+- Focused tests and Ubuntu/Windows three-repeat workflow are committed; exact-head CI pending.
+
+## Acceptance boundaries
+- Persona, Avatar and assistant identity remain independent.
+- Manual Windows GUI, physical audio, Android pairing and browser/WebGL/VRM quality remain separate from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+## Next
+1. Complete P169 exact-head checks.
+2. Merge only after all required checks pass.
+3. Continue source/test-backed interface work.
+
+---
+
+# BATMAN 1.0 — current verified status (22 December 2026)
+
+## Mainline
 - Latest merged patch: P167
 - Main commit: `e0e8c1e260623b41373f64a69795435c21144d09`.
 - P167 passed 49 exact-head workflows, including the Windows portable build and three clean `BATMAN.exe` launches. One unrelated workflow was cancelled; no failures remained.
