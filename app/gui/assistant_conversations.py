@@ -134,6 +134,14 @@ class AssistantConversationWindow(QDialog):
         with self._signal_lock:
             self._closing = True
 
+    def purge(self):
+        """Clear visible session data and suppress any in-flight worker callback."""
+        self.prepare_close()
+        self._session = None
+        self._transcript.clear()
+        self._status.setText("Conversation deleted.")
+        self._set_input_enabled(False)
+
     def _on_reply(self, session):
         self._session = session
         self._busy = False
@@ -168,11 +176,12 @@ class AssistantConversationWindow(QDialog):
 class AssistantConversationHub(QDialog):
     """Session switcher; each Open action creates or focuses an isolated window."""
 
-    def __init__(self, registry, profiles, open_session, *, selected_profile=None, parent=None):
+    def __init__(self, registry, profiles, open_session, *, on_delete=None, selected_profile=None, parent=None):
         super().__init__(parent)
         self._registry = registry
         self._profiles = profiles
         self._open_session = open_session
+        self._on_delete = on_delete or (lambda _session_id: None)
         self.setWindowTitle("BATMAN — Conversations")
         self.setMinimumSize(430, 360)
         self.resize(500, 440)
@@ -274,5 +283,9 @@ class AssistantConversationHub(QDialog):
             QMessageBox.StandardButton.No,
         )
         if answer == QMessageBox.StandardButton.Yes:
-            self._registry.delete(session.session_id, profile_id=session.profile_id)
+            deleted = self._registry.delete(
+                session.session_id, profile_id=session.profile_id
+            )
+            if deleted:
+                self._on_delete(session.session_id)
             self.refresh()
