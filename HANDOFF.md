@@ -2234,3 +2234,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Adds file-level inventory for a regular DB file plus SQLite sidecars, with fail-closed path validation and explicit missing/unavailable states.
 - Focused tests and Ubuntu workflow committed; exact-head CI pending. No Windows/owner-device acceptance claimed.
 - This supports later registration of the task-history SQLite file without registering the overlapping memory parent. See `handoff/P208.32.md`.
+
+- Initial exact-head Ubuntu run `51190200843` passed on the implementation head; a subsequent evidence-only handoff commit requires one final rerun before merge.
