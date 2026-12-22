@@ -3865,7 +3865,13 @@ class MainWindow(QMainWindow):
 
     def _archive_assistant_conversation(self, session):
         """Create and verify an archive copy before the hub deletes a live session."""
-        return self._get_assistant_archive_store().archive(session)
+        from core.assistant_profiles import initialize_profiles
+
+        profile = initialize_profiles().get(session.profile_id)
+        assistant_name = str(getattr(profile, "display_name", session.profile_id))
+        return self._get_assistant_archive_store().archive(
+            session, assistant_name=assistant_name
+        )
 
     def _open_assistant_archive(self):
         """Browse archived copies without mixing them into live conversation history."""
