@@ -298,6 +298,11 @@ class AssistantSessionStore:
             clearing_marker.unlink(missing_ok=True)
             deleted_marker.unlink()
         if not preserve_backup or clearing_marker.exists():
+            # Capture the previous backup before placing the privacy barrier.
+            try:
+                previous_backup = backup.read_bytes()
+            except FileNotFoundError:
+                previous_backup = None
             # Hide all snapshots while a privacy-sensitive dual-file commit is
             # in progress. A crash cannot expose the older primary or backup.
             self._atomic_write(
@@ -305,19 +310,31 @@ class AssistantSessionStore:
                 json.dumps({"schema_version": _SCHEMA_VERSION, "profile_id": profile_id},
                            separators=(",", ":")).encode("utf-8"),
             )
+            primary_committed = False
             try:
                 self._atomic_write(backup, payload)
                 self._atomic_write(destination, payload)
+                primary_committed = True
                 clearing_marker.unlink()
             except Exception:
-                # Roll back the backup when possible. If rollback itself fails,
-                # keep the marker so load() fails closed instead of exposing
-                # either half of the pair.
-                try:
-                    if clearing_marker.exists():
-                        clearing_marker.unlink()
-                except OSError:
-                    pass
+                # Before primary commit, restore the previous backup and then
+                # remove the barrier. If rollback fails, keep it. After primary
+                # commit, keep the barrier until a later save completes cleanup.
+                if not primary_committed:
+                    rollback_ok = False
+                    try:
+                        if previous_backup is None:
+                            backup.unlink(missing_ok=True)
+                        else:
+                            self._atomic_write(backup, previous_backup)
+                        rollback_ok = True
+                    except OSError:
+                        rollback_ok = False
+                    if rollback_ok:
+                        try:
+                            clearing_marker.unlink(missing_ok=True)
+                        except OSError:
+                            pass
                 raise
             self._recovered_profiles.discard(profile_id)
             return destination
@@ -333,30 +350,6 @@ class AssistantSessionStore:
                 previous_bytes = None
             if previous_bytes is not None:
                 self._atomic_write(backup, previous_bytes)
-        else:
-            # Explicit clear/delete is a privacy boundary: both copies must
-            # reflect the erased state so recovery cannot resurrect old text.
-            try:
-                previous_backup = backup.read_bytes()
-            except FileNotFoundError:
-                previous_backup = None
-            self._atomic_write(backup, payload)
-            try:
-                self._atomic_write(destination, payload)
-            except Exception:
-                # If the primary commit fails, restore the previous backup so
-                # the failed operation does not leave a mismatched snapshot pair.
-                try:
-                    if previous_backup is None:
-                        backup.unlink(missing_ok=True)
-                    else:
-                        self._atomic_write(backup, previous_backup)
-                except OSError:
-                    pass
-                raise
-            self._recovered_profiles.discard(profile_id)
-            return destination
-
         self._atomic_write(destination, payload)
         self._recovered_profiles.discard(profile_id)
         return destination
