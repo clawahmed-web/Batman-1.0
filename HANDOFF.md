@@ -2310,3 +2310,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added seven tests covering >100 completed tasks, no-op legacy prune, >200 events, task/share history persistence, explicit manual prune and confirmation UI.
 - Added .github/workflows/p208-40-no-silent-retention.yml. No quota admission, full history pagination, permanent task purge or Windows/owner-device acceptance yet.
 
+- AgentTaskBoard.cleanup_stale is now a compatibility no-op, and AgentTaskPanel.refresh no longer invokes it. This closes the previous 24-hour stale-task metadata deletion path that ran on the 500 ms refresh timer.
+- Test coverage expanded to nine checks, including delegated-task stale-cleanup preservation and confirming periodic refresh no longer invokes cleanup.
