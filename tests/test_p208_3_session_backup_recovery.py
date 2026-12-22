@@ -279,6 +279,29 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         restarted_store = AssistantSessionStore(self.directory)
         self.assertEqual(restarted_store.load("edith"), ())
 
+    def test_failed_tombstone_commit_preserves_both_snapshots(self):
+        session = self.registry.create("edith", title="Keep until deletion commits")
+        self.store.save("edith", [session])
+        self.store.save("edith", [session])
+        primary = self.store._path("edith")
+        backup = self.store._backup_path("edith")
+        marker = self.store._deleted_path("edith")
+        original_write = self.store._atomic_write
+
+        def fail_tombstone(destination, payload):
+            if destination == marker:
+                raise OSError("simulated tombstone commit failure")
+            return original_write(destination, payload)
+
+        with patch.object(self.store, "_atomic_write", side_effect=fail_tombstone):
+            with self.assertRaisesRegex(OSError, "tombstone commit failure"):
+                self.store.delete("edith")
+
+        self.assertTrue(primary.exists())
+        self.assertTrue(backup.exists())
+        self.assertFalse(marker.exists())
+        self.assertEqual(self.store.load("edith"), (session,))
+
 
 if __name__ == "__main__":
     unittest.main()
