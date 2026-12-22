@@ -1,25 +1,11 @@
 # BATMAN 1.0 — next verified continuation (22 December 2026)
 
-## Current state
-- Latest merged mainline: P173 / PR #188.
-- P174–P199 remain an ordered open PR stack; P199 v3 is PR #219.
-- P200 is PR #220 on qa/p200-independent-assistant-sessions, stacked on P199 v3.
-- P200 adds a bounded, profile-scoped interactive-session registry foundation; provider/UI wiring is not included.
-- Exact-head CI for P190–P199 was queued/pending at last check. P200 CI is also pending.
+## Current continuation — 22 December 2026
+- Mainline: P173 / PR #188. P174–P199 remain an ordered unmerged stack; P200 is PR #220 stacked on P199 v3.
+- P200 implements the session registry foundation only. Interactive chat UI/provider integration and simultaneous desktop acceptance remain future work.
+- Exact-head CI for P190–P200 is pending. Preserve dependency order and do not merge children before parents.
+- The Autonomous Self-Development Engine remains deferred until the interface is complete and user-accepted.
 
-## Next work
-1. Complete exact-head CI for P190–P200; fix and rerun failures before merging.
-2. Preserve dependency order: P174–P199, then P200.
-3. Integrate session IDs with interactive chat UI and provider request assembly; test multiple simultaneous conversations, including two sessions for the same assistant.
-4. Continue the whole-product roadmap, not only UI.
-5. Keep Windows GUI/screen-reader, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance separate from CI.
-
-## Gate
-The Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and user-accepted. P200 is not that engine and is not an automatic completion certificate.
-
----
-
-# BATMAN 1.0 — next verified continuation (22 December 2026)
 
 ## Current state
 - Mainline latest merged patch: P173 / PR #188.
