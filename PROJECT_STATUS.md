@@ -783,8 +783,8 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Next: extend reconciliation to normal completed migrations, retaining a durable acceptance record so the user can compare active-root measurements with the verified copy manifest before manually reviewing the retained old source.
 
 
-## P208.22 active candidate (22 December 2026)
-- Branch: `qa/p208-22-recovery-source-freshness-guard`, stacked on P208.21 / PR #254.
-- Recovery compares the original active source with the interrupted-migration journal before activation, including file inventory, size, mtime and SHA-256.
-- Source changes block activation to prevent losing newer data; the UI permits only explicit duplicate-copy discard while the original remains active.
+## P208.23 active candidate (22 December 2026)
+- Branch: `qa/p208-23-recovery-activation-rollback-guard`, stacked on P208.22 / PR #255.
+- Adds a second source SHA-256/inventory verification immediately after the storage-settings switch. Race-time source changes trigger rollback to the original root.
+- If rollback cannot be persisted, the system retains both folders and the recovery journal and raises an explicit manual-review error.
 - Exact-head Ubuntu/Windows CI pending. Manual Windows GUI/external-drive acceptance remains outstanding. No test success claimed.

@@ -336,6 +336,46 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertTrue((target / source.name).exists())
         self.assertEqual(len(service.list_pending_recoveries()), 1)
 
+    def test_recovery_rechecks_source_after_settings_switch_and_rolls_back_if_changed(self):
+        service, record, target, source = self._create_pending_recovery("recover-source-race")
+        original_save = self.settings_store.save
+
+        def save_then_mutate(settings):
+            original_save(settings)
+            if Path(settings.conversation_root) == target:
+                source.write_text('{"changed_during_switch":true}', encoding="utf-8")
+
+        with mock.patch.object(self.settings_store, "save", side_effect=save_then_mutate):
+            with self.assertRaisesRegex(StorageMigrationError, "original storage root was restored"):
+                service.resolve_pending_recovery(record["recovery_id"], action="activate")
+
+        self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
+        self.assertEqual(source.read_text(encoding="utf-8"), '{"changed_during_switch":true}')
+        self.assertTrue((target / source.name).exists())
+        pending = service.list_pending_recoveries()
+        self.assertEqual(len(pending), 1)
+        self.assertFalse(pending[0]["source_verified"])
+
+    def test_recovery_keeps_both_folders_and_journal_if_source_race_rollback_fails(self):
+        service, record, target, source = self._create_pending_recovery("recover-source-race-rollback-fails")
+        original_save = self.settings_store.save
+
+        def save_then_fail_rollback(settings):
+            if Path(settings.conversation_root) == target:
+                original_save(settings)
+                source.write_text('{"changed_during_switch":true}', encoding="utf-8")
+                return
+            raise OSError("settings rollback disk failure")
+
+        with mock.patch.object(self.settings_store, "save", side_effect=save_then_fail_rollback):
+            with self.assertRaisesRegex(StorageMigrationError, "rollback failed"):
+                service.resolve_pending_recovery(record["recovery_id"], action="activate")
+
+        self.assertEqual(Path(self.settings_store.load().conversation_root), target)
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+        self.assertEqual(len(service.list_pending_recoveries()), 1)
+
     def test_recovery_can_discard_verified_duplicate_after_source_changed(self):
         service, record, target, source = self._create_pending_recovery("recover-source-discard")
         source.write_text('{"newer":"source data"}', encoding="utf-8")
