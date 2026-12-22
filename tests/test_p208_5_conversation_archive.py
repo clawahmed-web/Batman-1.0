@@ -1,0 +1,96 @@
+"""P208.5: verified archive copies and explicit restore/delete behavior."""
+import tempfile
+import unittest
+from pathlib import Path
+
+from core.assistant_sessions import AssistantSessionRegistry
+from core.conversation_archive import ConversationArchiveStore
+from core.storage_quota import StorageQuotaError, StorageQuotaManager
+
+
+class ConversationArchiveTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.archive_root = Path(self.temp.name) / "archive"
+        self.registry = AssistantSessionRegistry(
+            lambda profile: profile in {"jarvis", "edith"},
+            max_sessions=8,
+            max_messages_per_session=20,
+        )
+        self.session = self.registry.create("jarvis", title="Research notes")
+        self.session = self.registry.append_exchange(
+            self.session.session_id,
+            "jarvis",
+            "Find the key result",
+            "The key result is preserved in the archive.",
+        )
+        self.archive = ConversationArchiveStore(self.archive_root)
+
+    def test_archive_copy_is_reopened_and_verified_without_deleting_live_session(self):
+        archived = self.archive.archive(self.session)
+        self.assertEqual(archived.session, self.session)
+        self.assertTrue(archived.path.is_file())
+        self.assertEqual(
+            self.registry.get(self.session.session_id, profile_id="jarvis"),
+            self.session,
+        )
+
+    def test_archive_duplicate_never_overwrites_existing_copy(self):
+        first = self.archive.archive(self.session)
+        original = first.path.read_bytes()
+        with self.assertRaises(FileExistsError):
+            self.archive.archive(self.session)
+        self.assertEqual(first.path.read_bytes(), original)
+
+    def test_archive_search_is_profile_scoped_and_searches_transcript(self):
+        self.archive.archive(self.session)
+        self.assertEqual(len(self.archive.search("key result", "jarvis")), 1)
+        self.assertEqual(self.archive.search("key result", "edith"), ())
+        self.assertEqual(len(self.archive.search("Research")), 1)
+
+    def test_archive_export_preserves_assistant_and_conversation_identity(self):
+        archived = self.archive.archive(self.session)
+        markdown = self.archive.to_markdown(archived)
+        self.assertIn(self.session.session_id, markdown)
+        self.assertIn("jarvis", markdown)
+        self.assertIn("Research notes", markdown)
+        self.assertIn("The key result is preserved", markdown)
+
+    def test_archive_permanent_delete_requires_explicit_confirmation(self):
+        archived = self.archive.archive(self.session)
+        with self.assertRaises(PermissionError):
+            self.archive.delete(self.session.session_id, "jarvis")
+        self.assertTrue(archived.path.exists())
+        self.assertTrue(self.archive.delete(self.session.session_id, "jarvis", confirmed=True))
+        self.assertFalse(archived.path.exists())
+
+    def test_archive_restore_preserves_session_identity_and_messages(self):
+        self.archive.archive(self.session)
+        self.assertTrue(self.registry.delete(self.session.session_id, profile_id="jarvis"))
+        restored = self.archive.list_archives("jarvis")[0]
+        active = self.registry.restore_archived(restored.session)
+        self.assertEqual(active.session_id, self.session.session_id)
+        self.assertEqual(active.profile_id, self.session.profile_id)
+        self.assertEqual(active.title, self.session.title)
+        self.assertEqual(active.messages, self.session.messages)
+        self.assertEqual(len(self.archive.list_archives("jarvis")), 1)
+
+    def test_archive_quota_failure_does_not_publish_partial_copy(self):
+        manager = StorageQuotaManager(self.archive_root, 1)
+        archive = ConversationArchiveStore(self.archive_root, quota_manager=manager)
+        with self.assertRaises(StorageQuotaError):
+            archive.archive(self.session)
+        self.assertEqual(archive.list_archives(), ())
+
+    def test_corrupt_archive_is_not_silently_returned(self):
+        folder = self.archive_root / self.archive._profile_folder("jarvis")
+        folder.mkdir(parents=True)
+        corrupt = folder / (self.session.session_id + ".json")
+        corrupt.write_text("{broken", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.archive.list_archives("jarvis")
+
+
+if __name__ == "__main__":
+    unittest.main()
