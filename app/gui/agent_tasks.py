@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core.assistant_profiles import initialize_profiles
-from core.agent_task_board import AgentTaskBoard
+from core.agent_task_board import AgentTaskBoard, TaskSnapshot
 from core.task_history_store import TaskHistoryStore
 from gui.theme import C
 from gui.style import hud_font
@@ -165,6 +165,15 @@ class AgentTaskPanel(QDialog):
 
     def _apply_accessibility_metadata(self):
         """Give every interactive task-panel control a stable spoken label."""
+        # Older test/extension panel doubles may not yet expose pagination controls.
+        for name, label, description in (
+            ("history_previous", "Show newer task history page", "Move to the preceding page of persisted task metadata."),
+            ("history_next", "Show older task history page", "Move to the next page of persisted task metadata."),
+        ):
+            widget = getattr(self, name, None)
+            if widget is not None:
+                widget.setAccessibleName(label)
+                widget.setAccessibleDescription(description)
         controls = (
             (self.recipient, "Task recipients",
              "Select one or more assistants. Each recipient receives a separate approval request."),
@@ -626,36 +635,39 @@ class AgentTaskPanel(QDialog):
         self.tasks.clear()
         for record in page_records:
             live = snapshot_by_id.get(record.task_id)
-            recipient = record.recipient_profile
-            batch_id = record.batch_id
-            task_status = record.status
-            approval_state = live.approval_state if live is not None else ""
-            result_text = live.result if live is not None else ""
-            batch_label = f"BATCH {batch_id[:8]} · " if batch_id else ""
-            line = f"{batch_label}{recipient.upper()} · {task_status.upper()} · {record.task_id[:8]}"
-            if approval_state == "active":
+            item = TaskSnapshot(
+                task_id=record.task_id,
+                recipient=record.recipient_profile,
+                status=record.status,
+                result=live.result if live is not None else "",
+                batch_id=record.batch_id,
+                approval_state=live.approval_state if live is not None else "",
+            )
+            batch_label = f"BATCH {item.batch_id[:8]} · " if item.batch_id else ""
+            line = f"{batch_label}{item.recipient.upper()} · {item.status.upper()} · {item.task_id[:8]}"
+            if item.approval_state == "active":
                 line += " · APPROVAL SHOWN"
-            elif approval_state == "queued":
+            elif item.approval_state == "queued":
                 line += " · QUEUED FOR APPROVAL"
-            if task_status == "interrupted":
+            if item.status == 'interrupted':
                 line += "\nOriginal task text not saved · enter replacement text above"
-            if result_text:
-                line += f"\n{result_text}"
+            if item.result:
+                line += f"\n{item.result}"
             row = QListWidgetItem(line)
-            row.setData(Qt.ItemDataRole.UserRole, record.task_id)
-            batch_context = f", batch {batch_id[:8]}" if batch_id else ""
-            result_context = " A result is available." if result_text else ""
+            row.setData(Qt.ItemDataRole.UserRole, item.task_id)
+            batch_context = f", batch {item.batch_id[:8]}" if item.batch_id else ""
+            result_context = " A result is available." if item.result else ""
             interrupted_context = (
                 " Original task text was not retained; enter replacement text to resubmit."
-                if task_status == "interrupted" else ""
+                if item.status == "interrupted" else ""
             )
             self._set_item_accessibility(
                 row,
-                f"{recipient.upper()} task {record.task_id[:8]} — {task_status.upper()}",
-                f"Assistant: {recipient}. Status: {task_status}. Approval: {approval_state or 'not applicable'}{batch_context}.{result_context}{interrupted_context} Task and result contents are intentionally omitted from accessibility metadata.",
+                f"{item.recipient.upper()} task {item.task_id[:8]} — {item.status.upper()}",
+                f"Assistant: {item.recipient}. Status: {item.status}. Approval: {item.approval_state or 'not applicable'}{batch_context}.{result_context}{interrupted_context} Task and result contents are intentionally omitted from accessibility metadata.",
             )
             self.tasks.addItem(row)
-            if record.task_id == selected_task_id:
+            if item.task_id == selected_task_id:
                 self.tasks.setCurrentItem(row)
         first = offset + 1 if total_records else 0
         last = min(offset + len(page_records), total_records)
