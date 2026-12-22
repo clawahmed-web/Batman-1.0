@@ -1415,3 +1415,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Symlinks, non-regular files, unsafe parent components and orphaned sidecars fail closed as unavailable; absent file roots are distinct as not_created.
 - Adds focused regressions and Ubuntu compile/test workflow. Exact-head CI pending; no local or Windows acceptance claimed.
 - Next: validate P208.32, then register only verified task DB/task/report roots in the inventory and ensure no parent-child double counting. See `handoff/P208.32.md`.
+
+- Initial exact-head Ubuntu run `51190200843` passed (compile + focused inventory regressions). The handoff evidence update changed the branch head; rerun and verify the final head before merge.
