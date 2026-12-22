@@ -1,20 +1,25 @@
-# BATMAN 1.0 — verified continuation (22 December 2026)
+# BATMAN 1.0 — developer handoff (22 December 2026)
 
-## Mainline
-P170–P173 are merged on main. P173 merge: 3897e717cb3512d610367d952af8e246619622f3; 34/34 exact-head workflows passed.
+## Mainline and active stack
+- Mainline latest merged patch: P173 / PR #188, commit `3897e717cb3512d610367d952af8e246619622f3`.
+- P174–P199 are an ordered, unmerged PR stack. The current top is P199 / PR #219 on `qa/p199-first-run-setup-feedback-v3`.
+- P190–P199 implementation summaries and test scopes are in `handoff/P190.md` through `handoff/P199.md`.
+- Superseded attempts #206 and #214–#217 are closed unmerged. Use PRs #205, #207–#213, #218 and #219 as the active P190–P199 chain.
 
-## Active ordered interface stack
-- P174–P181: PRs #189–#196; P182–P186: PRs #197–#201.
-- P187 / PR #202: keyboard accessibility for icon actions, routine/task rows and app tiles.
-- P188 / PR #203: first-run setup accessibility.
-- P189: content, quiz, camera/video and runtime recovery accessibility, branch qa/p189-content-quiz-media-accessibility, stacked on P188. See handoff/P189.md.
-- Preserve the stack. Retarget each child to main only after its prerequisite merges; validate exact PR head.
+## Current verification
+- CI identified assertion/fixture/workflow issues in P184, P189, P191, P192, P193, P197 and P199. Fixes are committed to the relevant branches and propagated to descendants where required.
+- Reruns on the latest corrected heads are pending. Do not claim those branches passed until the exact current head is green.
+- Manual Windows UI/screen-reader, physical audio, Android pairing and browser/WebGL/VRM acceptance remain outstanding.
 
-## Whole-product scope and acceptance
-- The 200-patch plan covers the entire BATMAN 1.0 product, not only the interface.
-- Continue source development and automated checks while owner-device sessions are deferred.
-- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM visual acceptance remain separate deferred gates.
-- Do not declare the interface complete before its code-level audit is closed. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+## Known product gaps
+- Multiple delegated assistant tasks and profile-scoped memory exist, but multiple independent simultaneous interactive desktop sessions are not yet claimed.
+- Profile changes remain restart-to-apply.
+- Continue the full-product roadmap; 200 patches cover the whole product, not just interface work.
+- Autonomous Self-Development Engine is explicitly deferred until interface completion and user acceptance.
+
+## Continuation rules
+Preserve the P174–P199 dependency order, do not overwrite unrelated branches, and keep patch-specific handoff/test documentation synchronized. Validate exact PR heads before merging.
+
 
 ---
 
@@ -1722,3 +1727,5 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - A04 run `50854080607` completed successfully on both integration and Ollama/Qwen3 Windows jobs. Arabic passed after a retry; physical RTX 3050 and real Android audio remain unmeasured.
 - P156 adds conservative Arabic-script transcript viseme hints, preserving PCM timing and intensity authority. Work branch: `qa/p156-arabic-viseme-support`.
 - Focused tests and exact-head CI are pending. See `handoff/P156.md`.
+
+
