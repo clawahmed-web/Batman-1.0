@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (
     QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout,
 )
 
-from core.storage_settings import LibraryStorageSettings
+from core.storage_settings import LibraryStorageSettings, directory_has_entries
 from core.storage_quota import StorageQuotaManager
 
 
@@ -33,6 +33,16 @@ class StorageSettingsDialog(QDialog):
         self._current = current
         self._allow_location_change = bool(allow_location_change)
         initial = current or defaults
+        if current is None and defaults is not None and self._allow_location_change:
+            try:
+                legacy_data_exists = directory_has_entries(defaults.conversation_root)
+            except ValueError:
+                legacy_data_exists = True
+            if legacy_data_exists:
+                # Never switch away from an existing legacy conversation folder
+                # until the verified migration flow is explicitly used.
+                self._current = defaults
+                self._allow_location_change = False
         if initial is None:
             raise ValueError("Initial storage settings are required")
         self._settings = initial
