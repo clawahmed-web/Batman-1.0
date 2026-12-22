@@ -41,6 +41,27 @@ class StorageReviewExportUiTests(unittest.TestCase):
         self.assertIn("usage.reserved_bytes", self.dialog)
         self.assertIn("scan incomplete or path inaccessible", self.dialog)
 
+    def test_user_can_refresh_all_configured_root_audits_and_inventory(self):
+        self.assertIn('QPushButton("REFRESH STORAGE AUDIT")', self.dialog)
+        self.assertIn("self._refresh_audit.clicked.connect(self.refresh)", self.dialog)
+        self.assertIn("Measurements include configured active roots only", self.dialog)
+        self.assertIn("def refresh(self)", self.dialog)
+        self.assertIn("self._refresh_usage()", self.dialog)
+
+    def test_export_action_refreshes_inventory_and_usage_without_moving_sources(self):
+        export = self.dialog.index('QMessageBox.information(self, "Storage export result", summary)')
+        refresh = self.dialog.index("self.refresh()", export)
+        status = self.dialog.index("self._status_message(summary)", refresh)
+        self.assertLess(export, refresh)
+        self.assertLess(refresh, status)
+        self.assertIn('operation="copy"', self.dialog)
+
+    def test_delete_action_refreshes_audit_after_each_confirmed_cleanup(self):
+        apply_delete = self.dialog.index("def _apply_delete(")
+        refresh = self.dialog.index("self.refresh()", apply_delete)
+        self.assertGreater(refresh, apply_delete)
+        self.assertIn("self._status_message(message)", self.dialog[refresh:])
+
     def test_export_is_disabled_for_active_conversation_selection(self):
         self.assertIn('entry[0] not in ("backup", "legacy_backup", "archive")', self.dialog)
         self.assertIn('self._export_selected.setEnabled(transferable)', self.dialog)
