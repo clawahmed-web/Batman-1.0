@@ -3828,6 +3828,7 @@ class MainWindow(QMainWindow):
                     on_storage_settings=self._open_assistant_storage_settings,
                     storage_quota_manager=self._assistant_storage_quota_manager,
                     archive_before_delete=self._archive_assistant_conversation,
+                    on_open_archive=self._open_assistant_archive,
                     selected_profile=get_active_profile().id,
                     parent=self,
                 )
@@ -3842,8 +3843,7 @@ class MainWindow(QMainWindow):
                 "Check the local conversations folder permissions and assistant profile configuration.",
             )
 
-    def _archive_assistant_conversation(self, session):
-        """Create and verify an archive copy before the hub deletes a live session."""
+    def _get_assistant_archive_store(self):
         settings = getattr(self, "_assistant_storage_settings", None)
         if settings is None or not settings.archive_root:
             raise RuntimeError("Choose a deleted-conversation archive folder in Storage Settings.")
@@ -3861,7 +3861,29 @@ class MainWindow(QMainWindow):
                 settings.archive_root,
                 quota_manager=self._assistant_archive_quota_manager,
             )
-        return self._assistant_archive_store.archive(session)
+        return self._assistant_archive_store
+
+    def _archive_assistant_conversation(self, session):
+        """Create and verify an archive copy before the hub deletes a live session."""
+        return self._get_assistant_archive_store().archive(session)
+
+    def _open_assistant_archive(self):
+        """Browse archived copies without mixing them into live conversation history."""
+        from gui.conversation_archive_dialog import ConversationArchiveDialog
+
+        try:
+            dialog = ConversationArchiveDialog(
+                self._get_assistant_archive_store(),
+                self._assistant_session_registry,
+                self._open_assistant_conversation,
+                parent=self,
+            )
+            dialog.exec()
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Archive unavailable", str(exc))
+        hub = getattr(self, "_assistant_conversation_hub", None)
+        if hub is not None:
+            hub.refresh()
 
     def _open_assistant_storage_settings(self):
         """Allow quota changes while keeping live roots fixed until migration is safe."""
