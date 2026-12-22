@@ -1,4 +1,20 @@
-# BATMAN 1.0 — current status (20 December 2026)
+# BATMAN 1.0 — verified continuation state (22 December 2026)
+
+- Repository: `clawahmed-web/Batman-1.0`; default branch `main`.
+- Verified main head after P160 merge: `13645d3834902ebebfacc862377f8d8f8c43be5b`.
+- P156, P157, P158 and P159 are merged into main (PRs #165–#168); latest completed patch: P159.
+- P159 routes audio visemes through MainWindow to both classic HUD and active full-body VRM, then queues WebEngine updates through Qt signals. CI contract tests pass; real WebEngine timing and owner-device lip-sync remain unverified.
+- P160 PR #169 merged into main as `13645d3834902ebebfacc862377f8d8f8c43be5b`. It changes only a Windows test fixture. Exact-head P027–P030 workflow 50991332232, A02 source Alpha workflow 50991332208, and A03 portable x64 workflow 50991332150 all passed; A03 built the package and completed three fresh clean launches.
+- P161 is open as PR #170 on `qa/p161-qt-queued-viseme-thread-test`, based on main, current head `946362325558b8d9d646ea2d1cc4e7780113f582`. It makes the two P159 signal connections explicitly queued and adds a real Qt Core cross-thread delivery test. Earlier code/test heads `e41f8ec` and `ade0910` passed Ubuntu/Windows CI; the current head awaits its exact-head rerun.
+- `PROJECT_STATUS.md` is not present. The existing top sections of PATCHES.md, NEXT_PATCH.md, HANDOFF.md and README.md contain stale status snapshots; older ledger entries are historical, not authoritative.
+- The approved roadmap retains 200 total patches. The repository does not define a separate fixed count or numbered range for “interface-only patches”; do not invent one. P107–P112 cover visible BATMAN identity/header/default-assistant work, while P117–P161 primarily cover avatar/audio/runtime behavior and related verification.
+- Autonomous Self-Development Engine remains deferred until the complete user-facing interface is finished and accepted.
+- P160 is merged after its exact-head Windows source/portable acceptance passed. Do not merge P161 until its current exact-head Ubuntu/Windows workflow passes. Do not claim owner-device acceptance from CI.
+
+
+---
+
+> Historical ledger below: retain for traceability; the dated status snapshots below are superseded by the verified continuation block above.\n\n# BATMAN 1.0 — current status (20 December 2026)
 
 ## Verified mainline
 - Main: `afb7ee51524902344447095139d742309a955edb`.

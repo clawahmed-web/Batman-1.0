@@ -1,12 +1,12 @@
 # BATMAN 1.0 — Alpha-first roadmap (owner approved 2026-12-17)
 
-This supersedes feature-first scheduling, not the existing 200-patch scope. Keep main only, imported application, original license, and all previous commits. No automation is enabled by this plan.
+This supersedes feature-first scheduling, not the existing 200-patch scope. Keep main as the integration baseline; use scoped development branches and preserve open PRs, the imported application, original license, and all previous commits. No automation is enabled by this plan.
 
 - A01: clean source packaging and checksums; separate installation/environment; test exclusions. Source packaging is not an EXE.
 - A02: COMPLETE on main — source Alpha package, three fresh installs and three actual GUI launches passed in run 50526179561.
 - A03: COMPLETE on main — portable x64 package, checksum validation and three clean launches passed in run 50526179571.
 - A04: COMPLETE on main — provider/audio/memory/approval/plugin fixtures and authenticated phone-audio WebSocket tests passed three times; actual local Qwen3 4B passed all nine prompts in run 50524993837. Physical device voice tests remain separate.
-- A05: implemented in current main — six assistant profiles, runtime identity/persona, restart-to-apply selector, P029 isolated memory/session summaries, P030 scoped consent, P065 accurate memory disclosure, P066 per-profile Gemini Live voices, P067 persona editing, and P069/P070 concurrent cross-assistant delegated tasks with isolated memory. Live interactive profile switching and multiple desktop sessions remain disabled.
+- A05: implemented in current main — seven assistant profiles, runtime identity/persona, restart-to-apply selector, P029 isolated memory/session summaries, P030 scoped consent, P065 accurate memory disclosure, P066 per-profile Gemini Live voices, P067 persona editing, and P069/P070 concurrent cross-assistant delegated tasks with isolated memory. Live interactive profile switching and multiple desktop sessions remain disabled.
 - A06: resume advanced feature plan to P200, with regression and real performance evidence.
 
 Release gates: three repeatable test runs per patch; actual clean Windows launch; screenshots from running GUI; real user/device voice and model tests separately; no unverified feature parity or EXE claim. Source package requires Python and internet and is explicitly not final standalone delivery. Historical P027/P028 candidate SHAs are 88 commits behind current main; their functionality is already represented in the integrated mainline. Do not cherry-pick the stale candidate branches. P065 validates the current UI copy and capture.

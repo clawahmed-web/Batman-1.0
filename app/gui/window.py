@@ -445,8 +445,12 @@ class MainWindow(QMainWindow):
 
         self._log_sig.connect(self._log.append_log)
         self._state_sig.connect(self._apply_state)
-        self._viseme_push_sig.connect(self._push_visemes_on_ui_thread)
-        self._viseme_clear_sig.connect(self._clear_visemes_on_ui_thread)
+        self._viseme_push_sig.connect(
+            self._push_visemes_on_ui_thread, Qt.ConnectionType.QueuedConnection
+        )
+        self._viseme_clear_sig.connect(
+            self._clear_visemes_on_ui_thread, Qt.ConnectionType.QueuedConnection
+        )
         self._content_sig.connect(self._show_content)
         self._runtime_failure_sig.connect(self._show_runtime_failure)
         self._close_requested_sig.connect(self._request_runtime_close)
