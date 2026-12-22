@@ -20,9 +20,10 @@ class AssistantConversationWindow(QDialog):
     _reply_ready = pyqtSignal(object)
     _reply_failed = pyqtSignal(str)
 
-    def __init__(self, service, registry, session, profile_name: str, parent=None):
+    def __init__(self, service, registry, session, profile_name: str, *, service_factory=None, parent=None):
         super().__init__(parent)
         self._service = service
+        self._service_factory = service_factory
         self._registry = registry
         self._session = session
         self._profile_name = profile_name
@@ -109,6 +110,18 @@ class AssistantConversationWindow(QDialog):
         text = self._input.text().strip()
         if not text:
             return
+        if self._service is None:
+            try:
+                if self._service_factory is None:
+                    raise RuntimeError("No text provider is configured")
+                self._service = self._service_factory()
+            except Exception as exc:
+                QMessageBox.warning(
+                    self, "Text provider unavailable",
+                    f"Cannot send this message ({type(exc).__name__}). "
+                    "Configure a text LLM provider in Engine & Providers.",
+                )
+                return
         self._input.clear()
         self._busy = True
         self._set_input_enabled(True)
