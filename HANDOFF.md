@@ -15,6 +15,7 @@
 - Loading prefers a valid primary. If primary is missing/corrupt, a validated backup is returned and the profile is exposed through `recovered_profiles`.
 - The conversation hub displays a warning identifying affected assistants and explains that changes newer than the backup may be missing.
 - Saving after recovery repairs the primary but does not rotate corrupt bytes over the backup.
+- Explicit clear/delete operations update both primary and backup to the erased state; store-level profile deletion removes both files.
 - Both copies invalid: fail closed; no silent empty-history replacement.
 
 ## Validation
