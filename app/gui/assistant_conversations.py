@@ -27,6 +27,8 @@ class AssistantConversationWindow(QDialog):
         self._session = session
         self._profile_name = profile_name
         self._busy = False
+        self._closing = False
+        self._signal_lock = threading.Lock()
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, False)
         self.setWindowTitle(f"{profile_name} — {session.title}")
         self.setMinimumSize(460, 420)
@@ -89,7 +91,7 @@ class AssistantConversationWindow(QDialog):
         self._send_button.setEnabled(enabled and not self._busy)
 
     def _send(self):
-        if self._busy:
+        if self._busy or self._closing:
             return
         try:
             self._session = self._registry.get(
@@ -119,9 +121,18 @@ class AssistantConversationWindow(QDialog):
             session = self._service.respond(
                 self._session.session_id, self._session.profile_id, text
             )
-            self._reply_ready.emit(session)
+            with self._signal_lock:
+                if not self._closing:
+                    self._reply_ready.emit(session)
         except Exception as exc:
-            self._reply_failed.emit(type(exc).__name__)
+            with self._signal_lock:
+                if not self._closing:
+                    self._reply_failed.emit(type(exc).__name__)
+
+    def prepare_close(self):
+        """Prevent worker callbacks from targeting this dialog during teardown."""
+        with self._signal_lock:
+            self._closing = True
 
     def _on_reply(self, session):
         self._session = session
