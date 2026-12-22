@@ -202,7 +202,7 @@ class StorageQuotaManager:
                             category=category,
                             size_bytes=max(0, info.st_size),
                             modified_at=info.st_mtime,
-                            protected=relative in self._protected,
+                            protected=self._is_protected(relative),
                             symbolic_link=candidate.is_symlink(),
                         )
                     )
