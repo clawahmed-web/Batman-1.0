@@ -4379,7 +4379,15 @@ class MainWindow(QMainWindow):
         hub = getattr(self, "_assistant_conversation_hub", None)
         if hub is not None:
             hub.refresh()
-
+        if archive_changed and dialog.migration_result is not None:
+            migration = dialog.migration_result
+            QMessageBox.information(
+                self, "Archive storage updated",
+                f"Verified {migration.files_copied} file(s), "
+                f"{migration.bytes_copied / (1024 ** 2):.2f} MB copied.\n"
+                f"New location: {migration.new_root}\n"
+                f"Old location retained: {migration.old_root}.",
+            )
     def _clear_assistant_conversation_history(self, session):
         """Clear one transcript without racing an active provider request."""
         window = self._assistant_conversation_windows.get(session.session_id)
