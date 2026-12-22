@@ -23,7 +23,7 @@ class PermissionRevokeFeedbackTests(unittest.TestCase):
     def test_rebuild_exposes_persistent_action_status_to_assistive_technology(self):
         source = ast.unparse(method("_rebuild"))
         self.assertIn("self._status_message", source)
-        self.assertIn('setAccessibleName("Permission manager action status")', source)
+        self.assertIn("setAccessibleName('Permission manager action status')", source)
         self.assertIn("setAccessibleDescription(self._status_message)", source)
 
     def test_revoke_button_routes_through_status_preserving_handler(self):
