@@ -41,6 +41,28 @@ class AutomaticSessionPersistenceTests(unittest.TestCase):
             [("user", "Question"), ("assistant", "Answer")],
         )
 
+    def test_append_message_is_durable(self):
+        registry = self.registry(self.store)
+        session = registry.create("jarvis")
+        registry.append_message(session.session_id, "jarvis", "user", "Draft saved")
+        restarted = self.registry(self.store)
+        restored = restarted.get(session.session_id, profile_id="jarvis")
+        self.assertEqual([(item.role, item.content) for item in restored.messages],
+                         [("user", "Draft saved")])
+
+    def test_failed_exchange_write_rolls_back_existing_session(self):
+        registry = self.registry()
+        session = registry.create("jarvis")
+
+        class FailingStore:
+            def save(self, _profile, _sessions):
+                raise OSError("disk unavailable")
+
+        registry._store = FailingStore()
+        with self.assertRaisesRegex(RuntimeError, "exchange was not accepted"):
+            registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        self.assertEqual(registry.get(session.session_id, profile_id="jarvis").messages, ())
+
     def test_clear_history_and_delete_are_durable_and_profile_scoped(self):
         registry = self.registry(self.store)
         jarvis = registry.create("jarvis")
