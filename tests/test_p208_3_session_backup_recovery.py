@@ -249,6 +249,28 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertEqual(restarted_store.load("edith"), ())
         self.assertEqual(restarted_store.recovered_profiles, ())
 
+    def test_delete_supersedes_interrupted_clear_and_removes_clear_marker(self):
+        old_session = self.registry.create("jarvis", title="Transcript being cleared")
+        self.store.save("jarvis", [old_session])
+        self.store.save("jarvis", [old_session])
+        clearing = self.store._clearing_path("jarvis")
+        self.store._atomic_write(
+            clearing,
+            b'{"schema_version":1,"profile_id":"jarvis"}',
+        )
+        self.assertTrue(clearing.exists())
+
+        self.assertTrue(self.store.delete("jarvis"))
+        self.assertTrue(self.store._deleted_path("jarvis").exists())
+        self.assertFalse(clearing.exists())
+        self.assertEqual(self.store.load("jarvis"), ())
+
+        # A later explicit save may reactivate the profile, but only with new data.
+        fresh_session = self.registry.create("jarvis", title="Fresh after deletion")
+        self.store.save("jarvis", [fresh_session])
+        self.assertEqual(self.store.load("jarvis"), (fresh_session,))
+        self.assertNotIn(old_session, self.store.load("jarvis"))
+
     def test_delete_without_existing_snapshots_is_idempotent(self):
         self.assertFalse(self.store.delete("edith"))
         self.assertFalse(self.store._deleted_path("edith").exists())
