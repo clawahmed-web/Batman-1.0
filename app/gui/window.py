@@ -3736,10 +3736,62 @@ class MainWindow(QMainWindow):
             from gui.assistant_conversations import AssistantConversationHub
 
             profiles = initialize_profiles()
+            from PyQt6.QtWidgets import QDialog
+            from core.paths import config_dir, data
+            from core.storage_settings import (
+                LibraryStorageSettings,
+                LibraryStorageSettingsStore,
+            )
+            from core.storage_quota import StorageQuotaManager
+            from gui.storage_settings_dialog import StorageSettingsDialog
+
+            settings_store = LibraryStorageSettingsStore(config_dir() / "storage.json")
+            try:
+                storage_settings = settings_store.load()
+            except (OSError, ValueError) as exc:
+                QMessageBox.warning(
+                    self,
+                    "Storage settings unavailable",
+                    "BATMAN could not safely read its Library settings. "
+                    "No new storage location will be selected automatically. "
+                    + str(exc),
+                )
+                return
+            if storage_settings is None:
+                defaults = LibraryStorageSettings(
+                    conversation_root=str(data("conversations").resolve()),
+                    conversation_quota_bytes=10 * 1024 ** 3,
+                    archive_root=str(data("deleted_archive").resolve()),
+                    archive_quota_bytes=5 * 1024 ** 3,
+                    backup_root=str(data("conversation_backups").resolve()),
+                    backup_quota_bytes=5 * 1024 ** 3,
+                )
+                setup_dialog = StorageSettingsDialog(
+                    settings_store, defaults=defaults, parent=self
+                )
+                if setup_dialog.exec() != QDialog.DialogCode.Accepted:
+                    return
+                storage_settings = setup_dialog.settings
+
+            self._assistant_storage_settings = storage_settings
+            self._assistant_storage_settings_store = settings_store
+            if self._assistant_storage_quota_manager is None:
+                self._assistant_storage_quota_manager = StorageQuotaManager(
+                    storage_settings.conversation_root,
+                    storage_settings.conversation_quota_bytes,
+                    warning_ratio=storage_settings.warning_ratio,
+                )
+            else:
+                self._assistant_storage_quota_manager.set_quota(
+                    storage_settings.conversation_quota_bytes
+                )
+
             if self._assistant_session_registry is None:
                 from core.assistant_session_store import AssistantSessionStore
-                from core.paths import data
-                session_store = AssistantSessionStore(data("conversations"))
+                session_store = AssistantSessionStore(
+                    storage_settings.conversation_root,
+                    quota_manager=self._assistant_storage_quota_manager,
+                )
                 self._assistant_session_registry = AssistantSessionRegistry(
                     store=session_store,
                     restore_profiles=tuple(profiles),
@@ -3768,6 +3820,8 @@ class MainWindow(QMainWindow):
                     on_rename=self._refresh_assistant_conversation_title,
                     on_clear=self._clear_assistant_conversation_history,
                     can_delete=self._can_delete_assistant_conversation,
+                    on_storage_settings=self._open_assistant_storage_settings,
+                    storage_quota_manager=self._assistant_storage_quota_manager,
                     selected_profile=get_active_profile().id,
                     parent=self,
                 )
@@ -3781,6 +3835,35 @@ class MainWindow(QMainWindow):
                 f"Could not open independent conversations ({type(exc).__name__}). "
                 "Check the local conversations folder permissions and assistant profile configuration.",
             )
+
+    def _open_assistant_storage_settings(self):
+        """Allow quota changes while keeping live roots fixed until migration is safe."""
+        from PyQt6.QtWidgets import QDialog
+        from gui.storage_settings_dialog import StorageSettingsDialog
+
+        settings = getattr(self, "_assistant_storage_settings", None)
+        settings_store = getattr(self, "_assistant_storage_settings_store", None)
+        if settings is None or settings_store is None:
+            QMessageBox.warning(
+                self, "Storage settings unavailable",
+                "Open Conversations again to initialize the Library settings.",
+            )
+            return
+        dialog = StorageSettingsDialog(
+            settings_store,
+            current=settings,
+            allow_location_change=False,
+            parent=self,
+        )
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        self._assistant_storage_settings = dialog.settings
+        self._assistant_storage_quota_manager.set_quota(
+            dialog.settings.conversation_quota_bytes
+        )
+        hub = getattr(self, "_assistant_conversation_hub", None)
+        if hub is not None:
+            hub.refresh()
 
     def _clear_assistant_conversation_history(self, session):
         """Clear one transcript without racing an active provider request."""
