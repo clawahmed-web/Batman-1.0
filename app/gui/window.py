@@ -1260,6 +1260,9 @@ class MainWindow(QMainWindow):
         self._profile_selector = QComboBox(w)
         self._profile_selector.setObjectName("batmanProfileSelector")
         self._profile_selector.setAccessibleName("Assistant for next startup")
+        self._profile_selector.setAccessibleDescription(
+            "Choose the assistant profile used after BATMAN restarts. Each profile has separate memory."
+        )
         self._profile_selector.setToolTip(
             "Select assistant for next launch. Restart BATMAN to apply. "
             "Each assistant has a separate conversation memory."
@@ -1304,6 +1307,10 @@ class MainWindow(QMainWindow):
         agents_btn = QPushButton("ASSISTANT TASKS")
         self._tasks_button = agents_btn
         agents_btn.setObjectName("assistantTasksButton")
+        agents_btn.setAccessibleName("Open assistant tasks")
+        agents_btn.setAccessibleDescription(
+            "Review delegated tasks, approval status, batches and task history."
+        )
         agents_btn.setFixedHeight(28)
         agents_btn.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
         agents_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1313,6 +1320,10 @@ class MainWindow(QMainWindow):
         permission_btn = QPushButton("PERMISSIONS")
         self._permission_button = permission_btn
         permission_btn.setObjectName("permissionManagerButton")
+        permission_btn.setAccessibleName("Open permissions manager")
+        permission_btn.setAccessibleDescription(
+            "Review and revoke assistant permissions and pending access requests."
+        )
         permission_btn.setFixedHeight(28)
         permission_btn.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
         permission_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1825,11 +1836,19 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout()
         row.setSpacing(8)
         self._mute_btn = IconButton("mic", 38, "MIC ACTIVE", "GREEN")
+        self._mute_btn.setAccessibleName("Mute or unmute microphone")
+        self._mute_btn.setAccessibleDescription(
+            "Toggle microphone input for the active assistant session."
+        )
         self._mute_btn.setToolTip("Mute or unmute the microphone  [F4]")
         self._mute_btn.clicked.connect(self._toggle_mute)
         self._style_mute_btn()
         row.addWidget(self._mute_btn, 1)
         self._interrupt_btn = IconButton("stop", 38, "INTERRUPT", "MUTED_C")
+        self._interrupt_btn.setAccessibleName("Interrupt assistant response")
+        self._interrupt_btn.setAccessibleDescription(
+            "Stop the active assistant's current speech or response."
+        )
         self._interrupt_btn.setToolTip("Stop the assistant mid-sentence  [ESC]")
         self._interrupt_btn.clicked.connect(self._do_interrupt)
         row.addWidget(self._interrupt_btn, 1)
@@ -1846,8 +1865,10 @@ class MainWindow(QMainWindow):
         lay = w.body
         lay.setSpacing(5)
 
-        def _btn(text, slot, style=None):
+        def _btn(text, slot, style=None, accessible_name=None, description=None):
             b = QPushButton(text)
+            b.setAccessibleName(accessible_name or text)
+            b.setAccessibleDescription(description or f"Open {accessible_name or text}.")
             b.setFixedHeight(30)
             b.setFont(px_font(11, QFont.Weight.DemiBold, spacing=1.2))
             b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1856,15 +1877,33 @@ class MainWindow(QMainWindow):
             lay.addWidget(b)
             return b
 
-        _btn("◉  REMOTE CONTROL", self._open_remote, self._BTN_PRI)
-        _btn("⊞  CREATE DESKTOP SHORTCUT", self._create_desktop_shortcut)
-        self._autostart_btn = _btn("◉  AUTO-START: OFF", self._toggle_autostart)
-        _btn("⚙  CUSTOMISE ASSISTANT", self._open_customize)
-        _btn("🎧  AUDIO DEVICES", self._open_audio_devices)
-        _btn("🧠  MEMORY", self._open_memory_panel)
-        _btn("🧩  PLUGINS", self._open_plugin_manager)
-        _btn("⚙  PLUGIN SETTINGS", self._open_plugin_settings)
-        _btn("🔒  UNLOCK PIN", self._set_unlock_pin)
+        _btn("◉  REMOTE CONTROL", self._open_remote, self._BTN_PRI,
+             "Open remote control", "Open the local remote-control connection and access panel.")
+        _btn("⊞  CREATE DESKTOP SHORTCUT", self._create_desktop_shortcut,
+             accessible_name="Create desktop shortcut",
+             description="Create a BATMAN desktop shortcut for the current installation.")
+        self._autostart_btn = _btn(
+            "◉  AUTO-START: OFF", self._toggle_autostart,
+            accessible_name="Toggle BATMAN auto-start",
+            description="Enable or disable launching BATMAN when this user signs in.")
+        _btn("⚙  CUSTOMISE ASSISTANT", self._open_customize,
+             accessible_name="Customize assistant",
+             description="Edit the active assistant's name, voice and user-facing preferences.")
+        _btn("🎧  AUDIO DEVICES", self._open_audio_devices,
+             accessible_name="Open audio devices",
+             description="Choose microphone and speaker devices and review audio routing.")
+        _btn("🧠  MEMORY", self._open_memory_panel,
+             accessible_name="Open memory settings",
+             description="Review memory settings and the active assistant's saved context.")
+        _btn("🧩  PLUGINS", self._open_plugin_manager,
+             accessible_name="Open plugin manager",
+             description="Review available integrations and their connection state.")
+        _btn("⚙  PLUGIN SETTINGS", self._open_plugin_settings,
+             accessible_name="Open plugin settings",
+             description="Configure settings for supported connected plugins.")
+        _btn("🔒  UNLOCK PIN", self._set_unlock_pin,
+             accessible_name="Set unlock PIN",
+             description="Set or change the local application unlock PIN.")
         # The button is built here with the rest of the drawer; the panel behind
         # it — and the whole providers package — is imported on the click. The
         # drawer used to stutter for a measured 2.104 seconds because a state
@@ -1895,14 +1934,22 @@ class MainWindow(QMainWindow):
             return button
 
         fs_btn = _row(QPushButton("⛶  FULLSCREEN  [F11]"), self._BTN_DIM)
+        fs_btn.setAccessibleName("Toggle fullscreen")
+        fs_btn.setAccessibleDescription("Switch BATMAN between windowed and fullscreen display.")
         fs_btn.clicked.connect(self._toggle_fullscreen)
 
         self._brief_btn = _row(QPushButton())
+        self._brief_btn.setAccessibleName("Toggle compact interface")
+        self._brief_btn.setAccessibleDescription("Show or hide secondary panels to reduce interface density.")
         self._brief_btn.clicked.connect(self._toggle_brief)
 
         self._wake_btn = _row(QPushButton())
+        self._wake_btn.setAccessibleName("Toggle wake word")
+        self._wake_btn.setAccessibleDescription("Enable or disable wake-word detection for the assistant.")
         self._wake_btn.clicked.connect(self._toggle_wake_word)
         self._wake_sleep_btn = _row(QPushButton())
+        self._wake_sleep_btn.setAccessibleName("Manually wake or sleep assistant")
+        self._wake_sleep_btn.setAccessibleDescription("Change the assistant between awake and standby states.")
         self._wake_sleep_btn.clicked.connect(self._tap_wake_manual)
         # Neutral until the real state lands from the background warm-up.
         self._wake_btn.setText("🎙  WAKE WORD")
@@ -1910,10 +1957,14 @@ class MainWindow(QMainWindow):
         self._wake_sleep_btn.hide()
 
         self._ptt_btn = _row(QPushButton())
+        self._ptt_btn.setAccessibleName("Toggle push to talk")
+        self._ptt_btn.setAccessibleDescription("Enable or disable push-to-talk microphone control.")
         self._ptt_btn.clicked.connect(self._toggle_ptt)
         self._refresh_talk_btns()
 
         self._hud_btn = _row(QPushButton())
+        self._hud_btn.setAccessibleName("Change HUD display style")
+        self._hud_btn.setAccessibleDescription("Switch the central display between the available HUD styles.")
         self._hud_btn.clicked.connect(self._toggle_hud_style)
         self._refresh_hud_btn()
 
@@ -2061,6 +2112,10 @@ class MainWindow(QMainWindow):
         row.addWidget(prompt)
 
         self._input = QLineEdit()
+        self._input.setAccessibleName("Message BATMAN")
+        self._input.setAccessibleDescription(
+            "Enter a question or command for the currently active assistant. Press Enter to send."
+        )
         self._input.setPlaceholderText("Type a command or question…")
         self._input.setFont(px_font(13))
         self._input.setStyleSheet(f"""
@@ -2074,6 +2129,8 @@ class MainWindow(QMainWindow):
         row.addWidget(self._input, stretch=1)
 
         send = IconButton("send", 32)
+        send.setAccessibleName("Send message")
+        send.setAccessibleDescription("Send the text in the message field to the active assistant.")
         send.setToolTip("Send  [Enter]")
         send.clicked.connect(self._send)
         row.addWidget(send)
