@@ -54,11 +54,11 @@ class ConversationArchiveTests(unittest.TestCase):
 
     def test_rearchiving_same_id_with_different_content_never_overwrites(self):
         self.archive.archive(self.session, assistant_name="Jarvis")
-        changed = replace(
-            self.session,
-            messages=self.session.messages + (
-                SessionMessage(role="assistant", content="new response", created_at=20.0),
-            ),
+        changed = self.registry.append_exchange(
+            self.session.session_id,
+            "jarvis",
+            "second question",
+            "new response",
         )
         with self.assertRaisesRegex(FileExistsError, "different archive"):
             self.archive.archive(changed, assistant_name="Jarvis")
