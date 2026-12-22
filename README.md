@@ -4,14 +4,14 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 ## Current development state
 
-- Latest merged patch: **P167** on `main`.
-- Verified main commit: `e0e8c1e260623b41373f64a69795435c21144d09`.
-- P164 and P165 enforce unique assistant display names at both edit and registry-persistence boundaries.
-- P166 keeps the Customize form open after rejected profile edits, preserving unsaved fields for correction.
-- P167 keeps Customize open after voice or general-settings persistence failures and reports partial saves. It passed 49 exact-head GitHub Actions workflows, including the Windows x64 portable package and three clean `BATMAN.exe` launches; one unrelated workflow was cancelled and no failures remained.
-- P168 is active on `qa/p168-customize-save-outcome-summary`, [PR #179](https://github.com/clawahmed-web/Batman-1.0/pull/179). It consolidates partial-save warnings, suppresses success logs on partial outcomes, catches unexpected profile/voice persistence exceptions, and defers accent persistence after voice failure to preserve Cancel rollback.
-- P168 exact-head Ubuntu/Windows and compatibility workflows are queued; do not treat them as passed until they complete.
-- Manual Windows GUI acceptance for P166–P168 remains outstanding.
+- Latest merged patch: **P169** on `main`.
+- Verified merge commit: `993acc42cf1cdde5ddc1df7a09c373f406b34f97`.
+- P169 adds guarded audio-device/provider reconnect handling and truthful UI feedback when the runtime reconnect callback is missing, invalid or raises.
+- Exact-head PR validation: **52/52 workflows passed**, zero failures and zero pending, including A02 Windows source, A03 Windows x64 portable packaging/clean-launch and P106 regressions.
+- Dedicated P169 Ubuntu/Windows workflow passed.
+- Physical microphone/speaker recovery, owner-device GUI acceptance, Android pairing and browser/WebGL VRM quality remain separate acceptance gates; CI does not prove them.
+- Continue the approved 200-patch roadmap through A06, selecting each next patch from a verified source/test gap. There is no fixed, verified interface-only patch count.
+- The Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and accepted.
 
 ## Windows Alpha
 
