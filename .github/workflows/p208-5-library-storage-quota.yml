@@ -6,6 +6,7 @@ on:
       - qa/p208-5-library-storage-quota
     paths:
       - "app/core/storage_quota.py"
+      - "app/core/storage_settings.py"
       - "app/core/assistant_session_store.py"
       - "app/core/assistant_sessions.py"
       - "tests/test_p208_5_storage_quota.py"
