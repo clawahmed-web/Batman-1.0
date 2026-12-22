@@ -16,7 +16,7 @@ class SessionCapacityFeedbackTests(unittest.TestCase):
         text = source("app/core/assistant_sessions.py")
         tree = ast.parse(text)
         props = {
-            cls.name for cls in tree.body if isinstance(cls, ast.ClassDef)
+            node.name for cls in tree.body if isinstance(cls, ast.ClassDef)
             for node in cls.body if isinstance(node, ast.FunctionDef)
             if any(isinstance(dec, ast.Name) and dec.id == "property" for dec in node.decorator_list)
         }
