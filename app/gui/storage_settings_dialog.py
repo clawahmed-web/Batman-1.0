@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 from PyQt6.QtWidgets import (
@@ -199,14 +200,29 @@ class StorageSettingsDialog(QDialog):
             # Recovery changes the persisted root outside the normal Save path.
             # Refresh the dialog model and close it as Accepted so the owning
             # main window rebuilds every adapter against the newly active root.
-            refreshed = self._store.load()
+            try:
+                refreshed = self._store.load()
+            except (OSError, ValueError, RuntimeError):
+                refreshed = None
             if refreshed is None:
-                QMessageBox.critical(
-                    self, "Storage recovery incomplete",
-                    "The storage root was activated, but settings could not be reloaded. "
-                    "Close and restart BATMAN before using the Library.",
+                # The activation call only returns after the settings save
+                # succeeded. If a subsequent read is transiently unavailable,
+                # derive the one changed root from the pre-activation model so
+                # the owner still rebuilds adapters instead of using stale paths.
+                field = {
+                    "conversations": "conversation_root",
+                    "archive": "archive_root",
+                    "backups": "backup_root",
+                }[record["storage_kind"]]
+                refreshed = replace(
+                    self._current, **{field: record["destination"]}
                 )
-                return
+                QMessageBox.warning(
+                    self, "Storage settings reload delayed",
+                    "The verified destination was activated. BATMAN will refresh "
+                    "its storage adapters using the confirmed destination; reopen "
+                    "Storage Settings to verify all saved preferences.",
+                )
             self._settings = refreshed
             self._current = refreshed
             self._conversation_path.setText(refreshed.conversation_root)
