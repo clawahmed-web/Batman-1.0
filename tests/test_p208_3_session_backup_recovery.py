@@ -365,6 +365,36 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertEqual(self.store._read_snapshot(self.store._backup_path("jarvis"), "jarvis"), ())
         self.assertEqual(self.store._read_snapshot(self.store._path("jarvis"), "jarvis"), ())
 
+    def test_clear_marker_removal_failure_keeps_both_cleared_snapshots_hidden(self):
+        old_session = self.registry.create("jarvis", title="Old private transcript")
+        self.store.save("jarvis", [old_session])
+        self.store.save("jarvis", [old_session])
+        marker = self.store._clearing_path("jarvis")
+        original_unlink = Path.unlink
+
+        def fail_marker_removal(path, *args, **kwargs):
+            if path == marker:
+                raise OSError("simulated clear marker removal failure")
+            return original_unlink(path, *args, **kwargs)
+
+        with patch.object(Path, "unlink", fail_marker_removal):
+            with self.assertRaisesRegex(OSError, "marker removal failure"):
+                self.store.save("jarvis", [], preserve_backup=False)
+
+        self.assertTrue(marker.exists())
+        self.assertEqual(self.store._read_snapshot(self.store._path("jarvis"), "jarvis"), ())
+        self.assertEqual(self.store._read_snapshot(self.store._backup_path("jarvis"), "jarvis"), ())
+        self.assertEqual(AssistantSessionStore(self.directory).load("jarvis"), ())
+
+        fresh_session = self.registry.create("jarvis", title="Fresh after interrupted clear")
+        self.store.save("jarvis", [fresh_session])
+        self.assertFalse(marker.exists())
+        self.assertEqual(self.store.load("jarvis"), (fresh_session,))
+        self.assertEqual(
+            self.store._read_snapshot(self.store._backup_path("jarvis"), "jarvis"),
+            (fresh_session,),
+        )
+
     def test_explicit_save_finishes_interrupted_clear_without_old_transcript(self):
         old_session = self.registry.create("jarvis", title="Old transcript")
         self.store.save("jarvis", [old_session])
