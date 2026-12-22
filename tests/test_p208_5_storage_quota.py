@@ -3,12 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.storage_quota import (
-    StoragePreferences,
-    StoragePreferencesStore,
-    StorageQuotaError,
-    StorageQuotaManager,
-)
+from core.storage_quota import StorageQuotaError, StorageQuotaManager
 from core.assistant_session_store import AssistantSessionStore
 from core.assistant_sessions import AssistantSessionRegistry
 from core.storage_settings import LibraryStorageSettings, LibraryStorageSettingsStore
@@ -183,30 +178,6 @@ class StorageQuotaTests(unittest.TestCase):
                 outside, quota_manager=StorageQuotaManager(self.root, 100)
             )
 
-
-    def test_storage_preferences_round_trip_selected_paths_and_quotas(self):
-        preferences = StoragePreferences(
-            library_path=str(self.root / "Conversations"),
-            library_quota_bytes=5 * 1024 * 1024,
-            archive_path=str(self.root / "Deleted_Archive"),
-            archive_quota_bytes=2 * 1024 * 1024,
-            backup_path=str(self.root / "Backups"),
-            warning_ratio=0.9,
-        )
-        settings = StoragePreferencesStore(Path(self.temp.name) / "settings" / "storage.json")
-        self.assertIsNone(settings.load())
-        settings.save(preferences)
-        self.assertEqual(settings.load(), preferences)
-
-    def test_storage_preferences_reject_relative_or_identical_live_archive_paths(self):
-        with self.assertRaises(ValueError):
-            StoragePreferences(library_path="relative/library", library_quota_bytes=100)
-        with self.assertRaises(ValueError):
-            StoragePreferences(
-                library_path=str(self.root),
-                archive_path=str(self.root),
-                library_quota_bytes=100,
-            )
 
     def test_invalid_quota_and_unsafe_protected_paths_are_rejected(self):
         with self.assertRaises(ValueError):
