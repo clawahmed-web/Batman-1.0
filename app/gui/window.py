@@ -3846,6 +3846,7 @@ class MainWindow(QMainWindow):
 
     def _open_assistant_storage_review(self):
         """Let the user select specific conversations for safe manual cleanup."""
+        from core.assistant_profiles import initialize_profiles
         from gui.storage_review_dialog import StorageReviewDialog
 
         settings = getattr(self, "_assistant_storage_settings", None)
@@ -3859,7 +3860,7 @@ class MainWindow(QMainWindow):
         try:
             dialog = StorageReviewDialog(
                 registry,
-                __import__("core.assistant_profiles", fromlist=["initialize_profiles"]).initialize_profiles(),
+                initialize_profiles(),
                 settings,
                 self._archive_assistant_conversation,
                 self._can_delete_assistant_conversation,
