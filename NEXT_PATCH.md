@@ -4,7 +4,7 @@
 - Finish the audit of other persistent writers and owner-device Windows acceptance before claiming full Library quota coverage.
 
 ## P208.5 verification and remaining work
-- Verify the 137-method-per-pass legacy backup migration and external recovery suite on exact-head Ubuntu/Windows CI.
+- Verify the 138-method-per-pass legacy backup migration and external recovery suite on exact-head Ubuntu/Windows CI.
 - Complete assistant-profile removal archival when a profile-removal UX/service is introduced.
 - Continue auditing additional persistent writers before claiming every BATMAN Library category is covered by the quota.
 - Perform owner-device Windows acceptance for storage setup, quota exhaustion, backup recovery, manual cleanup, archive restore and migration.
