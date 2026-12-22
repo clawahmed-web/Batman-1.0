@@ -12,7 +12,7 @@
 - Session hub: select assistant, create/open/end/delete sessions.
 - Each session opens in its own window; session history and profile memory are isolated.
 - Failed requests preserve the draft and do not store incomplete turns; ended/deleted sessions are read-only.
-- Eight UI integration guards and P200/P201 regression suites run on Ubuntu and Windows.
+- Nine UI integration guards and P200/P201 regression suites run on Ubuntu and Windows.
 - See handoff/P202.md.
 
 ## Verification
