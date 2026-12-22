@@ -72,6 +72,14 @@ class ConversationUiIntegrationTests(unittest.TestCase):
         self.assertIn("on_delete=self._forget_assistant_conversation", window)
         self.assertIn("window.purge()", window)
 
+    def test_active_turn_blocks_delete_before_registry_mutation(self):
+        dialog = source("app/gui/assistant_conversations.py")
+        window = source("app/gui/window.py")
+        self.assertIn("can_delete=self._can_delete_assistant_conversation", window)
+        self.assertIn("if window is not None and window._busy:", window)
+        self.assertIn("Wait for the current assistant response before deleting this conversation.", window)
+        self.assertLess(dialog.index("if not self._can_delete(session):"), dialog.index("self._registry.delete("))
+
     def test_worker_callbacks_are_guarded_during_main_window_shutdown(self):
         dialog = source("app/gui/assistant_conversations.py")
         window = source("app/gui/window.py")
