@@ -358,6 +358,19 @@ class StorageQuotaTests(unittest.TestCase):
         self.assertEqual(conflict_path.read_bytes(), b"existing different backup")
 
 
+
+    def test_atomic_new_backup_publication_never_replaces_existing_file(self):
+        destination = self.root / "RecoveryBackups" / "snapshot.json.bak"
+        destination.parent.mkdir(parents=True)
+        destination.write_bytes(b"original")
+        self.assertFalse(
+            AssistantSessionStore._atomic_write_new(destination, b"replacement")
+        )
+        self.assertEqual(destination.read_bytes(), b"original")
+        fresh = destination.with_name("fresh.json.bak")
+        self.assertTrue(AssistantSessionStore._atomic_write_new(fresh, b"new"))
+        self.assertEqual(fresh.read_bytes(), b"new")
+
     def test_legacy_backup_migration_never_overwrites_a_different_valid_backup(self):
         conversation_root = self.root / "Conversations"
         backup_root = self.root.parent / "RecoveryBackups"
