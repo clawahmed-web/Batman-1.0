@@ -11,6 +11,7 @@ from core.storage_quota import (
 )
 from core.assistant_session_store import AssistantSessionStore
 from core.assistant_sessions import AssistantSessionRegistry
+from core.storage_settings import LibraryStorageSettings, LibraryStorageSettingsStore
 
 
 class StorageQuotaTests(unittest.TestCase):
@@ -214,6 +215,62 @@ class StorageQuotaTests(unittest.TestCase):
             self.manager.protect("../outside")
         with self.assertRaises(ValueError):
             self.manager.set_quota(0)
+
+
+
+class StorageSettingsTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.base = Path(self.temp.name)
+
+    def test_storage_paths_and_independent_quotas_round_trip(self):
+        settings = LibraryStorageSettings(
+            conversation_root=str(self.base / "D" / "Conversations"),
+            conversation_quota_bytes=10_000,
+            archive_root=str(self.base / "E" / "Archive"),
+            archive_quota_bytes=4_000,
+            backup_root=str(self.base / "F" / "Backups"),
+            backup_quota_bytes=2_000,
+            warning_ratio=0.9,
+        )
+        store = LibraryStorageSettingsStore(self.base / "app-config" / "storage.json")
+        store.save(settings)
+        self.assertEqual(store.load(), settings)
+
+    def test_missing_settings_are_not_fabricated(self):
+        store = LibraryStorageSettingsStore(self.base / "missing" / "storage.json")
+        self.assertIsNone(store.load())
+
+    def test_invalid_or_overlapping_paths_are_rejected(self):
+        with self.assertRaises(ValueError):
+            LibraryStorageSettings("relative/conversations", 100)
+        with self.assertRaises(ValueError):
+            LibraryStorageSettings(
+                str(self.base / "Conversations"), 100,
+                archive_root=str(self.base / "Conversations" / "Archive"),
+            )
+        with self.assertRaises(ValueError):
+            LibraryStorageSettings(str(self.base / "Conversations"), True)
+
+    def test_corrupt_and_unknown_version_settings_fail_closed(self):
+        path = self.base / "storage.json"
+        store = LibraryStorageSettingsStore(path)
+        path.write_text("{bad json", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            store.load()
+        path.write_text('{"schema_version":99}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            store.load()
+
+    def test_settings_replace_is_atomic_and_leaves_no_temp_files(self):
+        store = LibraryStorageSettingsStore(self.base / "settings" / "storage.json")
+        first = LibraryStorageSettings(str(self.base / "Conversations"), 100)
+        second = LibraryStorageSettings(str(self.base / "Conversations"), 200)
+        store.save(first)
+        store.save(second)
+        self.assertEqual(store.load(), second)
+        self.assertEqual(list(store.path.parent.glob(".storage-settings-*.tmp")), [])
 
 
 if __name__ == "__main__":
