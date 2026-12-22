@@ -4,12 +4,11 @@
 - Latest merged patch: P171 / PR #182.
 - Merge commit: `3fb47aa12937e7dc2643058e70b20694e6b08149`.
 - P171 exact-head validation: 52/52 workflows passed.
-- P170 remains merged: 43/43 exact-head workflows passed.
+- P170 exact-head validation: 43/43 workflows passed.
 
 ## Active development
-- P172: `qa/p172-main-window-accessibility-clean`, PR #183.
-- Adds accessible metadata to main-window navigation, command entry/send, microphone/interruption, quick drawer and daily controls.
-- Focused P172 Ubuntu/Windows workflow passed on equivalent code; exact-head broad CI is being rerun on the clean branch.
+- P172: PR #184, `qa/p172-main-window-accessibility-clean`, based directly on main. Exact-head broad CI pending.
+- P173: `qa/p173-provider-panel-accessibility`, stacked on P172. Provider settings accessibility metadata and AST contract tests added; validation pending.
 
 ## Whole-product scope
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
