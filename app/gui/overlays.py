@@ -873,13 +873,17 @@ class CreateProfileDialog(QDialog):
         self.selected_persona_name = ""
         self.persona_source_label = QLabel("PERSONA SOURCE: CUSTOM TEXT")
         self.persona_source_label.setAccessibleName("Assistant Persona source status")
-        self.persona_source_label.setAccessibleDescription("Shows whether the assistant instructions come from custom text, a built-in preset or the saved Persona library.")
+        self.persona_source_label.setAccessibleDescription("The current assistant instructions are custom text.")
         self.persona_source_label.setObjectName("personaSourceStatus")
         self.persona_source_label.setWordWrap(True)
         self.persona_source_label.setStyleSheet(
             f"color: {C.TEXT_DIM}; background: transparent;"
         )
         root.addWidget(self.persona_source_label)
+        self._set_persona_source_status(
+            "PERSONA SOURCE: CUSTOM TEXT",
+            "The assistant uses the editable custom Persona instructions currently entered in this dialog.",
+        )
         self.persona_input.textChanged.connect(self._mark_persona_custom)
 
         def apply_selected_preset(index):
@@ -888,9 +892,10 @@ class CreateProfileDialog(QDialog):
                 self.persona_input.setPlainText(get_persona_preset(preset_id).persona)
                 self.selected_persona_id = ""
                 self.selected_persona_name = ""
-                self.persona_source_label.setText(
-                    f"PERSONA SOURCE: BUILT-IN PRESET · {get_persona_preset(preset_id).display_name} "
-                    "(copied as editable instructions)"
+                preset_name = get_persona_preset(preset_id).display_name
+                self._set_persona_source_status(
+                    f"PERSONA SOURCE: BUILT-IN PRESET · {preset_name} (copied as editable instructions)",
+                    f"The current instructions were copied from built-in Persona preset {preset_name}. They remain editable custom text; the preset itself is not linked as a saved library reference.",
                 )
 
         self.preset_input.currentIndexChanged.connect(apply_selected_preset)
@@ -925,10 +930,18 @@ class CreateProfileDialog(QDialog):
         buttons.addWidget(save)
         root.addLayout(buttons)
 
+    def _set_persona_source_status(self, text: str, description: str) -> None:
+        """Keep the visible Persona source and its spoken explanation in sync."""
+        self.persona_source_label.setText(text)
+        self.persona_source_label.setAccessibleDescription(description)
+
     def _mark_persona_custom(self):
         self.selected_persona_id = ""
         self.selected_persona_name = ""
-        self.persona_source_label.setText("PERSONA SOURCE: CUSTOM TEXT")
+        self._set_persona_source_status(
+            "PERSONA SOURCE: CUSTOM TEXT",
+            "The assistant uses editable custom Persona instructions. No built-in preset or saved library reference is currently selected.",
+        )
 
     def _open_persona_library(self):
         dialog = PersonaLibraryDialog(self)
@@ -938,9 +951,9 @@ class CreateProfileDialog(QDialog):
             self.preset_input.setCurrentIndex(0)
             self.selected_persona_id = persona.id
             self.selected_persona_name = persona.name
-            self.persona_source_label.setText(
-                f"PERSONA SOURCE: SAVED LIBRARY · {persona.name} "
-                "(saved library reference is stored with this assistant profile)"
+            self._set_persona_source_status(
+                f"PERSONA SOURCE: SAVED LIBRARY · {persona.name} (saved reference)",
+                f"The instructions were copied from saved Persona {persona.name}. Its library reference ID {persona.id} is retained with this new assistant profile; the copied instructions remain editable.",
             )
 
     def persona_reference(self):
