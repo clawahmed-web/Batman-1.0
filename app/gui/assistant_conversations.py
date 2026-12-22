@@ -6,7 +6,7 @@ from datetime import datetime
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
-    QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+    QComboBox, QDialog, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMessageBox, QPushButton, QPlainTextEdit, QVBoxLayout,
 )
 
@@ -203,6 +203,12 @@ class AssistantConversationHub(QDialog):
         self._profile.currentIndexChanged.connect(self.refresh)
         layout.addWidget(self._profile)
 
+        self._search = QLineEdit()
+        self._search.setAccessibleName("Search conversations")
+        self._search.setPlaceholderText("Search this assistant's conversations…")
+        self._search.textChanged.connect(self.refresh)
+        layout.addWidget(self._search)
+
         self._list = QListWidget()
         self._list.setAccessibleName("Saved in-memory conversations")
         self._list.setAccessibleDescription(
@@ -222,6 +228,10 @@ class AssistantConversationHub(QDialog):
         self._close = QPushButton("END SESSION")
         self._close.clicked.connect(self._end_selected)
         buttons.addWidget(self._close)
+        self._rename = QPushButton("RENAME")
+        self._rename.setAccessibleName("Rename selected conversation")
+        self._rename.clicked.connect(self._rename_selected)
+        buttons.addWidget(self._rename)
         self._delete = QPushButton("DELETE")
         self._delete.clicked.connect(self._delete_selected)
         buttons.addWidget(self._delete)
@@ -236,7 +246,10 @@ class AssistantConversationHub(QDialog):
         profile_id = self._profile_id()
         if not profile_id:
             return
+        query = self._search.text().strip().casefold()
         for session in self._registry.list_sessions(profile_id=profile_id):
+            if query and query not in session.title.casefold():
+                continue
             state = " · CLOSED" if session.closed_at else ""
             item = QListWidgetItem(
                 f"{session.title}  ·  {len(session.messages)} messages{state}"
@@ -268,6 +281,29 @@ class AssistantConversationHub(QDialog):
         session = self._selected_session()
         if session is not None:
             self._open_session(session)
+
+    def _rename_selected(self):
+        session = self._selected_session()
+        if session is None:
+            return
+        title, accepted = QInputDialog.getText(
+            self, "Rename conversation", "Conversation name:", text=session.title
+        )
+        if not accepted:
+            return
+        try:
+            self._registry.rename(
+                session.session_id, profile_id=session.profile_id, title=title
+            )
+        except (KeyError, ValueError) as exc:
+            QMessageBox.warning(self, "Rename failed", str(exc))
+            return
+        self.refresh()
+        for index in range(self._list.count()):
+            item = self._list.item(index)
+            if item.data(Qt.ItemDataRole.UserRole) == session.session_id:
+                self._list.setCurrentItem(item)
+                break
 
     def _end_selected(self):
         session = self._selected_session()
