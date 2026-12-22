@@ -1,6 +1,31 @@
 # BATMAN 1.0 — verified status (22 December 2026)
 
 ## Mainline
+- Latest merged patch: P165
+- Main commit: `386a376498ec685f891530a70607a02c93f8bd88`
+- P164 passed 49/49 exact-head GitHub Actions workflows.
+- P165 passed 25/25 exact-head GitHub Actions workflows.
+
+## Active work
+- P166 PR #177: branch `qa/p166-customize-validation-recovery`, head `88458bcb5f238727d9f6fa9ffe3e3c7fb001f9c1`, based on main. Retains Customize fields after rejected profile saves; adds source-level UI regression tests and Ubuntu/Windows workflow. Focused P166 workflow passed on both platforms; broader exact-head compatibility workflows remain in progress.
+
+## Interface acceptance
+- Persona, Avatar and assistant identity remain independent.
+- Profile edits remain restart-to-apply.
+- Multiple independent desktop conversations/live identity switching are not claimed.
+- User-facing end-to-end acceptance remains incomplete. Windows owner-device, Android pairing, physical audio and browser/WebGL/VRM acceptance remain separate.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+## Next
+1. Complete P166 exact-head checks and merge only after required workflows pass.
+2. Perform manual Windows GUI acceptance.
+3. Continue interface work from verified source/test gaps.
+
+---
+
+# BATMAN 1.0 — verified status (22 December 2026)
+
+## Mainline
 - Latest merged patch: P164
 - Main commit: `2df79340707655737df84f2a38d618a735f716ad`
 - P164 passed 49/49 exact-head GitHub Actions workflows before merge.
