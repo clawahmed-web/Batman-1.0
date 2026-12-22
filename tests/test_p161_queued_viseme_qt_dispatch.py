@@ -5,7 +5,12 @@ import time
 import unittest
 from pathlib import Path
 
-from PyQt6.QtCore import QCoreApplication, QObject, Qt, pyqtSignal, pyqtSlot
+try:
+    from PyQt6.QtCore import QCoreApplication, QObject, Qt, pyqtSignal, pyqtSlot
+except ImportError:  # Core-only discovery jobs do not all install the optional Qt UI.
+    QCoreApplication = QObject = Qt = pyqtSignal = pyqtSlot = None
+
+QT_AVAILABLE = QCoreApplication is not None
 
 ROOT = Path(__file__).resolve().parents[1]
 WINDOW_PATH = ROOT / "app" / "gui" / "window.py"
@@ -17,26 +22,27 @@ MAIN_WINDOW = next(
 )
 
 
-class _Emitter(QObject):
-    delivered = pyqtSignal(object)
+if QT_AVAILABLE:
+    class _Emitter(QObject):
+        delivered = pyqtSignal(object)
 
 
-class _Receiver(QObject):
-    def __init__(self):
-        super().__init__()
-        self.calls = []
-        self.called = threading.Event()
+    class _Receiver(QObject):
+        def __init__(self):
+            super().__init__()
+            self.calls = []
+            self.called = threading.Event()
 
-    @pyqtSlot(object)
-    def receive(self, payload):
-        self.calls.append((threading.get_ident(), payload))
-        self.called.set()
+        @pyqtSlot(object)
+        def receive(self, payload):
+            self.calls.append((threading.get_ident(), payload))
+            self.called.set()
 
 
 class QueuedVisemeQtDispatchTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QCoreApplication.instance() or QCoreApplication([])
+        cls.app = (QCoreApplication.instance() or QCoreApplication([])) if QT_AVAILABLE else None
 
     def test_production_viseme_connections_are_explicitly_queued(self):
         required = {
@@ -66,6 +72,7 @@ class QueuedVisemeQtDispatchTests(unittest.TestCase):
             found.add(receiver)
         self.assertEqual(found, required)
 
+    @unittest.skipUnless(QT_AVAILABLE, "PyQt6 is installed by the dedicated P161 Qt workflow")
     def test_worker_emission_is_delivered_on_receiver_thread(self):
         emitter = _Emitter()
         receiver = _Receiver()
