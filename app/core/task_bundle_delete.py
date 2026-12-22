@@ -24,7 +24,12 @@ def _safe_root(root: Path) -> None:
 
 def _safe_relative(value: str) -> Path:
     path = Path(value)
-    if path.is_absolute() or not path.parts or any(p in {"", ".", ".."} for p in path.parts):
+    if (
+        path.is_absolute()
+        or not path.parts
+        or any(p in {"", ".", ".."} for p in path.parts)
+        or path.parts[0] == ".batman-deleted-tasks"
+    ):
         raise ValueError("unsafe task artifact path")
     return path
 
@@ -147,7 +152,7 @@ class TaskBundleDeleteService:
                     if quarantine.exists() or quarantine.is_symlink():
                         raise FileExistsError("quarantine destination already exists")
                     os.replace(source, quarantine)
-                    moved.append((source, quarantine))
+                    moved.append((root, source, quarantine))
                     manifest_files.append({
                         "storage_root": namespace,
                         "original_path": relative.as_posix(),
@@ -178,9 +183,9 @@ class TaskBundleDeleteService:
                     store._tasks.pop(task_id, None)
                 return deletion_root
             except Exception:
-                for source, quarantine in reversed(moved):
+                for root, source, quarantine in reversed(moved):
                     try:
-                        source.parent.mkdir(parents=True, exist_ok=True)
+                        _ensure_safe_dirs(root, source.relative_to(root).parent)
                         if quarantine.exists() and not source.exists():
                             os.replace(quarantine, source)
                     except OSError:
@@ -257,6 +262,8 @@ class TaskBundleDeleteService:
                 original = _safe_relative(item["original_path"])
                 quarantine_relative = _safe_relative(item["quarantine_path"])
                 role = item.get("role")
+                if role not in {"task-record", "checkpoint", "work-file", "generated-report"}:
+                    raise ValueError("unknown task artifact role in Deleted Items manifest")
                 expected_namespace = "task-reports" if role == "generated-report" else "task-workspace"
                 if namespace != expected_namespace:
                     raise ValueError("Deleted Items manifest role/root mismatch")
