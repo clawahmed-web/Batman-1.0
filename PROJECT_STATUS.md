@@ -10,7 +10,7 @@
 - First-run Conversations setup now asks the user to confirm/select conversation, archive and recovery-backup roots and set independent size limits.
 - Storage Settings display usage and physical free space per root; the conversation hub shows live Library usage and pauses new sessions at quota exhaustion.
 - Users can change quota and warning threshold from the hub. Location fields remain locked until a verified migration path exists.
-- Manual storage review with individual delete/archive/export selection is not implemented yet. Do not tell the user that full-quota cleanup is already available.
+- Manual item-by-item storage review/cleanup at quota exhaustion is still not implemented. Single-conversation delete and clear-history now offer verified archive first; archive search, restore, export and confirmed permanent deletion are available. Assistant-profile removal archival remains pending.
 
 ## P208.5 storage settings follow-up
 - Canonical persistent preferences live in `app/core/storage_settings.py`; the duplicate preference model in `storage_quota.py` has been removed.
