@@ -1,3 +1,9 @@
+## P208.5 manual cleanup update
+- Added Manage Storage with size-ranked active conversations, checkboxes, pinned markers, and per-root usage summary.
+- User explicitly selects which conversations to remove. Archive-first cleanup skips items whose archive copy fails; no-backup deletion is a separate explicitly confirmed action.
+- Clear History now offers archive-before-clear and explicit no-backup fallback.
+- Remaining: assistant-profile removal archive handling and quota enforcement for other file writers.
+
 ## P208.5 archive and migration update
 - Archive-before-delete is integrated for one conversation with explicit no-backup fallback only after an archive failure.
 - Archive browser supports profile-scoped search, restore preserving the original session ID/timestamps, Markdown export and confirmed permanent deletion.
