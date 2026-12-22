@@ -112,6 +112,7 @@ class AssistantConversationService:
 
     def clear_history(self, session_id: str, profile_id: str) -> AssistantSession:
         """Serialize transcript clearing against any in-flight response for this session."""
+        self._registry.get(session_id, profile_id=profile_id)
         with self._locks[session_id]:
             return self._registry.clear_history(
                 session_id, profile_id=profile_id
