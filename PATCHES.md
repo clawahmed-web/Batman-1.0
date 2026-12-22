@@ -5,6 +5,21 @@
 - P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
 - P183 / PR #198: lock-screen accessibility.
 - P184 / PR #199: HUD status accessibility.
+- P185 / PR #200: custom-painted HUD metric/status accessibility.
+- P186: file/folder drop and camera preview accessibility with keyboard activation.
+- P001–P200 cover the entire BATMAN product, not just the interface.
+- Continue code/automated testing without waiting for physical-device acceptance. Do not claim owner-device acceptance from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+
+
+- P170–P173 merged on main; P173 PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`, 34/34 exact-head workflows passed.
+- P174–P181 are open as PRs #189–#196 in dependency order.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
+- P183 / PR #198: lock-screen accessibility.
+- P184 / PR #199: HUD status accessibility.
 - P185: custom-painted HUD metrics and status widgets on `qa/p185-painted-widget-accessibility`.
 - P001–P200 cover the entire BATMAN product, not just the interface.
 - Continue code/automated testing without waiting for physical-device acceptance. Do not claim owner-device acceptance from CI.
