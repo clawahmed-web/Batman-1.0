@@ -2246,3 +2246,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - No runtime/UI wiring, writer quota admission, retention change, deletion, or automatic cleanup. Existing 100-task / 500-record retention behavior remains; task review/export is still required.
 - Exact-head CI and Windows/owner-device acceptance are pending. Rollback: revert P208.33 commits on this branch; no user data is modified.
 
+# BATMAN 1.0 — P208.34 task storage review integration
+
+- Branch: `qa/p208-34-task-storage-review-integration`, stacked on P208.33 / PR #267.
+- StorageReviewDialog._refresh_usage() now includes the P208.33 task-root registry and displays task workspace, reports and SQLite metadata separately as usage-only categories.
+- Unavailable roots are explicitly shown as unavailable; no quota/remaining value is fabricated.
+- Added formatter tests and source-wiring regression; dedicated workflow repeats P208.34, P208.33 and P208.30 focused suites.
+- No task item deletion/export/move UI, writer quota admission, retention changes or automatic cleanup. Existing automatic retention remains unresolved and must be addressed before quota enforcement.
+- Cloud/server task roots and owner-device Windows acceptance remain outstanding.
+
