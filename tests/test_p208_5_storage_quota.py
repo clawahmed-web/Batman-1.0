@@ -730,6 +730,10 @@ class StorageReviewUiTests(unittest.TestCase):
         self.assertIn("DELETE SELECTED WITHOUT BACKUP", source)
         self.assertIn("self._archive_before_delete(session)", source)
         self.assertIn("self._registry.delete(", source)
+        self.assertIn("RECOVERY BACKUP", source)
+        self.assertIn("self._delete_backup(profile_id, path)", source)
+        self.assertIn("last local fallback snapshot", source)
+        self.assertIn("has_backup and not has_backup", source)
 
     def test_hub_and_window_open_manual_storage_review(self):
         root = Path(__file__).resolve().parents[1]
