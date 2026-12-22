@@ -136,8 +136,8 @@ class AssistantConversationServiceTests(unittest.TestCase):
         registry = AssistantSessionRegistry(lambda value: value == "jarvis",
                                             max_messages_per_session=2)
         session = registry.create("jarvis")
-        with self.assertRaises(RuntimeError):
-            registry.append_exchange(session.session_id, "jarvis", "user", " " * 0)
+        with self.assertRaises(ValueError):
+            registry.append_exchange(session.session_id, "jarvis", "user", " ")
         self.assertEqual(registry.get(session.session_id, profile_id="jarvis").messages, ())
         updated = registry.append_exchange(session.session_id, "jarvis", "hello", "world")
         self.assertEqual([m.content for m in updated.messages], ["hello", "world"])
