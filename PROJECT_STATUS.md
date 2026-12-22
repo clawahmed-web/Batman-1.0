@@ -12,7 +12,7 @@ Date: 22 December 2026
 - Patch: P106 queued-only approval cancellation refresh.
 - PR: #172 — https://github.com/clawahmed-web/Batman-1.0/pull/172
 - Branch: `qa/p106-cancel-queued-approvals-mainline-v2`
-- Head: `64d36c267a7f7aba9da8064240806e96202505aa`
+- Head: `8f7fa5ce66c7f9bf9d998aafd90a7931c780fdf5`
 - Dedicated P106 Ubuntu/Windows suites passed on the preceding code head. A broader P069 Linux regression exposed a P030 test cleanup race; a follow-up test fix is committed and exact-head reruns are pending.
 - Original P106 PR #110 and superseded refresh PR #171 are historical only. Do not merge either.
 

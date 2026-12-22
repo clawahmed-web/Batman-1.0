@@ -3,7 +3,7 @@
 ## Verified baseline — 22 December 2026
 - Main head: `6f0c739597f74b74cd75073974a2a48547e10c89`.
 - Latest merged patch: P161 (PR #170). Its exact final head passed 47 triggered GitHub Actions workflows.
-- P106 queued-approval cancellation is the current in-progress backfill on PR #172, branch `qa/p106-cancel-queued-approvals-mainline-v2`, head `64d36c267a7f7aba9da8064240806e96202505aa`.
+- P106 queued-approval cancellation is the current in-progress backfill on PR #172, branch `qa/p106-cancel-queued-approvals-mainline-v2`, head `8f7fa5ce66c7f9bf9d998aafd90a7931c780fdf5`.
 - P106's dedicated Ubuntu/Windows workflow passed on the preceding code head. A broader P069 Linux run exposed a temporary-directory cleanup race in a P030 test; the follow-up commit waits for the granted request's report callback. Exact-head reruns are pending.
 - Do not merge old PR #110 or superseded PR #171. Keep their history.
 - Current assistant profile/Persona changes remain restart-to-apply. No claim of live independent desktop conversation sessions is permitted.

@@ -4,7 +4,7 @@
 - Main: `6f0c739597f74b74cd75073974a2a48547e10c89`; latest merged patch: P161.
 - P161 PR #170 merged. Exact final head `14e21272d723d3ee833b6364bf7ea73ca9e0fd91` passed all 47 triggered workflows, including Qt queued delivery, P159 viseme routing, P156 Arabic transcript hints, P027–P030 UI capture, A02 and A03.
 - P160 PR #169 merged before P161. Its Windows test fixture cleanup and A02/A03 portable evidence are retained in the history.
-- P106 is being refreshed on PR #172, branch `qa/p106-cancel-queued-approvals-mainline-v2`, head `64d36c267a7f7aba9da8064240806e96202505aa`. It is not merged. PR #110 is stale; PR #171 is superseded. Preserve both for history.
+- P106 is being refreshed on PR #172, branch `qa/p106-cancel-queued-approvals-mainline-v2`, head `8f7fa5ce66c7f9bf9d998aafd90a7931c780fdf5`. It is not merged. PR #110 is stale; PR #171 is superseded. Preserve both for history.
 - P106 implementation: queued-only cancellation with a runtime-scoped batch action, confirmation UI, active-prompt protection and promotion-race protection. First dedicated Ubuntu/Windows P106 runs passed. A P069 Linux regression exposed a P030 test cleanup race; the second granted request now waits for its report callback. The exact-head rerun is pending.
 - Assistant identity, Persona and Avatar remain independent. ALFRED is the default; JARVIS and other profiles remain independently available. Current profile/Persona changes are restart-to-apply.
 - Multi-recipient tasks are independent per recipient with separate consent. No automatic result sharing or shared private context is allowed.
