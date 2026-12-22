@@ -5,6 +5,7 @@ import hashlib
 import os
 import shutil
 import tempfile
+import stat
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -62,6 +63,21 @@ class StorageMigrationService:
         return parent == child or parent in child.parents
 
     @staticmethod
+    def _reject_symlink_components(path: Path) -> None:
+        absolute = Path(os.path.abspath(path))
+        current = Path(absolute.anchor)
+        for part in absolute.parts[1:]:
+            current = current / part
+            try:
+                info = current.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError as exc:
+                raise StorageMigrationError("Could not inspect a storage path component") from exc
+            if stat.S_ISLNK(info.st_mode):
+                raise StorageMigrationError("Storage paths cannot traverse symbolic links")
+
+    @staticmethod
     def _scan(source: Path):
         if not source.exists():
             return [], 0
@@ -100,8 +116,10 @@ class StorageMigrationService:
         old_value = getattr(settings, field)
         if old_value is None:
             raise StorageMigrationError("The selected storage category has no configured source")
-        source = Path(old_value).expanduser().resolve(strict=False)
+        source = Path(old_value).expanduser().absolute()
         target = Path(destination).expanduser().absolute()
+        self._reject_symlink_components(source)
+        self._reject_symlink_components(target)
         if not target.is_absolute() or target == Path(target.anchor):
             raise ValueError("Destination must be a non-root absolute directory")
         target_parent = target.parent
