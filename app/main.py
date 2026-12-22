@@ -3378,6 +3378,7 @@ def main():
     holder: dict = {}
     runtime_stopped = threading.Event()
     restart_requested = threading.Event()
+    profile_restart_requested = threading.Event()
     close_requested = threading.Event()
     shutdown_retry_requested = threading.Event()
 
@@ -3391,6 +3392,27 @@ def main():
         ui.request_app_quit()
 
     ui.set_runtime_restart_handler(request_runtime_restart)
+
+    def request_profile_restart():
+        # The selected profile is already persisted. Stop the current live
+        # session first; the replacement process reads that profile at startup.
+        if runtime_stopped.is_set():
+            restart_requested.set()
+            ui.request_app_quit()
+            return True
+        jarvis = holder.get("jarvis")
+        if jarvis is None:
+            ui.write_log("ERR: Profile restart is unavailable before the assistant runtime starts.")
+            return False
+        profile_restart_requested.set()
+        if not jarvis.request_shutdown():
+            profile_restart_requested.clear()
+            ui.write_log("ERR: The current session could not schedule graceful shutdown.")
+            return False
+        ui.write_log("SYS: Stopping the current session safely before applying the selected assistant.")
+        return True
+
+    ui.set_profile_restart_handler(request_profile_restart)
 
     def request_runtime_close():
         # Qt's close event is held open until asyncio and owned resources stop.
@@ -3428,13 +3450,19 @@ def main():
             # run_runtime invokes this only after asyncio.run has unwound the
             # session TaskGroup, audio contexts and loop-owned background tasks.
             runtime_stopped.set()
-            ui.allow_runtime_close()
+            if profile_restart_requested.is_set():
+                restart_requested.set()
+            else:
+                ui.allow_runtime_close()
             ui.request_app_quit()
 
         def _report_runtime_failure(error: BaseException) -> None:
             # Root cancellation is a BaseException, not an ordinary Exception.
             # Report it only after asyncio.run has completed its cleanup.
             runtime_stopped.set()
+            if profile_restart_requested.is_set():
+                profile_restart_requested.clear()
+                ui.set_profile_restart_enabled(True)
             traceback.print_exception(type(error), error, error.__traceback__)
             if close_requested.is_set():
                 ui.allow_runtime_close()
@@ -3469,6 +3497,8 @@ def main():
         try:
             if jarvis is not None and not jarvis.finish():
                 restart_requested.clear()
+                profile_restart_requested.clear()
+                ui.set_profile_restart_enabled(True)
                 ui.show_content(
                     "Restart waiting for background cleanup",
                     "A background task is still stopping. No replacement process "
@@ -3491,6 +3521,8 @@ def main():
         except Exception as e:
             traceback.print_exc()
             restart_requested.clear()
+            profile_restart_requested.clear()
+            ui.set_profile_restart_enabled(True)
             ui.show_content(
                 "Restart could not start",
                 f"BATMAN could not start a replacement process ({type(e).__name__}).\n"

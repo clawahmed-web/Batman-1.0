@@ -85,5 +85,58 @@ class SafeRuntimeRestartTests(unittest.TestCase):
         self.assertIn("ui.root.mainloop()", source)
 
 
+    def test_pending_profile_has_a_confirmed_apply_and_restart_action(self):
+        source = (ROOT / "app" / "gui" / "window.py").read_text(encoding="utf-8")
+        self.assertIn('QPushButton("APPLY & RESTART", w)', source)
+        self.assertIn('setObjectName("applyAssistantProfileButton")', source)
+        self.assertIn("self._profile_apply_btn.setVisible(pending)", source)
+        self.assertIn("self._profile_apply_btn.clicked.connect(self._request_profile_restart)", source)
+        start = source.index("    def _request_profile_restart(")
+        end = source.index("    def _open_create_profile(", start)
+        method = source[start:end]
+        self.assertIn("QMessageBox.question(", method)
+        self.assertIn("QMessageBox.StandardButton.Yes", method)
+        self.assertIn("callable(callback)", method)
+        self.assertIn("accepted = callback()", method)
+        self.assertIn("if accepted is False:", method)
+
+    def test_ui_exposes_the_profile_restart_controller_and_recovery(self):
+        source = (ROOT / "app" / "ui.py").read_text(encoding="utf-8")
+        self.assertIn("def set_profile_restart_handler(self, callback)", source)
+        self.assertIn("self._win.on_profile_restart = callback", source)
+        self.assertIn("def set_profile_restart_enabled(self, enabled: bool)", source)
+        self.assertIn("self._win._profile_apply_btn.setEnabled(bool(enabled))", source)
+
+    def test_profile_restart_requests_graceful_shutdown_before_process_handoff(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        self.assertIn("profile_restart_requested = threading.Event()", source)
+        start = source.index("    def request_profile_restart():")
+        end = source.index("    ui.set_profile_restart_handler(request_profile_restart)", start)
+        callback = source[start:end]
+        self.assertIn("jarvis.request_shutdown()", callback)
+        self.assertIn("profile_restart_requested.set()", callback)
+        self.assertIn("return False", callback)
+        shutdown_start = source.index("        def _on_runtime_shutdown():")
+        shutdown_end = source.index("        def _report_runtime_failure", shutdown_start)
+        shutdown = source[shutdown_start:shutdown_end]
+        self.assertIn("if profile_restart_requested.is_set():", shutdown)
+        self.assertIn("restart_requested.set()", shutdown)
+        self.assertIn("ui.allow_runtime_close()", shutdown)
+        handoff = source[source.index("    while restart_requested.is_set():"):]
+        self.assertLess(handoff.index("jarvis.finish()"), handoff.index("_subprocess.Popen("))
+        self.assertLess(handoff.index("_run_exit_handlers()"), handoff.index("_subprocess.Popen("))
+
+    def test_profile_restart_failure_restores_the_apply_action(self):
+        source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+        failure_start = source.index("        def _report_runtime_failure(error: BaseException) -> None:")
+        runner_end = source.index("    threading.Thread(target=runner", failure_start)
+        failure = source[failure_start:runner_end]
+        self.assertIn("profile_restart_requested.clear()", failure)
+        self.assertIn("ui.set_profile_restart_enabled(True)", failure)
+        self.assertIn('"Restart waiting for background cleanup"', source)
+        self.assertIn('"Restart could not start"', source)
+        self.assertGreaterEqual(source.count("ui.set_profile_restart_enabled(True)"), 3)
+
+
 if __name__ == "__main__":
     unittest.main()
