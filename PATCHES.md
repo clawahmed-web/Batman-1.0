@@ -1797,3 +1797,14 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Known boundary: without locking the source filesystem, an external process can still mutate the source after the final scan. The patch narrows the race window and rejects all changes observed before publication; stronger cross-process write coordination remains a future enhancement.
 
 - Includes the P208.13 follow-up guard that rejects nested recovery source/destination paths, with a regression proving a nested destination cannot be used as a deletion target.
+
+
+## P208.15 — synchronize runtime after migration recovery activation (22 December 2026)
+- Branch: `qa/p208-15-recovery-runtime-sync`, stacked on P208.14 / PR #246.
+- Fixed a lifecycle gap in the P208.13 recovery UI: activating a verified destination updated the settings file, but the open settings dialog and owning main window could continue holding the old in-memory roots.
+- After an explicit recovery activation (or confirmation that the destination is already active), the dialog reloads the authoritative settings document, refreshes all path/quota/warning controls and its current-settings model, then closes with Accepted status. This intentionally routes through the existing main-window settings-accepted path, which rebuilds conversation/backup adapters and invalidates the archive store when its root changed.
+- Discard remains inside the dialog and does not alter settings or force a runtime rebind.
+- Added a regression check for the activation → settings reload → dialog model refresh → accepted-close ordering.
+- Added Ubuntu/Windows CI, compileall, and three repeated runs of the P208.5 quota/migration/archive tests plus P208.6–P208.15 migration/recovery regressions.
+- Exact-head CI and manual GUI acceptance are pending. No local test run is claimed.
+- Next: validate storage usage across all configured roots after recovery and ensure the review screen refreshes measurements after each explicit operation.
