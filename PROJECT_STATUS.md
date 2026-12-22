@@ -749,3 +749,15 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added Ubuntu/Windows CI with compileall and three repeated runs of quota, storage review, archive, migration, transfer, and recovery regressions.
 - Exact-head CI and manual GUI acceptance remain pending. No local test run is claimed.
 - Next: add explicit per-root manifest reconciliation for migration/recovery, showing verified copied bytes separately from active-root usage and retained-source bytes without double counting or deleting either copy.
+
+
+## P208.18 — migration source/destination manifest reconciliation (22 December 2026)
+- Branch: `qa/p208-18-migration-manifest-reconciliation`, stacked on P208.17 / PR #249.
+- Pending recovery inventory now measures the retained original source root and separately verifies the copied destination against the persisted recovery manifest (relative paths, file count, size, mtime and SHA-256).
+- Recovery records expose separate source-current and destination-verified file/byte totals. The destination manifest totals remain distinct from current source measurements; old retained roots are not counted as active configured Library quota usage.
+- The recovery chooser now displays both measurements and an explicit MANIFEST MATCH / REVIEW REQUIRED state.
+- If the destination no longer matches its manifest or either root cannot be safely inspected, activation and discard are blocked from this chooser. Both folders and the journal are preserved for manual review; no automatic cleanup is attempted.
+- Added tests for separate source/destination measurements, tampered destination fail-closed behavior, and UI blocking when verification fails.
+- Added Ubuntu/Windows CI with compileall and three repeated recovery, quota, archive, transfer and migration regression runs.
+- Exact-head CI and manual Windows/external-drive acceptance remain pending. No local test run is claimed.
+- Next: extend reconciliation to normal completed migrations, retaining a durable acceptance record so the user can compare active-root measurements with the verified copy manifest before manually reviewing the retained old source.
