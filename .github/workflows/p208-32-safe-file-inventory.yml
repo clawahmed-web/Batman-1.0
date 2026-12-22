@@ -1,11 +1,14 @@
 name: BATMAN P208.32 safe single-file storage inventory
 on:
   pull_request:
-    branches: [qa/p208-31-task-persistence-ownership-audit, qa/p208-32-safe-single-file-inventory]
+    branches: [qa/p208-31-task-persistence-ownership-audit, qa/p208-32-safe-single-file-inventory, qa/p208-36-task-bundle-inventory]
     paths:
       - "app/core/unified_storage_inventory.py"
       - "app/core/task_storage_roots.py"
       - "tests/test_p208_33_task_storage_roots.py"
+      - "app/core/task_bundle_review.py"
+      - "tests/test_p208_36_task_bundle_inventory.py"
+      - ".github/workflows/p208-36-task-bundle-inventory.yml"
       - "app/core/storage_quota.py"
       - "tests/test_p208_30_unified_storage_inventory.py"
       - ".github/workflows/p208-32-safe-file-inventory.yml"
