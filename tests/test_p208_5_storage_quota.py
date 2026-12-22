@@ -221,6 +221,36 @@ class StorageQuotaTests(unittest.TestCase):
         self.assertEqual(store.load("jarvis"), ())
 
 
+
+    def test_session_load_fails_closed_when_backup_root_is_replaced_by_symlink(self):
+        conversation_root = self.root / "Conversations"
+        backup_root = self.root.parent / "RecoveryBackups"
+        external = self.root.parent / "external-backups"
+        external.mkdir()
+        backup_manager = StorageQuotaManager(backup_root, 8192)
+        store = AssistantSessionStore(
+            conversation_root,
+            quota_manager=StorageQuotaManager(conversation_root, 8192),
+            backup_directory=backup_root,
+            backup_quota_manager=backup_manager,
+        )
+        session_registry = AssistantSessionRegistry(
+            lambda profile: profile == "jarvis",
+            max_sessions=8,
+            max_messages_per_session=20,
+            store=store,
+            restore_profiles=("jarvis",),
+        )
+        session_registry.create("jarvis", title="Symlink backup root")
+        import shutil
+        shutil.rmtree(backup_root)
+        try:
+            backup_root.symlink_to(external, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is not available")
+        with self.assertRaises(OSError):
+            store.load("jarvis")
+
     def test_legacy_backup_migration_copies_verifies_and_retains_source(self):
         conversation_root = self.root / "Conversations"
         backup_root = self.root.parent / "RecoveryBackups"
