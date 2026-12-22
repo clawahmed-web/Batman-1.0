@@ -1,3 +1,11 @@
+## P208.5 archive and verified migration integration
+- Added a per-conversation archive store separate from active session JSON and assistant memory. Archive entries retain the assistant display name and profile ID, conversation ID, title, timestamps, pin state and full transcript.
+- Archive writes use a temporary file, no-overwrite publication, quota reservation, reopen/validation, and comparison with the source session before success is returned.
+- Conversation deletion now offers **Archive then delete**, **Delete without archive**, or Cancel. If archiving fails, deletion remains blocked unless the user explicitly confirms proceeding without a backup.
+- Added archive search, restore with original conversation identity, Markdown export, and separately confirmed permanent archive deletion.
+- Storage Settings now permits one-at-a-time location migration using the existing copy/verify/switch service. Destination free space and category quota are checked first; every copied file is size/hash verified; source is retained. Conversation migration closes old views and reloads from the new root on next open.
+- Clear-history/assistant deletion archive prompts and full manual storage review remain outstanding.
+
 ## P208.5 first-run UI wiring
 - Added a first-run Library Storage dialog for conversation, deleted-archive and recovery-backup folders, each with a configurable quota.
 - The dialog displays measured usage and physical free space for each selected volume; quota warning threshold is configurable.
