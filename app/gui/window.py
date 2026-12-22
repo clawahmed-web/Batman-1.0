@@ -3864,6 +3864,9 @@ class MainWindow(QMainWindow):
         self._assistant_storage_quota_manager.set_quota(
             dialog.settings.conversation_quota_bytes
         )
+        self._assistant_storage_quota_manager.set_warning_ratio(
+            dialog.settings.warning_ratio
+        )
         hub = getattr(self, "_assistant_conversation_hub", None)
         if hub is not None:
             hub.refresh()
