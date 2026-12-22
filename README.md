@@ -4,10 +4,11 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 ## Current development state
 
-- Latest merged patch: **P173** / PR #188, merge `3897e717cb3512d610367d952af8e246619622f3`; exact-head validation **34/34 passed**.
+- Latest merged patch: **P173** / PR #188; exact-head validation **34/34 passed**.
 - P174–P181 are open as PRs #189–#196 in dependency order, covering audio, Persona/profile, Customize, plugins, permissions, memory and clipboard.
-- P182 / PR #197 covers remote phone pairing accessibility; a malformed test assertion was corrected and its workflow is pending.
-- P183 adds lock-screen accessibility on a branch stacked on P182.
+- P182 / PR #197: remote phone pairing accessibility; its malformed test assertion has been corrected.
+- P183 / PR #198: lock-screen accessibility.
+- P184: assistant HUD status accessibility, stacked on P183.
 - The approved **200-patch roadmap covers the complete BATMAN 1.0 product**, not only the interface.
 - Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain deferred and distinct from CI.
 - The interface remains under development. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
