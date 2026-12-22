@@ -72,6 +72,7 @@ jobs:
           from pathlib import Path
 
           names = [
+              "batman-p106-cancel-queued.yml",
               "batman-p133-viseme-interrupt-epoch.yml",
               "batman-p134-interruptible-output.yml",
               "batman-p135-output-stream-identity.yml",
@@ -97,7 +98,7 @@ jobs:
               "batman-p155-shutdown-contract-alignment.yml",
               "batman-p156-arabic-visemes.yml",
           ]
-          forbidden = ('"PATCHES.md"', '"NEXT_PATCH.md"')
+          forbidden = ('"PATCHES.md"', '"NEXT_PATCH.md"', '"HANDOFF.md"', '"PROJECT_STATUS.md"')
           failures = []
           for name in names:
               text = (Path(".github/workflows") / name).read_text(encoding="utf-8")

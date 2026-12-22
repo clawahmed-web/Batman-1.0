@@ -2,7 +2,7 @@
 
 - Active candidate: `qa/p208-27-ci-doc-trigger-scope`, stacked on P208.26 / PR #259.
 - CI audit found that the P133–P156 workflows included global `PATCHES.md` and `NEXT_PATCH.md` path filters. Each storage patch changed these shared files, causing 24 unrelated audio/shutdown workflows to queue.
-- Removed those documentation paths from the 22 workflows that contained them; the other two had no shared-document filters while retaining runtime/test/workflow-specific triggers.
+- Removed shared-document path filters from the affected workflows; unrelated approval-cancellation tests were also being queued by documentation-only changes while retaining runtime/test/workflow-specific triggers.
 - Added a focused workflow to verify the trigger cleanup. Already queued runs cannot be assumed cancelled; exact-head CI and follow-up fan-out inspection remain pending.
 
 # BATMAN 1.0 — P208.26 handoff

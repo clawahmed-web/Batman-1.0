@@ -13,10 +13,6 @@ on:
       - "tests/test_p034_agent_tasks_ui.py"
       - "tests/test_p153_ordinary_close_quiescence.py"
       - ".github/workflows/batman-p106-cancel-queued.yml"
-      - "NEXT_PATCH.md"
-      - "PATCHES.md"
-      - "HANDOFF.md"
-      - "PROJECT_STATUS.md"
       - "handoff/P106.md"
   push:
     branches: ["qa/p106-cancel-queued-approvals-mainline-v2"]
