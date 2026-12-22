@@ -4311,6 +4311,7 @@ class MainWindow(QMainWindow):
                 old_hub.close()
                 old_hub.deleteLater()
             self._assistant_session_registry = None
+            self._assistant_session_store = None
             self._assistant_conversation_service = None
             self._assistant_storage_quota_manager = StorageQuotaManager(
                 updated.conversation_root,
