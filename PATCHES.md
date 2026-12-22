@@ -1,5 +1,18 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
+- P170–P173 merged on main; P173 / PR #188 merge 3897e717cb3512d610367d952af8e246619622f3; 34/34 exact-head workflows passed.
+- P174–P181 open as PRs #189–#196 in dependency order.
+- P182–P186 open as PRs #197–#201 in dependency order.
+- P187 open as PR #202: keyboard accessibility for icon actions, routine/task rows and app tiles.
+- P188 active on qa/p188-first-boot-accessibility: first-run setup accessibility, optional Gemini credential explanation, checkable OS selection and explicit local-model continuation.
+- P001–P200 cover the entire BATMAN product, not just the interface.
+- Continue code/automated testing without waiting for physical-device acceptance. Do not claim owner-device acceptance from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
 - P170–P173 merged on main; P173 PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`, 34/34 exact-head workflows passed.
 - P174–P181 are open as PRs #189–#196 in dependency order.
 - P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
