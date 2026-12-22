@@ -146,3 +146,27 @@ A deeper pass inspected `clients/windows/README.md`, `clients/windows/Cargo.toml
 The Windows client is mature enough in architecture to justify an F0 compatibility spike, but BATMAN must not assume all four macOS modes are available on Windows. Initial integration should expose only the capabilities the Windows backend can demonstrate: Dry-run and app-bound Background mode. Keep Drive disabled until Freefall provides an explicit Windows consent UI and its own test coverage proves takeover/stop behavior in that mode. BATMAN's independent permission broker remains mandatory.
 
 No Windows executable was downloaded or launched during this source review. The CI workflow and tests were inspected, not rerun by this assessment.
+
+## Follow-up: MCP bridge and Windows control boundaries
+
+Inspected `src/freefall/mcp/__init__.py`, `src/freefall/safety/gate.py` and `clients/core/src/runner.rs`.
+
+- Freefall's MCP bridge has a Windows-specific local control channel: it reads an endpoint file containing a loopback port and a per-run token, then sends authenticated operations to the brain. On Unix it uses a local Unix socket.
+- HTTP MCP requires a bearer token of at least 32 printable ASCII characters and explicitly refuses a non-loopback host; the documented setup binds to `127.0.0.1`.
+- The MCP bridge can fall back to a local session when there is no active client. The README describes that state as dry-run only; BATMAN must not assume a live Windows desktop is attached just because the MCP server responds.
+- The MCP tool `freefall_run_task` returns a task ID; BATMAN must poll `freefall_task_status` and treat IDs as opaque and potentially unavailable after a brain restart. Unknown task IDs must never cause an automatic duplicate submission.
+- `freefall_set_mode` is intended to change mode only while idle; the MCP tool documentation says only the app can grant Drive consent.
+- The Windows runner rejects Drive mode with an explicit error because its headless binary has no app consent flow. Background mode is also rejected unless a specific `--private APP` target is supplied.
+- The Windows runner's default is Dry-run. Its live run asks for consent to named hosted recipients before the first frame; the client also reports which hosted services receive screen, text or audio.
+- The safety gate hard-denies dangerous shell text, asks for confirmation on destructive/close/send shortcuts, and asks on high-risk operations such as messages, deletion, payments and credentials. It still permits ordinary clicks and typing without a prompt, so BATMAN's stricter policy must be applied before Freefall receives a task.
+
+### Updated F0 go/no-go tests
+1. Start the Windows brain/client and MCP bridge in a disposable Windows VM; confirm `freefall_observe` returns the correct target and frame scope.
+2. Confirm no client attached means dry-run only and no input reaches the desktop.
+3. Run a `--private notepad` Background task and prove every frame and UI Automation read belongs to that exact process instance.
+4. Verify the password field is absent from accessibility values and cannot be targeted for element actions.
+5. Verify `freefall_stop` cancels an active task, the Esc-twice hook stops it, and the brain/client exit without orphan processes.
+6. Verify Drive mode is refused on Windows today; BATMAN must keep the Drive option disabled until an explicit Windows consent UI is implemented and tested.
+7. Verify MCP local transport cannot be reached from a non-loopback interface and the HTTP token is mandatory if HTTP is selected.
+
+These checks are proposed acceptance steps; they have not been run by BATMAN. The upstream CI coverage is strong evidence for the tested fixture path, not a substitute for this integration spike or owner-device acceptance.
