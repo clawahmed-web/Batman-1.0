@@ -362,7 +362,7 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
     def test_recovery_source_inventory_detects_removed_file(self):
         service, record, target, source = self._create_pending_recovery("recover-source-removed")
         source.unlink()
-        with self.assertRaisesRegex(StorageMigrationError, "Both original and copied storage folders"):
+        with self.assertRaisesRegex(StorageMigrationError, "Original source changed"):
             service.resolve_pending_recovery(record["recovery_id"], action="activate")
         self.assertTrue((target / source.name).exists())
         self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
