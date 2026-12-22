@@ -1,0 +1,34 @@
+name: BATMAN P186 file drop and camera accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/widgets.py"
+      - "tests/test_p186_file_drop_camera_accessibility.py"
+      - ".github/workflows/batman-p186-file-drop-camera-accessibility.yml"
+  push:
+    branches: ["qa/p186-file-drop-camera-accessibility"]
+permissions:
+  contents: read
+jobs:
+  file-and-camera:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat file and camera accessibility contracts
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p186_file_drop_camera_accessibility
+          done
