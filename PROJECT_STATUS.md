@@ -1,3 +1,10 @@
+## P208.5 — recovery-backup root integration (22 December 2026)
+- Recovery .bak snapshots are now stored in the configured Backups root, separate from live conversation files.
+- Independent live/backup quota reservations prevent a failed backup write from committing a new live snapshot or leaving mutated in-memory session state.
+- Load recovers from the selected backup root; profile tombstones prevent stale external backups from resurrecting deleted profiles.
+- Backup-root migration is wired into Settings and causes the live session adapter to be rebuilt after the verified copy.
+- Current P208.5 test matrix: 132 methods per pass, three passes on each of Ubuntu and Windows (792 total executions). Exact-head CI is pending.
+
 - First-run storage path inspection now rejects symlinked parent components as well as a symlinked target directory; regression coverage added.
 ## P208.5 follow-up hardening (22 December 2026)
 - Fixed the P206 AST test defect that caused the latest P208.4 CI failure on both Ubuntu and Windows; the fix is present on the P208.4 base and P208.5 stack.
