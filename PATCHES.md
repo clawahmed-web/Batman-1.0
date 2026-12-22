@@ -1673,3 +1673,12 @@ Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit A
 - Recovery follow-up: the first explicit save after an interrupted clear completes a fresh dual-snapshot commit and removes the clear marker without restoring the old transcript; a dedicated regression covers this path.
 
 - Additional boundary coverage: a failed clear-marker commit leaves both prior snapshots untouched, and a marker for one assistant profile cannot hide another profile's sessions.
+
+
+## P208.6 — verified selected storage-item transfer (22 December 2026)
+- Branch: `qa/p208-6-selected-item-transfer`, stacked on P208.5 / PR #237. Keep the dependency order; do not merge this branch ahead of P208.5 and its persistence parents.
+- Added `StorageItemTransferService` for an explicitly selected regular file from configured managed roots. The caller must provide the exact source and destination; the service never chooses or deletes items automatically.
+- Copy/move validates absolute paths, rejects symlinked path components and non-regular sources, checks destination free space, optionally reserves destination quota, stages in the destination directory, verifies size and SHA-256, and publishes without overwriting an existing destination.
+- Move removes the original only after verified publication. If source removal fails, both copies remain and the result reports that the source was retained. Failures before publication preserve the original and clean staging files.
+- Added 13 focused regression methods for copy, move, overwrite refusal, traversal, managed-root boundaries, symlinks, quota exhaustion, source mutation and failed publication. A dedicated Ubuntu/Windows workflow compiles the app and repeats this suite three times.
+- Scope boundary: this patch adds the tested transfer engine only. The Manage Storage UI does not yet expose item-level copy/move/export actions; that integration remains a required follow-up. No exact-head CI result is claimed until GitHub Actions completes.
