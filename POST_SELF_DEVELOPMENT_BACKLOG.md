@@ -6,11 +6,12 @@ Ordering rule: **every item in this document starts only after the Self-Developm
 
 ## Baseline and no-duplication rules
 
-- The current mainline contains the earlier 200-patch programme and the VRM work through P120. P121–P125 are currently separate stacked pull requests; they must be reviewed and integrated in dependency order before dependent work is based on them.
-- P126's audio-to-browser viseme transport bridge is already the next identified VRM integration gap. It is not renumbered here.
+- The integrated mainline is P173. P174–P199 are an ordered interface/accessibility stack; P200–P208 add profile-isolated interactive sessions, provider routing, independent Qt conversation windows, search/rename, pinning, export, capacity feedback, clear-history and explicit local persistence. Those active patches must be accepted in dependency order before dependent work is based on them.
+- P121–P159 audio/VRM lifecycle, browser viseme transport, interruption, reconnect and graceful-shutdown work is already present in the integrated feature history; do not recreate it. P126 is not an outstanding next gap.
 - Existing foundations include agent messaging/dispatch, task tickets, independent approvals, scoped consent, concurrent delegated tasks, isolated assistant memories, phone-audio dashboard paths, profile voices, Persona separation, VRM motion, rig diagnostics and accessory editing. New patches must extend those foundations rather than recreate them.
 - Air Gestures already appear in `handoff/MARK-CAPABILITIES.md`, but no dedicated numbered patch was found in the reviewed mainline register. P217 formalizes that existing planned capability; it is not a newly invented feature.
-- Do not claim live profile switching, simultaneous interactive desktop sessions, physical Android acceptance, production 3D scanning, or hardware holography until the specific acceptance evidence exists.
+- P200–P208 now provide the code foundation for independent interactive sessions, including modeless Qt windows, but the ordered PR stack and owner-device acceptance are still pending. The current profile selector remains restart-to-apply. P218 must build on the existing session/window infrastructure and implement live runtime profile handoff without recreating session storage or conversation windows.
+- Do not claim physical Android acceptance, production 3D scanning, or hardware holography until the specific acceptance evidence exists.
 - Persona, assistant identity, avatar, voice, memory and permissions remain separate. Private memories and conversations never become shared by default.
 
 ## Numbered additions — execute only after the Self-Development Engine
@@ -38,7 +39,7 @@ Ordering rule: **every item in this document starts only after the Self-Developm
 | Patch | Title | Scope and acceptance boundary |
 |---|---|---|
 | P217 | Air Gestures & Hand Tracking Controls | Implement the already-listed opt-in camera gesture controls: pinch/select, two-hand scale, wrist rotation and open-palm cancel. Include camera permission, visible tracking state, calibration, false-trigger handling, low-light fallback and immediate disable. |
-| P218 | Live Profile Switching & Concurrent Assistant Sessions | Move beyond the current restart-to-apply selector only if the runtime can isolate model, voice, avatar, memory and task state per session. Test rapid switching, parallel sessions, crashes and zero cross-profile leakage. |
+| P218 | Live Assistant Profile Switching & Runtime Handoff | Move beyond the current restart-to-apply selector by switching the active assistant within the existing P200–P208 session/window architecture. Preserve each profile's model, voice, avatar, Persona, memory, permissions and task state. Do not recreate session registries or conversation windows. Test rapid switches, concurrent sessions, provider failure, shutdown and zero cross-profile leakage. |
 | P219 | Live Workspace Layout Editor | Add drag/resize/docking, per-assistant layouts, undo/redo, reset and persistence. Preserve keyboard navigation, compact layouts and a recovery layout if saved geometry becomes unusable. |
 | P220 | Full Avatar Appearance Editor | Extend beyond the existing VRM preview/accessory catalog to supported body, face, hair, clothing and material customization. Keep edits reversible, model-compatible and per-assistant; unsupported rigs must fail gracefully. |
 
