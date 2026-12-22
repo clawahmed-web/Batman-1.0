@@ -1,3 +1,10 @@
+## P208.5 — legacy recovery backup migration (22 December 2026)
+- On startup, legacy .json.bak snapshots still located beside live conversation snapshots are copied to the configured Backups root.
+- Each candidate is checked for regular-file status, profile identity, snapshot schema and decoded content; destination bytes and decoded sessions are verified after copy.
+- Migration is idempotent, refuses conflicting destinations, respects the Backups quota, skips profiles protected by deletion/clear markers, and never deletes the original legacy copy.
+- If migration is blocked by quota, permissions or a conflict, startup warns the user while retaining source copies and allowing readable primary conversations to open.
+- P208.5 regression matrix now has 135 test methods per pass, repeated three times on Ubuntu and Windows (405 per OS; 810 total executions).
+
 ## P208.5 — separate recovery-backup root (22 December 2026)
 - Recovery snapshots now use the user-selected Backups folder rather than placing .bak files beside live conversation snapshots. The default adapter remains backward-compatible when no separate backup root is supplied.
 - The live conversation root and recovery-backup root have independent quota managers. Snapshot rotation reserves both before writing; if backup capacity is insufficient, the live snapshot and in-memory session remain unchanged.
