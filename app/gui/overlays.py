@@ -2530,6 +2530,8 @@ class ClipboardPanel(QWidget):
                 border-radius: 0px;
             }}
         """)
+        self.setAccessibleName("Clipboard quick actions")
+        self.setAccessibleDescription("Review a short preview of copied text and send it to the active assistant for translation, summarization, explanation or grammar correction.")
         self.setFixedWidth(self._W)
         self._clip_text = ""
 
@@ -2539,10 +2541,14 @@ class ClipboardPanel(QWidget):
 
         hdr = QHBoxLayout(); hdr.setSpacing(4)
         icon_lbl = QLabel("◈  CLIPBOARD DETECTED")
+        icon_lbl.setAccessibleName("Clipboard text detected")
+        icon_lbl.setAccessibleDescription("A preview of copied text is available for one of the quick assistant actions.")
         icon_lbl.setFont(hud_font(7, QFont.Weight.Bold))
         icon_lbl.setStyleSheet(f"color: {C.ACC2}; background: transparent;")
         hdr.addWidget(icon_lbl); hdr.addStretch()
         x_btn = QPushButton("✕")
+        x_btn.setAccessibleName("Dismiss clipboard quick actions")
+        x_btn.setAccessibleDescription("Close this clipboard panel without sending the copied text to the assistant.")
         x_btn.setFixedSize(16, 16)
         x_btn.setFont(hud_font(8))
         x_btn.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent; border: none;")
@@ -2552,6 +2558,8 @@ class ClipboardPanel(QWidget):
         lay.addLayout(hdr)
 
         self._preview = QLabel()
+        self._preview.setAccessibleName("Copied text preview")
+        self._preview.setAccessibleDescription("Shows a shortened preview of the copied text. The quick action sends the selected text excerpt to the active assistant.")
         self._preview.setFont(hud_font(8))
         self._preview.setStyleSheet(f"""
             color: {C.TEXT}; background: {C.PANEL2};
@@ -2572,6 +2580,13 @@ class ClipboardPanel(QWidget):
             ("FIX",       "Fix grammar and spelling: {text}"),
         ]:
             b = QPushButton(label)
+            b.setAccessibleName(f"{label.title()} copied text")
+            b.setAccessibleDescription(
+                {"TRANSLATE": "Send the copied text to the active assistant and ask for an English translation.",
+                 "SUMMARISE": "Send the copied text to the active assistant and ask for a concise summary.",
+                 "EXPLAIN": "Send the copied text to the active assistant and ask for an explanation.",
+                 "FIX": "Send the copied text to the active assistant and ask for grammar and spelling corrections."}[label]
+            )
             b.setFixedHeight(22)
             b.setFont(hud_font(7, QFont.Weight.Bold))
             b.setCursor(Qt.CursorShape.PointingHandCursor)
