@@ -1,3 +1,10 @@
+## P208.5 — separate recovery-backup root (22 December 2026)
+- Recovery snapshots now use the user-selected Backups folder rather than placing .bak files beside live conversation snapshots. The default adapter remains backward-compatible when no separate backup root is supplied.
+- The live conversation root and recovery-backup root have independent quota managers. Snapshot rotation reserves both before writing; if backup capacity is insufficient, the live snapshot and in-memory session remain unchanged.
+- Recovery loads from the separate backup root when the primary snapshot is corrupt or missing. Profile deletion commits the live-root tombstone first, then removes both primary and external backup copies, preventing recovery resurrection.
+- Changing the recovery-backup folder triggers a verified migration and rebuilds the session store against the new root; the old folder is retained.
+- P208.5 matrix: 132 test methods per pass, repeated three times on Ubuntu and Windows (396 per OS; 792 total method executions).
+
 - First-run storage path inspection now rejects symlinked parent components as well as a symlinked target directory; regression coverage added.
 ## P208.5 follow-up hardening (22 December 2026)
 - Fixed P206's AST regression test: its class filter referenced the comprehension variable before binding. This was the cause of the P208.4 Ubuntu/Windows CI failure; the correction is committed on both the P208.4 base branch and the P208.5 branch.
