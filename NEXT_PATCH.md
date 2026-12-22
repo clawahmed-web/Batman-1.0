@@ -1,3 +1,17 @@
+# BATMAN 1.0 — continuation pointer (22 December 2026)
+
+## Current state
+- Mainline remains P173; P174–P199 and P200–P207 remain ordered, unmerged dependency stacks.
+- P202–P207 exact-head CI was still queued at the last check; no green claim or merge.
+- P208 adds an explicit local session-store adapter on top of P207. It is not wired into startup; session persistence is not yet enabled in the running app.
+
+## Next steps
+1. Verify exact-head Windows/Ubuntu CI for P202–P208 and repair failures before merging in dependency order.
+2. Review P208 storage validation and privacy limits; plaintext snapshots are not encrypted.
+3. Implement explicit persistence settings, retention controls, restore confirmation and registry integration only after the adapter is accepted.
+4. Keep owner-device Windows GUI acceptance separate from automated CI.
+5. Continue the full product roadmap, not UI-only work. Keep the autonomous self-development engine deferred until the user-facing interface is complete and user-accepted.
+
 # BATMAN 1.0 — next verified continuation (22 December 2026)
 
 ## Current state
