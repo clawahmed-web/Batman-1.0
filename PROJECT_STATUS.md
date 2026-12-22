@@ -9,11 +9,12 @@
 ## Active development
 - P173 / PR #188: provider panel accessibility; final portable-build check pending.
 - P174 / PR #189: audio device panel accessibility; corrected metadata ownership and exact-head CI running.
-- P175 / PR #190: Persona/profile dialog accessibility; Qt runtime dependencies included in CI.
+- P175 / PR #190: Persona/profile dialog accessibility; Qt runtime dependencies installed in CI.
 - P176 / PR #191: Customize Assistant accessibility and keyboard hue wheel.
 - P177 / PR #192: Plugin Manager accessibility and state-aware toggles.
 - P178 / PR #193: permission and confirmation UI accessibility.
-- P179: memory viewer accessibility.
+- P179 / PR #194: memory viewer accessibility.
+- P180: clipboard quick actions accessibility.
 
 ## Whole-product scope
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
