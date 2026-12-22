@@ -169,6 +169,17 @@ class StorageQuotaTests(unittest.TestCase):
         with self.assertRaises(OSError):
             manager.snapshot()
 
+
+    def test_symlinked_library_parent_fails_closed(self):
+        parent_link = Path(self.temp.name) / "linked-parent"
+        try:
+            parent_link.symlink_to(self.temp.name, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is not available")
+        manager = StorageQuotaManager(parent_link / "library", 100)
+        with self.assertRaises(OSError):
+            manager.snapshot()
+
     def test_missing_library_root_is_a_valid_empty_library(self):
         missing = Path(self.temp.name) / "not-created-yet"
         manager = StorageQuotaManager(missing, 123)
