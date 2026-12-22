@@ -1,13 +1,4 @@
-## P191 — active development
-- P191: selection-aware enablement and accessible guidance for task actions (cancel, retry, interrupted resubmission, result share, record delete, pending-share revoke, queued-approval cancel).
-- Branch: qa/p191-task-action-availability; PR #206 stacked on P190 / PR #205. Preserve the P174–P190 dependency chain.
-- Focused status-gating tests and Ubuntu/Windows three-repeat CI are committed; exact-head CI is pending.
-- UI gating is not a security boundary: existing handlers retain their final validation and confirmation requirements.
-
-## P190 — predecessor
-- P190 adds accessible text and descriptions for dynamic task batches, task-history rows and result-sharing audit entries.
-- PR #205 remains open and stacked on P189 / PR #204. Its exact-head workflows are queued; no pass is claimed.
-- Metadata excludes task instructions and result contents.
+# BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Mainline
 P170–P173 are merged on main. P173 merge: 3897e717cb3512d610367d952af8e246619622f3; 34/34 exact-head workflows passed.
