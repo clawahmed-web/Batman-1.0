@@ -143,6 +143,9 @@ class MainWindow(QMainWindow):
         self._agent_dispatcher = None
         self._agent_task_panel = None
         self._assistant_session_registry = None
+        self._assistant_storage_settings = None
+        self._assistant_storage_settings_store = None
+        self._assistant_storage_quota_manager = None
         self._assistant_conversation_service = None
         self._assistant_conversation_hub = None
         self._assistant_conversation_windows = {}
