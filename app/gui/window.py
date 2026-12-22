@@ -3450,10 +3450,26 @@ class MainWindow(QMainWindow):
         self._centre_overlay(ov)
         self._audio_overlay = ov            # keep a reference so it isn't GC'd
 
+    def _request_audio_reconnect(self, settings_label: str) -> bool:
+        """Request runtime audio reconfiguration without leaking callback errors into Qt."""
+        callback = self.on_audio_device_change
+        if not callable(callback):
+            self._log.append_log(
+                f"SYS: {settings_label} saved; reconnect is unavailable."
+            )
+            return False
+        try:
+            callback()
+        except Exception as exc:
+            self._log.append_log(
+                f"ERR: {settings_label} saved, but reconnect request failed — {exc}"
+            )
+            return False
+        self._log.append_log(f"SYS: {settings_label} saved — reconnecting.")
+        return True
+
     def _on_audio_devices_applied(self):
-        self._log.append_log("SYS: Audio devices updated.")
-        if self.on_audio_device_change:
-            self.on_audio_device_change()
+        self._request_audio_reconnect("Audio devices")
 
     # ── Engine & providers ───────────────────────────────────────────────────
 
@@ -3486,9 +3502,7 @@ class MainWindow(QMainWindow):
         transcript across such a rebuild through session resumption, and one
         path that is known to work is better than two that look alike."""
         self._refresh_identity_rows()
-        self._log.append_log("SYS: Engine settings saved — reconnecting.")
-        if self.on_audio_device_change:
-            self.on_audio_device_change()
+        self._request_audio_reconnect("Engine settings")
 
     # ── Memory panel ─────────────────────────────────────────────────────────
 
