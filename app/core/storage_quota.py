@@ -187,9 +187,18 @@ class StorageQuotaManager:
         with self._lock:
             return tuple(sorted(self._walk(), key=lambda item: (-item.size_bytes, item.relative_path)))
 
+    def usage_by_category(self) -> dict[str, int]:
+        """Return measured bytes grouped by top-level library category."""
+        with self._lock:
+            totals: dict[str, int] = {}
+            for item in self._walk():
+                totals[item.category] = totals.get(item.category, 0) + item.size_bytes
+            return dict(sorted(totals.items(), key=lambda pair: (-pair[1], pair[0])))
+
     def snapshot(self) -> StorageUsage:
         with self._lock:
-            used = sum(item.size_bytes for item in self._walk())
+            entries = self._walk()
+            used = sum(item.size_bytes for item in entries)
             remaining = max(0, self._quota_bytes - used - self._reserved_bytes)
             ratio = (used + self._reserved_bytes) / self._quota_bytes
             return StorageUsage(
