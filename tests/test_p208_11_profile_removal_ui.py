@@ -1,0 +1,49 @@
+"""P208.11 desktop custom-profile removal integration guard tests."""
+import unittest
+from pathlib import Path
+
+
+class ProfileRemovalUiIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.root = Path(__file__).resolve().parents[1]
+        cls.window = (cls.root / "app/gui/window.py").read_text(encoding="utf-8")
+        cls.overlays = (cls.root / "app/gui/overlays.py").read_text(encoding="utf-8")
+
+    def test_profile_selector_has_accessible_remove_control(self):
+        self.assertIn('QPushButton("−", w)', self.window)
+        self.assertIn('setObjectName("removeAssistantProfileButton")', self.window)
+        self.assertIn("self._remove_profile_btn.clicked.connect(self._remove_assistant_profile)", self.window)
+
+    def test_builtins_and_active_runtime_profiles_are_protected(self):
+        self.assertIn('profile_id not in builtins', self.window)
+        self.assertIn('profile_id not in active_ids', self.window)
+        self.assertIn('profile_id in {get_active_profile().id, runtime_profile().id}', self.window)
+
+    def test_open_conversation_windows_and_active_task_tickets_block_removal(self):
+        self.assertIn('self._assistant_conversation_windows.values()', self.window)
+        self.assertIn('if session is not None and session.profile_id == candidate_id:', self.window)
+        self.assertIn('not row[1].future.done()', self.window)
+        self.assertIn('if recipient == candidate_id and not ticket.future.done():', self.window)
+
+    def test_recovery_backups_are_copied_outside_managed_roots(self):
+        self.assertIn('StorageItemTransferService(roots)', self.window)
+        self.assertIn('operation="copy"', self.window)
+        self.assertIn('Recovery backups must be copied outside the managed conversation and backup folders.', self.window)
+
+    def test_task_metadata_is_exported_and_original_database_retained(self):
+        self.assertIn('task_store.export_profile_metadata(candidate_id)', self.window)
+        self.assertIn('The original task database records were retained.', self.window)
+        self.assertIn('active_result_share_count', self.window)
+
+    def test_successful_removal_unregisters_dispatch_and_refreshes_registry(self):
+        self.assertIn('self._agent_task_runtime.hub.unregister(profile_id)', self.window)
+        self.assertIn('self._agent_dispatcher.forget_profile_context(profile_id)', self.window)
+        self.assertIn('self._assistant_session_registry.refresh_profile_catalog(remaining_profiles.keys())', self.window)
+
+    def test_create_profile_copy_explains_reviewed_removal(self):
+        self.assertIn('can be removed later from the assistant selector', self.overlays)
+
+
+if __name__ == "__main__":
+    unittest.main()
