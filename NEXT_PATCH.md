@@ -1,24 +1,23 @@
 # BATMAN 1.0 — next patch and continuation
 
 ## Verified baseline — 22 December 2026
-- Main head: `0a1ac86c0297d1ffbeb9be778bc29242d7b394db`; latest merged patch: P162.
-- P106 PR #172 merged after all 62 exact-head pull-request workflows passed.
-- P162 PR #173 merged as `0a1ac86c0297d1ffbeb9be778bc29242d7b394db`; all 46 exact-head pull-request workflows passed, including P148 Ubuntu/Windows safe-restart and P111/P153/A02/A03 compatibility checks.
-- P162 adds a confirmed graceful APPLY & RESTART path for a selected assistant, reusing the existing shutdown and process handoff implementation.
-- Profile/Persona edits are still restart-scoped; no live identity switch or multiple independent desktop chat sessions are claimed.
-- P163 is active on `qa/p163-profile-edits-apply-restart`. It closes a verified gap: editing the active profile's name, Persona instructions or Persona library reference changes the saved profile while the existing apply button only checks whether the selected profile ID differs from the running ID.
-- P163 will compare the complete persisted Profile record with the process-frozen Profile snapshot, refresh the pending indicator after selection and profile edits, and guard the apply action using the same comparison.
-- No fixed interface-only patch count is documented. Use the approved 200-patch roadmap and verify each feature in source and tests.
+- Main head: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`; latest merged patch: P163.
+- P163 PR #174 merged after all 48 exact-head pull-request workflows passed with zero failures, including P163 Ubuntu/Windows focused tests, A02, A03 and P027–P030 actual UI capture.
+- P163 ensures active assistant profile edits (display name, Persona instructions and saved Persona reference) correctly expose APPLY & RESTART by comparing the full persisted Profile with the process-frozen snapshot.
+- P164 is active on `qa/p164-profile-edit-name-uniqueness`: align edit-time assistant display-name validation with creation-time validation. Duplicate names are compared case-insensitively, the profile being edited is excluded, and failed edits must not persist any field.
+- No fixed interface-only patch count is documented. Use the approved 200-patch roadmap and verify every feature in source and tests.
 - User-facing interface acceptance is not complete. Autonomous Self-Development Engine remains deferred.
 
 ## Current patch
-**P163 — detect edits to the active assistant profile.** Keep profile identity frozen for the current process. When the persisted profile differs in any field from the process snapshot, expose APPLY & RESTART. Do not switch assistant identity mid-conversation.
+**P164 — enforce unique assistant display names during edits.** Reject a rename that collides with any other built-in or custom profile, preserve the current profile's own name when editing its other fields, and leave storage unchanged on rejection.
 
 ## Required delivery gates
 - Separate source implementation, executable tests, compile/lint, build, exact-head CI, merge and owner-device acceptance.
 - Maintain a numbered patch handoff with objective, changed files, test evidence, limitations and rollback.
 - Update PATCHES.md, NEXT_PATCH.md, HANDOFF.md and PROJECT_STATUS.md.
 - Preserve Persona/Avatar/assistant identity separation, independent task contexts and explicit approval for sensitive actions.
+
+> Historical ledger below: retain for traceability; the dated status snapshots below are superseded by the verified continuation block above.
 
 > Historical ledger below: retain for traceability; the dated status snapshots below are superseded by the verified continuation block above.\n\n# BATMAN 1.0 — current continuation pointer (21 December 2026)
 

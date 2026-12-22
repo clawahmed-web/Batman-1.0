@@ -1,22 +1,21 @@
 # BATMAN 1.0 — implementation and verification ledger
 
 ## Verified continuation state — 22 December 2026
-- Main: `0a1ac86c0297d1ffbeb9be778bc29242d7b394db`; latest merged patch: P162.
-- P161 PR #170 merged before P162; its exact final head passed 47 triggered workflows.
-- P106 queued-only approval cancellation refresh PR #172 merged into main as part of the P106 integration commit; its exact head passed all 62 pull-request workflows, including the dedicated Ubuntu/Windows suite and P030/P034/P069/P103/P153 compatibility coverage.
-- P162 PR #173 merged as `0a1ac86c0297d1ffbeb9be778bc29242d7b394db`. Its exact head passed all 46 triggered pull-request workflows. Dedicated P148 safe-runtime-restart jobs passed on Ubuntu and Windows; P111 responsive header, P153 graceful close, P027–P030 UI capture, A02 Windows source, and A03 portable clean-launch jobs also passed.
-- P162 adds a confirmed APPLY & RESTART action for a selected assistant. It reuses the guarded P148/P153 shutdown and process handoff path; explicit window close cancels a pending profile restart. It does not implement live identity switching or multiple independent desktop chat sessions.
-- P163 is active on `qa/p163-profile-edits-apply-restart`. It fixes the case where editing the currently running assistant's display name, Persona text or saved Persona reference changes the persisted profile but the apply/restart button remains hidden because the stable profile ID did not change.
-- Assistant identity, Persona and Avatar remain independent. ALFRED is the default; JARVIS and other profiles remain independently available. Profile/Persona changes remain restart-to-apply.
-- Multi-recipient tasks remain independent per recipient with separate consent; no automatic result sharing or shared private context is allowed.
-- The approved project roadmap is 200 patches. No fixed interface-only patch count is verified.
-- End-to-end user acceptance remains incomplete. Autonomous Self-Development Engine is deferred until the user-facing interface is complete and accepted.
+- Main: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`; latest merged patch: P163.
+- P163 PR #174 merged after all 48 exact-head pull-request workflows passed with zero failures, including focused Ubuntu/Windows tests, A02, A03 and actual UI capture.
+- P163 closes the active-profile edit gap: the full persisted Profile is compared with the process-frozen runtime snapshot, so name, Persona text and saved Persona-reference edits expose APPLY & RESTART.
+- P164 is active on `qa/p164-profile-edit-name-uniqueness`. It aligns `edit_profile()` with `create_profile()` by rejecting case-insensitive duplicate assistant display names, excluding the profile being edited. Rejected edits must leave the saved registry byte-for-byte unchanged.
+- Persona, Avatar and assistant identity remain independent; each assistant's memory remains separate. Multi-recipient requests retain independent consent and private contexts.
+- The approved roadmap is 200 patches; no fixed interface-only patch count is verified.
+- End-to-end user acceptance remains incomplete. Autonomous Self-Development Engine is deferred until interface completion and acceptance.
 - Keep CI, portable packaging, owner-device installation, physical audio/Android pairing and browser/WebGL/VRM quality as separate acceptance states.
 
 ## Current next work
-1. Complete exact-head P163 Ubuntu/Windows tests and relevant compatibility workflows.
-2. Merge P163 only after every required exact-head check succeeds.
-3. Continue the user-facing interface roadmap with a source-and-test-verified gap. Do not start the autonomous self-development engine before interface acceptance.
+1. Complete exact-head P164 Ubuntu/Windows tests and profile/Persona/restart compatibility checks.
+2. Merge P164 only after every required check succeeds.
+3. Continue source/test-based interface work; keep owner-device acceptance distinct from CI.
+
+> Historical ledger below: retain for traceability; older dated status snapshots are superseded by this verified continuation block.
 
 > Historical ledger below: retain for traceability; older dated status snapshots are superseded by this verified continuation block.
 

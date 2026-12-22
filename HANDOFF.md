@@ -1,23 +1,22 @@
 # BATMAN 1.0 — verified continuation state (22 December 2026)
 
 - Repository: `clawahmed-web/Batman-1.0`; integration baseline: `main`.
-- Main head: `0a1ac86c0297d1ffbeb9be778bc29242d7b394db`; latest merged patch: P162.
-- P106 PR #172 merged after 62 exact-head pull-request workflows passed.
-- P162 PR #173 merged as `0a1ac86c0297d1ffbeb9be778bc29242d7b394db`; all 46 exact-head pull-request workflows passed, including dedicated P148 Ubuntu/Windows safe-restart, P111 responsive header, P153 graceful close, P027–P030 UI capture, A02 Windows source and A03 portable clean launch.
-- P162 implements confirmed APPLY & RESTART for a pending assistant profile selection. It gracefully stops the runtime and reuses the existing guarded process handoff. Explicit close cancels the pending restart. It does not implement live identity switching or multiple independent desktop conversations.
-- P163 is active on `qa/p163-profile-edits-apply-restart`; exact head is recorded in the PR after creation.
-- P163 fixes a verified UI gap: the pending indicator was based only on `selected.id != runtime_profile().id`. Editing the running assistant's name, Persona instructions or saved Persona reference leaves the ID unchanged, so the existing APPLY & RESTART action stayed hidden despite changed persisted settings.
-- P163 compares the full persisted Profile dataclass with the process-frozen runtime Profile. The same comparison drives startup visibility, selection changes, profile editor refresh and the restart guard.
-- Assistant identity, Persona and Avatar remain separate. Each assistant keeps its own memory. No shared memory, shared conversation or automatic result forwarding is implied by multi-recipient task delegation.
-- The approved roadmap is 200 patches. No fixed interface-only patch count is verified.
-- End-to-end interface acceptance is incomplete. Owner-device Windows, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- Main head: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`; latest merged patch: P163.
+- P163 PR #174 merged as `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2` after all 48 exact-head pull-request workflows passed, with zero failures. This included the dedicated P163 Ubuntu/Windows tests, A02 Windows source Alpha, A03 portable Alpha and P027–P030 actual UI capture.
+- P163 compares the complete persisted assistant Profile with the process-frozen runtime Profile. Editing the active assistant's display name, Persona instructions or saved Persona reference now exposes APPLY & RESTART and uses the same full-profile comparison in the action guard. The current process identity remains frozen until graceful restart.
+- P164 is active on `qa/p164-profile-edit-name-uniqueness`. It closes a verified validation gap: `create_profile()` rejects case-insensitive duplicate display names, but `edit_profile()` did not. P164 applies the same uniqueness rule during edits, excluding the profile being edited, and rejects duplicates before writing the registry.
+- Assistant identity, Persona and Avatar remain separate. Each assistant keeps its own memory. Multi-recipient delegation does not imply shared memory, shared conversation or automatic result forwarding.
+- The approved roadmap is 200 patches; no fixed interface-only patch count is verified.
+- End-to-end interface acceptance remains incomplete. Owner-device Windows, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
 - Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and accepted.
 
 ## Immediate continuation
-1. Validate P163's five profile-state unit tests and three UI contract tests on Ubuntu and Windows, repeated three times.
-2. Run P148 safe restart, P067 Persona editor and P111 responsive header compatibility regressions on both platforms.
-3. Inspect all exact-head PR checks; fix failures without weakening behavior assertions.
-4. Merge only after all required checks pass, then select the next real interface gap from source/tests and roadmap.
+1. Validate P164 duplicate-name rejection, same-profile edits, unique renames and no-partial-write behavior on Ubuntu and Windows, repeated three times.
+2. Run P071 custom-profile, P067 Persona editor and P163 restart-state regressions on both platforms.
+3. Inspect every exact-head workflow; fix failures without weakening assertions.
+4. Merge only after all required exact-head checks pass; then inspect the next source/test-backed interface gap.
+
+> Historical ledger below: retain for traceability; older dated status snapshots are superseded by this continuation block.
 
 > Historical ledger below: retain for traceability; older dated status snapshots are superseded by this continuation block.
 

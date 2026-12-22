@@ -3287,6 +3287,7 @@ class MainWindow(QMainWindow):
             )
         except (ValueError, OSError, RuntimeError) as exc:
             self._log.append_log(f"ERR: Profile save failed — {exc}")
+            QMessageBox.warning(self, "Assistant profile not saved", str(exc))
             return
         # The process identity/persona is intentionally frozen until restart.
         # Refresh against the full persisted profile, not only its stable ID.
