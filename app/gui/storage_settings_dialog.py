@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core.storage_settings import LibraryStorageSettings
+from core.storage_quota import StorageQuotaManager
 
 
 _GIB = 1024 ** 3
@@ -101,6 +102,8 @@ class StorageSettingsDialog(QDialog):
         self._set_location_editable(self._allow_location_change)
         for field in (self._conversation_path, self._archive_path, self._backup_path):
             field.textChanged.connect(self._refresh_disk_status)
+        for field in (self._conversation_quota, self._archive_quota, self._backup_quota):
+            field.valueChanged.connect(self._refresh_disk_status)
         self._refresh_disk_status()
 
     @staticmethod
@@ -152,20 +155,34 @@ class StorageSettingsDialog(QDialog):
 
     def _refresh_disk_status(self, *_args) -> None:
         rows = []
-        for label, field in (
-            ("Conversations", self._conversation_path),
-            ("Archive", self._archive_path),
-            ("Backups", self._backup_path),
+        for label, path_field, quota_field in (
+            ("Conversations", self._conversation_path, self._conversation_quota),
+            ("Archive", self._archive_path, self._archive_quota),
+            ("Backups", self._backup_path, self._backup_quota),
         ):
-            candidate = self._nearest_existing(field.text())
+            path = path_field.text().strip()
+            if not path:
+                rows.append(label + ": location not configured")
+                continue
+            quota_bytes = max(1, int(quota_field.value() * _GIB))
+            try:
+                usage = StorageQuotaManager(path, quota_bytes).snapshot()
+                usage_text = (
+                    f"{usage.used_bytes / _GIB:.2f} / {usage.quota_bytes / _GIB:.2f} GB used"
+                )
+            except (OSError, ValueError):
+                usage_text = "usage unavailable (check folder access)"
+            candidate = self._nearest_existing(path)
             if candidate is None:
-                rows.append(label + ": disk space unavailable")
+                rows.append(label + ": " + usage_text + " · disk space unavailable")
                 continue
             try:
                 free = shutil.disk_usage(candidate).free
-                rows.append(f"{label}: {free / _GIB:.2f} GB free on destination volume")
+                rows.append(
+                    f"{label}: {usage_text} · {free / _GIB:.2f} GB free on destination volume"
+                )
             except OSError:
-                rows.append(label + ": could not read free disk space")
+                rows.append(label + ": " + usage_text + " · free space unavailable")
         self._disk_status.setText("\n".join(rows))
 
     @property
