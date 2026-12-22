@@ -1151,3 +1151,13 @@ P200 is not an automatic completion certificate. Do not start the Autonomous Sel
 - Usage summaries now include measured folder-level breakdowns for each configured storage root.
 - Added six focused UI regression checks and a dedicated Ubuntu/Windows compile + repeated test workflow.
 - Scope boundary: this UI exports archive and recovery files only. Moving live conversation snapshots or configured backup roots requires a transactional root migration, not moving an individual file and leaving the application pointing at a missing path. Exact-head CI and owner-device GUI/external-drive acceptance remain pending.
+
+
+## P208.8 — collision-safe storage export identities (22 December 2026)
+- Branch: `qa/p208-8-export-collision-safety`, stacked on P208.7 / PR #239. Dependency chain remains P208.5 → P208.6 → P208.7 → P208.8; do not merge out of order.
+- Exported filenames are now namespaced by item kind and assistant profile. Archived conversations also include their stable session ID, preventing same-title or same-basename archive items from colliding at the destination.
+- Filenames are bounded to a conservative 240-character limit while preserving the source extension. Invalid or ambiguous export identities are rejected.
+- Export now displays the SHA-256 digest returned by the verified transfer service for every successfully copied item. The operation remains copy-only; originals are retained and pre-existing destination files are never overwritten.
+- The UI rejects duplicate normalized destination names within one selection before attempting a second copy. Per-item failures remain visible in the result summary; successful copies are not rolled back because another selected item failed.
+- Added six focused source-level regression checks and a repeated Ubuntu/Windows workflow covering P208.6, P208.7 and P208.8.
+- Scope boundary: no live conversation/session file is moved by this patch. Exact-head CI and manual GUI/external-drive acceptance remain pending; no local test run is claimed.
