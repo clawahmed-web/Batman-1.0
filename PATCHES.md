@@ -1,5 +1,13 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
+## Current continuation — 22 December 2026
+- Mainline: P173 / PR #188; P174–P199 remain an ordered unmerged stack.
+- P200: PR #220, qa/p200-independent-assistant-sessions, stacked on P199 v3 / PR #219.
+- P200 adds a bounded, thread-safe, profile-scoped in-memory session registry, eight focused tests, and an Ubuntu/Windows CI workflow. UI/provider integration remains outstanding.
+- P190–P199 exact-head CI was queued/pending at last check; P200 exact-head CI is pending. No green claim is made.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance; P200 is not the engine.
+
+
 ## Integrated mainline
 - Latest merged patch: P173 / PR #188, merge commit `3897e717cb3512d610367d952af8e246619622f3`.
 - `main` remains unchanged by the P174–P199 continuation stack.

@@ -1,0 +1,191 @@
+"""Bounded, profile-isolated conversation sessions for interactive assistants.
+
+This is a session-context foundation, not a desktop-window launcher or model
+provider. UI and provider wiring must explicitly create a session and pass its
+session ID; delegated AgentTaskRuntime jobs remain a separate workflow.
+"""
+from __future__ import annotations
+
+import threading
+import time
+import uuid
+from dataclasses import dataclass
+from typing import Callable
+
+
+_ALLOWED_ROLES = frozenset({"user", "assistant"})
+_MAX_PROFILE_ID = 48
+_MAX_SESSION_TITLE = 80
+_MAX_MESSAGE_CHARS = 16_000
+
+
+@dataclass(frozen=True)
+class SessionMessage:
+    role: str
+    content: str
+    created_at: float
+
+
+@dataclass(frozen=True)
+class AssistantSession:
+    session_id: str
+    profile_id: str
+    title: str
+    created_at: float
+    updated_at: float
+    closed_at: float | None
+    messages: tuple[SessionMessage, ...]
+
+
+class AssistantSessionRegistry:
+    """Thread-safe in-memory session registry with strict profile boundaries.
+
+    Session history is intentionally volatile. It is never written to task
+    history, profile memory, logs, or disk by this class.
+    """
+
+    def __init__(
+        self,
+        profile_exists: Callable[[str], bool] | None = None,
+        *,
+        max_sessions: int = 32,
+        max_messages_per_session: int = 100,
+    ) -> None:
+        if type(max_sessions) is not int or not 1 <= max_sessions <= 256:
+            raise ValueError("max_sessions must be between 1 and 256")
+        if type(max_messages_per_session) is not int or not 2 <= max_messages_per_session <= 2000:
+            raise ValueError("max_messages_per_session must be between 2 and 2000")
+        if profile_exists is None:
+            from core.assistant_profiles import initialize_profiles
+            profile_exists = lambda profile_id: profile_id in initialize_profiles()
+        if not callable(profile_exists):
+            raise ValueError("profile_exists must be callable")
+        self._profile_exists = profile_exists
+        self._max_sessions = max_sessions
+        self._max_messages = max_messages_per_session
+        self._sessions: dict[str, dict] = {}
+        self._lock = threading.RLock()
+
+    @staticmethod
+    def _profile_id(value: str) -> str:
+        if (not isinstance(value, str) or not value.strip()
+                or len(value.strip()) > _MAX_PROFILE_ID):
+            raise ValueError("Invalid assistant profile ID")
+        return value.strip()
+
+    def _require_profile(self, profile_id: str) -> str:
+        profile_id = self._profile_id(profile_id)
+        if not self._profile_exists(profile_id):
+            raise KeyError("Assistant profile was not found")
+        return profile_id
+
+    @staticmethod
+    def _session_id(value: str) -> str:
+        if not isinstance(value, str) or not value.strip() or len(value.strip()) > 64:
+            raise ValueError("Invalid session ID")
+        return value.strip()
+
+    @staticmethod
+    def _title(value: str | None) -> str:
+        if value is None:
+            return "New conversation"
+        if not isinstance(value, str):
+            raise ValueError("Session title must be text")
+        value = value.strip()
+        if not value or len(value) > _MAX_SESSION_TITLE:
+            raise ValueError("Session title must contain 1–80 characters")
+        return value
+
+    @staticmethod
+    def _snapshot(session_id: str, row: dict) -> AssistantSession:
+        return AssistantSession(
+            session_id=session_id,
+            profile_id=row["profile_id"],
+            title=row["title"],
+            created_at=row["created_at"],
+            updated_at=row["updated_at"],
+            closed_at=row["closed_at"],
+            messages=tuple(row["messages"]),
+        )
+
+    def create(self, profile_id: str, *, title: str | None = None) -> AssistantSession:
+        profile_id = self._require_profile(profile_id)
+        title = self._title(title)
+        now = time.time()
+        session_id = uuid.uuid4().hex
+        with self._lock:
+            if len(self._sessions) >= self._max_sessions:
+                raise RuntimeError("Interactive session limit reached")
+            self._sessions[session_id] = {
+                "profile_id": profile_id,
+                "title": title,
+                "created_at": now,
+                "updated_at": now,
+                "closed_at": None,
+                "messages": [],
+            }
+            return self._snapshot(session_id, self._sessions[session_id])
+
+    def get(self, session_id: str, *, profile_id: str) -> AssistantSession:
+        session_id = self._session_id(session_id)
+        expected_profile = self._require_profile(profile_id)
+        with self._lock:
+            row = self._sessions.get(session_id)
+            if row is None or (expected_profile is not None and row["profile_id"] != expected_profile):
+                raise KeyError("Interactive session was not found")
+            return self._snapshot(session_id, row)
+
+    def list_sessions(self, *, profile_id: str) -> tuple[AssistantSession, ...]:
+        expected_profile = self._require_profile(profile_id)
+        with self._lock:
+            rows = [
+                self._snapshot(session_id, row)
+                for session_id, row in self._sessions.items()
+                if row["profile_id"] == expected_profile
+            ]
+        return tuple(sorted(rows, key=lambda item: item.updated_at, reverse=True))
+
+    def append_message(
+        self, session_id: str, profile_id: str, role: str, content: str
+    ) -> AssistantSession:
+        session_id = self._session_id(session_id)
+        profile_id = self._require_profile(profile_id)
+        if not isinstance(role, str) or role not in _ALLOWED_ROLES:
+            raise ValueError("Only user and assistant messages are accepted")
+        if (not isinstance(content, str) or not content.strip()
+                or len(content) > _MAX_MESSAGE_CHARS):
+            raise ValueError("Message must contain 1–16000 characters")
+        with self._lock:
+            row = self._sessions.get(session_id)
+            if row is None or row["profile_id"] != profile_id:
+                raise KeyError("Interactive session was not found for this assistant")
+            if row["closed_at"] is not None:
+                raise RuntimeError("Interactive session is closed")
+            if len(row["messages"]) >= self._max_messages:
+                raise RuntimeError("Interactive session history limit reached")
+            row["messages"].append(SessionMessage(role, content, time.time()))
+            row["updated_at"] = row["messages"][-1].created_at
+            return self._snapshot(session_id, row)
+
+    def close(self, session_id: str, *, profile_id: str) -> AssistantSession:
+        session_id = self._session_id(session_id)
+        profile_id = self._require_profile(profile_id)
+        with self._lock:
+            row = self._sessions.get(session_id)
+            if row is None or row["profile_id"] != profile_id:
+                raise KeyError("Interactive session was not found for this assistant")
+            if row["closed_at"] is None:
+                row["closed_at"] = time.time()
+                row["updated_at"] = row["closed_at"]
+            return self._snapshot(session_id, row)
+
+    def delete(self, session_id: str, *, profile_id: str) -> bool:
+        """Delete one session only when the owning assistant ID is supplied."""
+        session_id = self._session_id(session_id)
+        profile_id = self._require_profile(profile_id)
+        with self._lock:
+            row = self._sessions.get(session_id)
+            if row is None or row["profile_id"] != profile_id:
+                return False
+            del self._sessions[session_id]
+            return True

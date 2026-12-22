@@ -1,5 +1,12 @@
 # BATMAN 1.0 — next verified continuation (22 December 2026)
 
+## Current continuation — 22 December 2026
+- Mainline: P173 / PR #188. P174–P199 remain an ordered unmerged stack; P200 is PR #220 stacked on P199 v3.
+- P200 implements the session registry foundation only. Interactive chat UI/provider integration and simultaneous desktop acceptance remain future work.
+- Exact-head CI for P190–P200 is pending. Preserve dependency order and do not merge children before parents.
+- The Autonomous Self-Development Engine remains deferred until the interface is complete and user-accepted.
+
+
 ## Current state
 - Mainline latest merged patch: P173 / PR #188.
 - Active dependency chain: P174–P199, ending at PR #219. See `PATCHES.md` for branch names and superseded PRs.
