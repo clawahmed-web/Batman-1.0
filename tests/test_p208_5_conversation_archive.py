@@ -93,6 +93,21 @@ class ConversationArchiveTests(unittest.TestCase):
         self.assertEqual(archive.list_archives(), ())
 
 
+
+    def test_permanent_delete_refuses_symlinked_profile_directory(self):
+        archived = self.archive.archive(self.session)
+        profile_folder = archived.path.parent
+        moved = profile_folder.with_name(profile_folder.name + "-real")
+        profile_folder.rename(moved)
+        try:
+            profile_folder.symlink_to(moved, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            moved.rename(profile_folder)
+            self.skipTest("Symlink creation is not available")
+        with self.assertRaisesRegex(ValueError, "symbolic links"):
+            self.archive.delete(self.session.session_id, "jarvis", confirmed=True)
+        self.assertTrue((moved / archived.path.name).exists())
+
     def test_archive_path_must_match_embedded_profile_and_conversation_identity(self):
         archived = self.archive.archive(self.session)
         renamed = archived.path.with_name("different-id.json")
