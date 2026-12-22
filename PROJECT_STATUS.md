@@ -842,3 +842,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Implemented read-only file-root measurement, including SQLite database and WAL/SHM/journal sidecars, with fail-closed symlink/type/parent checks.
 - Added focused tests and Ubuntu workflow; exact-head validation pending. No writer integration, quota admission or automatic cleanup is introduced.
 - See `handoff/P208.32.md`.
+
+- Initial P208.32 exact-head Ubuntu run `51190200843` passed on its implementation head. A subsequent handoff evidence commit requires final-head revalidation; no final-head pass claimed yet.
