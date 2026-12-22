@@ -47,7 +47,12 @@ class ConversationArchiveStore:
 
     @staticmethod
     def _profile_folder(profile_id: str) -> str:
-        if not isinstance(profile_id, str) or not profile_id.strip() or len(profile_id) > 48:
+        if (
+            not isinstance(profile_id, str)
+            or not profile_id.strip()
+            or profile_id != profile_id.strip()
+            or len(profile_id) > 48
+        ):
             raise ValueError("Invalid assistant profile ID")
         return hashlib.sha256(profile_id.encode("utf-8")).hexdigest()
 
@@ -81,12 +86,13 @@ class ConversationArchiveStore:
         ):
             raise ValueError("Unsupported archive item schema")
         archived_at = raw.get("archived_at")
-        if (
-            isinstance(archived_at, bool)
-            or not isinstance(archived_at, (int, float))
-            or not math.isfinite(float(archived_at))
-            or archived_at < 0
-        ):
+        if isinstance(archived_at, bool) or not isinstance(archived_at, (int, float)):
+            raise ValueError("Invalid archive timestamp")
+        try:
+            archived_at = float(archived_at)
+        except (OverflowError, ValueError) as exc:
+            raise ValueError("Invalid archive timestamp") from exc
+        if not math.isfinite(archived_at) or archived_at < 0:
             raise ValueError("Invalid archive timestamp")
         assistant_name = raw.get("assistant_name")
         if assistant_name is not None and (
@@ -99,10 +105,16 @@ class ConversationArchiveStore:
             "profile_id": profile_id,
             "sessions": [raw.get("session")],
         }
+        self._profile_folder(profile_id)
         sessions = self._validator._decode_snapshot(profile_id, snapshot)
         if len(sessions) != 1:
             raise ValueError("Archive item must contain exactly one conversation")
-        return ArchivedConversation(sessions[0], float(archived_at), path, assistant_name)
+        if (
+            path.parent.name != self._profile_folder(profile_id)
+            or path.stem != sessions[0].session_id
+        ):
+            raise ValueError("Archive path does not match its conversation identity")
+        return ArchivedConversation(sessions[0], archived_at, path, assistant_name)
 
     def archive(
         self, session: AssistantSession, *, assistant_name: str | None = None
@@ -151,6 +163,18 @@ class ConversationArchiveStore:
 
     @staticmethod
     def _ensure_safe_directory(directory: Path) -> None:
+        absolute = Path(os.path.abspath(directory))
+        current = Path(absolute.anchor)
+        for part in absolute.parts[1:]:
+            current = current / part
+            try:
+                current.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError as exc:
+                raise ValueError("Archive path component cannot be inspected") from exc
+            if current.is_symlink():
+                raise ValueError("Archive paths cannot traverse symbolic links")
         try:
             info = directory.lstat()
         except FileNotFoundError:
@@ -185,6 +209,16 @@ class ConversationArchiveStore:
             # A hard link publishes a fully written file without replacing an
             # existing archive entry with the same conversation ID.
             os.link(temporary, destination)
+            if os.name != "nt":
+                directory_fd = None
+                try:
+                    directory_fd = os.open(destination.parent, os.O_RDONLY)
+                    os.fsync(directory_fd)
+                except OSError:
+                    pass
+                finally:
+                    if directory_fd is not None:
+                        os.close(directory_fd)
         except FileExistsError:
             raise FileExistsError("This conversation already exists in the archive")
         finally:
@@ -199,8 +233,7 @@ class ConversationArchiveStore:
             self._directory.lstat()
         except FileNotFoundError:
             return ()
-        if self._directory.is_symlink() or not self._directory.is_dir():
-            raise ValueError("Archive root must be a real directory, not a symlink")
+        self._ensure_safe_directory(self._directory)
         profile_folder = self._profile_folder(profile_id) if profile_id is not None else None
         folders = (
             [self._directory / profile_folder]
@@ -241,6 +274,16 @@ class ConversationArchiveStore:
         if path.is_symlink():
             raise ValueError("Refusing to delete a symbolic-link archive entry")
         path.unlink()
+        if os.name != "nt":
+            directory_fd = None
+            try:
+                directory_fd = os.open(path.parent, os.O_RDONLY)
+                os.fsync(directory_fd)
+            except OSError:
+                pass
+            finally:
+                if directory_fd is not None:
+                    os.close(directory_fd)
         return True
 
     @staticmethod
