@@ -3762,7 +3762,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(
                 self, "Conversations unavailable",
                 f"Could not open independent conversations ({type(exc).__name__}). "
-                "Check Engine & Providers and select a text LLM provider.",
+                "Check the local conversations folder permissions and assistant profile configuration.",
             )
 
     def _clear_assistant_conversation_history(self, session):
