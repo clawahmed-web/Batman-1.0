@@ -1,0 +1,36 @@
+name: BATMAN P184 HUD status accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/hud.py"
+      - "tests/test_p184_hud_accessibility.py"
+      - ".github/workflows/batman-p184-hud-accessibility.yml"
+  push:
+    branches: ["qa/p184-hud-status-accessibility"]
+permissions:
+  contents: read
+jobs:
+  hud-accessibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat HUD state and avatar regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p184_hud_accessibility
+            python -m unittest tests.test_p074_avatar_appearance_editor
+            python -m unittest tests.test_p118_hud_additive_motion
+          done
