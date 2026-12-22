@@ -1,3 +1,26 @@
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## Ordered development status
+- Integrated mainline: P173 / PR #188, merge 3897e717cb3512d610367d952af8e246619622f3.
+- P174–P199 remain an ordered unmerged PR stack. P200 is PR #220; P201 is this branch and is stacked on P200.
+- P200 provides bounded profile-scoped session identity and storage. P201 adds session-scoped provider routing and atomic exchange persistence.
+- P201 does not yet add independent desktop windows or UI integration.
+
+## P201 — interactive conversation routing
+- AssistantConversationService builds each request from one session's history, one assistant persona and that assistant's private memory.
+- Same-session turns serialize; separate sessions can call the provider concurrently.
+- Cross-profile reads/writes are rejected. Provider tool calls are refused and never executed.
+- User/assistant turns are stored atomically only after successful provider completion.
+- Nine new focused tests plus the P200 suite run on Ubuntu and Windows, repeated three times.
+- See handoff/P201.md.
+
+## Verification
+- P200 exact-head CI was queued at last check; P201 CI is pending. Do not claim either is green until exact-head runs complete.
+- Windows desktop UI/screen-reader, microphone/speaker, Android pairing and browser/WebGL/VRM checks remain separate.
+- Autonomous Self-Development Engine remains gated on completed and user-accepted UI; P200/P201 are not that engine.
+
+---
+
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Current continuation — 22 December 2026
