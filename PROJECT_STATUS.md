@@ -1,3 +1,11 @@
+# P208.5 storage preferences update (22 December 2026)
+
+- Persistent settings backend now stores conversation, archive, and backup locations and independent quotas.
+- Archive and backup are optional until chosen; configured roots must be absolute and non-overlapping.
+- Settings use atomic replacement and strict schema validation.
+- No UI or migration is complete; current code does not move existing data or select a default folder on behalf of the user.
+- Maintain no-auto-delete policy and require explicit item selection for cleanup.
+
 ## P208.5 integration follow-up
 - The quota manager is now connected optionally to `AssistantSessionStore`; callers that provide it get path-boundary validation and net-growth quota checks for snapshot writes.
 - Rejected writes are covered by a regression asserting registry rollback and unchanged disk snapshot.
