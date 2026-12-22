@@ -3,12 +3,12 @@
 ## Mainline
 - P170 / PR #181 merged as `cd7278ee8d7359902d62f941c2c765210561f381`; exact-head validation 43/43 passed.
 - P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; exact-head validation 52/52 passed.
-- P171 delivers accessibility metadata for Avatar Studio's profile, expression, appearance, VRM management, status and progress controls.
 
 ## Active sequence
-- P172 / PR #183: `qa/p172-main-window-accessibility-clean`, now based directly on main. Adds accessibility metadata for main navigation, command entry/send, audio/interruption, setup drawer and daily controls.
-- P172 focused Ubuntu/Windows workflow passed on the previous equivalent patch head; rerun exact-head broad checks after the clean branch retarget.
-- Next: finish P172 exact-head validation, merge, then continue auditing remaining interface workflows and complete product requirements.
+- P172 / PR #184: `qa/p172-main-window-accessibility-clean`, based directly on main. Adds accessibility metadata for main navigation, command entry/send, audio/interruption, setup drawer and daily controls.
+- P173: `qa/p173-provider-panel-accessibility`, stacked on P172. Adds accessible names/descriptions to engine modes, provider selectors, dynamic provider fields, provider actions and status output.
+- Preserve P172 → P173 order. Merge P172 first, then retarget P173 to main and rerun exact-head validation.
+- After P173, continue auditing remaining interface workflows and the complete product requirements; the 200-patch plan is project-wide.
 
 ## Whole-product scope and acceptance
 - P001–P200 cover the entire BATMAN 1.0 product, not just the interface.
