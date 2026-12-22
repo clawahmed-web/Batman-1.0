@@ -78,3 +78,31 @@ def extend_inventory_roots(
     """
     extra = tuple(task_roots if task_roots is not None else build_desktop_task_storage_roots())
     return tuple(configured_roots) + extra
+
+
+
+def format_task_storage_inventory(inventory) -> list[str]:
+    """Format read-only task-root measurements for the Storage Review summary."""
+    rows: list[str] = []
+    for root in inventory.roots:
+        if root.status == "not_created":
+            rows.append(f"{root.label}: not created · usage-only")
+            continue
+        if root.status != "measured" or root.measured_bytes is None:
+            rows.append(f"{root.label}: usage unavailable · review required")
+            continue
+        detail = ", ".join(
+            f"{name} {size / (1024 ** 2):.1f} MB"
+            for name, size in root.category_bytes[:4]
+        )
+        count = root.entry_count
+        suffix = f" · {count} item(s)" if count is not None else ""
+        if detail:
+            suffix += f" · By folder: {detail}"
+        rows.append(
+            f"{root.label}: {root.measured_bytes / (1024 ** 2):.2f} MB"
+            f"{suffix} · usage-only"
+        )
+    if not inventory.complete:
+        rows.append("Task storage inventory incomplete · unavailable roots need review")
+    return rows
