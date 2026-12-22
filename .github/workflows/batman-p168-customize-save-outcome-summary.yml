@@ -7,6 +7,7 @@ on:
       - "tests/test_p167_customize_partial_save_recovery.py"
       - "tests/test_p166_customize_validation_recovery.py"
       - "tests/test_p165_profile_registry_name_invariant.py"
+      - "tests/test_p066_profile_voices.py"
       - ".github/workflows/batman-p168-customize-save-outcome-summary.yml"
   push:
     branches: ["qa/p168-customize-save-outcome-summary"]
@@ -44,6 +45,7 @@ jobs:
             python -m unittest tests.test_p164_profile_edit_name_uniqueness_ui
             python -m unittest tests.test_p071_custom_profiles
             python -m unittest tests.test_p067_persona_ui
+            python -m unittest tests.test_p066_profile_voices
             python -m unittest tests.test_p163_profile_restart_pending
             python -m unittest tests.test_p163_profile_edit_apply_restart_ui
           done
