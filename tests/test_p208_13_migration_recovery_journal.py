@@ -309,16 +309,77 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertEqual(record["files"], 1)
         self.assertGreater(record["bytes"], 0)
         result = service.resolve_pending_recovery(record["recovery_id"], action="activate")
-        self.assertEqual(result, "activated")
+        self.assertEqual(result.status, "activated")
+        self.assertIsNotNone(result.manifest_id)
+        self.assertIsNone(result.manifest_error)
+        completed = service.list_completed_migrations()
+        self.assertEqual(len(completed), 1)
+        self.assertTrue(completed[0]["destination_verified"])
+        self.assertTrue(completed[0]["source_verified"])
+        self.assertTrue(completed[0]["destination_active"])
         self.assertEqual(Path(self.settings_store.load().conversation_root), target)
         self.assertTrue(source.exists())
         self.assertTrue((target / source.name).exists())
         self.assertEqual(service.list_pending_recoveries(), ())
 
+    def test_recovery_activation_manifest_failure_keeps_retryable_journal(self):
+        service, record, target, source = self._create_pending_recovery("recover-manifest-retry")
+        with mock.patch.object(
+            service, "_write_completed_manifest_from_recovery",
+            side_effect=OSError("manifest store temporarily unavailable"),
+        ):
+            result = service.resolve_pending_recovery(
+                record["recovery_id"], action="activate"
+            )
+        self.assertEqual(result.status, "activated")
+        self.assertIsNone(result.manifest_id)
+        self.assertIn("temporarily unavailable", result.manifest_error)
+        self.assertEqual(Path(self.settings_store.load().conversation_root), target)
+        self.assertTrue(source.exists())
+        pending = service.list_pending_recoveries()
+        self.assertEqual(len(pending), 1)
+        self.assertTrue(pending[0]["destination_active"])
+        retried = service.resolve_pending_recovery(
+            record["recovery_id"], action="activate"
+        )
+        self.assertEqual(retried.status, "already-active")
+        self.assertIsNotNone(retried.manifest_id)
+        self.assertIsNone(retried.manifest_error)
+        self.assertEqual(service.list_pending_recoveries(), ())
+        completed = service.list_completed_migrations()
+        self.assertEqual(len(completed), 1)
+        self.assertTrue(completed[0]["destination_verified"])
+        self.assertTrue(completed[0]["source_verified"])
+        self.assertTrue(completed[0]["destination_active"])
+
+    def test_active_recovery_ui_offers_audit_retry_not_destructive_discard(self):
+        source = (self.repo_root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
+        self.assertIn('"ACTIVE ROOT · AUDIT RETRY AVAILABLE"', source)
+        self.assertIn('actions = ["Retry completed migration audit", "Cancel"]', source)
+        self.assertIn("result.manifest_error", source)
+        self.assertIn("result.journal_error", source)
+        self.assertIn("Both folders and the recovery journal have been preserved", source)
+        self.assertIn("without rewriting the existing audit manifest", source)
+        self.assertIn("Reopen Storage Settings and retry the completed migration audit", source)
+
+    def test_recovery_rejects_windows_path_traversal_in_persisted_inventory(self):
+        import json
+        service, record, target, source = self._create_pending_recovery("recover-windows-path")
+        journal = service._recovery_directory / (record["recovery_id"] + ".json")
+        payload = json.loads(journal.read_text(encoding="utf-8"))
+        payload["files"][0]["path"] = "..\\outside.json"
+        journal.write_text(json.dumps(payload), encoding="utf-8")
+        pending = service.list_pending_recoveries()
+        self.assertEqual(len(pending), 1)
+        self.assertFalse(pending[0]["destination_verified"])
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+        self.assertTrue(journal.exists())
+
     def test_pending_recovery_can_discard_only_verified_copy_and_keep_original(self):
         service, record, target, source = self._create_pending_recovery("recover-discard")
         result = service.resolve_pending_recovery(record["recovery_id"], action="discard")
-        self.assertEqual(result, "discarded")
+        self.assertEqual(result.status, "discarded")
         self.assertFalse(target.exists())
         self.assertTrue(source.exists())
         self.assertEqual(self.settings_store.load().conversation_root, str(self.conversations))
@@ -378,7 +439,7 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
 
     def test_recovery_activation_refreshes_dialog_model_and_accepts_for_runtime_rebind(self):
         source = (self.repo_root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
-        activation = source.index('if result in {"activated", "already-active"}:')
+        activation = source.index('if result.status in {"activated", "already-active"}:')
         refresh = source.index("refreshed = self._store.load()", activation)
         model_update = source.index("self._settings = refreshed", refresh)
         accept = source.index("self.accept()", model_update)

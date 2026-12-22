@@ -1325,15 +1325,28 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Next: extend reconciliation to normal completed migrations, retaining a durable acceptance record so the user can compare active-root measurements with the verified copy manifest before manually reviewing the retained old source.
 
 
-## Active next patch — P208.20
-- Branch: `qa/p208-20-completed-migration-manifest-audit`, stacked on P208.19 / PR #252.
-- Successful root migrations now create a durable read-only SHA-256 manifest after activation. Settings can audit source and destination independently and identify the active destination; neither folder is automatically changed or deleted.
-- Manifest-write failure is reported separately and does not misrepresent or roll back a successful migration.
-- Exact-head Ubuntu/Windows CI and manual Windows GUI acceptance pending. Hardening regression now forces an existing manifest ID and verifies atomic publication cannot overwrite it.
+## Active next patch — P208.21
+- Branch: `qa/p208-21-recovery-completion-manifest`, stacked on P208.20 / PR #253.
+- Interrupted migration recovery now creates the same durable completed SHA-256 manifest after activating a verified destination.
+- If manifest publication fails after activation, the recovery journal remains available for retry; the UI identifies the active root and offers only an audit retry.
+- Retry is idempotent when the manifest exists but journal cleanup failed. Manifest and journal-cleanup errors are reported separately.
+- Recovery inventory rejects cross-platform POSIX/Windows traversal paths.
+- Exact-head Ubuntu/Windows CI is queued; manual Windows/external-drive acceptance remains pending.
 
-## Next after P208.20
-- Reconcile P208.17 PR #249 and #250 into one accepted branch; PR #251/#252 depend on the #249 branch today.
-- Complete exact-head CI for P208.18–P208.20 before advancing the storage sequence.
-- Continue storage review/export and owner-device acceptance, then resume the remaining assistant/session product backlog.
+## Next after P208.21
+- Complete exact-head CI for consolidated P208.17 / PR #249 and P208.20–P208.21 / PRs #253–#254. Keep PR #250 as a historical parallel record; do not merge it separately.
+- Verify the P208.18–P208.21 dependency chain after PR #249's consolidated base update, then merge only in dependency order once all required checks pass.
+- Complete owner-device Windows GUI and external-drive acceptance for refresh, recovery, migration, export and manual cleanup.
+- Then resume the remaining complete-product roadmap, including assistant/session management and the P209+ backlog. 
 
 - Additional collision hardening: the recovery-journal writer now reports its own recovery-record collision accurately. Regression tests force both completed-manifest and recovery-journal ID collisions and verify that existing records remain byte-for-byte unchanged and pending temporary files are cleaned up.
+
+
+## P208.21 — completed manifests for interrupted migration recovery
+- Recovery activation now writes the same durable SHA-256 completed-migration manifest as the normal migration path, using the persisted recovery inventory as the expected source of truth.
+- If settings activation succeeds but manifest publication fails, the recovery journal remains available for a safe retry. The UI explicitly reports that the destination is already active and offers an audit retry rather than a destructive discard action.
+- Successful retry removes the recovery journal only after the completed manifest is safely published. The retained original source remains untouched.
+- Recovery results now report activation status, manifest ID and manifest error separately; the UI surfaces manifest warnings without falsely reporting that the activation failed.
+- Added regressions for successful recovery manifest creation, failed manifest publication followed by retry, and active-root UI safety. Ubuntu/Windows CI compiles and repeats migration/recovery/storage suites three times. Exact-head CI and owner-device acceptance pending.
+- Recovery inventory validation also rejects Windows drive/UNC and parent-traversal paths when auditing on POSIX, preventing cross-platform journal tampering from being interpreted as an in-root filename.
+- Manifest retries are idempotent: if a manifest was published but journal cleanup failed, the next retry reuses the verified existing manifest instead of creating duplicate audit history. Journal-cleanup errors are surfaced separately from manifest errors.

@@ -1872,3 +1872,13 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - P208.20 hardening: completed-manifest publication now uses atomic no-overwrite hard-link creation (not `os.replace`). A forced manifest-ID collision is covered by a regression proving the original audit record remains byte-for-byte unchanged and temporary files are cleaned up.
 
 - Additional collision hardening: the recovery-journal writer now reports its own recovery-record collision accurately. Regression tests force both completed-manifest and recovery-journal ID collisions and verify that existing records remain byte-for-byte unchanged and pending temporary files are cleaned up.
+
+
+## P208.21 — completed manifests for interrupted migration recovery
+- Recovery activation now writes the same durable SHA-256 completed-migration manifest as the normal migration path, using the persisted recovery inventory as the expected source of truth.
+- If settings activation succeeds but manifest publication fails, the recovery journal remains available for a safe retry. The UI explicitly reports that the destination is already active and offers an audit retry rather than a destructive discard action.
+- Successful retry removes the recovery journal only after the completed manifest is safely published. The retained original source remains untouched.
+- Recovery results now report activation status, manifest ID and manifest error separately; the UI surfaces manifest warnings without falsely reporting that the activation failed.
+- Added regressions for successful recovery manifest creation, failed manifest publication followed by retry, and active-root UI safety. Ubuntu/Windows CI compiles and repeats migration/recovery/storage suites three times. Exact-head CI and owner-device acceptance pending.
+- Recovery inventory validation also rejects Windows drive/UNC and parent-traversal paths when auditing on POSIX, preventing cross-platform journal tampering from being interpreted as an in-root filename.
+- Manifest retries are idempotent: if a manifest was published but journal cleanup failed, the next retry reuses the verified existing manifest instead of creating duplicate audit history. Journal-cleanup errors are surfaced separately from manifest errors.

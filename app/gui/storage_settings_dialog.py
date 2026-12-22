@@ -231,7 +231,11 @@ class StorageSettingsDialog(QDialog):
                     f"verified copy {item['destination_files']} file(s), "
                     f"{item['destination_bytes'] / _GIB:.2f} GB"
                 )
-                state = "MANIFEST MATCH"
+                state = (
+                    "ACTIVE ROOT · AUDIT RETRY AVAILABLE"
+                    if item.get("destination_active")
+                    else "MANIFEST MATCH"
+                )
             else:
                 source_detail = "source measurement unavailable"
                 destination_detail = "destination not verified"
@@ -258,17 +262,20 @@ class StorageSettingsDialog(QDialog):
                 "shown in the recovery report.",
             )
             return
-        actions = [
-            "Keep and activate copied folder",
-            "Discard copied folder (original remains active)",
-            "Cancel",
-        ]
+        if record.get("destination_active"):
+            actions = ["Retry completed migration audit", "Cancel"]
+        else:
+            actions = [
+                "Keep and activate copied folder",
+                "Discard copied folder (original remains active)",
+                "Cancel",
+            ]
         action, accepted = QInputDialog.getItem(
             self, "Resolve interrupted migration",
             "Choose what BATMAN should do with this verified copy:",
             actions, 0, False,
         )
-        if not accepted or action == actions[2]:
+        if not accepted or action == actions[-1]:
             return
         operation = "activate" if action == actions[0] else "discard"
         if operation == "discard":
@@ -289,7 +296,28 @@ class StorageSettingsDialog(QDialog):
         except (OSError, ValueError, RuntimeError, StorageMigrationError) as exc:
             QMessageBox.warning(self, "Recovery not completed", str(exc))
             return
-        if result in {"activated", "already-active"}:
+        if result.status in {"activated", "already-active"}:
+            if result.manifest_error:
+                QMessageBox.warning(
+                    self, "Storage activated; audit record pending",
+                    "The verified destination is active, but BATMAN could not save its "
+                    "completed migration audit manifest. Both folders and the recovery "
+                    "journal have been preserved. Reopen Storage Settings and retry the "
+                    "completed migration audit.\n\n" + result.manifest_error,
+                )
+            elif result.journal_error:
+                QMessageBox.warning(
+                    self, "Storage active; recovery journal cleanup pending",
+                    "The completed migration audit is saved, but BATMAN could not remove "
+                    "the recovery journal. The journal is preserved and can be retried "
+                    "without rewriting the existing audit manifest.\n\n" + result.journal_error,
+                )
+            elif result.manifest_id:
+                QMessageBox.information(
+                    self, "Storage recovery completed",
+                    "The verified destination is active and its completed migration "
+                    "audit manifest was saved. Manifest ID: " + result.manifest_id,
+                )
             # Recovery changes the persisted root outside the normal Save path.
             # Refresh the dialog model and close it as Accepted so the owning
             # main window rebuilds every adapter against the newly active root.
