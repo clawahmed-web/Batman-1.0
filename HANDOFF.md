@@ -1,19 +1,23 @@
 # BATMAN 1.0 — verified continuation state (22 December 2026)
 
-- Repository: `clawahmed-web/Batman-1.0`; default branch `main`.
-- Verified main head after P161 merge: `6f0c739597f74b74cd75073974a2a48547e10c89`.
-- P156, P157, P158 and P159 are merged into main (PRs #165–#168); latest completed patch: P159.
-- P159 routes audio visemes through MainWindow to both classic HUD and active full-body VRM, then queues WebEngine updates through Qt signals. CI contract tests pass; real WebEngine timing and owner-device lip-sync remain unverified.
-- P160 PR #169 merged into main as `13645d3834902ebebfacc862377f8d8f8c43be5b`.
-- P106 queued-only approval cancellation is still absent from main. Original PR #110 is retained but stale (84 commits behind). Current refresh branch `qa/p106-cancel-queued-approvals-mainline-v2` is based directly on the post-P161 main head; PR #172 is the authoritative refresh and must pass current exact-head tests before acceptance. It changes only a Windows test fixture. Exact-head P027–P030 workflow 50991332232, A02 source Alpha workflow 50991332208, and A03 portable x64 workflow 50991332150 all passed; A03 built the package and completed three fresh clean launches.
-- P161 PR #170 merged into main as `6f0c739597f74b74cd75073974a2a48547e10c89`. Its exact final head `14e21272d723d3ee833b6364bf7ea73ca9e0fd91` passed all 47 triggered workflows, including A02, A03, P027–P030 actual UI capture, P159, P156, P158 and the dedicated Qt queued-delivery workflow.
-- `PROJECT_STATUS.md` is not present. The existing top sections of PATCHES.md, NEXT_PATCH.md, HANDOFF.md and README.md contain stale status snapshots; older ledger entries are historical, not authoritative.
-- The approved roadmap retains 200 total patches. The repository does not define a separate fixed count or numbered range for “interface-only patches”; do not invent one. P107–P112 cover visible BATMAN identity/header/default-assistant work, while P117–P161 primarily cover avatar/audio/runtime behavior and related verification.
-- Autonomous Self-Development Engine remains deferred until the complete user-facing interface is finished and accepted.
-- P160 is merged after its exact-head Windows source/portable acceptance passed. Do not merge P161 until its current exact-head Ubuntu/Windows workflow passes. Do not claim owner-device acceptance from CI.
+- Repository: `clawahmed-web/Batman-1.0`; integration baseline: `main`.
+- Verified main head: `6f0c739597f74b74cd75073974a2a48547e10c89` (P161 merge).
+- Latest merged patch: P161. P160 portable/source acceptance and P161 exact-head CI are verified; P161's final head `14e21272d723d3ee833b6364bf7ea73ca9e0fd91` passed all 47 triggered workflows.
+- P106 is not in main. Authoritative refresh: PR #172, branch `qa/p106-cancel-queued-approvals-mainline-v2`, currently at `64d36c267a7f7aba9da8064240806e96202505aa`. Original PR #110 and superseded refresh PR #171 are retained for history; do not merge either.
+- P106 adds confirmed, runtime-scoped cancellation of queued approvals only. The currently visible approval and approved/running work must remain untouched. The dedicated P106 workflow and compatibility reruns are required on the exact current head.
+- P106's first exact-head Ubuntu and Windows focused workflow passed. A separate P069 full-suite Linux run exposed a TemporaryDirectory cleanup race in P030's persistent-grant test; the test now waits for the second operation's report callback before cleanup. The fix is on the current head; its rerun is pending.
+- Seven built-in assistant profiles exist; ALFRED is the default and JARVIS remains independently selectable. Persona, assistant identity and Avatar remain separate. Profile/Persona changes are restart-to-apply; do not claim live desktop profile switching or multiple independent interactive desktop sessions.
+- Multi-recipient delegation and independent approval are implemented. This is not shared memory, shared conversation or automatic result forwarding.
+- The approved project roadmap is 200 patches. There is no verified fixed count for interface-only patches; do not invent one.
+- The interface has working desktop/HUD, profile and Persona configuration, task/approval UI and VRM/avatar paths, but end-to-end user acceptance is incomplete. Remaining work must be selected from verified source/tests and the approved roadmap, not inferred from old candidate notes.
+- Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and accepted.
+- CI, Windows package creation, owner-device installation, physical audio/Android pairing and visual VRM acceptance are separate gates. Never report one as proof of another.
 
-
----
+## Immediate continuation
+1. Finish exact-head P106 Ubuntu/Windows workflow and P030/P034/P103/P153 regressions; inspect every failure, including broad workflows triggered by the changed test file.
+2. Merge P106 only after required checks pass; preserve PR #110/#171 history.
+3. Begin P162 only after P106 is resolved: perform a source-and-test-based interface gap audit, define a bounded patch objective, then implement the highest-priority real gap. Do not start the self-development engine.
+4. Update this file, PATCHES.md, NEXT_PATCH.md and the per-patch handoff at each accepted milestone.
 
 > Historical ledger below: retain for traceability; the dated status snapshots below are superseded by the verified continuation block above.\n\n# BATMAN 1.0 — current status (20 December 2026)
 
