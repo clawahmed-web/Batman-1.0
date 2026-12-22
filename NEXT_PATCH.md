@@ -1,3 +1,9 @@
+# P208.42 active continuation — fail-closed Deleted Items review
+- Branch: `qa/p208-42-deleted-items-fail-closed-ui`, stacked on P208.41 / PR #277.
+- Unsafe, unreadable or malformed Deleted Items inventory is shown as UNAVAILABLE — REVIEW REQUIRED instead of crashing the storage dialog or appearing empty. Restore is disabled until a successful scan.
+- Four focused UI safety tests and a workflow covering P208.39–P208.42 were added. Exact-head CI and owner-device GUI acceptance pending.
+- Next: paginate result-share audit and complete metadata export; add a separately confirmed permanent purge; then implement quota admission that rejects writes without deleting or overwriting.
+
 # P208.41 active continuation — paginated task history
 - Branch: `qa/p208-41-task-history-pagination`, stacked on P208.40 / PR #276.
 - Task-history metadata now has bounded 100-row offset pages, consistent search/status filtering, total counts and desktop NEWER/OLDER navigation. Older persisted records are visible even after the transient in-memory ticket cache rolls over.
