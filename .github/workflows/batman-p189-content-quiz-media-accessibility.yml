@@ -32,5 +32,5 @@ jobs:
           for attempt in 1 2 3; do
             python -m unittest tests.test_p189_content_quiz_media_accessibility
             python -m unittest tests.test_p188_first_run_accessibility
-            python -m unittest tests.test_p187_keyboard_action_task_rows
+            python -m unittest tests.test_p187_interactive_widget_accessibility
           done
