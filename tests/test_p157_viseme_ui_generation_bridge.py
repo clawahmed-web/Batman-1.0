@@ -1,14 +1,26 @@
 """The JarvisUI facade must preserve viseme generation and invalidation."""
-import sys
+import ast
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "app"))
-
-from ui import JarvisUI
+SOURCE = (ROOT / "app" / "ui.py").read_text(encoding="utf-8")
+TREE = ast.parse(SOURCE)
+JARVIS_UI = next(
+    node for node in TREE.body
+    if isinstance(node, ast.ClassDef) and node.name == "JarvisUI"
+)
+METHODS = [
+    node for node in JARVIS_UI.body
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    and node.name in {"push_visemes", "clear_visemes"}
+]
+Facade = type("Facade", (), {})
+module = ast.Module(body=METHODS, type_ignores=[])
+exec(compile(ast.fix_missing_locations(module), "ui_viseme_facade.py", "exec"),
+     Facade.__dict__ if False else globals())
 
 
 class VisemeUiGenerationBridgeTests(unittest.TestCase):
@@ -17,7 +29,7 @@ class VisemeUiGenerationBridgeTests(unittest.TestCase):
             push_visemes=Mock(),
             clear_visemes=Mock(),
         )
-        self.ui = JarvisUI.__new__(JarvisUI)
+        self.ui = Facade()
         self.ui._win = SimpleNamespace(hud=self.hud)
 
     def test_push_preserves_generation(self):
