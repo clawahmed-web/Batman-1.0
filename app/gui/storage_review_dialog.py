@@ -45,6 +45,7 @@ class StorageReviewDialog(QDialog):
         layout.addWidget(self._usage)
         self._list = QListWidget()
         self._list.setAccessibleName("Select conversations for manual cleanup")
+        self._list.itemChanged.connect(lambda *_: self._sync_actions())
         layout.addWidget(self._list, 1)
 
         actions = QHBoxLayout()
