@@ -3423,8 +3423,12 @@ def main():
     def request_runtime_close():
         # Qt's close event is held open until asyncio and owned resources stop.
         close_requested.set()
-        # An explicit window close wins over an in-progress profile-apply restart.
+        # An explicit window close wins even if the runtime has already unwound
+        # and the restart handoff is queued but has not launched a new process.
+        cancel_profile_restart = profile_restart_requested.is_set()
         profile_restart_requested.clear()
+        if cancel_profile_restart:
+            restart_requested.clear()
         if runtime_stopped.is_set():
             ui.allow_runtime_close()
             ui.request_app_quit()

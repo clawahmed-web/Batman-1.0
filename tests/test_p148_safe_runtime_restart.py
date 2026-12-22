@@ -123,7 +123,10 @@ class SafeRuntimeRestartTests(unittest.TestCase):
         self.assertIn("profile_restart_requested.clear()", callback)
         close_start = source.index("    def request_runtime_close():")
         close_end = source.index("    ui.set_runtime_close_handler", close_start)
-        self.assertIn("profile_restart_requested.clear()", source[close_start:close_end])
+        close_handler = source[close_start:close_end]
+        self.assertIn("profile_restart_requested.clear()", close_handler)
+        self.assertIn("cancel_profile_restart = profile_restart_requested.is_set()", close_handler)
+        self.assertIn("if cancel_profile_restart:\\n            restart_requested.clear()", close_handler)
         shutdown_start = source.index("        def _on_runtime_shutdown():")
         shutdown_end = source.index("        def _report_runtime_failure", shutdown_start)
         shutdown = source[shutdown_start:shutdown_end]
