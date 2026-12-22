@@ -240,6 +240,13 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertIn("self._conversation_path.setText(refreshed.conversation_root)", source[model_update:accept])
         self.assertIn("self._backup_path.setText(refreshed.backup_root or \"\")", source[model_update:accept])
 
+    def test_recovery_activation_has_safe_runtime_rebind_fallback_if_settings_reload_fails(self):
+        source = (self.repo_root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
+        self.assertIn("except (OSError, ValueError, RuntimeError):", source)
+        self.assertIn("refreshed = replace(", source)
+        self.assertIn('field = {\n                    "conversations": "conversation_root"', source)
+        self.assertIn('self.accept()', source)
+
     def test_recovery_ui_exposes_review_and_explicit_discard_confirmation(self):
         source = (self.repo_root / "app/gui/storage_settings_dialog.py").read_text(encoding="utf-8")
         self.assertIn('Review interrupted storage migrations', source)
