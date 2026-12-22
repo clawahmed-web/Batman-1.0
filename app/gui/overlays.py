@@ -1473,6 +1473,8 @@ class ConfirmBanner(_HudOverlay):
                 border-radius: 0px;
             }}
         """)
+        self.setAccessibleName("Confirm sensitive action")
+        self.setAccessibleDescription(f"Confirm or cancel this action: {title}. {detail}".strip())
         self.setFixedWidth(self._OW)
 
         lay = QVBoxLayout(self)
@@ -1486,7 +1488,7 @@ class ConfirmBanner(_HudOverlay):
         lay.addWidget(hdr)
 
         ttl = QLabel(title)
-        ttl.setAccessibleName("Requested data sharing action")
+        ttl.setAccessibleName("Action requiring confirmation")
         ttl.setWordWrap(True)
         ttl.setFont(hud_font(10, QFont.Weight.Bold))
         ttl.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
@@ -1494,6 +1496,7 @@ class ConfirmBanner(_HudOverlay):
 
         if detail:
             dtl = QLabel(detail)
+            dtl.setAccessibleName("Confirmation details")
             dtl.setWordWrap(True)
             dtl.setFont(hud_font(8))
             dtl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
@@ -1568,6 +1571,7 @@ class PermissionBanner(_HudOverlay):
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         lay.addWidget(hdr)
         ttl = QLabel(title)
+        ttl.setAccessibleName("Requested data sharing action")
         ttl.setWordWrap(True)
         ttl.setFont(hud_font(10, QFont.Weight.Bold))
         ttl.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
