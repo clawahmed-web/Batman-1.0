@@ -3815,6 +3815,13 @@ class MainWindow(QMainWindow):
                 )
                 try:
                     migrated_backups, skipped_backups = session_store.migrate_legacy_backups()
+                    if migrated_backups:
+                        QMessageBox.information(
+                            self,
+                            "Recovery backups migrated",
+                            f"{migrated_backups} legacy recovery backup(s) were copied and verified "
+                            "in the selected Backups folder. Original copies were retained.",
+                        )
                     if skipped_backups:
                         QMessageBox.warning(
                             self,
