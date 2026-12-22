@@ -1,3 +1,13 @@
+# BATMAN 1.0 — active handoff (22 December 2026)
+
+- Mainline is P165 at `386a376498ec685f891530a70607a02c93f8bd88`.
+- P166 PR #177 is at `bc464188295e8325bbc9ac816b50a58c7e6cb407`. Focused Windows/Ubuntu checks passed; 57/58 associated workflows passed and the final A03 Windows x64 portable Alpha job is still running. P103 Windows retry passed; no current failures. Do not merge until the final workflow completes successfully.
+- P167 is committed on `qa/p167-customize-partial-save-recovery`, stacked on P166. It preserves Customize after voice or user-name/UI-accent persistence failures and explicitly reports partial saves. See `handoff/P167.md`.
+- After P166 merges, retarget P167 to main and rerun its exact-head checks.
+- Keep manual Windows GUI acceptance distinct from CI. Do not start Autonomous Self-Development Engine before interface completion and user acceptance.
+
+---
+
 # BATMAN 1.0 — current verified continuation (22 December 2026)
 
 - Mainline is at P165: `386a376498ec685f891530a70607a02c93f8bd88`.

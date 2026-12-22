@@ -3319,6 +3319,15 @@ class MainWindow(QMainWindow):
                     voice_changed = True
             except (ValueError, OSError, RuntimeError) as exc:
                 self._log.append_log(f"ERR: Profile voice save failed — {exc}")
+                # The profile may already be persisted, but keep the form open
+                # so the user can retry the voice change without re-entering it.
+                overlay = getattr(self, "_customize_overlay", None)
+                if overlay is not None:
+                    overlay._save_error = True
+                QMessageBox.warning(
+                    self, "Voice change not saved",
+                    f"Assistant profile changes may be saved, but the voice was not saved: {exc}",
+                )
 
         try:
             from memory.config_manager import update_config
@@ -3338,6 +3347,15 @@ class MainWindow(QMainWindow):
                 self._log.append_log(f"SYS: Voice set — {voice}")
         except Exception as e:
             self._log.append_log(f"ERR: Config save failed — {e}")
+            # User name/accent persistence failed after the profile save.
+            # Preserve the current form and live preview for a safe retry.
+            overlay = getattr(self, "_customize_overlay", None)
+            if overlay is not None:
+                overlay._save_error = True
+            QMessageBox.warning(
+                self, "Some changes not saved",
+                f"Assistant profile changes may be saved, but the user name or UI colour was not saved: {e}",
+            )
 
         self._refresh_identity_rows()
 

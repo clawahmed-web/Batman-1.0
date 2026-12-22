@@ -1,3 +1,13 @@
+# BATMAN 1.0 — current verified patch ledger (22 December 2026)
+
+- Mainline: P165 at `386a376498ec685f891530a70607a02c93f8bd88`.
+- P166: PR #177, branch `qa/p166-customize-validation-recovery`, exact head `bc464188295e8325bbc9ac816b50a58c7e6cb407`. Focused P166 workflow passed on Windows and Ubuntu; 57/58 workflows associated with the exact PR head have passed, with A03 Windows x64 portable Alpha still running. P103 Windows retry passed; no current failures.
+- P167: branch `qa/p167-customize-partial-save-recovery`, stacked on P166. It keeps Customize open and displays an explicit warning when voice or user-name/UI-accent persistence fails after profile persistence. Dedicated tests/workflow and handoff added; exact-head CI pending.
+- Dependency: merge P166 only after all exact-head workflows complete successfully; then retarget P167 to main and rerun its full checks.
+- Manual Windows GUI acceptance remains separate. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
 # BATMAN 1.0 — current implementation ledger (22 December 2026)
 
 - Main: P165 merged as `386a376498ec685f891530a70607a02c93f8bd88`.

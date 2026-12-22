@@ -1,6 +1,20 @@
 # BATMAN 1.0 — next patch pointer (22 December 2026)
 
 ## Verified state
+- Mainline P165: `386a376498ec685f891530a70607a02c93f8bd88`.
+- P166 PR #177 head: `bc464188295e8325bbc9ac816b50a58c7e6cb407`; focused Ubuntu/Windows workflow passed. 57/58 exact-head workflows passed; A03 Windows x64 portable Alpha remains in progress. No current failures.
+- P167 branch `qa/p167-customize-partial-save-recovery` is stacked on P166. It handles voice and user-name/UI-accent persistence failures so the Customize form does not silently close after partial save. Dedicated tests, workflow and handoff are committed.
+
+## Current sequence
+1. Finish the final P166 A03 Windows packaging workflow and merge PR #177 only after all exact-head workflows succeed.
+2. Retarget P167 to main and rerun its exact-head Ubuntu/Windows regression workflow.
+3. Keep owner-device GUI acceptance separate from CI; continue only from source/test-backed interface gaps.
+
+---
+
+# BATMAN 1.0 — next patch pointer (22 December 2026)
+
+## Verified state
 - P164 and P165 are merged into main; latest main commit is `386a376498ec685f891530a70607a02c93f8bd88`.
 - P164 passed 49/49 exact-head workflows.
 - P165 passed 25/25 exact-head workflows.
