@@ -1,3 +1,9 @@
+## P208.5 remaining work
+- Verify the external recovery-backup implementation on exact-head Ubuntu and Windows CI and inspect all logs.
+- Complete assistant-profile removal archival once the profile-removal UX/service exists; preserve built-in assistants and separate assistant memory.
+- Continue auditing persistent writers beyond the conversation/session/archive stores before claiming a whole-application Library quota.
+- Complete owner-device Windows acceptance for first-run folder selection, separate quotas, backup recovery, manual cleanup, archive restore and migration.
+
 - First-run storage path inspection now rejects symlinked parent components as well as a symlinked target directory; regression coverage added.
 ## P208.5 next verification steps
 - Wait for exact-head P208.4 and P208.5 Ubuntu/Windows runs after the P206 AST test correction; inspect any remaining failures from job logs.
