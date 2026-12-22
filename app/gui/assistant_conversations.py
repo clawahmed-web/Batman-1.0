@@ -33,7 +33,8 @@ class AssistantConversationWindow(QDialog):
         self.resize(620, 520)
 
         layout = QVBoxLayout(self)
-        heading = QLabel(f"{profile_name}  ·  {session.title}")
+        self._heading = QLabel(f"{profile_name}  ·  {session.title}")
+        heading = self._heading
         heading.setAccessibleName("Conversation heading")
         heading.setFont(px_font(12))
         heading.setStyleSheet(f"color: {C.PRI}; background: transparent;")
@@ -125,6 +126,8 @@ class AssistantConversationWindow(QDialog):
     def _on_reply(self, session):
         self._session = session
         self._busy = False
+        self.setWindowTitle(f"{self._profile_name} — {session.title}")
+        self._heading.setText(f"{self._profile_name}  ·  {session.title}")
         self._render_history()
         self._status.setText("Response received")
         self._set_input_enabled(not bool(session.closed_at))
