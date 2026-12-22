@@ -4,10 +4,10 @@
 - P170 / PR #181 merged as `cd7278ee8d7359902d62f941c2c765210561f381`; exact-head validation 43/43 passed.
 - P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; exact-head validation 52/52 passed.
 
-## Active patch
-- P172 / PR #183: `qa/p172-main-window-accessibility-clean`, based directly on main.
-- Scope: accessible names/descriptions for profile selection, task and permission navigation, message entry/send, microphone/interruption, quick-drawer actions, fullscreen, compact mode, wake word, push-to-talk and HUD controls.
-- Focused P172 Ubuntu/Windows workflow passed on equivalent code; exact-head broad checks must pass before merge. See `handoff/P172.md`.
+## Active sequence
+- P172 / PR #184: `qa/p172-main-window-accessibility-clean`, based directly on main; accessibility for main navigation, message entry/send, audio/interruption, quick drawer and daily controls. See `handoff/P172.md`.
+- P173: `qa/p173-provider-panel-accessibility`, stacked on P172; accessibility for provider mode cards, selectors, generated fields, actions and status feedback. See `handoff/P173.md`.
+- Merge in order: P172 → P173. Retarget P173 to main only after P172 merges.
 
 ## Project-wide scope and acceptance
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
