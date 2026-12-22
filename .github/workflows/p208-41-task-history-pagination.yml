@@ -6,9 +6,15 @@ on:
       - "app/core/task_history_store.py"
       - "app/core/agent_task_board.py"
       - "app/gui/agent_tasks.py"
+      - "app/gui/task_storage_review_dialog.py"
       - "tests/test_p208_41_task_history_pagination.py"
       - "tests/test_p208_40_no_silent_task_retention.py"
       - "tests/test_p208_39_task_bundle_delete.py"
+      - "tests/test_p208_42_deleted_items_ui_fail_closed.py"
+      - "tests/test_p034_agent_task_board.py"
+      - "tests/test_p170_delegation_input_accessibility.py"
+      - "tests/test_p190_task_history_accessibility.py"
+      - "tests/test_p191_task_action_availability.py"
       - ".github/workflows/p208-41-task-history-pagination.yml"
 
 jobs:
@@ -29,3 +35,8 @@ jobs:
           python -m unittest discover -s ../tests -p 'test_p208_41_task_history_pagination.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_40_no_silent_task_retention.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_39_task_bundle_delete.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_42_deleted_items_ui_fail_closed.py' -v
+          python -m unittest discover -s ../tests -p 'test_p034_agent_task_board.py' -v
+          python -m unittest discover -s ../tests -p 'test_p170_delegation_input_accessibility.py' -v
+          python -m unittest discover -s ../tests -p 'test_p190_task_history_accessibility.py' -v
+          python -m unittest discover -s ../tests -p 'test_p191_task_action_availability.py' -v
