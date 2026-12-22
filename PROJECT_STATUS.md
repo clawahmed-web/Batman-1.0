@@ -750,3 +750,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Exact-head CI and manual GUI acceptance remain pending. No local test run is claimed.
 - Known boundary: external processes can change files at any time; displayed figures are a timestamped complete scan, not a filesystem lock or a live byte counter.
 - Next: build an explicit per-root reconciliation report against migration manifests and show source-retained/destination-active relationships without double-counting either root.
+
+- Refresh-button hardening: the control is disabled during a synchronous scan to prevent duplicate requests, and re-enabled in `finally` even if inventory enumeration fails.
