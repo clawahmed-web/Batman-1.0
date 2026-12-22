@@ -2049,3 +2049,13 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added six focused tests for full multi-page coverage without duplicates, stable page boundaries after status updates, filtered count/page consistency, strict offset validation, board forwarding and UI navigation wiring. Added Ubuntu CI including P208.39/P208.40 lifecycle regressions.
 - Exact-head CI and Windows/owner-device GUI acceptance are pending until workflow execution. Export-history currently remains a separate bounded export path and is not yet a paginated full-history export.
 - Next: extend pagination to result-share audit history and full metadata export; harden Deleted Items error visibility; then add explicit permanent-purge policy and quota admission that rejects writes without deleting user data.
+
+
+## P208.42 — fail-closed Deleted Items review state (23 December 2026)
+- Branch: `qa/p208-42-deleted-items-fail-closed-ui`, stacked on P208.41 / PR #277.
+- The Background Task Storage dialog now catches Deleted Items inventory failures (including unsafe/symlinked, unreadable or malformed quarantine state) instead of allowing that secondary inventory to crash the whole dialog.
+- Failures appear as an explicit UNAVAILABLE — REVIEW REQUIRED row with an accessible status explanation. The quarantine is not presented as empty, and restore remains disabled until a later successful scan.
+- A successful empty inventory is separately reported as zero quarantined bundles, avoiding confusion with an unavailable inventory.
+- Added four focused UI safety/source-wiring tests and an Ubuntu workflow that runs P208.39–P208.42 regressions.
+- Exact-head CI and Windows/owner-device GUI acceptance are pending. This does not change the underlying quarantine or purge policy.
+- Next: paginate result-share audit and complete metadata export; implement permanent purge only as a separately confirmed irreversible action; then add quota admission that rejects writes without deleting or overwriting existing data.
