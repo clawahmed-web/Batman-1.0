@@ -266,10 +266,25 @@ class AssistantSessionStore:
                 if source != self._path(profile_id).with_suffix(".json.bak"):
                     skipped += 1
                     continue
-                if (
-                    self._path_exists(self._deleted_path(profile_id))
-                    or self._path_exists(self._clearing_path(profile_id))
-                ):
+                if self._path_exists(self._deleted_path(profile_id)):
+                    # A durable deletion tombstone is the user's explicit
+                    # instruction to remove stale same-folder copies left by
+                    # an interrupted pre-migration deletion.
+                    self._path(profile_id).unlink(missing_ok=True)
+                    source.unlink(missing_ok=True)
+                    external_backup = self._backup_path(profile_id)
+                    if external_backup != source and self._backup_quota_manager is not None:
+                        try:
+                            self._backup_quota_manager.snapshot()
+                        except (OSError, ValueError, RuntimeError):
+                            skipped += 1
+                            continue
+                        external_backup.unlink(missing_ok=True)
+                    skipped += 1
+                    continue
+                if self._path_exists(self._clearing_path(profile_id)):
+                    # An interrupted clear remains fail-closed. Preserve its
+                    # old backup until a later explicit save commits new data.
                     skipped += 1
                     continue
                 self._decode_snapshot(profile_id, raw)
