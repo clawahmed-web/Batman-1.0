@@ -196,9 +196,16 @@ class TaskBundleReviewService:
                         issues.append("Report path is outside the configured reports root")
                     else:
                         try:
+                            relative_report = report_absolute.relative_to(reports_absolute)
+                            current = reports_absolute
+                            for part in relative_report.parts[:-1]:
+                                current = current / part
+                                part_info = current.lstat()
+                                if stat.S_ISLNK(part_info.st_mode) or not stat.S_ISDIR(part_info.st_mode):
+                                    raise OSError("report path contains an unsafe directory")
                             info = _regular_file(report_absolute)
                             files.append(TaskBundleFile(
-                                report_absolute.relative_to(reports_absolute).as_posix(),
+                                relative_report.as_posix(),
                                 max(0, info.st_size), "generated-report",
                             ))
                         except FileNotFoundError:
