@@ -1,13 +1,3 @@
-## Development status — 22 December 2026
-- Latest merged mainline: P173 / PR #188.
-- P174–P199 remain an ordered, unmerged PR stack; exact-head CI reruns are pending.
-- P200 / PR #220 adds a bounded, profile-scoped interactive assistant session registry foundation. It is not yet wired to multiple desktop chat windows or provider conversations.
-- Delegated multi-assistant tasks, profile-specific memory, and independent interactive desktop sessions are distinct capabilities.
-- Manual Windows GUI/screen-reader, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain outstanding.
-- The Autonomous Self-Development Engine remains deferred until the interface is complete and explicitly accepted.
-
----
-
 # BATMAN 1.0
 
 Independent, non-commercial Windows extension project based on [FatihMakes/Mark-LVIII](https://github.com/FatihMakes/Mark-LVIII). BATMAN is a separate project; do not modify upstream or mix it with Abshdy AI or other assistant projects.
@@ -15,11 +5,11 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 ## Current development state
 
 - Latest merged patch on `main`: **P173** / PR #188.
-- Active ordered development: **P174–P199**; current top is P199 / [PR #219](https://github.com/clawahmed-web/Batman-1.0/pull/219).
-- P190–P199 remain unmerged and stacked. See [PATCHES.md](PATCHES.md) and [HANDOFF.md](HANDOFF.md) for exact branch/PR state.
+- Active ordered development: **P174–P200**; current top is P200 / [PR #220](https://github.com/clawahmed-web/Batman-1.0/pull/220), stacked on P199 / [PR #219](https://github.com/clawahmed-web/Batman-1.0/pull/219).
+- P190–P200 remain unmerged and stacked. See [PATCHES.md](PATCHES.md) and [HANDOFF.md](HANDOFF.md) for exact branch/PR state.
 - Latest-head CI reruns are pending after identified test/workflow fixes. Earlier results do not certify the current heads.
 - The approved **200-patch roadmap covers the complete BATMAN 1.0 product**, not only the interface.
-- Multiple delegated assistant tasks are supported; multiple independent simultaneous interactive desktop sessions are not yet claimed.
+- P200 adds the bounded, profile-scoped session registry foundation. Multiple independent desktop conversations are not yet wired to the UI/provider and are not claimed as shipped.
 - Physical Windows GUI/screen-reader, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
 
