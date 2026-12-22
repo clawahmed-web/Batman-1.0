@@ -25,6 +25,16 @@ class AgentTaskBoardTests(unittest.TestCase):
         self.runtime = FakeRuntime()
         self.board = AgentTaskBoard(self.runtime, "jarvis")
 
+    def test_cancel_queued_delegates_to_runtime_and_returns_count(self):
+        class QueueRuntime(FakeRuntime):
+            def cancel_queued(self):
+                return 3
+        board = AgentTaskBoard(QueueRuntime(), "jarvis")
+        self.assertEqual(board.cancel_queued(), 3)
+        class LegacyRuntime(FakeRuntime):
+            pass
+        self.assertEqual(AgentTaskBoard(LegacyRuntime(), "jarvis").cancel_queued(), 0)
+
     def test_submit_routes_text_task_through_runtime(self):
         ticket = self.board.submit("edith", "  Summarize this  ")
         self.assertIs(ticket, self.runtime.ticket)

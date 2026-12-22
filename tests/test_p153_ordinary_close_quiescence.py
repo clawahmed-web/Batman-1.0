@@ -101,6 +101,18 @@ class OrdinaryCloseQuiescenceTests(unittest.TestCase):
         self.assertIn("if self._shutdown_retry_pending and not self._runtime_close_allowed:", window)
         self.assertIn("event.ignore()", window)
 
+    def test_close_path_stops_ui_timers_after_the_shutdown_gate(self):
+        window = (ROOT / "app" / "gui" / "window.py").read_text(encoding="utf-8")
+        body = window[window.index("    def closeEvent(self, event):"):
+                      window.index("    def _request_runtime_close(self):")]
+        gate = body.index("if not self._runtime_close_allowed:")
+        timers = body.index("for name in (")
+        runtime = body.index("runtime.close(wait=False)")
+        self.assertLess(gate, timers)
+        self.assertLess(timers, runtime)
+        self.assertIn("task_panel.close()", body)
+        self.assertLess(body.index("task_panel.close()"), runtime)
+
     def test_root_cancelled_error_is_reported_after_runtime_unwind(self):
         main = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
         runner = main[main.index("    def runner():", main.index("def main():")):
