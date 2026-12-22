@@ -6,7 +6,9 @@ from pathlib import Path
 from core.storage_quota import StorageQuotaError, StorageQuotaManager
 from core.assistant_session_store import AssistantSessionStore
 from core.assistant_sessions import AssistantSessionRegistry
-from core.storage_settings import LibraryStorageSettings, LibraryStorageSettingsStore
+from core.storage_settings import (
+    LibraryStorageSettings, LibraryStorageSettingsStore, directory_has_entries
+)
 
 
 class StorageQuotaTests(unittest.TestCase):
@@ -216,6 +218,26 @@ class StorageSettingsTests(unittest.TestCase):
         store = LibraryStorageSettingsStore(self.base / "app-config" / "storage.json")
         store.save(settings)
         self.assertEqual(store.load(), settings)
+
+
+    def test_legacy_directory_detector_distinguishes_empty_and_existing_data(self):
+        empty = self.base / "empty"
+        empty.mkdir()
+        self.assertFalse(directory_has_entries(empty))
+        (empty / "old-session.json").write_text("legacy", encoding="utf-8")
+        self.assertTrue(directory_has_entries(empty))
+        self.assertFalse(directory_has_entries(self.base / "not-created"))
+
+    def test_legacy_directory_detector_fails_closed_on_symlink(self):
+        target = self.base / "real-folder"
+        target.mkdir()
+        link = self.base / "linked-folder"
+        try:
+            link.symlink_to(target, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is not available")
+        with self.assertRaises(ValueError):
+            directory_has_entries(link)
 
     def test_missing_settings_are_not_fabricated(self):
         store = LibraryStorageSettingsStore(self.base / "missing" / "storage.json")
