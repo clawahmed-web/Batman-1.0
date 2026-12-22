@@ -1,3 +1,20 @@
+# P208.28 active continuation — P208.28 continuation documentation reconciliation
+- Branch: `qa/p208-28-continuation-doc-reconciliation`, stacked on P208.27 / PR #260.
+- Reconcile README.md, PATCHES.md, PROJECT_STATUS.md, HANDOFF.md and NEXT_PATCH.md around the verified main baseline and active development head.
+- Add a focused regression test and Ubuntu workflow so future documentation edits cannot silently reintroduce contradictory top-level status.
+- No runtime feature changes. Exact-head CI pending; no success claimed.
+
+# P208.27 — CI documentation-trigger isolation
+- Branch: `qa/p208-27-ci-doc-trigger-scope`; PR #260 (Draft), exact head `7bbd976ace114b069df7f8b5a09bb33e743341c6`, stacked on P208.26 / PR #259.
+- Removes global shared-document triggers from 24 P133–P156/P106 workflows while preserving their runtime/test/workflow-specific triggers.
+- Adds a focused audit workflow. Exact-head snapshot: 24 runs queued; no successful validation claimed.
+
+## Integration baseline and continuation rules
+- Main HEAD: `910535052c75b7af72d23701547011d40955d0d4`; latest verified integrated feature P172 / PR #184 at `dc82c57c98f9f36f3f830419c8ced603ed197e20` (54/54 exact-head workflows passed).
+- Continue the existing ordered branch/PR stack; do not merge around prerequisites or force-push.
+- After P208.28, the next product audit candidate is P208.29: inspect every persistent writer against the configured Library quota and identify any uncovered data category before implementing quota changes.
+- Keep owner-device acceptance separate from CI. Do not start Autonomous Self-Development Engine before interface completion and explicit user acceptance.
+
 # P208.27 active continuation
 - Branch: `qa/p208-27-ci-doc-trigger-scope`, stacked on P208.26 / PR #259.
 - Remove global PATCHES.md/NEXT_PATCH.md triggers from the 24 P133–P156 audio/shutdown workflows that caused unrelated CI fan-out.
