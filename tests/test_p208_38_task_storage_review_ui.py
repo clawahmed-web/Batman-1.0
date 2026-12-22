@@ -34,7 +34,7 @@ class TaskStorageReviewUiWiringTests(unittest.TestCase):
         self.assertIn("TaskBundleExportService", source)
         self.assertIn("self._export.export(task_id, destination)", source)
         self.assertIn("QFileDialog.getExistingDirectory", source)
-        self.assertIn("Active tasks and bundles", (
+        self.assertIn("cannot be exported", (
             Path(__file__).resolve().parents[1]
             / "app" / "gui" / "task_storage_review_dialog.py"
         ).read_text(encoding="utf-8"))
