@@ -2,6 +2,7 @@
 - StorageReviewDialog lists active conversations, external recovery backups and legacy same-folder recovery copies separately. Backup rows identify the assistant and file size.
 - Selecting any backup disables Archive & Delete. Recovery backup removal is available only through the explicitly confirmed no-backup action and warns that the last local fallback is being removed.
 - Deletion validates the configured root, expected profile-hash path, regular-file status and quota-manager scan before unlinking.
+- The hub displays live and recovery quota usage/remaining capacity and blocks new sessions if either required storage root is full or unsafe to measure.
 - Matrix: 142 methods per pass, 426 per OS, 852 across both OS jobs. Exact-head Actions is pending.
 
 ## P208.5 — latest recovery safety details (22 December 2026)
