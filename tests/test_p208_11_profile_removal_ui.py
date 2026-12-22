@@ -51,6 +51,15 @@ class ProfileRemovalUiIntegrationTests(unittest.TestCase):
         self.assertIn("active_id = get_active_profile().id", self.window)
         self.assertIn("self._profile_selector.setCurrentIndex(active_index)", self.window)
 
+    def test_profile_removal_keeps_active_selector_selection_stable(self):
+        self.assertIn("QSignalBlocker(self._profile_selector)", self.window)
+        self.assertIn("active_id = get_active_profile().id", self.window)
+        self.assertIn("self._profile_selector.setCurrentIndex(active_index)", self.window)
+
+    def test_archive_bytes_are_part_of_the_pre_delete_inventory(self):
+        self.assertIn("archived_conversation_bytes", self.window)
+        self.assertIn("archived_conversation_bytes", (self.root / "app/core/profile_lifecycle.py").read_text(encoding="utf-8"))
+
     def test_create_profile_copy_explains_reviewed_removal(self):
         self.assertIn('can be removed later from the assistant selector', self.overlays)
 
