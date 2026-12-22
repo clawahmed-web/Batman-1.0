@@ -94,6 +94,17 @@ class StreamedShareAuditExportTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             board.write_result_share_export(self.root / "no-store.json")
 
+    def test_exports_refuse_to_replace_the_live_task_history_database(self):
+        self.store.record("task-db-guard", "assistant-a", "assistant-b", "completed")
+        database_path = self.store.path
+        before = database_path.read_bytes()
+        board = self._board()
+        with self.assertRaisesRegex(ValueError, "cannot be the task-history database"):
+            board.write_history_export(database_path, format="json")
+        with self.assertRaisesRegex(ValueError, "cannot be the task-history database"):
+            board.write_result_share_export(database_path, format="json")
+        self.assertEqual(database_path.read_bytes(), before)
+
     def test_desktop_ui_wires_explicit_share_audit_export(self):
         source = (
             Path(__file__).resolve().parents[1]
