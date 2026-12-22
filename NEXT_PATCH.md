@@ -1,3 +1,9 @@
+# P208.25 active continuation
+- Branch: `qa/p208-25-recovery-root-directory-identity`, stacked on P208.24 / PR #257.
+- Capture and revalidate source/destination root directory identities around recovery scans and hashing.
+- Reject root rename/replacement during verification; preserve the journal and both directory trees.
+- Exact-head CI and manual Windows/external-drive acceptance pending; no test success claimed.
+
 # P208.24 active continuation
 - Branch: `qa/p208-24-no-follow-recovery-source-hashing`, stacked on P208.23 / PR #256.
 - Hash recovery source files through a no-follow descriptor where available and verify file identity/type/size/mtime before and after reading.
