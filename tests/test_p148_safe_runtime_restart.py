@@ -105,7 +105,10 @@ class SafeRuntimeRestartTests(unittest.TestCase):
         self.assertIn("def set_profile_restart_handler(self, callback)", source)
         self.assertIn("self._win.on_profile_restart = callback", source)
         self.assertIn("def set_profile_restart_enabled(self, enabled: bool)", source)
-        self.assertIn("self._win._profile_apply_btn.setEnabled(bool(enabled))", source)
+        self.assertIn("self._win._profile_restart_enabled_sig.emit(bool(enabled))", source)
+        window = (ROOT / "app" / "gui" / "window.py").read_text(encoding="utf-8")
+        self.assertIn("_profile_restart_enabled_sig = pyqtSignal(bool)", window)
+        self.assertIn("_profile_restart_enabled_sig.connect(self._profile_apply_btn.setEnabled)", window)
 
     def test_profile_restart_requests_graceful_shutdown_before_process_handoff(self):
         source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
@@ -116,6 +119,11 @@ class SafeRuntimeRestartTests(unittest.TestCase):
         self.assertIn("jarvis.request_shutdown()", callback)
         self.assertIn("profile_restart_requested.set()", callback)
         self.assertIn("return False", callback)
+        self.assertIn("except Exception as exc:", callback)
+        self.assertIn("profile_restart_requested.clear()", callback)
+        close_start = source.index("    def request_runtime_close():")
+        close_end = source.index("    ui.set_runtime_close_handler", close_start)
+        self.assertIn("profile_restart_requested.clear()", source[close_start:close_end])
         shutdown_start = source.index("        def _on_runtime_shutdown():")
         shutdown_end = source.index("        def _report_runtime_failure", shutdown_start)
         shutdown = source[shutdown_start:shutdown_end]

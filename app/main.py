@@ -3405,7 +3405,13 @@ def main():
             ui.write_log("ERR: Profile restart is unavailable before the assistant runtime starts.")
             return False
         profile_restart_requested.set()
-        if not jarvis.request_shutdown():
+        try:
+            scheduled = jarvis.request_shutdown()
+        except Exception as exc:
+            profile_restart_requested.clear()
+            ui.write_log(f"ERR: Could not schedule graceful shutdown ({type(exc).__name__}).")
+            return False
+        if not scheduled:
             profile_restart_requested.clear()
             ui.write_log("ERR: The current session could not schedule graceful shutdown.")
             return False
@@ -3417,6 +3423,8 @@ def main():
     def request_runtime_close():
         # Qt's close event is held open until asyncio and owned resources stop.
         close_requested.set()
+        # An explicit window close wins over an in-progress profile-apply restart.
+        profile_restart_requested.clear()
         if runtime_stopped.is_set():
             ui.allow_runtime_close()
             ui.request_app_quit()

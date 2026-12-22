@@ -105,6 +105,7 @@ class MainWindow(QMainWindow):
     _state_sig      = pyqtSignal(str)
     _content_sig    = pyqtSignal(str, str)   # (title, text) — thread-safe content display
     _runtime_failure_sig = pyqtSignal(str)  # safe error type only; adds restart action
+    _profile_restart_enabled_sig = pyqtSignal(bool)  # marshal restart-button state onto Qt thread
     _close_requested_sig = pyqtSignal()  # defer window close until runtime cleanup completes
     _codejob_sig    = pyqtSignal(object)     # dev_agent job state — live coding panel
     _reconfig_sig   = pyqtSignal()           # trigger setup overlay from any thread
@@ -1287,6 +1288,7 @@ class MainWindow(QMainWindow):
         self._profile_pending.setStyleSheet(f"color: {C.AMB}; background: transparent;")
         lay.addWidget(self._profile_pending)
         self._profile_apply_btn = QPushButton("APPLY & RESTART", w)
+        self._profile_restart_enabled_sig.connect(self._profile_apply_btn.setEnabled)
         self._profile_apply_btn.setObjectName("applyAssistantProfileButton")
         self._profile_apply_btn.setAccessibleName("Apply selected assistant and restart BATMAN")
         self._profile_apply_btn.setToolTip(

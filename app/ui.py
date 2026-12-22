@@ -312,7 +312,7 @@ class JarvisUI:
 
     def set_profile_restart_enabled(self, enabled: bool) -> None:
         """Restore the profile-apply action after a failed shutdown/handoff."""
-        self._win._profile_apply_btn.setEnabled(bool(enabled))
+        self._win._profile_restart_enabled_sig.emit(bool(enabled))
 
     def set_runtime_close_handler(self, callback) -> None:
         """Install the close handler; MainWindow invokes it on the Qt thread."""
