@@ -2004,3 +2004,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Exposes task ID/title/assistant/status/timestamps, measured bytes, file count, artifact roles, active-state protection marker and review issues.
 - Rejects unsafe IDs, filename mismatches, symlink traversal, external report paths, corrupt records and duplicate IDs.
 - Read-only only; no export/delete/move, quota admission or retention changes. GUI selection and Windows acceptance remain follow-ups.
+
+
+## P208.37 — verified task-bundle export (candidate)
+- Branch: `qa/p208-37-verified-task-bundle-export`, stacked on P208.36 / PR #270.
+- Adds a selected-task export service for terminal, clean bundles only; active tasks and any bundle with unresolved inventory issues are refused.
+- Copies task record, checkpoints, workdir artifacts and contained generated report into a collision-safe task folder on an existing destination directory.
+- Writes a manifest with per-file SHA-256 and verifies source/destination hashes and sizes before publishing the staged export.
+- Refuses existing destination folders; failures clean the staging folder. Adds focused export tests and Ubuntu CI.
+- UI integration, owner-selected item flow, explicit delete/move and Windows acceptance remain follow-ups.
