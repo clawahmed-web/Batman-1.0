@@ -467,15 +467,41 @@ class AssistantConversationHub(QDialog):
         session = self._selected_session()
         if session is None or not session.messages:
             return
-        answer = QMessageBox.question(
-            self, "Clear conversation history",
-            "Permanently clear all messages in this conversation? "
-            "The conversation name, pin and session remain.",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if answer != QMessageBox.StandardButton.Yes:
+        if not self._can_delete(session):
             return
+        prompt = QMessageBox(self)
+        prompt.setWindowTitle("Clear conversation history")
+        prompt.setText(
+            "Archive a verified copy of this conversation before clearing its messages?"
+        )
+        archive_button = prompt.addButton(
+            "Archive then clear", QMessageBox.ButtonRole.AcceptRole
+        )
+        clear_button = prompt.addButton(
+            "Clear without archive", QMessageBox.ButtonRole.DestructiveRole
+        )
+        prompt.addButton(QMessageBox.StandardButton.Cancel)
+        prompt.setDefaultButton(archive_button)
+        prompt.exec()
+        choice = prompt.clickedButton()
+        if choice not in (archive_button, clear_button):
+            return
+        if choice is archive_button:
+            try:
+                if self._archive_before_delete is None:
+                    raise RuntimeError("Conversation archive is not configured")
+                self._archive_before_delete(session)
+            except Exception as exc:
+                answer = QMessageBox.question(
+                    self,
+                    "Archive failed",
+                    "The archive copy could not be verified. The current history is intact. "
+                    "Do you explicitly want to clear it without a backup?\n\n" + str(exc),
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No,
+                )
+                if answer != QMessageBox.StandardButton.Yes:
+                    return
         try:
             updated = self._on_clear(session)
         except (RuntimeError, KeyError, ValueError) as exc:
