@@ -535,6 +535,25 @@ class PersonaLibraryDialog(QDialog):
         for index in range(self.persona_list.count()):
             item = self.persona_list.item(index)
             item.setHidden(bool(query) and query not in item.text().casefold())
+        self._refresh_persona_filter_accessibility()
+
+    def _refresh_persona_filter_accessibility(self) -> None:
+        """Describe the live saved-Persona search result count to assistive technology."""
+        total = self.persona_list.count()
+        visible = sum(
+            1 for index in range(total)
+            if not self.persona_list.item(index).isHidden()
+        )
+        query = self.search_input.text().strip()
+        if query:
+            description = f"{visible} of {total} saved Personas match the search {query!r}."
+        elif total:
+            description = f"{total} saved Personas are available. Search filters the list by name."
+        else:
+            description = (
+                "No saved Personas are available. Create a new Persona or import a built-in preset."
+            )
+        self.persona_list.setAccessibleDescription(description)
 
     def _ask_unsaved_changes(self):
         box = QMessageBox(self)
@@ -626,6 +645,7 @@ class PersonaLibraryDialog(QDialog):
             self.persona_list.setCurrentRow(0)
         else:
             self._new_persona()
+        self._refresh_persona_filter_accessibility()
 
     def _load_selected(self, current, _previous=None):
         if current is None:
