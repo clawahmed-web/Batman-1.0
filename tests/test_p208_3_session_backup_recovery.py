@@ -251,6 +251,31 @@ class SessionBackupRecoveryTests(unittest.TestCase):
         self.assertFalse(self.store._deleted_path("edith").exists())
         self.assertEqual(self.store.load("edith"), ())
 
+    def test_failed_reactivation_keeps_tombstone_and_hides_stale_snapshot(self):
+        old_session = self.registry.create("edith", title="Deleted")
+        self.store.save("edith", [old_session])
+        self.store.save("edith", [old_session])
+        self.store.delete("edith")
+        marker = self.store._deleted_path("edith")
+        backup = self.store._backup_path("edith")
+        self.assertTrue(marker.exists())
+
+        new_session = self.registry.create("edith", title="Replacement")
+        original_unlink = Path.unlink
+
+        def fail_backup_cleanup(path, *args, **kwargs):
+            if path == backup:
+                raise OSError("simulated stale backup cleanup failure")
+            return original_unlink(path, *args, **kwargs)
+
+        with patch.object(Path, "unlink", fail_backup_cleanup):
+            with self.assertRaisesRegex(OSError, "stale backup cleanup failure"):
+                self.store.save("edith", [new_session])
+
+        self.assertTrue(marker.exists())
+        restarted_store = AssistantSessionStore(self.directory)
+        self.assertEqual(restarted_store.load("edith"), ())
+
 
 if __name__ == "__main__":
     unittest.main()
