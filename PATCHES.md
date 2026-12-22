@@ -1,5 +1,5 @@
 ## P208.5 — manual recovery-backup cleanup (22 December 2026)
-- Manage Storage now lists individual valid recovery backup snapshots by assistant and measured file size, alongside active conversation estimates.
+- Manage Storage lists active conversations, external recovery snapshots and legacy same-folder recovery copies by assistant and size. Verified legacy duplicates remain visible until the user explicitly removes them.
 - Users must explicitly select backup files and confirm permanent removal. The confirmation warns that deleting a recovery backup removes that profile's last local fallback copy.
 - Archive-and-delete is disabled when a recovery backup file is selected; backup files can only be removed through the explicit no-backup cleanup action.
 - The dialog validates the configured backup root and expected profile-hash filename before unlinking; symlinks and non-regular files are refused.
