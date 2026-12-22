@@ -354,9 +354,9 @@ class AssistantConversationHub(QDialog):
             )
         if not rows:
             rows.append("Library quota is not configured.")
-        status = "\\n".join(rows)
+        status = "\n".join(rows)
         if blocked:
-            status += "\\nNew conversations are paused. Open MANAGE STORAGE to choose what to remove; nothing is deleted automatically."
+            status += "\nNew conversations are paused. Open MANAGE STORAGE to choose what to remove; nothing is deleted automatically."
         self._storage_status.setText(status)
         self._storage_blocked = blocked
 
