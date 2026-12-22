@@ -638,9 +638,9 @@ class AgentTaskPanel(QDialog):
             elif approval_state == "queued":
                 line += " · QUEUED FOR APPROVAL"
             if task_status == "interrupted":
-                line += "\\nOriginal task text not saved · enter replacement text above"
+                line += "\nOriginal task text not saved · enter replacement text above"
             if result_text:
-                line += f"\\n{result_text}"
+                line += f"\n{result_text}"
             row = QListWidgetItem(line)
             row.setData(Qt.ItemDataRole.UserRole, record.task_id)
             batch_context = f", batch {batch_id[:8]}" if batch_id else ""
