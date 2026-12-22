@@ -125,6 +125,23 @@ class StorageMigrationTests(unittest.TestCase):
         self.assertTrue(self.source.is_dir())
         self.assertEqual(Path(self.store.load().conversation_root), target)
 
+
+    def test_unreadable_source_tree_fails_closed(self):
+        (self.source / "file.txt").write_text("content", encoding="utf-8")
+
+        def fail_walk(*args, **kwargs):
+            kwargs["onerror"](PermissionError("simulated unreadable directory"))
+            return iter(())
+
+        with patch("core.storage_migration.os.walk", side_effect=fail_walk):
+            with self.assertRaisesRegex(StorageMigrationError, "complete source"):
+                StorageMigrationService(self.store, safety_margin_bytes=0).migrate(
+                    "conversations", self.parent / "target"
+                )
+        self.assertTrue((self.source / "file.txt").exists())
+        self.assertEqual(self.store.load(), self.settings)
+        self.assertFalse((self.parent / "target").exists())
+
     def test_unconfigured_archive_cannot_be_migrated(self):
         with self.assertRaises(StorageMigrationError):
             StorageMigrationService(self.store, safety_margin_bytes=0).migrate(
