@@ -170,6 +170,11 @@ class AssistantSessionStore:
         digest = hashlib.sha256(profile_id.encode("utf-8")).hexdigest()
         return self._backup_directory / ("assistant-sessions-" + digest + ".json.bak")
 
+    def _legacy_backup_path(self, profile_id: str) -> Path:
+        """Return the old same-folder backup path used before separate roots."""
+        digest = hashlib.sha256(profile_id.encode("utf-8")).hexdigest()
+        return self._directory / ("assistant-sessions-" + digest + ".json.bak")
+
     def _deleted_path(self, profile_id: str) -> Path:
         """Durable tombstone preventing recovery of intentionally deleted data."""
         return self._path(profile_id).with_suffix(".json.deleted")
@@ -483,10 +488,13 @@ class AssistantSessionStore:
         clearing_marker = self._clearing_path(profile_id)
         if self._path_exists(deleted_marker):
             # A prior profile deletion may have been interrupted after its
-            # tombstone was committed. Remove every old copy before allowing
-            # this profile to become active again.
+            # tombstone was committed. Remove every old copy, including the
+            # pre-P208.5 same-folder backup, before allowing reactivation.
             destination.unlink(missing_ok=True)
             backup.unlink(missing_ok=True)
+            legacy_backup = self._legacy_backup_path(profile_id)
+            if legacy_backup != backup:
+                legacy_backup.unlink(missing_ok=True)
             clearing_marker.unlink(missing_ok=True)
             deleted_marker.unlink()
         if not preserve_backup or self._path_exists(clearing_marker):
@@ -532,6 +540,11 @@ class AssistantSessionStore:
                     self._atomic_write(backup, payload)
                     self._atomic_write(destination, payload)
                 primary_committed = True
+                legacy_backup = self._legacy_backup_path(profile_id)
+                if legacy_backup != backup:
+                    # Keep the privacy barrier until obsolete plaintext has
+                    # been removed from the legacy location as well.
+                    legacy_backup.unlink(missing_ok=True)
                 clearing_marker.unlink()
             except Exception:
                 # Before primary commit, restore the previous backup and then
@@ -640,6 +653,7 @@ class AssistantSessionStore:
         profile_id = self._profile(profile_id)
         primary = self._path(profile_id)
         backup = self._backup_path(profile_id)
+        legacy_backup = self._legacy_backup_path(profile_id)
         marker = self._deleted_path(profile_id)
         clearing_marker = self._clearing_path(profile_id)
         deleted = (self._path_exists(primary) or self._path_exists(backup)
@@ -663,6 +677,8 @@ class AssistantSessionStore:
         # and reactivates the profile. If unlink fails, the marker remains.
         primary.unlink(missing_ok=True)
         backup.unlink(missing_ok=True)
+        if legacy_backup != backup:
+            legacy_backup.unlink(missing_ok=True)
         # Deletion supersedes any interrupted clear transaction. The deletion
         # tombstone remains authoritative if removing this secondary marker fails.
         clearing_marker.unlink(missing_ok=True)
