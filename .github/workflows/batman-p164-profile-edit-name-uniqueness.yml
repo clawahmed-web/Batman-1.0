@@ -33,6 +33,7 @@ jobs:
         shell: bash
         run: |
           set -e
+          export PYTHONPATH="$GITHUB_WORKSPACE/app:$PYTHONPATH"
           for attempt in 1 2 3; do
             python -m unittest tests.test_p164_profile_edit_name_uniqueness
             python -m unittest tests.test_p071_custom_profiles
