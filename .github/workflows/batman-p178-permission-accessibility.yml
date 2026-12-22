@@ -1,0 +1,37 @@
+name: BATMAN P178 permission UI accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/overlays.py"
+      - "tests/test_p178_permission_accessibility.py"
+      - ".github/workflows/batman-p178-permission-accessibility.yml"
+  push:
+    branches: ["qa/p178-permission-manager-accessibility"]
+permissions:
+  contents: read
+jobs:
+  permission-ui:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONPATH: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat permission safety regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p178_permission_accessibility
+            python -m unittest tests.test_p030_permissions
+          done

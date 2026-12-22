@@ -1281,6 +1281,8 @@ class PluginManagerOverlay(QWidget):
         self.setAccessibleDescription(
             "Review discovered plugins, identify built-in or unavailable entries, and enable or disable valid optional plugins."
         )
+        self.setAccessibleName("Confirm sensitive action")
+        self.setAccessibleDescription(f"Confirm or cancel this action: {title}. {detail}".strip())
         self.setFixedWidth(self._OW)
 
         lay = QVBoxLayout(self)
@@ -1471,6 +1473,8 @@ class ConfirmBanner(_HudOverlay):
                 border-radius: 0px;
             }}
         """)
+        self.setAccessibleName("Confirm sensitive action")
+        self.setAccessibleDescription(f"Confirm or cancel this action: {title}. {detail}".strip())
         self.setFixedWidth(self._OW)
 
         lay = QVBoxLayout(self)
@@ -1478,11 +1482,13 @@ class ConfirmBanner(_HudOverlay):
         lay.setSpacing(8)
 
         hdr = QLabel("⚠  CONFIRM")
+        hdr.setAccessibleName("Sensitive action confirmation")
         hdr.setFont(hud_font(11, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.ACC}; background: transparent;")
         lay.addWidget(hdr)
 
         ttl = QLabel(title)
+        ttl.setAccessibleName("Action requiring confirmation")
         ttl.setWordWrap(True)
         ttl.setFont(hud_font(10, QFont.Weight.Bold))
         ttl.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
@@ -1490,6 +1496,7 @@ class ConfirmBanner(_HudOverlay):
 
         if detail:
             dtl = QLabel(detail)
+            dtl.setAccessibleName("Confirmation details")
             dtl.setWordWrap(True)
             dtl.setFont(hud_font(8))
             dtl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
@@ -1498,6 +1505,8 @@ class ConfirmBanner(_HudOverlay):
         row = QHBoxLayout(); row.setSpacing(8)
 
         yes = QPushButton("▸  CONFIRM")
+        yes.setAccessibleName("Confirm sensitive action")
+        yes.setAccessibleDescription(f"Approve the action described above: {title}.")
         yes.setFixedHeight(32)
         yes.setFont(hud_font(9, QFont.Weight.Bold))
         yes.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1510,6 +1519,8 @@ class ConfirmBanner(_HudOverlay):
         row.addWidget(yes)
 
         no = QPushButton("CANCEL")
+        no.setAccessibleName("Cancel sensitive action")
+        no.setAccessibleDescription("Reject this confirmation and leave the requested action unapproved.")
         no.setFixedHeight(32)
         no.setFont(hud_font(9))
         no.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1538,6 +1549,11 @@ class PermissionBanner(_HudOverlay):
         super().__init__(parent)
         self.request_id = request_id
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAccessibleName("Assistant data sharing approval")
+        self.setAccessibleDescription(
+            f"Review a request to share data: {title}. {detail} "
+            + ("A permanent grant is limited to this named assistant pair and data category." if allow_always else "This permission is per-operation only; permanent approval is unavailable.")
+        )
         self.setFixedWidth(self._OW)
         self.setStyleSheet(f"""
             PermissionBanner {{
@@ -1550,15 +1566,18 @@ class PermissionBanner(_HudOverlay):
         lay.setContentsMargins(18, 14, 18, 14)
         lay.setSpacing(8)
         hdr = QLabel("◈  ASSISTANT DATA SHARING")
+        hdr.setAccessibleName("Assistant data sharing request")
         hdr.setFont(hud_font(10, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         lay.addWidget(hdr)
         ttl = QLabel(title)
+        ttl.setAccessibleName("Requested data sharing action")
         ttl.setWordWrap(True)
         ttl.setFont(hud_font(10, QFont.Weight.Bold))
         ttl.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
         lay.addWidget(ttl)
         dtl = QLabel(detail)
+        dtl.setAccessibleName("Data sharing request details")
         dtl.setWordWrap(True)
         dtl.setFont(hud_font(8))
         dtl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
@@ -1567,6 +1586,8 @@ class PermissionBanner(_HudOverlay):
             note = QLabel("ALWAYS ALLOW applies only to this named assistant and this permission category. You can revoke it in PERMISSIONS.")
         else:
             note = QLabel("This category is always per-operation. A permanent grant is unavailable.")
+        note.setAccessibleName("Permission duration and scope notice")
+        note.setAccessibleDescription("Explains whether permanent approval is available and its assistant-pair and category limits.")
         note.setWordWrap(True)
         note.setFont(hud_font(7))
         note.setStyleSheet(f"color: {C.AMB}; background: transparent;")
@@ -1574,6 +1595,8 @@ class PermissionBanner(_HudOverlay):
         row = QHBoxLayout()
         row.setSpacing(7)
         once = QPushButton("ALLOW ONCE")
+        once.setAccessibleName("Allow this data sharing operation once")
+        once.setAccessibleDescription("Approve only this single operation. Do not create a persistent permission grant.")
         once.setObjectName("permissionAllowOnce")
         once.setFixedHeight(32)
         once.setFont(hud_font(8, QFont.Weight.Bold))
@@ -1583,6 +1606,8 @@ class PermissionBanner(_HudOverlay):
         row.addWidget(once)
         if allow_always:
             always = QPushButton("ALWAYS ALLOW")
+            always.setAccessibleName("Always allow this assistant pair and data category")
+            always.setAccessibleDescription("Create a persistent grant limited to this named sender, recipient and data category. It does not grant device or filesystem access.")
             always.setObjectName("permissionAlwaysAllow")
             always.setFixedHeight(32)
             always.setFont(hud_font(8, QFont.Weight.Bold))
@@ -1591,6 +1616,8 @@ class PermissionBanner(_HudOverlay):
             always.clicked.connect(lambda: self.answered.emit(self.request_id, "always"))
             row.addWidget(always)
         deny = QPushButton("DENY")
+        deny.setAccessibleName("Deny data sharing request")
+        deny.setAccessibleDescription("Reject this request. No data sharing permission is granted.")
         deny.setObjectName("permissionDeny")
         deny.setFixedHeight(32)
         deny.setFont(hud_font(8))
@@ -1609,6 +1636,8 @@ class PermissionManagerOverlay(_HudOverlay):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setAccessibleName("Permission manager")
+        self.setAccessibleDescription("Review persistent assistant-to-assistant data sharing grants and revoke individual grants.")
         self.setFixedWidth(self._OW)
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(18, 14, 18, 14)
@@ -1630,16 +1659,21 @@ class PermissionManagerOverlay(_HudOverlay):
         profiles = initialize_profiles()
         grants = list_grants()
         hdr = QLabel("◈  PERMISSION MANAGER")
+        hdr.setAccessibleName("Permission manager")
         hdr.setFont(hud_font(11, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         self._layout.addWidget(hdr)
         info = QLabel("Persistent grants are limited to one sender assistant, one recipient assistant and one data category. They do not grant device or filesystem access. Private adult-fantasy data can never receive a permanent grant.")
+        info.setAccessibleName("Persistent permission scope and safety limits")
+        info.setAccessibleDescription("Explains assistant-pair and category scope and confirms that device, filesystem and private adult-fantasy data are excluded.")
         info.setWordWrap(True)
         info.setFont(hud_font(7))
         info.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
         self._layout.addWidget(info)
         if not grants:
             empty = QLabel("No persistent sharing grants.")
+            empty.setAccessibleName("No persistent permissions")
+            empty.setAccessibleDescription("There are currently no saved assistant-to-assistant sharing grants.")
             empty.setFont(hud_font(9))
             empty.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
             self._layout.addWidget(empty)
@@ -1649,10 +1683,14 @@ class PermissionManagerOverlay(_HudOverlay):
             row_host = QWidget(self)
             row = QHBoxLayout(row_host)
             label = QLabel(f"{sender} → {recipient}  ·  {grant['scope'].replace('_', ' ').upper()}", row_host)
+            label.setAccessibleName(f"Persistent grant: {sender} to {recipient}")
+            label.setAccessibleDescription(f"Allows {sender} to share {grant['scope'].replace('_', ' ')} data with {recipient}.")
             label.setFont(hud_font(8, QFont.Weight.DemiBold))
             label.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
             row.addWidget(label, 1)
             revoke = QPushButton("REVOKE", row_host)
+            revoke.setAccessibleName(f"Revoke {sender} to {recipient} {grant['scope']} permission")
+            revoke.setAccessibleDescription("Immediately remove this specific persistent data-sharing grant.")
             revoke.setObjectName("permissionRevokeGrant")
             revoke.setFixedHeight(26)
             revoke.setFont(hud_font(7, QFont.Weight.Bold))
@@ -1664,6 +1702,8 @@ class PermissionManagerOverlay(_HudOverlay):
             )
             self._layout.addWidget(row_host)
         close = QPushButton("CLOSE")
+        close.setAccessibleName("Close permission manager")
+        close.setAccessibleDescription("Close the permission manager without changing any remaining grants.")
         close.setFixedHeight(30)
         close.setFont(hud_font(8))
         close.setCursor(Qt.CursorShape.PointingHandCursor)

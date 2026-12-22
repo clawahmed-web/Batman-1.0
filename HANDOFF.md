@@ -6,12 +6,13 @@
 - P172 / PR #184 merged as `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
 
 ## Active sequence
-- P173 / PR #188: provider modes, selectors, dynamic fields, actions and status accessibility. See `handoff/P173.md`.
-- P174 / PR #189: audio device selection, live test, routing status, volume and apply/close accessibility. Its test now asserts metadata belongs to AudioDeviceOverlay, not PluginManagerOverlay. See `handoff/P174.md`.
-- P175 / PR #190: Persona Library and Create Assistant Profile dialog accessibility. See `handoff/P175.md`.
-- P176 / PR #191: Customize Assistant accessibility and keyboard hue-wheel controls. See `handoff/P176.md`.
-- P177: Plugin Manager accessibility and state-aware plugin toggle descriptions. See `handoff/P177.md`.
-- Merge in order P173 → P174 → P175 → P176 → P177; retarget stacked branches after prerequisites merge.
+- P173 / PR #188: provider mode cards, selectors, dynamic fields, actions and status accessibility. See `handoff/P173.md`.
+- P174 / PR #189: microphone/speaker selection, live test, routing, volume and apply/close accessibility. See `handoff/P174.md`.
+- P175 / PR #190: Persona Library and Create Assistant Profile dialogs. See `handoff/P175.md`.
+- P176 / PR #191: Customize Assistant controls and keyboard hue-wheel support. See `handoff/P176.md`.
+- P177 / PR #192: Plugin Manager accessibility and state-aware toggles. See `handoff/P177.md`.
+- P178: sensitive-action confirmation, assistant data-sharing approval and persistent grant manager. See `handoff/P178.md`.
+- Merge in order P173 → P174 → P175 → P176 → P177 → P178; retarget stacked branches after prerequisites merge.
 
 ## Project-wide scope and acceptance
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.

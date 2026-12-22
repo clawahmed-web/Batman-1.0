@@ -6,12 +6,13 @@
 - P172 / PR #184 merged as `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
 
 ## Active sequence
-- P173 / PR #188: provider settings accessibility, clean main-based branch.
-- P174 / PR #189: audio device panel accessibility; correct class ownership of the panel label is now covered by a focused test.
+- P173 / PR #188: provider settings accessibility.
+- P174 / PR #189: audio device panel accessibility; its regression now verifies the metadata is attached to AudioDeviceOverlay, not PluginManagerOverlay.
 - P175 / PR #190: Persona Library and Create Assistant Profile dialog accessibility.
 - P176 / PR #191: Customize Assistant accessibility and keyboard hue-wheel controls.
-- P177: Plugin Manager accessibility and state-aware plugin toggle descriptions.
-- Preserve merge order P173 → P174 → P175 → P176 → P177. Retarget each stacked branch to main after its prerequisite merges and rerun exact-head validation.
+- P177 / PR #192: Plugin Manager accessibility and state-aware toggle descriptions.
+- P178: permission prompts, sensitive-action confirmation and persistent grant manager accessibility.
+- Preserve merge order P173 → P174 → P175 → P176 → P177 → P178. Retarget each stacked branch to main after its prerequisite merges and rerun exact-head validation.
 - P001–P200 cover the entire BATMAN product, not only the interface. Continue through the complete project-wide roadmap after these UI patches.
 
 ## Acceptance boundaries
