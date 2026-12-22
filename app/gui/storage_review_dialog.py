@@ -168,8 +168,8 @@ class StorageReviewDialog(QDialog):
         message = f"Deleted {completed} conversation(s)."
         if skipped:
             message += "\n\nNot deleted:\n" + "\n".join(skipped)
-        self._status_message(message)
         self.refresh()
+        self._status_message(message)
 
     def _status_message(self, message: str) -> None:
         self._usage.setText(self._usage.text() + "\n" + message)
