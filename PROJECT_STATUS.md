@@ -7,6 +7,27 @@
 - P172 exact-head validation: 54/54 workflows passed.
 
 ## Active development
+- P174–P181: PRs #189–#196 in dependency order.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected, dedicated CI queued.
+- P183: lock-screen accessibility on `qa/p183-lock-screen-accessibility`, stacked on P182.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Continue source and automated-test development while owner-device sessions are deferred.
+- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- The interface is not declared complete. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+ (22 December 2026)
+
+## Mainline
+- Latest merged patch: P173 / PR #188.
+- Merge commit: `3897e717cb3512d610367d952af8e246619622f3`.
+- P173 exact-head validation: 34/34 workflows passed.
+- P172 exact-head validation: 54/54 workflows passed.
+
+## Active development
 - P174 / PR #189: audio device panel accessibility; corrected metadata ownership and exact-head checks pending.
 - P175 / PR #190: Persona/profile dialog accessibility; Qt runtime dependencies included in CI.
 - P176 / PR #191: Customize Assistant accessibility and keyboard hue wheel.

@@ -1,5 +1,17 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
+- P170–P173 merged on main; P173 PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`, 34/34 exact-head workflows passed.
+- P174–P181 are open as PRs #189–#196 in a dependent sequence: audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
+- P182 / PR #197: remote phone pairing accessibility. Corrected malformed private-key assertion in commit `88242299fc1d8654fc02f2e2877d19c823429268`; CI pending.
+- P183: lock-screen accessibility, branch `qa/p183-lock-screen-accessibility`, stacked on P182.
+- P001–P200 cover the entire BATMAN product, not just the interface.
+- Continue code/automated testing without waiting for physical-device acceptance. Do not claim owner-device acceptance from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+ (22 December 2026)
+
 - P170 merged as PR #181; 43/43 exact-head workflows passed.
 - P171 merged as PR #182: `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
 - P172 merged as PR #184: `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.

@@ -5,17 +5,11 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 ## Current development state
 
 - Latest merged patch: **P173** / PR #188, merge `3897e717cb3512d610367d952af8e246619622f3`; exact-head validation **34/34 passed**.
-- P174 / PR #189: audio device panel accessibility; corrected AudioDeviceOverlay ownership and exact-head checks pending.
-- P175 / PR #190: Persona Library and assistant profile dialog accessibility.
-- P176 / PR #191: Customize Assistant accessibility and keyboard-operated hue wheel.
-- P177 / PR #192: Plugin Manager accessibility and state-aware toggles.
-- P178 / PR #193: permission prompts, sensitive-action confirmation and grant manager accessibility.
-- P179 / PR #194: profile-scoped memory viewer and fact-specific removal accessibility.
-- P180 / PR #195: clipboard quick actions and transformation descriptions.
-- P181 / PR #196: schema-driven Plugin Settings accessibility.
-- P182: remote phone pairing QR, URL, temporary key, expiry and firewall-status accessibility.
+- P174–P181 are open as PRs #189–#196 in dependency order, covering audio, Persona/profile, Customize, plugins, permissions, memory and clipboard.
+- P182 / PR #197 covers remote phone pairing accessibility; a malformed test assertion was corrected and its workflow is pending.
+- P183 adds lock-screen accessibility on a branch stacked on P182.
 - The approved **200-patch roadmap covers the complete BATMAN 1.0 product**, not only the interface.
-- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain deferred and distinct from automated CI.
+- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain deferred and distinct from CI.
 - The interface remains under development. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
 
 ## Windows Alpha
