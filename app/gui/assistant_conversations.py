@@ -131,11 +131,23 @@ class AssistantConversationWindow(QDialog):
 
     def _on_failure(self, error_type: str):
         self._busy = False
+        try:
+            self._session = self._registry.get(
+                self._session.session_id, profile_id=self._session.profile_id
+            )
+        except (KeyError, ValueError):
+            self._status.setText("This conversation was deleted. Its history is no longer available.")
+            self._set_input_enabled(False)
+            return
+        if self._session.closed_at:
+            self._status.setText("This session has ended. Its history is read only.")
+            self._set_input_enabled(False)
+            return
         self._input.setText(getattr(self, "_worker_text", ""))
         self._status.setText(
             f"Request failed ({error_type}). Message was not saved; you can retry."
         )
-        self._set_input_enabled(not bool(self._session.closed_at))
+        self._set_input_enabled(True)
         self._input.setFocus()
 
 
