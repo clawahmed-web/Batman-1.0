@@ -1,3 +1,10 @@
+## P208.5 first-run UI wiring
+- First-run Conversations setup now presents a Library Storage dialog for conversation, deleted-archive and recovery-backup folders, each with a configurable quota.
+- The dialog shows measured usage and physical free space for each selected volume; warning threshold is configurable.
+- Conversation hub displays current conversation-library usage and remaining quota. New conversations pause when the quota is full or usage cannot be measured safely.
+- Existing roots are read-only in Settings until verified migration is implemented. This prevents silently abandoning existing conversation data.
+- Manual item-by-item cleanup and archive-before-delete remain outstanding; the current UI does not claim those controls exist.
+
 ## P208.5 latest scope
 - Added quota accounting and per-category inventory, including symlink-safe scanning and explicit protected-item flags.
 - Added persistent conversation/archive/backup paths and independent quota settings with strict schema validation and atomic saves.
