@@ -127,3 +127,21 @@ Proceed with an isolated MCP compatibility spike, not a direct code merge. If Wi
 ## Validation status
 
 This report is based on repository source/document inspection. No Freefall executable was run, no Windows VM was launched, no API key was used, and no live desktop action was performed. The assessment is not a security audit or a claim of Windows acceptance.
+
+
+## Follow-up: Windows implementation and CI inspection
+
+A deeper pass inspected `clients/windows/README.md`, `clients/windows/Cargo.toml`, `clients/windows/tests/e2e_windows.rs` and `.github/workflows/ci.yml`. This materially sharpens the Windows assessment:
+
+- Windows is not just a placeholder or a macOS wrapper. Freefall has a dedicated Rust Windows client and real Win32 backends for capture, UI Automation, background input, SendInput, process/window identity and low-level stop/takeover hooks.
+- The Windows client uses a shared Rust core and communicates with the Python brain over loopback WebSocket.
+- The documented Windows path defaults to Dry-run. Background mode requires `--private APP` and binds to a specific app instance; it refuses some ambiguous targets such as Windows Terminal and ApplicationFrameHost.
+- Private mode captures only the selected app's windows, and the README describes password fields as excluded from accessibility value reads and element actions.
+- Windows Drive mode is explicitly refused by the current headless Windows binary because it lacks a consent UI. This is a concrete feature gap, not merely a release-label caveat.
+- The repository's CI includes a `windows-latest` job that builds/tests the Windows client and runs desktop end-to-end tests against a fixture app, including capture, UI Automation, password-field exclusion and Esc-twice stop behavior. The MSI job also builds, installs, checks and removes the installer on a Windows runner.
+- These are meaningful automated Windows-runner tests, but they do not prove compatibility with the user's own Windows build, GPU, display scaling, applications or security configuration.
+
+### Updated integration decision
+The Windows client is mature enough in architecture to justify an F0 compatibility spike, but BATMAN must not assume all four macOS modes are available on Windows. Initial integration should expose only the capabilities the Windows backend can demonstrate: Dry-run and app-bound Background mode. Keep Drive disabled until Freefall provides an explicit Windows consent UI and its own test coverage proves takeover/stop behavior in that mode. BATMAN's independent permission broker remains mandatory.
+
+No Windows executable was downloaded or launched during this source review. The CI workflow and tests were inspected, not rerun by this assessment.
