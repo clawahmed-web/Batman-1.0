@@ -788,3 +788,8 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Adds durable completed-migration SHA-256 manifests after successful root activation, plus a read-only audit comparing retained source and destination and identifying the active destination.
 - Manifest-write failures do not roll back successful settings activation; the UI receives a separate warning.
 - Exact-head CI and manual Windows GUI acceptance pending. No local test run claimed.
+
+
+## P208.20 audit-manifest publication correction
+- Completed migration manifests use atomic no-overwrite publication. A deterministic ID-collision regression protects the pre-existing audit record and checks temporary-file cleanup.
+- Exact-head CI remains pending.

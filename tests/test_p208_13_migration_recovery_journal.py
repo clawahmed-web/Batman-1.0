@@ -116,6 +116,34 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertTrue(source.exists())
         self.assertTrue((target / source.name).exists())
 
+    def test_completed_manifest_collision_never_overwrites_existing_audit_record(self):
+        source = self.conversations / "manifest-collision.json"
+        source.write_text("manifest collision", encoding="utf-8")
+        target = self.destination_parent / "manifest-collision-target"
+        service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
+        result = service.migrate("conversations", target)
+        manifest_path = service._completed_manifest_directory / (result.manifest_id + ".json")
+        original_manifest = manifest_path.read_bytes()
+        files, total = service._scan(target)
+        digests = {
+            relative.as_posix(): service._digest(path)
+            for path, relative, _size, _mtime in files
+        }
+        with mock.patch(
+            "core.storage_migration.uuid.uuid4",
+            return_value=mock.Mock(hex=result.manifest_id),
+        ):
+            with self.assertRaisesRegex(StorageMigrationError, "ID already exists"):
+                service._write_completed_manifest(
+                    "conversations", source, target, files, digests, total
+                )
+        self.assertEqual(manifest_path.read_bytes(), original_manifest)
+        self.assertEqual(
+            list(service._completed_manifest_directory.glob(".pending-*.tmp")), []
+        )
+        self.assertTrue(source.exists())
+        self.assertTrue((target / source.name).exists())
+
     def test_completed_manifest_rejects_tampered_path_traversal_entries(self):
         import json
         source = self.conversations / "tamper-manifest.json"

@@ -253,7 +253,15 @@ class StorageMigrationService:
                 handle.write(payload)
                 handle.flush()
                 os.fsync(handle.fileno())
-            os.replace(temporary, final)
+            try:
+                # Hard-link publication is atomic and fails if the immutable
+                # manifest ID already exists; never overwrite an audit record.
+                os.link(temporary, final)
+            except FileExistsError as exc:
+                raise StorageMigrationError(
+                    "Completed migration manifest ID already exists"
+                ) from exc
+            temporary.unlink()
             self._fsync_directory(directory)
         finally:
             try:

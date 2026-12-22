@@ -1868,3 +1868,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Storage Settings gains a read-only audit comparing retained source and active destination independently and identifying the active configured destination. Neither folder is automatically modified or deleted.
 - Strict schema, path, duplicate-entry, digest and byte-total validation; tests cover success, source/destination tampering and post-activation manifest failure.
 - Ubuntu/Windows CI compiles and repeats migration/recovery/storage regressions three times. Exact-head CI and owner-device acceptance pending.
+
+- P208.20 hardening: completed-manifest publication now uses atomic no-overwrite hard-link creation (not `os.replace`). A forced manifest-ID collision is covered by a regression proving the original audit record remains byte-for-byte unchanged and temporary files are cleaned up.

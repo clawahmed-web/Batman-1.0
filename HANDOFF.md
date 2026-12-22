@@ -2146,3 +2146,9 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Branch `qa/p208-20-completed-migration-manifest-audit` is stacked on P208.19 / PR #252.
 - Adds durable post-activation manifests for successful migrations and a read-only audit of retained source vs active destination. No automatic cleanup.
 - Exact-head CI and manual Windows acceptance pending.
+
+
+## P208.20 no-overwrite hardening
+- Corrected the completed-manifest writer specifically (the earlier similar change had affected the recovery journal writer instead).
+- Completed manifests now publish via atomic hard-link creation and fail closed on an existing ID; no `os.replace` is used for immutable audit records.
+- Added a forced-ID-collision regression that verifies the original manifest remains byte-for-byte identical and temporary files are cleaned up.
