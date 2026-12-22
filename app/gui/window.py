@@ -3748,6 +3748,7 @@ class MainWindow(QMainWindow):
                     self._assistant_session_registry,
                     profiles,
                     self._open_assistant_conversation,
+                    on_delete=self._forget_assistant_conversation,
                     selected_profile=get_active_profile().id,
                     parent=self,
                 )
@@ -3761,6 +3762,14 @@ class MainWindow(QMainWindow):
                 f"Could not open independent conversations ({type(exc).__name__}). "
                 "Check Engine & Providers and select a text LLM provider.",
             )
+
+    def _forget_assistant_conversation(self, session_id: str):
+        """Purge every visible copy when the user explicitly deletes a session."""
+        window = self._assistant_conversation_windows.pop(session_id, None)
+        if window is not None:
+            window.purge()
+            window.close()
+            window.deleteLater()
 
     def _open_assistant_conversation(self, session):
         """Focus an existing session window or create one bound to this session."""
