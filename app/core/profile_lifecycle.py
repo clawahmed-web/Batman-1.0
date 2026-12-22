@@ -273,3 +273,44 @@ class AssistantProfileLifecycle:
                     "cleanup_pending": True,
                     "recovery_journal": str(journal),
                 }
+
+    def recover_pending_cleanup(self, profile_id: str) -> bool:
+        """Finish avatar-quarantine cleanup after a committed registry removal."""
+        if not isinstance(profile_id, str) or not _PROFILE_ID.fullmatch(profile_id):
+            raise ValueError("Invalid assistant profile ID")
+        with _LOCK:
+            journal = self._journal_path(profile_id)
+            if not _entry_exists(journal):
+                return False
+            try:
+                record = json.loads(journal.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+                raise RuntimeError("Profile-removal recovery journal is unreadable") from exc
+            if (
+                not isinstance(record, dict)
+                or record.get("schema_version") != 1
+                or record.get("profile_id") != profile_id
+            ):
+                raise ValueError("Profile-removal recovery journal identity is invalid")
+            if profile_id in self._profiles():
+                raise RuntimeError(
+                    "Profile still exists; pending operation requires rollback review, not cleanup"
+                )
+            quarantine_value = record.get("avatar_quarantine")
+            if quarantine_value:
+                quarantine = Path(quarantine_value).absolute()
+                root = Path(self.avatar_store.root).expanduser().absolute()
+                expected_prefix = f".profile-removal-{profile_id}-"
+                if (
+                    quarantine.parent != root
+                    or not quarantine.name.startswith(expected_prefix)
+                    or not quarantine.name.endswith(".pending")
+                    or not re.fullmatch(
+                        re.escape(expected_prefix) + r"[a-f0-9]{32}\\.pending",
+                        quarantine.name,
+                    )
+                ):
+                    raise ValueError("Avatar cleanup path is outside its owned quarantine")
+                _remove_path(quarantine)
+            journal.unlink()
+            return True
