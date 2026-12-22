@@ -1,3 +1,26 @@
+# BATMAN 1.0 — developer handoff through P208.2
+
+## Current stack
+- P173 is the latest integrated mainline patch.
+- P174–P199 interface/accessibility stack; P200–P207 interactive conversation stack.
+- P208 / PR #228: local JSON store.
+- P208.1 / PR #230: snapshot validation.
+- P208.2 / PR pending: `qa/p208-2-automatic-session-persistence`, stacked on P208.1.
+
+## P208.2 implementation
+- `AssistantSessionRegistry` accepts an optional store and explicit profile restore list.
+- On initialization, it loads profile snapshots and enforces runtime capacity.
+- All registry mutations persist the complete snapshot for the owning profile.
+- Failed writes restore the previous in-memory row (or remove a failed creation) and raise a controlled RuntimeError.
+- The main conversation hub initializes the registry with `AssistantSessionStore(data("conversations"))`; restore occurs lazily the first time Conversations is opened.
+- Tests cover restart restore, profile isolation, clear/delete durability, write-failure rollback and capacity rejection.
+- Exact-head CI is pending; no tests are claimed passed.
+
+## Remaining acceptance
+Manual Windows restart test is mandatory. Storage is plaintext local JSON, not encrypted. No task-history or private-memory coupling. Preserve the dependency order through P208.2 and keep the Self-Development Engine deferred until interface completion and acceptance.
+
+---
+
 # BATMAN 1.0 — current developer handoff (22 December 2026)
 
 ## Integrated baseline
