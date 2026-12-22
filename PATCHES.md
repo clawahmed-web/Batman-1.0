@@ -11,7 +11,7 @@
 - The dialog displays measured usage and physical free space for each selected volume; quota warning threshold is configurable.
 - Conversation hub now shows current conversation-library usage and remaining quota. New conversations pause when the quota is full or usage cannot be measured safely; quota can be raised from Storage Settings.
 - Existing storage roots are read-only in the settings dialog until verified migration is implemented. This prevents changing the configured path while the live registry still writes to the old directory.
-- Manual item-by-item cleanup and archive-before-delete remain outstanding; the current UI does not claim those controls exist.
+- Manual item-by-item Library cleanup remains outstanding. Archive-before-delete and archive-before-clear are implemented, with verified copies, explicit delete/clear-without-backup fallback, archive search/restore/export and confirmed permanent archive deletion.
 
 ## P208.5 persistent storage settings and quota hardening (22 December 2026)
 - Canonical location/quota settings are in `app/core/storage_settings.py`: conversation, archive and recovery-backup roots; independent optional quotas; warning ratio; strict schema versioning; atomic replacement.
