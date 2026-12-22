@@ -3745,6 +3745,7 @@ class MainWindow(QMainWindow):
                     profiles,
                     self._open_assistant_conversation,
                     on_delete=self._forget_assistant_conversation,
+                    on_rename=self._refresh_assistant_conversation_title,
                     selected_profile=get_active_profile().id,
                     parent=self,
                 )
@@ -3758,6 +3759,14 @@ class MainWindow(QMainWindow):
                 f"Could not open independent conversations ({type(exc).__name__}). "
                 "Check Engine & Providers and select a text LLM provider.",
             )
+
+    def _refresh_assistant_conversation_title(self, session):
+        """Keep an already-open window synchronized with the renamed session."""
+        window = self._assistant_conversation_windows.get(session.session_id)
+        if window is not None:
+            window._session = session
+            window.setWindowTitle(f"{window._profile_name} — {session.title}")
+            window._heading.setText(f"{window._profile_name}  ·  {session.title}")
 
     def _forget_assistant_conversation(self, session_id: str):
         """Purge every visible copy when the user explicitly deletes a session."""
