@@ -542,6 +542,22 @@ class SessionBackupRecoveryTests(unittest.TestCase):
 
         self.assertEqual(self.store.load("jarvis"), (session,))
 
+        primary = self.store._path("jarvis")
+        previous_primary = primary.read_bytes()
+        replacement = self.registry.create("jarvis", title="Must not overwrite while marker is unreadable")
+        deleted_marker = self.store._deleted_path("jarvis")
+
+        def deny_deleted_marker_stat(path, *args, **kwargs):
+            if path == deleted_marker:
+                raise PermissionError("simulated tombstone metadata access denial")
+            return original_stat(path, *args, **kwargs)
+
+        with patch.object(Path, "stat", deny_deleted_marker_stat):
+            with self.assertRaisesRegex(PermissionError, "tombstone metadata access denial"):
+                self.store.save("jarvis", [replacement])
+        self.assertEqual(primary.read_bytes(), previous_primary)
+        self.assertEqual(self.store.load("jarvis"), (session,))
+
     def test_interrupted_clear_marker_is_scoped_to_its_profile(self):
         jarvis_session = self.registry.create("jarvis", title="Jarvis history")
         edith_session = self.registry.create("edith", title="Edith history")
