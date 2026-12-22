@@ -380,9 +380,10 @@ class AssistantSessionStore:
             separators=(",", ":"),
         ).encode("utf-8")
         self._atomic_write(marker, tombstone)
+        # The marker is now authoritative, even if a later unlink fails.
+        self._recovered_profiles.discard(profile_id)
         # Keep the marker until a future explicit save removes stale copies
         # and reactivates the profile. If unlink fails, the marker remains.
         primary.unlink(missing_ok=True)
         backup.unlink(missing_ok=True)
-        self._recovered_profiles.discard(profile_id)
         return deleted
