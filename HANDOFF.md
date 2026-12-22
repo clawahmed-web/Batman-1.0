@@ -1,18 +1,21 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
-## Current baseline and active patch
-- Mainline includes P169, merged as `993acc42cf1cdde5ddc1df7a09c373f406b34f97`; the latest main commit is `ff3b2a4fdd07849c4e769b5f6fc3fdb2fdb09402`.
-- P169 exact-head validation passed 52/52 workflows.
-- P170 is active on `qa/p170-delegation-input-accessibility`. It prevents blank delegation requests and adds accessible names/descriptions to the task panel's core controls. See `handoff/P170.md`.
+## Mainline
+- P170 / PR #181 merged as `cd7278ee8d7359902d62f941c2c765210561f381`.
+- Exact-head PR validation: 43/43 workflows passed after a single unrelated P103 cleanup-race retry.
+- P170 hardens blank-task validation and accessible labels across the Assistant Tasks panel.
+
+## Active patch
+- P171: `qa/p171-avatar-studio-accessibility`.
+- Adds accessible names/descriptions across Avatar Studio's profile, expression, appearance, VRM actions, model/operation status and installation progress. See `handoff/P171.md`.
 
 ## Project-wide scope
-- Patches P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
-- Continue code and automated tests without waiting for the user's physical-device sessions.
-- Windows GUI, physical microphone/speaker, Android pairing and browser/WebGL/VRM visual acceptance remain deferred; never label CI as physical acceptance.
-- Do not declare the interface complete until its code-level requirements are implemented and audited. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Continue code and automated tests without waiting for owner-device sessions.
+- Windows GUI, physical microphone/speaker, Android pairing and browser/WebGL/VRM visual acceptance remain deferred and separate from CI.
+- Do not declare the interface complete until code-level requirements are implemented and audited. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
 
 ---
-
 
 # BATMAN 1.0 — active handoff (22 December 2026)
 
