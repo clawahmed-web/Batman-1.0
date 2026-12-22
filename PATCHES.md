@@ -9,9 +9,10 @@
 
 ## P203 — conversation search and rename
 - Search filters only the selected assistant's conversations.
+- Existing session history remains accessible without provider configuration; provider creation is deferred until Send.
 - Rename enforces profile ownership and the 80-character title limit.
 - Existing history and session identity are preserved.
-- Four UI guards and registry rename tests added; Ubuntu and Windows workflow repeats P200–P203 regression suites.
+- Five UI guards and registry rename tests added; Ubuntu and Windows workflow repeats P200–P203 regression suites.
 - See handoff/P203.md.
 
 ## Verification
