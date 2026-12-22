@@ -230,6 +230,72 @@ class AssistantSessionStore:
                 except OSError:
                     pass
 
+    def migrate_legacy_backups(self) -> tuple[int, int]:
+        """Copy legacy same-folder backups into the selected backup root.
+
+        Source copies are deliberately retained. Repeated startup calls are
+        idempotent: identical destinations are accepted, conflicting copies
+        are never overwritten, and deletion/clear markers suppress stale copies.
+        Returns (copied, skipped_corrupt_or_deleted).
+        """
+        if self._backup_directory.resolve() == self._directory.resolve():
+            return (0, 0)
+        self._backup_directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        copied = 0
+        skipped = 0
+        for source in sorted(self._directory.glob("assistant-sessions-*.json.bak")):
+            if source.is_symlink() or not source.is_file():
+                skipped += 1
+                continue
+            try:
+                payload = source.read_bytes()
+                if len(payload) > _MAX_FILE_BYTES:
+                    skipped += 1
+                    continue
+                raw = json.loads(payload.decode("utf-8"))
+                profile_id = self._profile(raw.get("profile_id")) if isinstance(raw, dict) else ""
+                if source != self._path(profile_id).with_suffix(".json.bak"):
+                    skipped += 1
+                    continue
+                if (
+                    self._path_exists(self._deleted_path(profile_id))
+                    or self._path_exists(self._clearing_path(profile_id))
+                ):
+                    skipped += 1
+                    continue
+                self._decode_snapshot(profile_id, raw)
+                destination = self._backup_path(profile_id)
+                if destination.is_symlink():
+                    raise ValueError("Legacy backup destination cannot be a symbolic link")
+                if destination.exists():
+                    existing = destination.read_bytes()
+                    if existing == payload:
+                        continue
+                    raise FileExistsError(
+                        "A different recovery backup already exists; legacy copy was retained"
+                    )
+                reservation = (
+                    self._backup_quota_manager.reserve(len(payload))
+                    if self._backup_quota_manager is not None else None
+                )
+                if reservation is None:
+                    self._atomic_write(destination, payload)
+                else:
+                    with reservation:
+                        self._atomic_write(destination, payload)
+                verified = destination.read_bytes()
+                if (
+                    hashlib.sha256(verified).digest() != hashlib.sha256(payload).digest()
+                    or self._decode_snapshot(profile_id, json.loads(verified.decode("utf-8")))
+                    != self._decode_snapshot(profile_id, raw)
+                ):
+                    destination.unlink(missing_ok=True)
+                    raise ValueError("Legacy recovery backup verification failed")
+                copied += 1
+            except (UnicodeError, json.JSONDecodeError, RecursionError, ValueError):
+                skipped += 1
+        return (copied, skipped)
+
     def _decode_snapshot(self, profile_id: str, raw: object) -> tuple[AssistantSession, ...]:
         schema_version = raw.get("schema_version") if isinstance(raw, dict) else None
         if (
