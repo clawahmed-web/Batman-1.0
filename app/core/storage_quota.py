@@ -7,6 +7,7 @@ deletes or moves user data.
 """
 from __future__ import annotations
 
+import json
 import os
 import threading
 from contextlib import contextmanager
@@ -315,7 +316,7 @@ class StoragePreferencesStore:
             if self._path.is_symlink() or info.st_size > self._MAX_CONFIG_BYTES:
                 raise ValueError("Storage preferences file is unsafe or too large")
             try:
-                raw = __import__("json").loads(self._path.read_text(encoding="utf-8"))
+                raw = json.loads(self._path.read_text(encoding="utf-8"))
             except (OSError, UnicodeError, ValueError) as exc:
                 raise ValueError("Storage preferences could not be read") from exc
             if (
@@ -327,7 +328,6 @@ class StoragePreferencesStore:
             return StoragePreferences.from_dict(raw.get("preferences"))
 
     def save(self, preferences: StoragePreferences) -> Path:
-        import json
         import tempfile
 
         if not isinstance(preferences, StoragePreferences):
