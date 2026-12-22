@@ -1,9 +1,9 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
-- P170 merged as PR #181: `cd7278ee8d7359902d62f941c2c765210561f381`; exact-head validation 43/43 workflows passed after retrying one unrelated flaky P103 cleanup test.
-- P170 blocks empty/whitespace-only task submissions and adds accessibility metadata to all interactive controls in the Assistant Tasks panel.
-- P171 active branch: `qa/p171-avatar-studio-accessibility`. It adds accessible names/descriptions to Avatar Studio controls and status/progress elements.
-- The approved 200-patch roadmap covers the whole BATMAN product, not just the UI.
+- P170 merged as PR #181: `cd7278ee8d7359902d62f941c2c765210561f381`; 43/43 exact-head workflows passed.
+- P171 merged as PR #182: `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed. Avatar Studio accessibility controls and status/progress metadata are implemented.
+- P172 active as PR #183 on `qa/p172-main-window-accessibility-clean`, directly based on main. Adds accessible names/descriptions to main navigation, command entry/send, audio/interruption, quick drawer and daily controls.
+- P001–P200 cover the whole BATMAN product, not only the UI.
 - Physical-device acceptance remains deferred and must not block source/test development. Do not claim device acceptance from CI.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
 

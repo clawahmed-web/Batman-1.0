@@ -1,19 +1,19 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Mainline
-- P170 / PR #181 merged as `cd7278ee8d7359902d62f941c2c765210561f381`.
-- Exact-head PR validation: 43/43 workflows passed after a single unrelated P103 cleanup-race retry.
-- P170 hardens blank-task validation and accessible labels across the Assistant Tasks panel.
+- P170 / PR #181 merged as `cd7278ee8d7359902d62f941c2c765210561f381`; exact-head validation 43/43 passed.
+- P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; exact-head validation 52/52 passed.
 
 ## Active patch
-- P171: `qa/p171-avatar-studio-accessibility`.
-- Adds accessible names/descriptions across Avatar Studio's profile, expression, appearance, VRM actions, model/operation status and installation progress. See `handoff/P171.md`.
+- P172 / PR #183: `qa/p172-main-window-accessibility-clean`, based directly on main.
+- Scope: accessible names/descriptions for profile selection, task and permission navigation, message entry/send, microphone/interruption, quick-drawer actions, fullscreen, compact mode, wake word, push-to-talk and HUD controls.
+- Focused P172 Ubuntu/Windows workflow passed on equivalent code; exact-head broad checks must pass before merge. See `handoff/P172.md`.
 
-## Project-wide scope
+## Project-wide scope and acceptance
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
 - Continue code and automated tests without waiting for owner-device sessions.
 - Windows GUI, physical microphone/speaker, Android pairing and browser/WebGL/VRM visual acceptance remain deferred and separate from CI.
-- Do not declare the interface complete until code-level requirements are implemented and audited. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+- Do not declare the interface complete until code-level requirements are audited and implemented. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
 
 ---
 

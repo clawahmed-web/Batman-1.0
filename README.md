@@ -4,11 +4,11 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 ## Current development state
 
-- Latest merged patch: **P170** / PR #181, merge `cd7278ee8d7359902d62f941c2c765210561f381`.
-- P170 exact-head validation: **43/43 workflows passed** after rerunning one unrelated flaky P103 cleanup test.
-- P171 is active: Avatar Studio accessibility across profile, appearance, VRM management, status and progress controls.
+- Latest merged patch: **P171** / PR #182, merge `3fb47aa12937e7dc2643058e70b20694e6b08149`; exact-head validation **52/52 passed**.
+- P171 adds accessible names/descriptions across Avatar Studio appearance, profile, VRM management, status and progress controls.
+- P172 is active in PR #183: accessible main navigation, command entry, audio/interruption and quick-drawer controls. Its focused Ubuntu/Windows workflow has passed; broad exact-head checks are running.
 - The approved **200-patch roadmap covers the complete BATMAN 1.0 product**, not only the interface.
-- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance are deferred and distinct from automated CI.
+- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain deferred and distinct from automated CI.
 - The interface remains under development. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
 
 ## Windows Alpha

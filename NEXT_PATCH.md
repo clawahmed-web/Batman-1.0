@@ -1,24 +1,20 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Mainline
-- Latest merged patch: P170 / PR #181.
-- P170 merge commit: `cd7278ee8d7359902d62f941c2c765210561f381`.
-- Exact-head PR validation: 43/43 workflows passed after rerunning one unrelated intermittent P103 temporary-directory cleanup failure.
-- P170 improves the Assistant Tasks panel: blank delegation is blocked before submission, and all task-panel controls receive accessibility metadata.
+- P170 / PR #181 merged as `cd7278ee8d7359902d62f941c2c765210561f381`; exact-head validation 43/43 passed.
+- P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; exact-head validation 52/52 passed.
+- P171 delivers accessibility metadata for Avatar Studio's profile, expression, appearance, VRM management, status and progress controls.
 
-## Active patch
-- P171: `qa/p171-avatar-studio-accessibility`.
-- Scope: accessible names/descriptions for Avatar Studio's assistant selector, expression and appearance editor, VRM import/preview/remove/use actions, model status, operation status and installation progress.
+## Active sequence
+- P172 / PR #183: `qa/p172-main-window-accessibility-clean`, now based directly on main. Adds accessibility metadata for main navigation, command entry/send, audio/interruption, setup drawer and daily controls.
+- P172 focused Ubuntu/Windows workflow passed on the previous equivalent patch head; rerun exact-head broad checks after the clean branch retarget.
+- Next: finish P172 exact-head validation, merge, then continue auditing remaining interface workflows and complete product requirements.
 
 ## Whole-product scope and acceptance
 - P001–P200 cover the entire BATMAN 1.0 product, not just the interface.
-- Continue source-backed interface work without waiting for physical-device sessions. Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual acceptance remain separate deferred gates.
+- Continue source-backed feature work without waiting for physical-device sessions. Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual acceptance remain separate deferred gates.
 - Do not call the interface complete until its full code-level requirements are audited and implemented. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
-- P200 is not an automatic completion certificate; add patches if the full product still has verified gaps.
-
-## P171 validation
-- Focused P171, Avatar Studio dialog and P074 appearance regressions run three times on Ubuntu and Windows.
-- Exact-head checks required before merge. Manual screen-reader/keyboard and representative VRM visual acceptance remain separate.
+- P200 is not an automatic completion certificate; add patches if verified product gaps remain.
 
 > Historical status snapshots below are retained for traceability and superseded by this verified continuation block.
 
