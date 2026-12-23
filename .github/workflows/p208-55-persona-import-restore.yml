@@ -1,0 +1,64 @@
+name: P208.55 Persona import and restore
+on:
+  pull_request:
+    paths:
+      - "app/core/persona_library.py"
+      - "app/core/profile_asset_import.py"
+      - "app/gui/profile_asset_review_dialog.py"
+      - "tests/test_p208_55_persona_import_restore.py"
+      - "tests/test_p208_54_profile_asset_export.py"
+      - ".github/workflows/p208-55-persona-import-restore.yml"
+      - "handoff/P208.55-persona-import-restore.md"
+      - "README.md"
+      - "HANDOFF.md"
+      - "NEXT_PATCH.md"
+      - "PATCHES.md"
+      - "PROJECT_STATUS.md"
+  push:
+    paths:
+      - "app/core/persona_library.py"
+      - "app/core/profile_asset_import.py"
+      - "app/gui/profile_asset_review_dialog.py"
+      - "tests/test_p208_55_persona_import_restore.py"
+      - "tests/test_p208_54_profile_asset_export.py"
+      - ".github/workflows/p208-55-persona-import-restore.yml"
+      - "handoff/P208.55-persona-import-restore.md"
+      - "README.md"
+      - "HANDOFF.md"
+      - "NEXT_PATCH.md"
+      - "PATCHES.md"
+      - "PROJECT_STATUS.md"
+jobs:
+  persona-import-restore:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run Persona import and restore regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_55_persona_import_restore.py' -v
+      - name: Run Persona library regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p089_persona_library.py' -v
+      - name: Run P208.54 export regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_54_profile_asset_export.py' -v
+      - name: Run P208.53 asset review regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_53_profile_asset_review.py' -v
