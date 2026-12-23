@@ -38,6 +38,11 @@ class MemoryReviewTests(unittest.TestCase):
         self.assertEqual([row["summary"] for row in snapshot["sessions"]], ["First", "Second"])
         self.assertEqual(json.loads(self.path.read_text()), original)
 
+    def test_unreadable_profile_registry_blocks_review(self):
+        with patch.object(mm, "memory_path_for_profile_readonly", side_effect=ValueError("bad registry")):
+            with self.assertRaises(mm.MemoryReviewError):
+                mm.memory_review_snapshot("jarvis")
+
     def test_missing_store_is_empty_without_creating_file(self):
         p1, p2 = self.use_path()
         with p1, p2:
