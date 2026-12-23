@@ -188,6 +188,9 @@ def restore_retained_avatar_backup(
     active_profile_ids: Iterable[str],
 ) -> dict:
     """Restore only when the original assistant identity is active again."""
+    if not isinstance(profile_id, str) or not PROFILE_ID.fullmatch(profile_id):
+        raise AvatarModelRestoreError("Invalid original assistant profile identity")
+    _validate_backup_id(backup_id)
     if isinstance(active_profile_ids, (str, bytes)):
         raise ValueError("Active assistant identities must be an iterable of profile IDs")
     active = set(active_profile_ids)
