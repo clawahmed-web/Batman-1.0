@@ -148,7 +148,13 @@ class AgentTaskPanel(QDialog):
         self.tasks = QListWidget()
         self.tasks.setObjectName("agentTaskResults")
         root.addWidget(self.tasks, 1)
-        root.addWidget(QLabel("RESULT-SHARING AUDIT · METADATA ONLY"))
+        share_heading = QHBoxLayout()
+        share_heading.addWidget(QLabel("RESULT-SHARING AUDIT · METADATA ONLY"), 1)
+        self.export_share_audit_button = QPushButton("EXPORT SHARE AUDIT")
+        self.export_share_audit_button.setObjectName("agentTaskExportShareAudit")
+        self.export_share_audit_button.clicked.connect(self._export_share_audit)
+        share_heading.addWidget(self.export_share_audit_button)
+        root.addLayout(share_heading)
         self.share_audit = QListWidget()
         self.share_audit.setObjectName("agentTaskShareAudit")
         self.share_audit.setMaximumHeight(88)
@@ -230,12 +236,15 @@ class AgentTaskPanel(QDialog):
              "Select a batch to filter the task list to its recipients."),
             (self.tasks, "Task results and history",
              "Select a task to inspect its status or use an available task action."),
+            (getattr(self, "export_share_audit_button", None), "Export result-share audit metadata", "Export every result-share audit record owned by this assistant as JSON or CSV."),
             (self.share_audit, "Result sharing audit",
              "Review metadata for result-sharing requests."),
             (self.revoke_share_button, "Revoke pending result share",
              "Withdraw the selected pending result-share request after confirmation."),
         )
         for widget, name, description in controls:
+            if widget is None:
+                continue
             widget.setAccessibleName(name)
             widget.setAccessibleDescription(description)
 
@@ -490,6 +499,29 @@ class AgentTaskPanel(QDialog):
         from pathlib import Path
         self.status_label.setText(
             f"METADATA EXPORTED · {exported} RECORDS · {Path(path).name}"
+        )
+
+    def _export_share_audit(self):
+        path, _selected = QFileDialog.getSaveFileName(
+            self, "Export result-sharing audit metadata",
+            "batman-result-share-audit.json",
+            "JSON metadata (*.json);;CSV metadata (*.csv)",
+        )
+        if not path:
+            return
+        export_format = "csv" if path.lower().endswith(".csv") else "json"
+        if not path.lower().endswith((".csv", ".json")):
+            path += "." + export_format
+        try:
+            exported = self._board.write_result_share_export(
+                path, format=export_format,
+            )
+        except Exception as exc:
+            self.status_label.setText(f"SHARE AUDIT EXPORT FAILED · {exc}")
+            return
+        from pathlib import Path
+        self.status_label.setText(
+            f"SHARE AUDIT EXPORTED · {exported} RECORDS · {Path(path).name}"
         )
 
     def _delete_selected_record(self):

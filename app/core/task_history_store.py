@@ -184,6 +184,32 @@ class TaskHistoryStore:
             """, (sender_profile, limit, offset)).fetchall()
         return tuple(dict(row) for row in rows)
 
+    def iter_result_shares(self, *, sender_profile: str, batch_size: int = 500):
+        """Stream every share-audit row for one sender from a stable SQLite snapshot."""
+        sender_profile = self._text(sender_profile, "sender_profile")
+        if type(batch_size) is not int or not 1 <= batch_size <= 5000:
+            raise ValueError("batch_size must be between 1 and 5000")
+        db = self._connect()
+        cursor = None
+        try:
+            cursor = db.execute(
+                """SELECT share_id, source_task_id, share_task_id, sender_profile,
+                          recipient_profile, status, created_at, updated_at
+                   FROM task_result_shares WHERE sender_profile=?
+                   ORDER BY created_at DESC, share_id ASC""",
+                (sender_profile,),
+            )
+            while True:
+                batch = cursor.fetchmany(batch_size)
+                if not batch:
+                    break
+                for row in batch:
+                    yield dict(row)
+        finally:
+            if cursor is not None:
+                cursor.close()
+            db.close()
+
     def set_status(self, task_id: str, status: str) -> bool:
         task_id = self._text(task_id, "task_id")
         status = self._status(status)

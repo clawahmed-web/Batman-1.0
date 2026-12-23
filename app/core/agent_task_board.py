@@ -333,6 +333,8 @@ class AgentTaskBoard:
         if not target.name or not target.parent.exists() or not target.parent.is_dir():
             raise ValueError("Choose a file inside an existing destination folder")
         target = target.parent.resolve() / target.name
+        if target == Path(self._history_store.path).expanduser().resolve():
+            raise ValueError("Export destination cannot be the task-history database")
         if target.exists() and target.is_dir():
             raise ValueError("The export destination is a directory")
         fields = (
@@ -370,6 +372,75 @@ class AgentTaskBoard:
                     first = True
                     for row in rows:
                         record = {name: getattr(row, name) for name in fields}
+                        if not first:
+                            stream.write(",")
+                        json.dump(record, stream, ensure_ascii=False, separators=(",", ":"))
+                        first = False
+                        count += 1
+                    stream.write("]}\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, target)
+            return count
+        except Exception:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
+
+    def write_result_share_export(
+        self, destination: str | Path, *, format: str = "json",
+        batch_size: int = 500,
+    ) -> int:
+        """Atomically stream the complete sender-scoped result-share audit."""
+        if self._history_store is None:
+            raise RuntimeError("Persistent task history is unavailable")
+        if format not in {"json", "csv"}:
+            raise ValueError("Export format must be json or csv")
+        if type(batch_size) is not int or not 1 <= batch_size <= 5000:
+            raise ValueError("batch_size must be between 1 and 5000")
+        target = Path(destination).expanduser()
+        if not target.name or not target.parent.exists() or not target.parent.is_dir():
+            raise ValueError("Choose a file inside an existing destination folder")
+        target = target.parent.resolve() / target.name
+        if target == Path(self._history_store.path).expanduser().resolve():
+            raise ValueError("Export destination cannot be the task-history database")
+        if target.exists() and target.is_dir():
+            raise ValueError("The export destination is a directory")
+        fields = (
+            "share_id", "source_task_id", "share_task_id", "sender_profile",
+            "recipient_profile", "status", "created_at", "updated_at",
+        )
+        fd, temporary_name = tempfile.mkstemp(
+            prefix=f".{target.name}.", suffix=".partial", dir=str(target.parent),
+        )
+        temporary = Path(temporary_name)
+        count = 0
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="") as stream:
+                rows = self._history_store.iter_result_shares(
+                    sender_profile=self._sender, batch_size=batch_size,
+                )
+                if format == "csv":
+                    writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
+                    writer.writeheader()
+                    for record in rows:
+                        safe_record = dict(record)
+                        for key, value in safe_record.items():
+                            if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")):
+                                safe_record[key] = "'" + value
+                        writer.writerow(safe_record)
+                        count += 1
+                else:
+                    stream.write('{"schema":"batman.result-share-audit.metadata.v1",')
+                    stream.write('"exported_at":')
+                    json.dump(datetime.now(timezone.utc).isoformat(), stream)
+                    stream.write(',"sender_profile":')
+                    json.dump(self._sender, stream)
+                    stream.write(',"records":[')
+                    first = True
+                    for record in rows:
                         if not first:
                             stream.write(",")
                         json.dump(record, stream, ensure_ascii=False, separators=(",", ":"))
