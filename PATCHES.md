@@ -2137,3 +2137,10 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Explicit manual reductions are still allowed if the user lowers a quota below current usage. Quota changes themselves never mutate existing memory.
 - MemoryOverlay shows used/quota/remaining, warns near capacity, and includes a per-assistant quota editor.
 - Added seventeen regression tests for profile/legacy isolation, full-root usage accounting, symlink rejection, quota boundaries and no-data-loss behavior; extended the inherited Ubuntu workflow. Exact-head CI pending; no desktop acceptance claimed.
+
+
+## P208.52 — unified storage audit summary
+- Consolidated configured conversation/archive/backup roots with verified task workspace/reports/history, profile/Persona/avatar config, and assistant-memory roots in a single read-only inventory.
+- Global overlap validation prevents double counting. Overlap or unresolved roots suppresses the combined total rather than presenting misleading numbers.
+- Complete totals are shown only for complete inventories; partial scans name unavailable roots. Usage-only roots are explicitly distinguished from roots with configured quota values.
+- Added five focused regressions and extended the inherited memory/storage CI workflow. Exact-head CI pending.
