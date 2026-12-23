@@ -1,0 +1,70 @@
+"""P208: explicit local session persistence is bounded and profile-isolated."""
+import json, tempfile, unittest
+from pathlib import Path
+from core.assistant_sessions import AssistantSessionRegistry
+from core.assistant_session_store import AssistantSessionStore
+
+class AssistantSessionStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.registry = AssistantSessionRegistry(lambda p: p in {"jarvis", "edith"}, max_sessions=8, max_messages_per_session=10)
+        self.store = AssistantSessionStore(Path(self.temp.name) / "private" / "sessions")
+
+    def test_round_trip_preserves_messages_metadata_and_pin(self):
+        session = self.registry.create("jarvis", title="Research")
+        self.registry.append_exchange(session.session_id, "jarvis", "Question", "Answer")
+        self.registry.set_pinned(session.session_id, profile_id="jarvis", pinned=True)
+        expected = self.registry.get(session.session_id, profile_id="jarvis")
+        self.store.save("jarvis", self.registry.list_sessions(profile_id="jarvis"))
+        self.assertEqual(self.store.load("jarvis"), (expected,))
+        self.assertEqual(self.store.load("edith"), ())
+
+    def test_no_write_occurs_until_explicit_save(self):
+        self.assertEqual(self.store.load("jarvis"), ())
+        self.assertFalse(Path(self.temp.name, "private").exists())
+
+    def test_profile_files_are_isolated_and_foreign_rows_rejected(self):
+        a, b = self.registry.create("jarvis"), self.registry.create("edith")
+        self.store.save("jarvis", [a])
+        self.store.save("edith", [b])
+        self.assertEqual(self.store.load("jarvis")[0].profile_id, "jarvis")
+        self.assertEqual(self.store.load("edith")[0].profile_id, "edith")
+        with self.assertRaises(ValueError):
+            self.store.save("jarvis", [b])
+
+    def test_bad_schema_and_role_tampering_are_rejected(self):
+        session = self.registry.create("jarvis")
+        path = self.store.save("jarvis", [session])
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["schema_version"] = 99
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.store.load("jarvis")
+        payload["schema_version"] = 1
+        payload["sessions"][0]["messages"] = [{"role": "system", "content": "bad", "created_at": 1}]
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.store.load("jarvis")
+
+    def test_nonfinite_timestamp_and_oversized_snapshot_are_rejected(self):
+        path = self.store.save("jarvis", [self.registry.create("jarvis")])
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["sessions"][0]["created_at"] = float("nan")
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.store.load("jarvis")
+        path.write_text(" " * (16 * 1024 * 1024 + 1), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.store.load("jarvis")
+
+    def test_delete_only_removes_selected_profile(self):
+        a, b = self.registry.create("jarvis"), self.registry.create("edith")
+        self.store.save("jarvis", [a])
+        self.store.save("edith", [b])
+        self.assertTrue(self.store.delete("jarvis"))
+        self.assertFalse(self.store.delete("jarvis"))
+        self.assertEqual(self.store.load("edith")[0].profile_id, "edith")
+
+if __name__ == "__main__":
+    unittest.main()
