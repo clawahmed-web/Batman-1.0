@@ -1,0 +1,71 @@
+name: P208.56 Safe VRM import and restore
+on:
+  pull_request:
+    paths:
+      - "app/core/avatar_model_restore.py"
+      - "app/core/avatar_model_store.py"
+      - "app/gui/profile_asset_review_dialog.py"
+      - "tests/test_p208_56_avatar_model_restore.py"
+      - "tests/test_p208_56_avatar_model_restore_ui.py"
+      - "tests/test_avatar_model_store.py"
+      - ".github/workflows/p208-56-safe-vrm-import-restore.yml"
+      - "handoff/P208.56-safe-vrm-import-restore.md"
+      - "README.md"
+      - "HANDOFF.md"
+      - "NEXT_PATCH.md"
+      - "PATCHES.md"
+      - "PROJECT_STATUS.md"
+  push:
+    paths:
+      - "app/core/avatar_model_restore.py"
+      - "app/core/avatar_model_store.py"
+      - "app/gui/profile_asset_review_dialog.py"
+      - "tests/test_p208_56_avatar_model_restore.py"
+      - "tests/test_p208_56_avatar_model_restore_ui.py"
+      - "tests/test_avatar_model_store.py"
+      - ".github/workflows/p208-56-safe-vrm-import-restore.yml"
+      - "handoff/P208.56-safe-vrm-import-restore.md"
+      - "README.md"
+      - "HANDOFF.md"
+      - "NEXT_PATCH.md"
+      - "PATCHES.md"
+      - "PROJECT_STATUS.md"
+jobs:
+  vrm-import-restore:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: \${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run P208.56 VRM transaction regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_56_avatar_model_restore*.py' -v
+      - name: Run avatar model store regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_avatar_model_store.py' -v
+      - name: Run P208.54 export regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_54_profile_asset_export.py' -v
+      - name: Run P208.55 Persona restore regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_55_persona_import_restore.py' -v
+      - name: Run P208.53 asset review regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_53_profile_asset_review.py' -v
