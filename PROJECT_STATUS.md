@@ -1,3 +1,6 @@
+## Current continuation — P208.77
+P208.77 adds recovery retry contract tests: fail-closed repeated attempts and transient cleanup errors must preserve both journal and quarantined data; a missing quarantine can complete a committed recovery; successful retry is idempotent where descriptor-safe recursive deletion is supported. Ubuntu/Windows CI added; exact-head status pending. See handoff/P208.77-recovery-retry-contract.md.
+
 ## Current continuation — P208.76
 P208.76 removes the unsafe recursive-deletion fallback: directory cleanup is allowed only when the runtime advertises descriptor-safe `shutil.rmtree`; otherwise the journal/quarantine are retained for safe retry or review. Four focused tests and Ubuntu/Windows CI added. Exact-head CI pending; Windows cleanup may intentionally remain pending. See handoff/P208.76-platform-safe-cleanup.md.
 

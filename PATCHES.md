@@ -1,3 +1,6 @@
+## P208.77 — Recovery retry and evidence-retention contract
+Added four recovery lifecycle regressions: repeated fail-closed attempts preserve the journal and quarantine, transient filesystem cleanup errors retain all evidence, already-missing quarantine permits committed recovery completion, and successful retry is idempotent where descriptor-safe recursive cleanup exists. Added Ubuntu/Windows CI; exact-head validation pending. See handoff/P208.77-recovery-retry-contract.md.
+
 ## P208.76 — Platform-safe recursive profile cleanup
 Audited `_remove_path` and gated recursive directory deletion on `shutil.rmtree.avoids_symlink_attacks`, the runtime capability indicating descriptor-relative symlink-resistant deletion. Unsupported platforms fail closed and retain recovery evidence. Single-file/symlink unlink remains supported; special entries are rejected. Four tests and Ubuntu/Windows CI added. Exact-head CI pending; see handoff/P208.76-platform-safe-cleanup.md.
 

@@ -1,3 +1,11 @@
+# Current patch — P208.77
+
+Branch: `qa/p208-77-recovery-retry-contract`, stacked on P208.76 / PR #312. Added four tests for repeated unsupported-platform failures, transient cleanup errors, missing quarantine completion, and retry idempotence on capable platforms. Ubuntu/Windows CI added; exact-head results pending. See handoff/P208.77-recovery-retry-contract.md.
+
+# Next patch after P208.77
+
+P208.78: review the user-facing pending-removal inventory and recovery controls. Ensure each state explains whether data remains, whether retry is supported on this platform, and whether manual review is needed. Keep the inventory read-only; any retry action must call the guarded lifecycle service and report failures without hiding evidence.
+
 # Current patch — P208.76
 
 Branch: `qa/p208-76-platform-safe-cleanup`, stacked on P208.75 / PR #311. Recursive profile cleanup now uses `shutil.rmtree` only when the runtime advertises descriptor-safe symlink-attack resistance; otherwise cleanup fails closed and preserves the journal/quarantine. Four focused tests and Ubuntu/Windows CI added. Exact-head CI pending. See handoff/P208.76-platform-safe-cleanup.md.
