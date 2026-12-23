@@ -33,6 +33,21 @@ class AssistantMemoryQuotaTests(unittest.TestCase):
         self.assertFalse(self.settings.exists())
         self.assertFalse(self.memory.exists())
 
+    def test_quota_settings_symlink_is_rejected_without_touching_target(self):
+        target = self.root / "external-quota-settings.json"
+        target.write_text(json.dumps({
+            "schema_version": 1,
+            "default_quota_bytes": quota.DEFAULT_QUOTA_BYTES,
+            "warning_ratio": quota.DEFAULT_WARNING_RATIO,
+            "profiles": {},
+        }), encoding="utf-8")
+        self.settings.parent.mkdir(parents=True)
+        self.settings.symlink_to(target)
+        with self.assertRaises(quota.AssistantMemoryQuotaError):
+            quota.assistant_memory_quota_snapshot("jarvis", self.memory)
+        self.assertTrue(target.exists())
+        self.assertEqual(json.loads(target.read_text(encoding="utf-8"))["profiles"], {})
+
     def test_memory_symlink_is_rejected_before_quota_admission(self):
         target = self.root / "outside-memory.json"
         target.write_text('{"notes": {}}', encoding="utf-8")
