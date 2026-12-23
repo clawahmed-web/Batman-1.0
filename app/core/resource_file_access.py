@@ -154,7 +154,7 @@ def _read_file(path: Path, snapshot: tuple) -> str:
             payload = stream.read(MAX_FILE_BYTES + 1)
         after = path.lstat()
         if (len(payload) > MAX_FILE_BYTES or _identity(after) != _identity(opened)
-                or _chain_snapshot(path.parent) != snapshot):
+                or _chain_snapshot(path.parent) != snapshot[0]):
             raise ResourceAccessError("File changed while being read")
     finally:
         if descriptor >= 0:
