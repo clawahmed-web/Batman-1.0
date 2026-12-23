@@ -125,6 +125,30 @@ class MemoryRetentionTests(unittest.TestCase):
 
             self.assertEqual(target.read_bytes(), original)
 
+    def test_update_refuses_to_overwrite_corrupt_existing_memory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "long_term.json"
+            original = b'{"notes": {"unfinished": '
+            target.write_bytes(original)
+
+            with patch.object(memory_manager, "_profile_memory_path", return_value=target):
+                with self.assertRaises(memory_manager.MemoryStoreReadError):
+                    memory_manager.update_memory({"notes": {"new_fact": {"value": "must not replace"}}})
+
+            self.assertEqual(target.read_bytes(), original)
+
+    def test_save_refuses_non_object_existing_memory_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "long_term.json"
+            original = b"[]"
+            target.write_bytes(original)
+
+            with patch.object(memory_manager, "_profile_memory_path", return_value=target):
+                with self.assertRaises(memory_manager.MemoryStoreReadError):
+                    memory_manager.save_memory({"notes": {"new_fact": {"value": "must not replace"}}})
+
+            self.assertEqual(target.read_bytes(), original)
+
     def test_capacity_error_exposes_actionable_non_destructive_message(self):
         error = memory_manager.MemoryCapacityError(250, 100)
         self.assertIn("250", str(error))
@@ -133,12 +157,12 @@ class MemoryRetentionTests(unittest.TestCase):
 
     def test_main_reports_capacity_refusal_instead_of_acknowledging_success(self):
         source = (APP / "main.py").read_text(encoding="utf-8")
-        self.assertIn("except MemoryCapacityError as exc:", source)
+        self.assertIn("except MemoryWriteRejected as exc:", source)
         self.assertIn('"result": "not_saved"', source)
         self.assertIn("self.ui.write_log(message)", source)
         self.assertNotIn("set_trim_notifier", source)
         self.assertIn("self._session_log = log + self._session_log", source)
-        self.assertIn("Session summary was not saved because memory is full", source)
+        self.assertIn("Session summary was not saved", source)
 
 
 if __name__ == "__main__":
