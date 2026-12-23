@@ -1840,6 +1840,18 @@ class MainWindow(QMainWindow):
                     "No cleanup was attempted." + journal_detail
                     + f"\nOriginal error: {type(exc).__name__}: {exc}",
                 )
+            elif outcome == "removal_committed":
+                QMessageBox.information(
+                    self, "Assistant removal committed",
+                    "The assistant is absent from the profile registry and no pending "
+                    "recovery journal was found. The removal transaction reported an "
+                    "error after its committed state was observed; review application logs "
+                    "before taking further action."
+                    + f"\nOriginal error: {type(exc).__name__}: {exc}",
+                )
+                self._log.append_log(
+                    f"INF: Assistant {profile_id} removal committed; no pending journal found."
+                )
             elif outcome == "removal_status_unavailable":
                 QMessageBox.critical(
                     self, "Removal status unavailable",
