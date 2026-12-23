@@ -1744,7 +1744,7 @@ class ResourcePermissionBanner(_HudOverlay):
     _OW = 520
 
     def __init__(self, request_id: str, profile_id: str, resource_type: str,
-                 operation: str, title: str, detail: str,
+                 operation: str, resource_id: str, title: str, detail: str,
                  allow_always: bool, parent=None):
         super().__init__(parent)
         self.request_id = request_id
@@ -1752,7 +1752,7 @@ class ResourcePermissionBanner(_HudOverlay):
         self.setAccessibleName("Operating system resource permission")
         self.setAccessibleDescription(
             f"Review {operation} access to this {resource_type} for assistant {profile_id}. "
-            f"{title}. {detail} "
+            f"Resource: {resource_id}. {title}. {detail} "
             + ("Persistent approval is available only for exact-resource read/list access."
                if allow_always else "This operation can only be approved once.")
         )
@@ -1779,6 +1779,14 @@ class ResourcePermissionBanner(_HudOverlay):
         scope.setFont(hud_font(8, QFont.Weight.Bold))
         scope.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
         lay.addWidget(scope)
+
+        target = QLabel(resource_id)
+        target.setAccessibleName("Exact resource identity")
+        target.setWordWrap(True)
+        target.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        target.setFont(hud_font(7))
+        target.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        lay.addWidget(target)
 
         ttl = QLabel(title)
         ttl.setAccessibleName("Requested resource operation")
