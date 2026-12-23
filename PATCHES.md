@@ -2143,4 +2143,6 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Consolidated configured conversation/archive/backup roots with verified task workspace/reports/history, profile/Persona/avatar config, and assistant-memory roots in a single read-only inventory.
 - Global overlap validation prevents double counting. Overlap or unresolved roots suppresses the combined total rather than presenting misleading numbers.
 - Complete totals are shown only for complete inventories; partial scans name unavailable roots. Usage-only roots are explicitly distinguished from roots with configured quota values.
-- Added five focused regressions and extended the inherited memory/storage CI workflow. Exact-head CI pending.
+- Added six focused regressions and extended the inherited memory/storage CI workflow. Exact-head CI pending.
+
+- Archive and Backups retain the existing fallback to the configured Conversations quota when their own quota setting is absent; the audit labels this inheritance explicitly.
