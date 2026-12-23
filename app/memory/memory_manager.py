@@ -84,6 +84,7 @@ def memory_path_for_profile(profile_id: str | None = None) -> Path:
     """Return the resolved store path for UI/status display."""
     return _profile_memory_path(profile_id)
 
+
 def memory_path_for_profile_readonly(profile_id: str | None = None) -> Path:
     """Resolve the existing profile store without triggering legacy migration."""
     from core.assistant_profiles import initialize_profiles
