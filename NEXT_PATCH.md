@@ -1,6 +1,6 @@
 # Current patch — P208.86
 
-Branch: `qa/p208-86-resource-permission-manager`, stacked on P208.85 / PR #327. Adds a distinct persistent OS-resource grant manager and strict fail-closed store validation. Exact-head Ubuntu/Windows CI run 51379403266 is pending. See handoff/P208.86-resource-permission-manager.md.
+Branch: `qa/p208-86-resource-permission-manager`, stacked on P208.85 / PR #327. Adds a distinct persistent OS-resource grant manager and strict fail-closed store validation. Exact-head Ubuntu/Windows CI run 51380863194 is pending; it includes P173 provider accessibility regressions and expects 73 tests per platform. See handoff/P208.86-resource-permission-manager.md.
 
 # Next patch after P208.86
 
