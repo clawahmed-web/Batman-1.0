@@ -145,3 +145,17 @@ Active branch: `qa/p208-explicit-local-session-store`, PR #228. These are test a
 | YES | `handoff/P208-inherited-test-repair.md` | `09f5d0e523824e9f86d412cc4fa23fb63e187445` |
 
 CI run 51370461392 passed compileall and the 54-test session/persistence regression suite three times on Ubuntu and Windows. The initial failing runs 51073209860 and 51075197629 are retained as historical evidence; the failures were a whitespace-sensitive source assertion and an AST test variable typo.
+
+
+## P208.1 session-store validation assets — 23 December 2026
+
+Active branch `qa/p208-1-session-store-validation`, PR #230, stacked on P208 / PR #228. The inherited P208 repair assets are listed in the preceding P208 section.
+
+| Verified | Path | Git blob SHA-1 |
+|---|---|---|
+| YES | `app/core/assistant_session_store.py` | `1019fba263e8f0aae7e167ed6fa330897c43f4c3` |
+| YES | `tests/test_assistant_session_store.py` | `9acfe1bb71f50777123ebc3ca44ae4b6ddab935d` |
+| YES | `.github/workflows/batman-p208-1-session-store-validation.yml` | `c992c1ec3a243d75bdeaa1cef80c6bae35ee2648` |
+| YES | `handoff/P208.1.md` | `96c27997cb4c62b6d5f697caeea19fb4b799f0b8` |
+
+Validation: P208.1 run 51370642818 passed 59 tests three times on Ubuntu and Windows; inherited P208 workflow run 51370644095 passed on both platforms. The test fixes are test-only; P208.1 runtime changes remain the session snapshot validation hardening described above.
