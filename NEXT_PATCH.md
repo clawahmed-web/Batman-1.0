@@ -1,3 +1,11 @@
+# Current patch — P208.73
+
+Branch: qa/p208-72-archive-evidence-review, intended to stack on P208.72 / PR #308 (which stacks on P208.71 / PR #307). The read-only journal inventory now validates every existing ancestor of journal and avatar roots, rejects symlinks/non-directories, pins missing suffixes, and rechecks directory identities during inspection. Six regression tests and Ubuntu/Windows CI added; exact-head validation pending. See handoff/P208.73-path-chain-validation.md.
+
+# Next patch after P208.73
+
+P208.74: add deterministic race-injection tests around journal and quarantine path inspection. Verify that directory identity changes between each validation point fail closed, without reading an outside target or changing journal/archive/quarantine data. Keep review read-only. First complete exact-head P208.71–P208.73 CI.
+
 # Current patch — P208.72
 
 Branch: `qa/p208-72-archive-evidence-review`, stacked on P208.71 / PR #307. Cross-check journal conversation IDs against the profile-scoped archive store. The read-only UI reports schema/identity matches, missing, ambiguous, unreadable and not-initialized states; unavailable/incomplete evidence fails closed. Six focused tests and Ubuntu/Windows CI are committed; exact-head validation pending. See `handoff/P208.72-archive-evidence.md`.
