@@ -181,8 +181,8 @@ class StorageReviewDialog(QDialog):
             except (OSError, ValueError, RuntimeError):
                 rows.append(label + ": usage unavailable — scan incomplete or path inaccessible")
         # Task stores and assistant identity/configuration stores are outside
-        # the three user-configured Library roots. Measure each verified root
-        # separately; never infer a quota or auto-cleanup policy.
+        # the three user-configured Library roots. Include them as separate,
+        # usage-only categories; never infer a quota or auto-cleanup policy.
         try:
             task_inventory = UnifiedStorageInventoryService(
                 build_desktop_task_storage_roots()
