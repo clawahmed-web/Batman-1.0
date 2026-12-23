@@ -14,10 +14,12 @@ class ProfileRemovalReviewUiTests(unittest.TestCase):
         self.assertIn('clicked.connect(self._open_profile_removal_review)', self.window)
         self.assertIn("Review pending assistant profile removals", self.window)
 
-    def test_review_dialog_is_explicitly_read_only(self):
-        self.assertIn('setWindowTitle("Assistant removal review — read only")', self.window)
+    def test_review_table_remains_read_only_while_recovery_uses_separate_confirmed_action(self):
+        self.assertIn('setWindowTitle("Assistant removal recovery review")', self.window)
         self.assertIn("setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)", self.window)
-        self.assertIn("does not retry removal, restore profiles, delete files, or resolve journals", self.window)
+        self.assertIn('setObjectName("profileRemovalRetryButton")', self.window)
+        self.assertIn("QMessageBox.question(", self.window)
+        self.assertIn("QMessageBox.StandardButton.No,", self.window)
 
     def test_review_displays_registry_journal_archive_and_quarantine_state(self):
         for text in (
@@ -32,17 +34,17 @@ class ProfileRemovalReviewUiTests(unittest.TestCase):
         ):
             self.assertIn(text, self.window)
 
-    def test_review_uses_inventory_service_and_does_not_call_recovery(self):
+    def test_review_revalidates_fresh_inventory_before_guarded_recovery(self):
         self.assertIn("list_pending_profile_removals(", self.window)
         self.assertIn('archive_store=getattr(self, "_assistant_archive_store", None)', self.window)
         self.assertIn("Archive matches confirm decoded schema and identity only", self.window)
         start = self.window.index("    def _open_profile_removal_review")
         end = self.window.index("    def _remove_assistant_profile", start)
         method = self.window[start:end]
-        self.assertNotIn("recover_pending_cleanup", method)
-        self.assertNotIn("unlink(", method)
-        self.assertNotIn("rmtree(", method)
-        self.assertNotIn("os.replace(", method)
+        self.assertIn("recovery_retry_preflight(fresh_item, expected)", method)
+        self.assertIn("lifecycle.recover_pending_cleanup(selected[\"profile_id\"])", method)
+        self.assertIn("fresh_inventory = list_pending_profile_removals(", method)
+        self.assertIn("QTimer.singleShot(0, self._open_profile_removal_review)", method)
 
     def test_review_shows_platform_cleanup_capability_and_advisory_next_step(self):
         for text in (
