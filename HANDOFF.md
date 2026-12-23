@@ -2573,3 +2573,15 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Follow-up test-fixture correction: the P208.51 legacy JARVIS quota-isolation test now starts from valid JSON, preserving the fail-closed rule for malformed existing memory files.
 
 - Archive and Backups retain the existing fallback to the configured Conversations quota when their own quota setting is absent; the audit labels this inheritance explicitly.
+
+
+# BATMAN 1.0 — P208.80 recovery review readiness
+- Branch: qa/p208-80-recovery-review-readiness, stacked on P208.79 / PR #315. Do not retarget to main or merge ahead of its parent.
+- Fixed archive evidence initialization in the pending profile-removal review. The archive store is intentionally lazy during normal startup; once Conversations has initialized the session registry and session store, the review now initializes the configured archive store before its first inventory scan.
+- If session stores are not ready, the UI explicitly directs the user to open Conversations. If archive evidence is not verified, it explains that the configured Archive folder must be checked and leaves recovery disabled.
+- Added an availability status label and keyboard-selection signal wiring. Both mouse and keyboard row selection now update whether guarded retry is available.
+- No change to destructive cleanup policy. The action remains disabled unless evidence is verified and preflight allows it; confirmation defaults to No; a fresh inventory and journal fingerprint are checked before lifecycle recovery.
+- Corrected a Windows lifecycle test to match the existing descriptor-safe rmtree support error. This changes only the assertion, not production behavior.
+- Added tests/test_p208_80_recovery_review_readiness.py and .github/workflows/p208-80-recovery-review-readiness.yml for Ubuntu/Windows Python 3.12.
+- Exact-head CI pending. Tests are source/wiring regressions, not a substitute for a live Qt GUI run or owner-device acceptance.
+- Next: P208.81 adds an offscreen Qt interaction harness and temporary-root application initialization tests.

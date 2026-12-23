@@ -1612,9 +1612,23 @@ class MainWindow(QMainWindow):
         profiles_path = config_dir() / "batman_profiles.json"
         try:
             avatar_store = AvatarModelStore(allowed_profiles=profiles.keys())
+            archive_store = getattr(self, "_assistant_archive_store", None)
+            # The archive store is intentionally lazy during normal startup. Once
+            # Conversations has initialized its registry/session store, initialize
+            # the configured archive store here too; otherwise eligible rows stay
+            # blocked by "not_initialized" evidence before confirmation can run.
+            if (
+                self._assistant_session_registry is not None
+                and self._assistant_session_store is not None
+            ):
+                try:
+                    archive_store = self._get_assistant_archive_store()
+                except RuntimeError:
+                    # Keep the inventory readable, but do not enable recovery.
+                    archive_store = None
             inventory = list_pending_profile_removals(
                 profiles_path, avatar_store.root, profiles.keys(),
-                archive_store=getattr(self, "_assistant_archive_store", None),
+                archive_store=archive_store,
             )
         except Exception as exc:
             QMessageBox.warning(
@@ -1728,6 +1742,12 @@ class MainWindow(QMainWindow):
         retry_button.setObjectName("profileRemovalRetryButton")
         retry_button.setAccessibleName("Retry verified profile-removal cleanup after confirmation")
         retry_button.setEnabled(False)
+        retry_status = QLabel(
+            "Select a journal row to see whether guarded recovery is available."
+        )
+        retry_status.setObjectName("profileRemovalRetryStatus")
+        retry_status.setWordWrap(True)
+        retry_status.setAccessibleName("Recovery retry availability")
 
         snapshot_keys = (
             "profile_id", "journal_path", "journal_fingerprint", "journal_state", "quarantine_path",
@@ -1739,14 +1759,35 @@ class MainWindow(QMainWindow):
         def selected_snapshot(item):
             return {key: item.get(key) for key in snapshot_keys}
 
-        def update_retry_availability(row, _column):
-            available = (
-                0 <= row < len(items)
-                and self._assistant_session_registry is not None
-                and self._assistant_session_store is not None
-                and recovery_retry_preflight(items[row], selected_snapshot(items[row]))["allowed"]
+        def update_retry_availability(row=None, _column=0):
+            if row is None:
+                row = table.currentRow()
+            if not 0 <= row < len(items):
+                retry_button.setEnabled(False)
+                retry_status.setText("Select a journal row to inspect recovery eligibility.")
+                return
+            if self._assistant_session_registry is None or self._assistant_session_store is None:
+                retry_button.setEnabled(False)
+                retry_status.setText(
+                    "Open Conversations first to initialize the session and recovery stores. "
+                    "Then reopen this review."
+                )
+                return
+            item = items[row]
+            if item.get("archive_evidence_status") != "verified":
+                retry_button.setEnabled(False)
+                retry_status.setText(
+                    "Archive evidence is not verified. Check the configured Archive folder "
+                    "in Storage Settings, then reopen this review. No cleanup is available."
+                )
+                return
+            gate = recovery_retry_preflight(item, selected_snapshot(item))
+            retry_button.setEnabled(bool(gate["allowed"]))
+            retry_status.setText(
+                "Guarded recovery is available after explicit confirmation."
+                if gate["allowed"]
+                else "Automatic recovery is blocked: " + gate["reason"] + ". Manual review is required."
             )
-            retry_button.setEnabled(available)
 
         def retry_selected_cleanup():
             row = table.currentRow()
@@ -1819,9 +1860,14 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(0, self._open_profile_removal_review)
 
         table.cellClicked.connect(update_retry_availability)
+        table.currentCellChanged.connect(
+            lambda current_row, _current_column, _previous_row, _previous_column:
+                update_retry_availability(current_row, _current_column)
+        )
         retry_button.clicked.connect(retry_selected_cleanup)
         table.cellClicked.connect(show_details)
         layout.addWidget(table)
+        layout.addWidget(retry_status)
         layout.addWidget(retry_button)
         layout.addWidget(details)
         if not items and not inventory["scan_problem"]:

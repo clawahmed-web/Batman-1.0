@@ -1782,3 +1782,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Extend manual review/export/delete/move affordances to the remaining supported roots only after each item type has a verified owner, safe identity, and reversible/exportable operation.
 - Keep task bundles, memory facts/sessions, Personas/avatar assets, and config data on their existing domain-specific review screens where appropriate; do not add a generic delete button for unknown files.
 - Ensure per-item sizes reconcile with the same inventory snapshot, and show protected/unavailable items without enabling destructive actions.
+
+
+# P208.81 — end-to-end recovery review interaction validation
+- Build on P208.80 only after its exact-head Ubuntu and Windows CI passes.
+- Add an offscreen Qt interaction harness around the real pending-removal review dialog, covering mouse and keyboard row selection, initial disabled state, No/cancel confirmation, affirmative confirmation, stale journal rejection, successful refresh, and failure retention.
+- Verify the application boot path and Conversations initialization using temporary config/data roots; never touch a developer's real profile or archive data in tests.
+- Keep cleanup unavailable when archive identity evidence is incomplete or descriptor-safe recursive deletion is unsupported.
+- Do not merge stacked PRs into main without explicit approval.
