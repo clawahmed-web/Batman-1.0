@@ -107,6 +107,24 @@ class PendingRemovalJournalInventoryTests(unittest.TestCase):
         self.assertEqual(item["quarantine_status"], "present_symlink")
         self.assertTrue(target.is_dir())
 
+    def test_hyphenated_profile_id_quarantine_is_recognized(self):
+        profile_id = "my-assistant"
+        journal = self.config / f".profile-removal-{profile_id}.json"
+        quarantine = self.avatars / f".profile-removal-{profile_id}-{'d' * 32}.pending"
+        quarantine.mkdir()
+        record = {
+            "schema_version": 1,
+            "profile_id": profile_id,
+            "display_name": "My Assistant",
+            "state": "registry_removed_cleanup_pending",
+            "archived_session_ids": [],
+            "avatar_quarantine": str(quarantine),
+        }
+        journal.write_text(json.dumps(record), encoding="utf-8")
+        item = self.scan()["items"][0]
+        self.assertEqual(item["profile_id"], profile_id)
+        self.assertEqual(item["quarantine_status"], "present_directory")
+
     def test_unrelated_files_are_ignored(self):
         (self.config / ".profile-removal-not-valid!.json").write_text("{}", encoding="utf-8")
         (self.config / "other.json").write_text("{}", encoding="utf-8")
