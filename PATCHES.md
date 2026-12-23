@@ -1,3 +1,7 @@
+## P208.71 — Read-only profile-removal journal review
+
+Added a read-only desktop review surface for pending removal journals, including registry state, validated lifecycle state, archived-ID count, quarantine status and exact safe paths. The scanner rejects malformed identities and unsafe paths without following symlinks. No destructive or recovery action is exposed. Focused tests and Ubuntu/Windows CI added; exact-head validation pending.
+
 ## P208.70 status update — 23 December 2026
 
 P208.70 adds read-only classification of interrupted profile removal and accurate UI messaging for committed removal, retained profile, rollback-incomplete and cleanup-pending states. No automatic journal replay or cleanup is introduced. Branch: `qa/p208-70-profile-removal-ui-status`, stacked on P208.69 / PR #305. Exact-head CI is pending; owner-device GUI acceptance is not claimed.
