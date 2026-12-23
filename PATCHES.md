@@ -2136,4 +2136,4 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Gated all `save_memory` writes—including session summaries—through `StorageQuotaManager.reserve`, reserving net file growth while keeping the write inside the reservation. A full quota rejects growth without replacing existing bytes.
 - Explicit manual reductions are still allowed if the user lowers a quota below current usage. Quota changes themselves never mutate existing memory.
 - MemoryOverlay shows used/quota/remaining, warns near capacity, and includes a per-assistant quota editor.
-- Added ten regression tests and extended the inherited Ubuntu workflow. Exact-head CI pending; no desktop acceptance claimed.
+- Added eleven regression tests and extended the inherited Ubuntu workflow. Exact-head CI pending; no desktop acceptance claimed.
