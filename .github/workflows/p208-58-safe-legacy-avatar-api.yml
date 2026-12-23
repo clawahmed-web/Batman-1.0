@@ -1,10 +1,12 @@
-name: P208.58–P208.68 profile cleanup journal safety
+name: P208.58–P208.69 profile removal transition failure integration
 on:
   pull_request:
     paths:
       - "app/core/avatar_model_store.py"
       - "app/core/profile_lifecycle.py"
       - "tests/test_p208_68_cleanup_journal_safety.py"
+      - "tests/test_p208_69_removal_transition_failures.py"
+      - "handoff/P208.69-removal-transition-failure-tests.md"
       - "handoff/P208.68-cleanup-journal-hardening.md"
       - "app/core/avatar_backup_archive.py"
       - "app/gui/profile_asset_review_dialog.py"
@@ -156,3 +158,8 @@ jobs:
         env:
           PYTHONPATH: .
         run: python -m unittest discover -s ../tests -p 'test_p208_68_cleanup_journal_safety.py' -v
+      - name: Run P208.69 profile removal transition failure integration regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_69_removal_transition_failures.py' -v

@@ -1,12 +1,20 @@
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
+## P208.69 — Profile removal transition failure integration
+- Branch: `qa/p208-69-removal-transition-failure-tests`, PR #305, Draft and unmerged.
+- Four integration tests use the real profile lifecycle, session registry/store, and conversation archive store.
+- Verify HUD-stage failure restores the active avatar, HUD state and profile registry; cleanup failure after registry commit leaves a recoverable journal; post-commit journal publication failure preserves the prior staged journal/quarantine for operator review; rollback failure preserves a `rollback_incomplete` journal and the verified conversation archive.
+- Exact code/test head `a45cd7e1bdf539a3074df93c6de8e47f494a4e54` passed [GitHub Actions run 51334957705](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51334957705) on Ubuntu and Windows. Both passed compileall and all four P208.69 tests (4/4 per OS), plus inherited profile/avatar safety suites.
+- No retained VRM backup deletion or automatic recovery that guesses destructive intent was added.
+- Next: P208.70 inspects the operator-facing profile-removal review UI for pre-commit and `rollback_incomplete` states, without adding automatic destructive recovery.
+
 ## P208.68 — Interrupted profile cleanup journal hardening
 - Branch: `qa/p208-68-cleanup-journal-hardening`, PR #304, Draft and unmerged.
 - `recover_pending_cleanup` now requires a regular non-symlink journal, strict integer schema version, exact committed state `registry_removed_cleanup_pending`, and a correctly scoped quarantine path and supported filesystem entry type.
 - Five tests cover successful committed cleanup, rejection of pre-commit journal state, boolean schema rejection, journal symlink rejection, and safe removal of an owned quarantine symlink without touching its external target.
 - Exact code/test head `c7bb80a2819ae56772bd2c7932cc0ee319986698` passed [GitHub Actions run 51334527024](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51334527024) on Ubuntu and Windows. Both passed compileall and all five P208.68 tests, plus inherited profile and avatar safety suites.
 - No retained VRM backup archives are deleted. Cleanup remains scoped to transaction-owned active-avatar quarantine after registry commit.
-- Next: P208.69 injects failures at profile-removal transitions and verifies rollback or preserved operator-review journals.
+- Next: P208.70 inspects the operator-facing profile-removal review UI for pre-commit and rollback_incomplete states, without automatic destructive recovery.
 
 ## P208.67 — Profile removal and retained VRM archive lifecycle integration
 - Branch: `qa/p208-67-profile-avatar-archive-integration`, stacked on P208.66 / PR #302. PR #303 is Draft and unmerged.
