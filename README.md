@@ -27,7 +27,7 @@
 - The domain API rejects duplicate IDs/names and full libraries before writing; no existing Persona is overwritten. Optional ID/name overrides must be explicit.
 - Rejects duplicate JSON keys, unsupported schemas, unknown fields, malformed data, invalid IDs/provenance, oversized files, non-regular files and symlinked paths.
 - Adds an import action with a second confirmation defaulting to No. The source export file remains unchanged; no profile or Avatar state is automatically edited.
-- Adds 16 focused tests. Exact code head `d2b8d85c2a73a6c6d29cf79c3e9a0dcd9ae74b28` passed P208.55 (16), P089 (9), P208.54 (20) and P208.53 (5) tests plus compileall on Ubuntu and Windows (run 51302478626). P208.54 export workflow passed on both OSes at the same code head (run 51302478598).
+- Adds 18 focused tests, including symlinked-store refusal and maximum-length Unicode round trip. Earlier 16-test code head passed on Ubuntu and Windows; expanded exact-head validation is pending.
 - No owner-device GUI acceptance is claimed.
 - Next: a separate VRM import/restore transaction with staging, validation, backup and rollback. Do not reuse AvatarModelStore's current destructive replace behavior without a new transaction.
 
