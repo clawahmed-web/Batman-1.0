@@ -1,3 +1,24 @@
+## 23 December 2026 · P208.87 trusted runtime identity propagation
+
+Branch `qa/p208-87-trusted-action-profile-context`, Draft PR #330, stacked on P208.86 / PR #328. The patch propagates the process-frozen assistant profile ID through action/plugin dispatch; no OS adapters are connected. Eight focused tests and Ubuntu/Windows Python 3.12 CI are committed. Local tests were not run; exact-head CI remains queued. This section records exact Git blob IDs, not Windows/live acceptance.
+
+| Committed | Path | Git blob SHA-1 |
+|---|---|---|
+| YES | `app/core/runtime_identity.py` | `62368bb6bd56d281487c6b3d288ad9c136f5925c` |
+| YES | `app/core/action_loader.py` | `c0f9fe02914c45881a4e18829ae9637cdcd0bb47` |
+| YES | `app/core/plugin_loader.py` | `36a918502690d594a610a2950033e23c1923d764` |
+| YES | `app/main.py` | `2cda4caa6dcce6688a994026314712b8437ca413` |
+| YES | `tests/test_p208_87_trusted_action_profile_context.py` | `eb54a924a95d8b14a8d3bee9327a13f6834cf2d6` |
+| YES | `.github/workflows/p208-87-trusted-action-profile-context.yml` | `37a701f8fd6b1a41f21c4137fecef91137086c51` |
+| YES | `handoff/P208.87-trusted-action-profile-context.md` | `35321c8b4ff5fd42346b92ff778b9bb4ddf73716` |
+| YES | `README.md` | updated below this manifest entry |
+| YES | `HANDOFF.md` | `2acecbea1b1100667be24610246444ac19f247e5` |
+| YES | `PATCHES.md` | `90e54511ec39272792cf0f8cfad059fc8a073b4f` |
+| YES | `NEXT_PATCH.md` | `f25b4bfef794a8393b5ccc4dc0dfdaa602dc46c4` |
+| YES | `PROJECT_STATUS.md` | `6d985e3c3ccf08afab2247e4c533b8d462dbcbd6` |
+
+Exact tested code head: `03e3cc18d7d448d55de47c7013f9d6e5edb266a6`. Push run 51389751440 and PR run 51389806497 are queued; no test success is claimed. Owner-device Windows GUI acceptance remains open. See [P208.87 handoff](handoff/P208.87-trusted-action-profile-context.md).
+
 # BATMAN 1.0 — Contents and acceptance checklist
 
 ## 18 December 2026 · A04a integration checks
