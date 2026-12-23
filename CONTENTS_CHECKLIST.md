@@ -194,7 +194,7 @@ CI evidence: run 51374861192 passed compileall and 43 tests per platform (P208.8
 
 ## P208.86 exact continuation assets — 23 December 2026
 
-Branch: `qa/p208-86-resource-permission-manager`; Draft PR #328, stacked on P208.85 / PR #327. Code/test/workflow head `5f5e29fb18c9c0f5f5bfd1e3a999d08d220c42da`; exact-head Ubuntu/Windows run 51379403266 pending. Later commits update docs and preserve mainline handoff files.
+Branch: `qa/p208-86-resource-permission-manager`; Draft PR #328, stacked on P208.85 / PR #327. Exact tested tree commit `9904140422499aed34020da85ed54a3eafb8959b` includes the timer hardening, P173 test step and all current source/tests; Ubuntu/Windows run 51381440824 pending. Later commits update docs only.
 
 | Verified | Path | Git blob SHA-1 |
 |---|---|---|
