@@ -107,6 +107,16 @@ class ResourcePermissionManagerUiTests(unittest.TestCase):
         self.assertIn("No grants were changed", error.text())
         self.assertEqual(self.store.read_bytes(), original)
 
+    def test_main_window_exposes_distinct_device_access_entry_point(self):
+        window_path = Path(__file__).resolve().parents[1] / "app" / "gui" / "window.py"
+        source = window_path.read_text(encoding="utf-8")
+        self.assertIn("ResourcePermissionManagerOverlay,", source)
+        self.assertIn('QPushButton("DEVICE ACCESS")', source)
+        self.assertIn("resourcePermissionManagerButton", source)
+        self.assertIn("self._open_resource_permission_manager", source)
+        self.assertIn('"ResourcePermissionManagerOverlay"', source)
+        self.assertIn("def _open_resource_permission_manager(self)", source)
+
     def test_manager_ui_is_separate_from_data_sharing_permission_manager(self):
         from pathlib import Path
         source = Path(__file__).resolve().parents[1] / "app" / "gui" / "overlays.py"
