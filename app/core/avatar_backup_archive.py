@@ -14,6 +14,7 @@ from .avatar_model_restore import (
     AvatarModelRestoreError,
     _read_model_directory,
     _reject_symlink_components,
+    restore_avatar_model_backup,
 )
 from .avatar_model_store import PROFILE_ID
 
@@ -123,7 +124,9 @@ def export_retained_avatar_backup(
         raise AvatarModelRestoreError("No retained avatar backup archive is available")
     backup = _owned_backup(backup_root, profile_id, backup_id)
     model, metadata = _read_model_directory(backup, profile_id)
-    metadata_bytes = (backup / "metadata.json").read_bytes()
+    metadata_bytes = json.dumps(
+        metadata, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
     if len(metadata_bytes) > _MAX_MANIFEST_BYTES:
         raise AvatarModelRestoreError("Avatar backup metadata exceeds the export limit")
 
@@ -177,4 +180,35 @@ def export_retained_avatar_backup(
     }
 
 
-__all__ = ["list_retained_avatar_backups", "export_retained_avatar_backup"]
+def restore_retained_avatar_backup(
+    profile_id: str,
+    backup_id: str,
+    *,
+    avatar_store,
+    active_profile_ids: Iterable[str],
+) -> dict:
+    """Restore only when the original assistant identity is active again."""
+    if isinstance(active_profile_ids, (str, bytes)):
+        raise ValueError("Active assistant identities must be an iterable of profile IDs")
+    active = set(active_profile_ids)
+    if any(not isinstance(item, str) or not PROFILE_ID.fullmatch(item) for item in active):
+        raise ValueError("Active assistant registry contains an invalid profile identity")
+    if profile_id not in active:
+        raise AvatarModelRestoreError(
+            "The original assistant identity must be restored before its VRM backup can be applied"
+        )
+    backup_root = _archive_root(avatar_store)
+    if backup_root is None:
+        raise AvatarModelRestoreError("No retained avatar backup archive is available")
+    _owned_backup(backup_root, profile_id, backup_id)
+    # The existing restore service also checks the store allowlist and metadata owner.
+    return restore_avatar_model_backup(
+        profile_id, backup_id, avatar_store=avatar_store
+    )
+
+
+__all__ = [
+    "list_retained_avatar_backups",
+    "export_retained_avatar_backup",
+    "restore_retained_avatar_backup",
+]
