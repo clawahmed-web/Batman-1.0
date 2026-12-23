@@ -102,13 +102,16 @@ def _canonical_target(raw_path: str, expected_kind: str) -> tuple[Path, tuple]:
     canonical = candidate.resolve(strict=True)
     if canonical != candidate:
         raise ResourceAccessError("Target path is not canonical")
-    return candidate, snapshot
+    # Pin the target itself as well as every checked parent. This snapshot is
+    # carried across the approval wait and compared again immediately before I/O.
+    return candidate, (snapshot, _identity(info))
 
 
 def _assert_unchanged(path: Path, expected_kind: str, snapshot: tuple) -> os.stat_result:
     parent = path if expected_kind == "folder" else path.parent
+    parent_snapshot, target_identity = snapshot
     current = _chain_snapshot(parent)
-    if current != snapshot:
+    if current != parent_snapshot:
         raise ResourceAccessError("Target parent changed during authorization")
     try:
         info = path.lstat()
@@ -116,6 +119,8 @@ def _assert_unchanged(path: Path, expected_kind: str, snapshot: tuple) -> os.sta
         raise ResourceAccessError("Target changed or disappeared") from exc
     if _is_reparse_or_link(info):
         raise ResourceAccessError("Target became a symbolic link or reparse point")
+    if _identity(info) != target_identity:
+        raise ResourceAccessError("Target identity changed while awaiting authorization")
     if expected_kind == "file" and not stat.S_ISREG(info.st_mode):
         raise ResourceAccessError("Target is no longer a regular file")
     if expected_kind == "folder" and not stat.S_ISDIR(info.st_mode):
@@ -142,7 +147,7 @@ def _read_file(path: Path, snapshot: tuple) -> str:
         if (not stat.S_ISREG(opened.st_mode)
                 or _identity(opened) != _identity(before)
                 or _is_reparse_or_link(path.lstat())
-                or _chain_snapshot(path.parent) != snapshot):
+                or _chain_snapshot(path.parent) != snapshot[0]):
             raise ResourceAccessError("File identity changed before reading")
         with os.fdopen(descriptor, "rb") as stream:
             descriptor = -1
