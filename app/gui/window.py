@@ -1327,6 +1327,18 @@ class MainWindow(QMainWindow):
         self._remove_profile_btn.setStyleSheet(btn_css("off"))
         self._remove_profile_btn.clicked.connect(self._remove_assistant_profile)
         lay.addWidget(self._remove_profile_btn)
+        self._removal_review_btn = QPushButton("REVIEW", w)
+        self._removal_review_btn.setObjectName("profileRemovalReviewButton")
+        self._removal_review_btn.setAccessibleName("Review pending assistant profile removals")
+        self._removal_review_btn.setAccessibleDescription(
+            "Open a read-only review of interrupted profile-removal journals and retained quarantine data."
+        )
+        self._removal_review_btn.setToolTip("Read-only review of interrupted assistant removals")
+        self._removal_review_btn.setFixedHeight(28)
+        self._removal_review_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._removal_review_btn.setStyleSheet(btn_css("off"))
+        self._removal_review_btn.clicked.connect(self._open_profile_removal_review)
+        lay.addWidget(self._removal_review_btn)
         self._sync_profile_remove_button()
         profile_pending = self._profile_restart_pending()
         self._profile_pending = QLabel(
@@ -1584,6 +1596,120 @@ class MainWindow(QMainWindow):
         except Exception:
             button.setEnabled(False)
 
+    def _open_profile_removal_review(self):
+        """Show pending profile-removal journals in a strictly read-only dialog."""
+        from PyQt6.QtWidgets import (
+            QAbstractItemView, QDialog, QDialogButtonBox, QHeaderView,
+            QTableWidget, QTableWidgetItem,
+        )
+        from core.assistant_profiles import initialize_profiles
+        from core.avatar_model_store import AvatarModelStore
+        from core.paths import config_dir
+        from core.profile_removal_status import list_pending_profile_removals
+
+        profiles = initialize_profiles()
+        profiles_path = config_dir() / "batman_profiles.json"
+        try:
+            avatar_store = AvatarModelStore(allowed_profiles=profiles.keys())
+            inventory = list_pending_profile_removals(
+                profiles_path, avatar_store.root, profiles.keys()
+            )
+        except Exception as exc:
+            QMessageBox.warning(
+                self, "Removal review unavailable",
+                "BATMAN could not safely inspect pending removal journals. "
+                "No recovery or cleanup was attempted."
+                + f"\n{type(exc).__name__}: {exc}",
+            )
+            return
+
+        dialog = QDialog(self)
+        dialog.setObjectName("profileRemovalReviewDialog")
+        dialog.setWindowTitle("Assistant removal review — read only")
+        dialog.setAccessibleName("Pending assistant profile removal review")
+        dialog.setMinimumSize(820, 390)
+        layout = QVBoxLayout(dialog)
+        explanation = QLabel(
+            "This screen only inspects recovery journals and quarantine entries. "
+            "It does not retry removal, restore profiles, delete files, or resolve journals."
+        )
+        explanation.setWordWrap(True)
+        explanation.setAccessibleName("Read-only recovery review explanation")
+        layout.addWidget(explanation)
+
+        if inventory["scan_problem"]:
+            scan_label = QLabel(
+                "Journal directory could not be safely inspected: " + inventory["scan_problem"]
+            )
+            scan_label.setObjectName("profileRemovalReviewScanWarning")
+            scan_label.setWordWrap(True)
+            layout.addWidget(scan_label)
+
+        items = inventory["items"]
+        table = QTableWidget(len(items), 6, dialog)
+        table.setObjectName("pendingProfileRemovalJournalTable")
+        table.setHorizontalHeaderLabels([
+            "Assistant", "Registry", "Journal state", "Archived chats", "Quarantine", "Review status"
+        ])
+        table.setAccessibleName("Pending profile removal journal inventory")
+        table.setAccessibleDescription(
+            "Each row is a read-only journal record. Select a row to inspect its paths and validation status."
+        )
+        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setSortingEnabled(False)
+        table.verticalHeader().setVisible(False)
+        header = table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        details = QLabel("Select a journal row to inspect its recorded paths and validation result.")
+        details.setObjectName("profileRemovalReviewDetails")
+        details.setWordWrap(True)
+        details.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        details.setAccessibleName("Selected removal journal details")
+        for row, item in enumerate(items):
+            assistant = item["display_name"] or item["profile_id"]
+            values = (
+                f"{assistant} ({item['profile_id']})",
+                "Present" if item["registry_present"] else "Absent",
+                item["journal_state"] or "Unreadable",
+                str(item["archived_conversation_count"]),
+                item["quarantine_status"],
+                item["review_status"],
+            )
+            for column, value in enumerate(values):
+                cell = QTableWidgetItem(value)
+                cell.setFlags(cell.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                table.setItem(row, column, cell)
+
+        def show_details(row, _column):
+            if not 0 <= row < len(items):
+                return
+            item = items[row]
+            details.setText(
+                f"Profile ID: {item['profile_id']}\n"
+                f"Registry entry: {'present' if item['registry_present'] else 'absent'}\n"
+                f"Journal: {item['journal_path']}\n"
+                f"Journal state: {item['journal_state'] or 'unreadable'}\n"
+                f"Archived conversation IDs recorded: {item['archived_conversation_count']}\n"
+                f"Quarantine path: {item['quarantine_path'] or 'not safely available'}\n"
+                f"Quarantine status: {item['quarantine_status']}\n"
+                f"Validation issue: {item['problem'] or 'none detected'}\n"
+                f"Review classification: {item['review_status']}"
+            )
+
+        table.cellClicked.connect(show_details)
+        layout.addWidget(table)
+        layout.addWidget(details)
+        if not items and not inventory["scan_problem"]:
+            empty = QLabel("No pending assistant profile-removal journals were found.")
+            empty.setObjectName("profileRemovalReviewEmptyState")
+            layout.addWidget(empty)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(dialog.reject)
+        buttons.accepted.connect(dialog.accept)
+        layout.addWidget(buttons)
+        dialog.exec()
     def _remove_assistant_profile(self):
         """Review and remove one inactive custom profile with explicit data disposition."""
         from PyQt6.QtWidgets import QFileDialog, QMessageBox

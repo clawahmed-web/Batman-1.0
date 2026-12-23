@@ -1,3 +1,11 @@
+## P208.71 — Read-only profile-removal journal review
+- Branch: `qa/p208-71-removal-journal-review`, stacked on P208.70 / PR #306.
+- Adds a header REVIEW action and an accessible, read-only desktop dialog that lists interrupted profile-removal journals even when the affected assistant is no longer registered.
+- Shows profile identity, registry presence, validated journal state, archived-conversation count, quarantine status, validation issue and selected record paths.
+- Journal and quarantine inspection is fail-closed: regular-file/schema/identity/state checks, `lstat` handling, profile-scoped quarantine path validation, and no symlink following.
+- No restore, retry, cleanup, delete or journal mutation is available in this screen.
+- Adds focused service/UI tests and Ubuntu/Windows CI including P208.70–P208.68 regressions. Exact-head CI pending; no device GUI acceptance claimed.
+
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
 ## P208.69 — Profile removal transition failure integration
@@ -332,3 +340,6 @@ Each assistant now has an independent, configurable memory quota with measured u
 
 ## P208.52 — unified storage audit summary
 Manage Storage now builds one overlap-checked read-only inventory spanning configured Conversations, Archive and Backups, background task workspace/reports/history, assistant configuration/Personas/avatars, and assistant memory/legacy memory. The screen reports a combined measured total only when every configured root is measurable; otherwise it labels the result partial and names unavailable roots. Each root is separately marked as having a configured quota value or as usage-only. This aggregate is informational and does not imply one shared quota or enforcement for usage-only roots.
+
+- Scanner hardening addendum: caps journal size at 1 MiB, opens journal descriptors with `O_NOFOLLOW` where supported, checks the opened file identity/type, rejects unhashable/unsupported states and duplicate archive IDs, and rejects unsafe/symlinked avatar roots.
+- Focused inventory coverage now includes 16 cases; the UI wiring suite contains 5 checks.
