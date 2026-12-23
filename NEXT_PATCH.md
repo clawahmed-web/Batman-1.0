@@ -1,3 +1,11 @@
+# Current patch — P208.86
+
+Branch: `qa/p208-86-resource-permission-manager`, stacked on P208.85 / PR #327. Adds a distinct persistent OS-resource grant manager and strict fail-closed store validation. Exact-head Ubuntu/Windows CI run 51379403266 is pending. See handoff/P208.86-resource-permission-manager.md.
+
+# Next patch after P208.86
+
+P208.87: integrate file read and folder listing only. Each adapter must resolve the assistant profile from trusted runtime context (never from model-supplied identity), present the exact canonical path in the resource permission UI, request a one-time or permitted exact-resource persistent grant, then revalidate the final path at execution time. Enforce the existing safe-root policy, reject symlinks and path escapes, and use no-follow/descriptor-relative operations where supported. Do not add write/delete yet. Use temporary directories, injected symlink/path-swap races, stubbed adapters, and real offscreen Qt request/deny/allow tests on Ubuntu and Windows. Verify no action occurs after denial, timeout, cancellation, stale request, missing UI or corrupt grant store. Do not add browser/phone handlers until file read/list has passed. No Autonomous Self-Development Engine until full UI completion and explicit acceptance.
+
 # Current patch — P208.85
 
 Branch: `qa/p208-85-resource-permission-ui`, stacked on P208.84 / PR #326. Adds a dedicated OS-resource permission broker and accessible Qt prompt, separate from P030 data-sharing consent. The UI now displays the full canonical resource identity; dismiss/close/replacement denies; pending requests are cancelled on process handoff; corrupted persistent stores and UI presentation failures fail closed. Exact workflow commit `094bace54a44eaba922299198d39ae60beb4df6b` includes all current code/tests and installs PyQt6/psutil for real offscreen widget tests. Exact-head Ubuntu/Windows run 51378600001 is pending. Expected suite: 63 tests per platform (12 broker, 8 UI including real Qt, 12 P208.84, 15 P030, 6 P031, 4 P178, 6 P197). Do not count earlier preliminary CI as validation of this final head. No OS adapters are connected. See handoff/P208.85-resource-permission-ui.md.
