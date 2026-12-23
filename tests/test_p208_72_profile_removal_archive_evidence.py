@@ -84,6 +84,7 @@ class ProfileRemovalArchiveEvidenceTests(unittest.TestCase):
         self.assertEqual(item["archive_missing_count"], 0)
         self.assertEqual(item["archive_ambiguous_count"], 0)
         self.assertEqual(item["review_status"], "committed_cleanup_review")
+        self.assertEqual(item["journal_review_status"], "committed_cleanup_review")
 
     def test_missing_archive_is_reported_without_claiming_verification(self):
         self.write_journal([self.session.session_id])
@@ -93,6 +94,7 @@ class ProfileRemovalArchiveEvidenceTests(unittest.TestCase):
         self.assertEqual(item["archive_missing_count"], 1)
         self.assertEqual(item["archive_ambiguous_count"], 0)
         self.assertEqual(item["review_status"], "archive_evidence_incomplete")
+        self.assertEqual(item["journal_review_status"], "committed_cleanup_review")
 
     def test_duplicate_archive_identity_is_ambiguous(self):
         self.write_journal([self.session.session_id])
