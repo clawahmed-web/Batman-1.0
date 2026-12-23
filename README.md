@@ -172,3 +172,6 @@ The P208.29 audit also identified task history/workdirs, avatar models/appearanc
 - P208.27's audit failure was traced to a substring check matching its own embedded test expression; the audit was corrected to inspect exact top-level YAML lines on its branch. The parent stack still needs exact-head validation.
 
 - Follow-up validation: corrected P208.27 exact-head audit passed on `45438d5be8629ad1657d63a3a7d1525120c82a` (run `51183381798`); all 24 associated current-head workflows completed successfully. Earlier failed/cancelled runs are historical.
+
+## P208.49 — assistant memory export
+The assistant memory viewer now offers an explicit local JSON export for the selected assistant profile. Export validates the JSON source, rejects symlink paths and existing destinations, publishes atomically without overwriting, and verifies SHA-256. A read-only profile path resolver avoids triggering legacy-memory migration just to select an export source. Export is local-only; no upload, deletion, or source mutation is performed. Exact-head CI and owner-device acceptance are pending.
