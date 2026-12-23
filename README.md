@@ -135,7 +135,7 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 - Latest merged source patch: **P208.45** on `main`; current main head `19418052013f87eefbd8f20e3b82ae92ec49d635`.
 - P208.52 is active on PR #288, stacked on P208.51; six focused tests and the inherited memory/storage workflow passed on code head `7906fdffa802bb9b61910d323e18741881634c18`. PR remains draft and unmerged.
-- P208.53 is active on `qa/p208-53-profile-asset-review`, stacked on P208.52; read-only item-level review for assistant profiles, Personas and avatar assets is implemented, with exact-head CI pending.
+- P208.53 is active on `qa/p208-53-profile-asset-review`, stacked on P208.52; read-only item-level review for assistant profiles, Personas and avatar assets is implemented. Five focused tests and inherited storage regressions passed on PR head `49ff9ba85037d57bce07313c36a02f2800cb4854`; no Windows owner-device GUI acceptance is claimed.
 - The approved P001–P200 roadmap covers the complete product; it does not define a fixed interface-only patch count. P201 onward continues conversation and storage work.
 - The interface is not yet accepted as complete. Owner-device Windows GUI, physical microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain separate.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
