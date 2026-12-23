@@ -73,7 +73,9 @@ class RecoveryRetryPreflightTests(unittest.TestCase):
             cleanup_capability="descriptor_safe_recursive_cleanup_unavailable",
             recommended_action="retain_and_retry_on_supported_platform",
         )
-        self.assertEqual(recovery_retry_preflight(item, snapshot(item))["reason"], "cleanup_capability_unavailable")
+        result = recovery_retry_preflight(item, snapshot(item))
+        self.assertFalse(result["allowed"])
+        self.assertEqual(result["reason"], "manual_review_required")
         item = eligible(recommended_action="manual_review")
         self.assertFalse(recovery_retry_preflight(item, snapshot(item))["allowed"])
 
