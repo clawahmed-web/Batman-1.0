@@ -1,3 +1,6 @@
+## P208.81 handoff — 23 December 2026
+P208.81 adds a real PyQt6 offscreen harness around the production profile-removal review method. It tests keyboard selection and missing-store gating, No-default cancellation, confirmed retry and fresh inventory scan, stale journal fingerprint rejection, and the empty state. All config/avatar paths are redirected to per-test temporary roots; lifecycle mutation is controlled. Ubuntu/Windows Python 3.12 CI also runs P208.80/P208.79/P208.77/P208.71/P208.10 regressions. Exact-head CI pending. This does not claim full app startup or owner-device acceptance. See handoff/P208.81-recovery-review-qt-harness.md.
+
 ## P208.79 handoff — 23 December 2026
 P208.79 adds a No-by-default, explicit recovery confirmation for eligible pending-removal records. The UI rebuilds stores and re-scans inventory after confirmation; a canonical journal fingerprint and archive evidence snapshot prevent stale-row actions. The lifecycle service verifies the fingerprint before cleanup. Failures retain the journal; success refreshes the review. Preflight, lifecycle and GUI regressions plus Ubuntu/Windows CI added; exact-head results pending. See handoff/P208.79-confirmed-recovery-retry.md.
 
