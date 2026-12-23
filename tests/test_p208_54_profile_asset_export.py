@@ -80,6 +80,26 @@ class ProfileAssetExportTests(unittest.TestCase):
             "id", "name", "instructions", "description", "source_preset_id"
         })
 
+    def test_invalid_persona_identifier_is_rejected_before_reading_store(self):
+        called = []
+        with self.assertRaises(ValueError):
+            export_saved_persona(
+                "../analyst", self.destination / "bad.json",
+                persona_getter=lambda key: called.append(key),
+                managed_root=self.managed,
+            )
+        self.assertEqual(called, [])
+        self.assertEqual(list(self.destination.iterdir()), [])
+
+    def test_invalid_source_preset_identifier_is_refused(self):
+        malformed = Persona("analyst", "Research Analyst", "Be precise.", source_preset_id="../preset")
+        with self.assertRaises(ProfileAssetExportError):
+            export_saved_persona(
+                "analyst", self.destination / "bad-source.json",
+                persona_getter=lambda key: malformed, managed_root=self.managed,
+            )
+        self.assertFalse((self.destination / "bad-source.json").exists())
+
     def test_unknown_persona_is_refused_without_creating_output(self):
         target = self.destination / "missing.json"
         with self.assertRaises(ProfileAssetExportError):
@@ -160,6 +180,33 @@ class ProfileAssetExportTests(unittest.TestCase):
         with self.assertRaises(ProfileAssetExportError):
             export_avatar_model("jarvis", self.destination / "missing.vrm", avatar_store=store)
         self.assertEqual(list(self.destination.iterdir()), [])
+
+    def test_avatar_export_refuses_invalid_vrm_payload(self):
+        store = AvatarModelStore(root=self.managed / "avatars" / "models",
+                                 allowed_profiles={"jarvis"})
+        profile_dir = store.profile_dir("jarvis")
+        profile_dir.mkdir(parents=True)
+        model = profile_dir / "avatar.vrm"
+        model.write_bytes(b"not-a-vrm")
+        metadata = {"profile_id": "jarvis", "sha256": hashlib.sha256(b"not-a-vrm").hexdigest(),
+                    "size_bytes": len(b"not-a-vrm")}
+        store.metadata_path_for("jarvis").write_text(json.dumps(metadata), encoding="utf-8")
+        with self.assertRaises(ProfileAssetExportError):
+            export_avatar_model("jarvis", self.destination / "invalid.vrm", avatar_store=store)
+        self.assertFalse((self.destination / "invalid.vrm").exists())
+        self.assertEqual(model.read_bytes(), b"not-a-vrm")
+
+    def test_avatar_export_refuses_metadata_owned_by_another_assistant(self):
+        store = AvatarModelStore(root=self.managed / "avatars" / "models",
+                                 allowed_profiles={"jarvis"})
+        store.save("jarvis", valid_vrm())
+        metadata_path = store.metadata_path_for("jarvis")
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        metadata["profile_id"] = "edith"
+        metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+        with self.assertRaises(ProfileAssetExportError):
+            export_avatar_model("jarvis", self.destination / "foreign.vrm", avatar_store=store)
+        self.assertFalse((self.destination / "foreign.vrm").exists())
 
     def test_avatar_export_refuses_tampered_integrity_metadata(self):
         store = AvatarModelStore(root=self.managed / "avatars" / "models",
