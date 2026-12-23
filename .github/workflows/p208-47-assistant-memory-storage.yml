@@ -3,6 +3,9 @@ name: P208.47 Assistant memory storage inventory
 on:
   pull_request:
     paths:
+      - "app/main.py"
+      - "app/memory/memory_manager.py"
+      - "tests/test_p208_48_memory_retention.py"
       - "app/core/assistant_memory_roots.py"
       - "app/core/profile_storage_roots.py"
       - "app/core/task_storage_roots.py"
@@ -29,12 +32,13 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile application and tests
-        run: python -m compileall -q app/core app/gui tests
+        run: python -m compileall -q app tests
       - name: Run memory and storage inventory regressions
         working-directory: app
         env:
           PYTHONPATH: .
         run: |
+          python -m unittest discover -s ../tests -p 'test_p208_48_memory_retention.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_47_assistant_memory_storage.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_46_profile_persona_avatar_storage.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_34_storage_review_task_inventory.py' -v

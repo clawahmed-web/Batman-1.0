@@ -54,9 +54,8 @@ from google import genai
 from google.genai import types
 from ui import JarvisUI
 from memory.memory_manager import (
-    load_memory, update_memory, format_memory_for_prompt,
-    save_session_summary, pop_last_session,
-    search_memory, set_trim_notifier,
+    MemoryWriteRejected, load_memory, update_memory, format_memory_for_prompt,
+    save_session_summary, pop_last_session, search_memory,
 )
 
 # The file-backed tools (open_app, web_search, browser_control, …) are no longer
@@ -1758,7 +1757,21 @@ class JarvisLive:
             key      = args.get("key", "")
             value    = args.get("value", "")
             if key and value:
-                update_memory({category: {key: {"value": value}}})
+                try:
+                    update_memory({category: {key: {"value": value}}})
+                except MemoryWriteRejected as exc:
+                    message = str(exc)
+                    print(f"[Memory] Save refused: {message}")
+                    try:
+                        self.ui.write_log(message)
+                    except Exception:
+                        pass
+                    if not self.ui.muted:
+                        self.ui.set_state("LISTENING")
+                    return types.FunctionResponse(
+                        id=fc.id, name=name,
+                        response={"result": "not_saved", "reason": message, "silent": True}
+                    )
                 print(f"[Memory] 💾 save_memory: {category}/{key} = {value}")
             if not self.ui.muted:
                 self.ui.set_state("LISTENING")
@@ -2643,10 +2656,10 @@ class JarvisLive:
 
     async def _save_session_summary(self) -> None:
         """Summarise the current session in 1-2 sentences and save to long_term.json."""
-        log = self._session_log
+        log = list(self._session_log)
         if len(log) < 3:          # need at least one exchange to be worth saving
             return
-        self._session_log = []    # reset immediately so the next session starts clean
+        self._session_log = []    # isolate this snapshot while the summary is written
 
         memory = load_memory()
         lang_entry = memory.get("identity", {}).get("language", {})
@@ -2666,7 +2679,18 @@ class JarvisLive:
             )
             if summary:
                 save_session_summary(summary, lang)
+            else:
+                self._session_log = log + self._session_log
+        except MemoryWriteRejected as e:
+            self._session_log = log + self._session_log
+            message = f"Session summary was not saved: {e}"
+            print(f"[Memory] ⚠️ {message}")
+            try:
+                self.ui.write_log(message)
+            except Exception:
+                pass
         except Exception as e:
+            self._session_log = log + self._session_log
             print(f"[Memory] ⚠️ Session summary failed: {e}")
 
     # ── System monitor ──────────────────────────────────────────────────────────
@@ -2978,8 +3002,6 @@ class JarvisLive:
             hide = self.ui.hide_permission,
             log  = self.ui.write_log,
         )
-        set_trim_notifier(self.ui.write_log)
-
         # Tell the device picker the exact rates the streams open at, from the
         # constants that actually open them — so it can never list a device that
         # cannot be opened at them.

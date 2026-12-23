@@ -1,3 +1,24 @@
+# BATMAN 1.0 — current branch-aware status (23 December 2026)
+
+## Integration and development state
+- Default branch `main` HEAD: `19418052013f87eefbd8f20e3b82ae92ec49d635` (`Add P208.45 result-share audit export handoff`). This is a documentation handoff commit, not the head of the active storage implementation.
+- The active storage stack remains unmerged and ordered: P208.45 / PR #281 → P208.46 / PR #282 → P208.47 / PR #283 → P208.48 / PR #284.
+- P208.48 branch: `qa/p208-48-memory-retention-no-silent-trim`, stacked directly on P208.47. Do not merge out of order.
+- P208.48 replaces automatic memory-entry pruning with a non-destructive capacity refusal, preserves complete fact values and all session summaries, and reports refused writes rather than acknowledging success.
+- Exact-head P208.48 CI is pending. No local test run, Windows owner-device GUI acceptance, or full interface acceptance is claimed.
+
+## Remaining storage work
+- P208.48 does not yet provide a configurable memory quota, verified memory export, or a comprehensive memory review/delete workflow.
+- The next planned work is P208.49 verified assistant-memory export, followed by P208.50 explicit review/delete and quota admission after every memory writer is audited.
+- Storage inventory remains partial; do not claim universal quota enforcement across all application data.
+
+## Product acceptance boundaries
+- P001–P200 describe the whole product roadmap, not an interface-only roadmap; P208 extends it for verified persistence and recovery gaps.
+- Manual Windows/Linux GUI, screen-reader, physical audio, Android pairing, external-drive and browser/WebGL/VRM acceptance remain separate from automated CI.
+- The interface is not declared complete. The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
+---
+
 ## P208.29 expanded writer coverage
 - Further source inspection found persistent stores for task-history SQLite, task JSON/turn history/workdirs, avatar VRM/appearance/accessories, saved Personas and profile long-term memory. The inspected store implementations do not accept quota managers.
 - Some storage roots are injected by callers; construction sites remain part of the audit before any central quota implementation.

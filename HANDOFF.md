@@ -1,3 +1,13 @@
+# BATMAN 1.0 — P208.48 handoff
+- Active candidate: `qa/p208-48-memory-retention-no-silent-trim`, stacked on P208.47 / PR #283.
+- Replaces the 200,000-character auto-trim with a fail-closed `MemoryCapacityError`; existing on-disk memory is preserved on rejected writes, and malformed stores are not overwritten.
+- Removes per-fact silent truncation and the three-summary retention cap. Session summaries now use the shared capacity check.
+- The live save-memory tool reports `not_saved`; failed shutdown summary writes restore the session log snapshot and surface a UI log message.
+- Adds thirteen focused tests plus a workflow for P208.48/P208.47/P208.46/P179. Exact-head CI is pending; manual Windows/GUI acceptance is not claimed.
+- Memory export, configurable quota and comprehensive review/delete UI remain unimplemented. Next: P208.49 export, then P208.50 explicit review/delete and quota admission.
+- See `handoff/P208.48-memory-retention-no-silent-trim.md` for implementation details and rollback.
+
+
 ## P208.29 expanded writer inventory
 - Second pass inspected task history SQLite, task JSON/workdirs, avatar model/appearance/accessory stores, saved Persona JSON and profile long-term memory JSON.
 - Those inspected stores do not accept quota managers. Some roots are injected by callers and must be traced before assigning ownership.
