@@ -111,6 +111,22 @@ class UnifiedStorageReviewAuditTests(unittest.TestCase):
                     memory_roots=(),
                 )
 
+    def test_archive_and_backup_inherit_the_configured_conversation_quota(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            settings = self._settings(root)
+            settings.archive_quota_bytes = None
+            settings.backup_quota_bytes = 0
+            roots = build_storage_review_roots(
+                settings, task_roots=(), profile_roots=(), memory_roots=()
+            )
+            self.assertEqual(
+                [item.quota_bytes for item in roots],
+                [1000, 1000, 1000],
+            )
+            self.assertIn("inherits Conversations quota", roots[1].label)
+            self.assertIn("inherits Conversations quota", roots[2].label)
+
     def test_unconfigured_categories_are_not_invented_as_zero(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
