@@ -3,9 +3,11 @@ on:
   push:
     branches:
       - qa/p208-85-resource-permission-ui
+      - qa/p208-86-resource-grant-manager
   pull_request:
     branches:
       - qa/p208-84-resource-capability-policy
+      - qa/p208-85-resource-permission-ui
     paths:
       - "app/core/resource_permission_requests.py"
       - "app/gui/overlays.py"
