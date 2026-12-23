@@ -1633,7 +1633,9 @@ class MainWindow(QMainWindow):
         explanation = QLabel(
             "This screen only inspects recovery journals and quarantine entries. "
             "It does not retry removal, restore profiles, delete files, or resolve journals. "
-            "Archive matches confirm decoded schema and identity only, not cryptographic integrity."
+            "Recommended next steps are advisory and depend on the journal, quarantine, and "
+            "this runtime's descriptor-safe cleanup capability. Archive matches confirm decoded "
+            "schema and identity only, not cryptographic integrity."
         )
         explanation.setWordWrap(True)
         explanation.setAccessibleName("Read-only recovery review explanation")
@@ -1648,10 +1650,10 @@ class MainWindow(QMainWindow):
             layout.addWidget(scan_label)
 
         items = inventory["items"]
-        table = QTableWidget(len(items), 7, dialog)
+        table = QTableWidget(len(items), 8, dialog)
         table.setObjectName("pendingProfileRemovalJournalTable")
         table.setHorizontalHeaderLabels([
-            "Assistant", "Registry", "Journal state", "Journal IDs", "Archive evidence", "Quarantine", "Review status"
+            "Assistant", "Registry", "Journal state", "Journal IDs", "Archive evidence", "Quarantine", "Review status", "Recommended next step"
         ])
         table.setAccessibleName("Pending profile removal journal inventory")
         table.setAccessibleDescription(
@@ -1690,6 +1692,7 @@ class MainWindow(QMainWindow):
                 evidence_summary,
                 item["quarantine_status"],
                 item["review_status"],
+                item.get("recommended_action", "manual_review"),
             )
             for column, value in enumerate(values):
                 cell = QTableWidgetItem(value)
@@ -1714,6 +1717,9 @@ class MainWindow(QMainWindow):
                 f"Archive evidence issue: {item['archive_evidence_problem'] or 'none detected'}\n"
                 f"Quarantine path: {item['quarantine_path'] or 'not safely available'}\n"
                 f"Quarantine status: {item['quarantine_status']}\n"
+                f"Cleanup capability: {item.get('cleanup_capability', 'unknown')}\\n"
+                f"Recommended next step: {item.get('recommended_action', 'manual_review')}\\n"
+                f"Guidance: {item.get('recommended_action_detail', 'Manual review required.')}\\n"
                 f"Validation issue: {item['problem'] or 'none detected'}\n"
                 f"Review classification: {item['review_status']}"
             )

@@ -1,3 +1,9 @@
+## P208.78 — Platform-aware recovery review guidance
+- Pending-removal review now explains whether the current runtime supports descriptor-safe recursive cleanup and recommends guarded retry, retention on a capable platform, finalization of a missing quarantine, or manual review.
+- The table and selected-row details show the recommended next step and rationale. The UI remains read-only and never retries or deletes files.
+- Added seven classifier tests, UI source regressions, and Ubuntu/Windows Python 3.12 CI for P208.74–P208.78. Exact-head CI pending.
+- See handoff/P208.78-recovery-review-guidance.md.
+
 ## P208.77 — Recovery retry and evidence-retention contract
 - Added tests proving unsupported-platform cleanup failures can be retried without losing the journal or quarantined avatar data.
 - Added transient cleanup-error retention, missing-quarantine completion, and idempotent second-call coverage.
