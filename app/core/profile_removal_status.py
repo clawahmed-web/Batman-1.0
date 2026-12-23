@@ -183,6 +183,7 @@ def list_pending_profile_removals(
             "archive_evidence_problem": "",
             "quarantine_path": "",
             "quarantine_status": "not_recorded",
+            "journal_review_status": "review_required",
             "review_status": "review_required",
             "problem": "",
         }
@@ -276,6 +277,15 @@ def list_pending_profile_removals(
                             item["problem"] = "quarantine_entry_unsupported"
 
             if item["problem"]:
+                item["journal_review_status"] = "manual_review_required"
+            elif state == "registry_removed_cleanup_pending" and not item["registry_present"]:
+                item["journal_review_status"] = "committed_cleanup_review"
+            elif state == "rollback_incomplete" and item["registry_present"]:
+                item["journal_review_status"] = "rollback_review"
+            else:
+                item["journal_review_status"] = "state_review_required"
+
+            if item["problem"]:
                 item["review_status"] = "manual_review_required"
             elif item["archive_evidence_status"] == "unreadable":
                 item["review_status"] = "archive_evidence_unreadable"
@@ -285,12 +295,8 @@ def list_pending_profile_removals(
                 item["review_status"] = "archive_evidence_incomplete"
             elif item["archive_evidence_status"] == "not_initialized":
                 item["review_status"] = "archive_evidence_not_inspected"
-            elif state == "registry_removed_cleanup_pending" and not item["registry_present"]:
-                item["review_status"] = "committed_cleanup_review"
-            elif state == "rollback_incomplete" and item["registry_present"]:
-                item["review_status"] = "rollback_review"
             else:
-                item["review_status"] = "state_review_required"
+                item["review_status"] = item["journal_review_status"]
         except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
             item["problem"] = "journal_unreadable_or_invalid"
             item["review_status"] = "manual_review_required"
