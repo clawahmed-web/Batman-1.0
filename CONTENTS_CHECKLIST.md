@@ -16,6 +16,7 @@ Branch `qa/p208-87-trusted-action-profile-context`, Draft PR #330, stacked on P2
 | YES | `PATCHES.md` | `90e54511ec39272792cf0f8cfad059fc8a073b4f` |
 | YES | `NEXT_PATCH.md` | `f25b4bfef794a8393b5ccc4dc0dfdaa602dc46c4` |
 | YES | `PROJECT_STATUS.md` | `6d985e3c3ccf08afab2247e4c533b8d462dbcbd6` |
+| YES | `handoff/IMPORT-VERIFICATION.md` | `6215c1b1b1c8bdf02b5ffeec153d91e9b1fe84f9` |
 
 Exact tested code head: `03e3cc18d7d448d55de47c7013f9d6e5edb266a6`. Push run 51389751440 and PR run 51389806497 are queued; no test success is claimed. Owner-device Windows GUI acceptance remains open. See [P208.87 handoff](handoff/P208.87-trusted-action-profile-context.md).
 
