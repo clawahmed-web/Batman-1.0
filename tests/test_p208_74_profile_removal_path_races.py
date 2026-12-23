@@ -124,6 +124,45 @@ class ProfileRemovalPathRaceTests(unittest.TestCase):
         self.assertEqual(item["problem"], "quarantine_root_or_path_unsafe")
         self.assertTrue(self.quarantine.is_dir())
 
+    def test_parent_swap_between_journal_stat_and_open_never_decodes_outside_file(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        outside_journal = outside / self.journal.name
+        outside_record = dict(self.record, display_name="OUTSIDE_SENTINEL")
+        outside_journal.write_text(json.dumps(outside_record), encoding="utf-8")
+        moved_config = self.root / "config-original"
+        original_open = removal_status.os.open
+        fdopen_calls = []
+
+        def race_open(path, flags, *args, **kwargs):
+            if Path(path) == self.journal:
+                self.config.rename(moved_config)
+                self.config.symlink_to(outside, target_is_directory=True)
+            return original_open(path, flags, *args, **kwargs)
+
+        original_fdopen = removal_status.os.fdopen
+
+        def tracked_fdopen(*args, **kwargs):
+            fdopen_calls.append(args[0] if args else None)
+            return original_fdopen(*args, **kwargs)
+
+        with patch.object(removal_status.os, "open", side_effect=race_open), patch.object(
+            removal_status.os, "fdopen", side_effect=tracked_fdopen
+        ):
+            result = self.scan()
+
+        item = result["items"][0]
+        self.assertEqual(fdopen_calls, [])
+        self.assertEqual(item["journal_review_status"], "manual_review_required")
+        self.assertEqual(item["review_status"], "manual_review_required")
+        self.assertNotEqual(item["display_name"], "OUTSIDE_SENTINEL")
+        self.assertEqual(
+            json.loads(outside_journal.read_text(encoding="utf-8"))["display_name"],
+            "OUTSIDE_SENTINEL",
+        )
+        self.assertTrue(moved_config.is_dir())
+        self.assertTrue(self.config.is_symlink())
+
     def test_no_journal_or_quarantine_content_changes_after_injected_races(self):
         journal_before = self.journal.read_bytes()
         quarantine_children_before = sorted(p.name for p in self.quarantine.iterdir())
