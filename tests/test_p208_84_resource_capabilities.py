@@ -51,6 +51,16 @@ class ResourceCapabilityTests(unittest.TestCase):
         self.assertEqual(results.count(True), 1)
         self.assertEqual(results.count(False), 7)
 
+    def test_one_time_approval_expires(self):
+        now = [100.0]
+        manager = ResourceCapabilityManager(
+            self.store, self.audit, clock=lambda: now[0]
+        )
+        target = self.store.parent / "expires.txt"
+        manager.approve_once("jarvis", "file", "read", str(target))
+        now[0] += 91.0
+        self.assertFalse(manager.authorize("jarvis", "file", "read", str(target)))
+
     def test_persistent_grant_is_exact_resource_and_read_only(self):
         first = self.store.parent / "one.txt"
         second = self.store.parent / "two.txt"
