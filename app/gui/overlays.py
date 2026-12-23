@@ -1845,6 +1845,11 @@ class ResourcePermissionBanner(_HudOverlay):
         deny.setDefault(True)
         deny.setFocus()
 
+    def _do_close(self):
+        """Closing or replacing the prompt is a denial, never implicit approval."""
+        self.answered.emit(self.request_id, "deny")
+        self.hide()
+
 
 class PermissionManagerOverlay(_HudOverlay):
     """Inspect and revoke assistant-pair-scoped persistent sharing grants."""
