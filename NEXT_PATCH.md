@@ -1,6 +1,10 @@
-# Current patch — P208.85
+# Current patch — P208.86
 
-Branch: `qa/p208-85-resource-permission-ui`, stacked on P208.84 / PR #326. Latest implementation commit `c59989b6ace91708e4c5702b6b9dc249c0dfd1c5` adds strict rejection of stale-profile/malformed/non-canonical persisted grants; it preserves the original store rather than silently dropping invalid rows. New regressions cover authorization default-deny and no rewrite on approval/revocation. Exact-head CI run 51381528485 is queued; no current-head pass is claimed. The earlier UI-only run is not validation for this new code. No production file/folder/browser/phone adapters are connected.
+Branch: `qa/p208-86-resource-grant-manager`, stacked on P208.85 / PR #327. Adds a separate persistent OS-resource grant manager overlay and DEVICE ACCESS entry point. Lists exact assistant/resource/operation grants and revokes individually. Invalid/corrupt/stale-profile stores fail closed without rewrite. Exact-head CI pending; no production OS adapters are connected. See handoff/P208.86-resource-grant-manager.md.
+
+# Next patch after P208.86
+
+P208.87: integrate file read and folder listing through the resource permission broker only. Resolve and validate the selected target against the app's existing allowed roots, show the exact canonical target, and re-check canonical identity immediately before opening/listing to prevent symlink and TOCTOU substitution. Never accept an arbitrary model-supplied path as authority. Keep all reads default-deny absent a grant or human approval; report permission denial distinctly from missing files and I/O errors. Add real temporary-directory tests for exact path, symlink retargeting, traversal, assistant isolation, persistent grant, once grant, revoke, cancellation and UI-unavailable behavior on Ubuntu and Windows. Do not wire writes/deletes, browser links, phone app launching or unrestricted computer control in P208.87. Autonomous Self-Development Engine remains blocked until the full user-facing interface is complete and explicitly accepted.
 
 # Next patch after P208.85
 
