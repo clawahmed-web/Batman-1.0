@@ -133,6 +133,22 @@ class ResourcePermissionBrokerTests(unittest.TestCase):
             )
         self.assertEqual(self.shown, [])
 
+    def test_ui_presentation_failure_is_reported_as_denial(self):
+        broker = ResourcePermissionBroker(self.manager)
+        cancelled = threading.Event()
+        broker.bind(
+            show=lambda *args: (_ for _ in ()).throw(RuntimeError("widget unavailable")),
+            hide=lambda: None,
+        )
+        status = broker.request(
+            "jarvis", "file", "read", self.temp.name + "/show-failure.txt",
+            "Read target", "UI must render.", run=lambda: "no",
+            on_cancel=cancelled.set,
+        )
+        self.assertEqual(status, "denied_ui_failure")
+        self.assertTrue(cancelled.wait(1))
+        self.assertEqual(broker.pending_request_id(), "")
+
     def test_missing_ui_denies_and_releases_caller(self):
         broker = ResourcePermissionBroker(self.manager)
         cancelled = threading.Event()
