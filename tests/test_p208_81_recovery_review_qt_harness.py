@@ -11,7 +11,11 @@ from unittest.mock import MagicMock, patch
 from PyQt6.QtCore import QTimer, Qt
 from PyQt6.QtWidgets import QApplication, QLabel, QMainWindow, QMessageBox, QPushButton, QTableWidget, QVBoxLayout
 
-from core.profile_removal_status import recovery_retry_preflight
+class _ReviewTimer:
+    """Suppress only the post-success asynchronous dialog reopen in this harness."""
+    @staticmethod
+    def singleShot(*_args):
+        return None
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +39,7 @@ def _load_review_method():
         "QLabel": QLabel,
         "QPushButton": QPushButton,
         "QTableWidget": QTableWidget,
-        "QTimer": QTimer,
+        "QTimer": _ReviewTimer,
         "Qt": Qt,
         "QVBoxLayout": QVBoxLayout,
     }
@@ -180,8 +184,7 @@ class ProfileRemovalReviewQtHarnessTests(unittest.TestCase):
                 self._select_first_row(dialog)
                 retry = dialog.findChild(QPushButton, "profileRemovalRetryButton")
                 self.assertTrue(retry.isEnabled())
-                with patch.object(QTimer, "singleShot", side_effect=lambda *_args: None):
-                    retry.click()
+                retry.click()
                 self.assertFalse(dialog.isVisible())
             self._run_dialog(interact)
         self.assertEqual(scan.call_count, 2)
