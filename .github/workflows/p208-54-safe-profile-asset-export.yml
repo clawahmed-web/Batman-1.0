@@ -7,6 +7,12 @@ on:
       - "tests/test_p208_53_profile_asset_review.py"
       - "tests/test_p208_54_profile_asset_export.py"
       - ".github/workflows/p208-54-safe-profile-asset-export.yml"
+      - "handoff/P208.54-safe-profile-asset-export.md"
+      - "README.md"
+      - "HANDOFF.md"
+      - "NEXT_PATCH.md"
+      - "PATCHES.md"
+      - "PROJECT_STATUS.md"
   push:
     paths:
       - "app/core/profile_asset_export.py"
@@ -14,6 +20,12 @@ on:
       - "tests/test_p208_53_profile_asset_review.py"
       - "tests/test_p208_54_profile_asset_export.py"
       - ".github/workflows/p208-54-safe-profile-asset-export.yml"
+      - "handoff/P208.54-safe-profile-asset-export.md"
+      - "README.md"
+      - "HANDOFF.md"
+      - "NEXT_PATCH.md"
+      - "PATCHES.md"
+      - "PROJECT_STATUS.md"
 jobs:
   profile-asset-export:
     strategy:
