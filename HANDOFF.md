@@ -1,12 +1,21 @@
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
+## P208.67 — Profile removal and retained VRM archive lifecycle integration
+- Branch: `qa/p208-67-profile-avatar-archive-integration`, stacked on P208.66 / PR #302. PR #303 is Draft and unmerged.
+- Adds two integration tests using the real `AssistantProfileLifecycle`, `AvatarModelStore`, VRM import/backup service, and retained archive APIs.
+- Verifies custom-assistant removal preserves its owned VRM backup, lists it as belonging to a removed assistant, blocks restore while the original ID is absent, and permits restore after reactivating that same ID.
+- Verifies a retained backup cannot be reassigned to another assistant and remains intact after rejection.
+- Exact code/workflow head `5c3662b94d39278e77374237c9ea04bd800d3542` passed GitHub Actions run **51332780916** on Ubuntu and Windows. Both passed compileall and both P208.67 integration tests (2/2 per OS), plus inherited avatar safety suites.
+- No backup deletion or cross-assistant restore was added. Owner-device acceptance remains outstanding.
+- Next: P208.68 audits rollback and pending-cleanup recovery with real avatar backups, preserving explicit backup disposition and no-auto-delete behavior.
+
 ## P208.66 — Persona and VRM asset UI flow regressions
 - Branch: `qa/p208-66-persona-avatar-ui-flows`, stacked on P208.65 / PR #301. PR #302 is Draft and unmerged.
 - Adds seven offscreen Qt interaction tests for Persona export cancellation at selection/destination; Persona import No-default confirmation; avatar export destination cancellation; new VRM import No-default confirmation; existing VRM replacement No-default confirmation; and avatar backup restore No-default confirmation.
 - Uses synthetic source files and mocked domain services. Cancel/No paths must not call import/export/restore; source files and existing profile directories remain intact.
 - Exact PR code/test head `b03b265e59014f7a57024fd0ebc0329b82f37f3d` passed GitHub Actions run **51332119855** on Ubuntu and Windows. Both passed compileall and all seven P208.66 tests (7/7 per OS), plus inherited avatar safety suites.
 - No destructive actions were added. Owner-device GUI and screen-reader acceptance remain outstanding.
-- Next: P208.67 reviews profile removal, Avatar Studio and retained archive workflows as one lifecycle, with tests for ownership preservation and recovery boundaries. Autonomous Self-Development Engine remains deferred until interface completion and explicit approval.
+- Next: P208.68 audits rollback and pending-cleanup recovery with real avatar backups, preserving explicit backup disposition and no-auto-delete behavior. Autonomous Self-Development Engine remains deferred until interface completion and explicit approval.
 
 ## P208.65 — Assistant Asset Review inventory-state integration tests
 - Branch: `qa/p208-65-asset-inventory-state-tests`, stacked on P208.64 / PR #300. PR #301 is Draft and unmerged.
