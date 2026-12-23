@@ -164,9 +164,9 @@ These additions are on the active stacked development branch `qa/p208-83-paralle
 
 | Verified | Path | Git blob SHA-1 |
 |---|---|---|
-| YES | `README.md` | `00fdc791de043677cfe793cd32954863a75f7bee` |
-| YES | `HANDOFF.md` | `42511fe029d1ed474b6e95fbd41da65bcc0c9df7` |
-| YES | `PATCHES.md` | `a502dd022fad971a3cc77ba4f55914bbe88be517` |
-| YES | `NEXT_PATCH.md` | `9b8cbfe564ca0490b0f947ce4ce92fcd6b9bec7f` |
-| YES | `PROJECT_STATUS.md` | `1e384fbb2ff407aa21672cc643dc2f2388cb8e6e` |
-| YES | `handoff/IMPORT-VERIFICATION.md` | `0cbabff3353f45b8f9c1c928be3ba3c9f2199e66` |
+| YES | `README.md` | `07c99141b2dbf31b825c9f93a404c5c8d0d2b27b` |
+| YES | `HANDOFF.md` | `aca06d53e31b86d96c54fa8cd602cec7d0996c94` |
+| YES | `PATCHES.md` | `f135faf659bf78e82deba177f5aef41b35ce172a` |
+| YES | `NEXT_PATCH.md` | `f02918857f39c826f739e74c8304b91963f18c98` |
+| YES | `PROJECT_STATUS.md` | `4c11da5a205ae571c0b2b2d001897e0855be0628` |
+| YES | `handoff/IMPORT-VERIFICATION.md` | `1595fae3603bfaf9bfe43ecc0aecba470f8a0f39` |
