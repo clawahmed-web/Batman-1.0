@@ -204,9 +204,9 @@ Branch: `qa/p208-86-resource-permission-manager`; Draft PR #328, stacked on P208
 | YES | `app/gui/window.py` | `c2e7c7a9416acad0a27ca2fa4cd297e0e5121e20` |
 | YES | `tests/test_p208_84_resource_capabilities.py` | `796c8bc600c15b351f9f8796512b2e476ddbe5cb` |
 | YES | `tests/test_p208_86_resource_permission_manager.py` | `988e563bf0c386a25901d12ce9453451314c77bb` |
-| YES | `.github/workflows/p208-86-resource-permission-manager.yml` | `b5027787a8695dbf7aef5565a6552a6d0e8d6ae6` |
+| YES | `.github/workflows/p208-86-resource-permission-manager.yml` | `ead3be71ca484035ee65ce13eac5a34421ebf6e6` |
 | YES | `handoff/P208.86-resource-permission-manager.md` | `73611aacf7a7db5fdd908ee9f21253d40a82a726` |
-| YES | `handoff/IMPORT-VERIFICATION.md` | `b4925e127563e75fa8ba6081e8087088e252b59d` |
+| YES | `handoff/IMPORT-VERIFICATION.md` | `ddca522f2e611e8e549e23cb3208910ee7d16007` |
 | YES | `handoff/P208.43-result-share-pagination.md` | `8e1c81053add1fcd6f93ac69e5982a9378f99500` |
 | YES | `handoff/P208.44-streamed-task-history-export.md` | `b7be07b9ac128b059666eb227d3855d87d84bda9` |
 | YES | `handoff/P208.45-streamed-share-audit-export.md` | `9b7324174d132b75e43d8e9f0711308d9968d8d4` |
