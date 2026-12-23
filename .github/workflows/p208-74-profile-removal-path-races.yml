@@ -1,0 +1,51 @@
+name: BATMAN P208.74 profile-removal path race injection
+
+on:
+  pull_request:
+    branches:
+      - qa/p208-73-path-chain-validation
+    paths:
+      - "app/core/profile_removal_status.py"
+      - "tests/test_p208_74_profile_removal_path_races.py"
+      - "tests/test_p208_73_profile_removal_path_chain.py"
+      - "tests/test_p208_72_profile_removal_archive_evidence.py"
+      - "tests/test_p208_71_pending_removal_journal_inventory.py"
+      - "tests/test_p208_71_profile_removal_review_ui.py"
+      - "tests/test_p208_70_profile_removal_status.py"
+      - "tests/test_p208_69_removal_transition_failures.py"
+      - "tests/test_p208_68_cleanup_journal_safety.py"
+      - "tests/test_p208_5_conversation_archive.py"
+      - "tests/test_p202_conversation_ui.py"
+      - ".github/workflows/p208-74-profile-removal-path-races.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  path-race-safety:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run deterministic race and lifecycle regressions
+        shell: bash
+        run: |
+          set -e
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_74_profile_removal_path_races.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_73_profile_removal_path_chain.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_72_profile_removal_archive_evidence.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_71_pending_removal_journal_inventory.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_71_profile_removal_review_ui.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_70_profile_removal_status.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_69_removal_transition_failures.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_68_cleanup_journal_safety.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_5_conversation_archive.py"
+          PYTHONPATH=app python -m unittest tests.test_p202_conversation_ui

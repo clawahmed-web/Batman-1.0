@@ -1,3 +1,11 @@
+# Current patch — P208.74
+
+Branch: qa/p208-74-path-race-tests, stacked after P208.73 / PR #309 → P208.72 / PR #308 → P208.71 / PR #307. Added deterministic race injection for journal/avatar chain validation and a parent-directory swap between journal lstat and os.open; confirms no outside JSON decoding and no persistent journal/quarantine changes. Ubuntu/Windows CI added; exact-head results pending. See handoff/P208.74-path-race-tests.md.
+
+# Next patch after P208.74
+
+P208.75: audit destructive profile-removal recovery/cleanup helpers separately from the read-only inventory. Inspect path handling and existing failure injection first; add descriptor-relative/no-follow protection only where portable and tested, preserve rollback semantics, and do not alter cleanup behavior until platform-specific tests pass. P208.71–P208.74 dependency CI must be green first.
+
 # Current patch — P208.73
 
 Branch: qa/p208-72-archive-evidence-review, intended to stack on P208.72 / PR #308 (which stacks on P208.71 / PR #307). The read-only journal inventory now validates every existing ancestor of journal and avatar roots, rejects symlinks/non-directories, pins missing suffixes, and rechecks directory identities during inspection. Six regression tests and Ubuntu/Windows CI added; exact-head validation pending. See handoff/P208.73-path-chain-validation.md.
