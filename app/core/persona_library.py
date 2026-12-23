@@ -161,6 +161,28 @@ def save_persona(name: str, instructions: str, *, description: str = "",
         return candidate
 
 
+def import_persona_record(persona: SavedPersona) -> SavedPersona:
+    """Restore one exported Persona without replacing any existing library entry.
+
+    The stable ID and source-preset provenance are preserved. An ID or name
+    collision is rejected before the store is written; callers must resolve the
+    conflict explicitly rather than silently renaming or overwriting user data.
+    """
+    assert_isolated_install()
+    with _LOCK:
+        candidate = _validate_persona(persona)
+        personas = _read_store(for_write=True)
+        if candidate.id in personas:
+            raise ValueError("A saved Persona with this ID already exists; no data was changed")
+        if any(item.name.casefold() == candidate.name.casefold() for item in personas.values()):
+            raise ValueError("A saved Persona with this name already exists; no data was changed")
+        if len(personas) >= MAX_PERSONAS:
+            raise ValueError(f"At most {MAX_PERSONAS} saved personas are supported")
+        personas[candidate.id] = candidate
+        _write_store(personas)
+        return candidate
+
+
 def delete_saved_persona(persona_id: str) -> bool:
     """Delete one user-saved persona; built-in presets and assistant profiles are untouched."""
     assert_isolated_install()
