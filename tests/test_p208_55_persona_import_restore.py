@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from core import persona_library
 from core.persona_library import SavedPersona
+from core.profile_asset_export import export_saved_persona
 from core.profile_asset_import import (
     MAX_PERSONA_EXPORT_BYTES,
     PersonaImportError,
@@ -54,6 +55,23 @@ class PersonaImportRestoreTests(unittest.TestCase):
         self.assertEqual(len(result.source_sha256), 64)
         self.assertTrue(self.source.is_file())
         self.assertEqual(persona_library.get_saved_persona("research-analyst"), result.persona)
+
+    def test_maximum_valid_unicode_persona_export_round_trips_within_import_limit(self):
+        persona = SavedPersona(
+            "unicode-persona",
+            "😀" * 64,
+            "🧠" * 4000,
+            "🧩" * 240,
+            "",
+        )
+        exported = export_saved_persona(
+            persona.id, self.source,
+            persona_getter=lambda key: persona,
+            managed_root=self.config,
+        )
+        self.assertGreater(exported.bytes_written, 16 * 1024)
+        result = import_saved_persona_export(self.source)
+        self.assertEqual(result.persona, persona)
 
     def test_duplicate_identity_is_refused_without_overwriting_existing_persona(self):
         existing = persona_library.save_persona(
