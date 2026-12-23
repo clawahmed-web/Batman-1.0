@@ -1,17 +1,19 @@
-# BATMAN 1.0 — verified continuation (22 December 2026)
+# BATMAN 1.0 — verified continuation (23 December 2026)
 
-> This block is the current branch-aware status. Older continuation snapshots below are retained as history and must not override it.
+> Current branch-aware status. Older snapshots below are retained as history; use the active stack below for continuation.
 
 ## Integration baseline
-- `main` HEAD: `910535052c75b7af72d23701547011d40955d0d4`.
-- Latest verified integrated feature: P172 / PR #184, merge `dc82c57c98f9f36f3f830419c8ced603ed197e20`.
-- P172 exact-head validation: 54/54 workflows passed. This is the latest fully verified integrated checkpoint, not the latest development work.
+- `main` HEAD: `19418052013f87eefbd8f20e3b82ae92ec49d635` — `Add P208.45 result-share audit export handoff` (documentation handoff commit).
+- The active P208 storage-development stack is not merged into `main`; do not infer its implementation state from the default branch.
+- Preserve the stacked PR dependency order.
 
-## Active development
-- P208.27: `qa/p208-27-ci-doc-trigger-scope`, PR #260 (Draft), exact head `7bbd976ace114b069df7f8b5a09bb33e743341c6`, stacked on P208.26 / PR #259.
-- P208.27 removes shared patch-document path triggers from 24 unrelated audio/shutdown and approval workflows and adds a focused trigger audit.
-- At the recorded audit snapshot, 24 exact-head pull-request workflow runs were queued; no P208.27 test success is claimed.
-- P208.28 continuation documentation reconciliation: `qa/p208-28-continuation-doc-reconciliation`, stacked on P208.27. This patch reconciles the top-level project status documents and adds a documentation consistency regression.
+## Active development stack
+- P208.45 / PR #281: `qa/p208-45-streamed-share-audit-export`.
+- P208.46 / PR #282: `qa/p208-46-profile-persona-avatar-inventory`, stacked on P208.45.
+- P208.47 / PR #283: `qa/p208-47-profile-memory-inventory`, stacked on P208.46.
+- P208.48 / PR #284: `qa/p208-48-memory-retention-no-silent-trim`, stacked on P208.47.
+- P208.48 removes automatic deletion of oldest memory entries at the 200,000-character guard, prevents silent truncation of saved facts, preserves all session summaries, and refuses over-capacity writes without replacing the existing memory file.
+- P208.48 exact-head CI is pending; no local test or owner-device acceptance is claimed. See `handoff/P208.48-memory-retention-no-silent-trim.md`.
 
 ## Product scope and acceptance
 - P001–P200 describe the whole product roadmap, not an interface-only roadmap. P208 extends it because source review found additional conversation-storage and recovery gaps.
