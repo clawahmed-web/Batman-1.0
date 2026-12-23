@@ -2745,22 +2745,22 @@ class MemoryOverlay(_HudOverlay):
     def _set_memory_quota(self, profile_id: str, display_name: str, current_bytes=None):
         from core.assistant_memory_quota import set_assistant_memory_quota
 
-        current_mb = max(1, int((current_bytes or 10 * 1024 * 1024) / (1024 ** 2)))
-        value, accepted = QInputDialog.getInt(
+        current_mb = max(0.01, (current_bytes or 10 * 1024 * 1024) / (1024 ** 2))
+        value, accepted = QInputDialog.getDouble(
             self, f"{display_name} memory quota",
             "Maximum memory storage for this assistant (MB):",
-            current_mb, 1, 102400, 1,
+            current_mb, 0.01, 102400.0, 2, step=0.25,
         )
         if not accepted:
             return
         try:
-            set_assistant_memory_quota(profile_id, value * 1024 * 1024)
+            set_assistant_memory_quota(profile_id, int(value * 1024 * 1024))
         except (OSError, ValueError, RuntimeError) as exc:
             QMessageBox.warning(self, "Memory quota was not changed", str(exc))
             return
         QMessageBox.information(
             self, "Memory quota updated",
-            f"{display_name} now has a {value:,} MB memory quota. "
+            f"{display_name} now has a {value:,.2f} MB memory quota. "
             "Existing memory was not deleted, trimmed, or overwritten."
         )
         self._rebuild()
