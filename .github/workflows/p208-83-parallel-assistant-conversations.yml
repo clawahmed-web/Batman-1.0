@@ -1,0 +1,82 @@
+name: BATMAN P208.83 parallel assistant conversations
+on:
+  push:
+    branches:
+      - qa/p208-83-parallel-assistant-conversations
+  pull_request:
+    branches:
+      - qa/p208-82-conversations-temp-root-integration
+    paths:
+      - "app/gui/window.py"
+      - "app/gui/assistant_conversations.py"
+      - "app/core/assistant_sessions.py"
+      - "app/core/assistant_session_store.py"
+      - "tests/test_p208_83_parallel_assistant_conversations.py"
+      - "tests/test_p208_82_conversations_temp_root_integration.py"
+      - "tests/test_p208_81_recovery_review_qt_harness.py"
+      - "tests/test_p208_80_recovery_review_readiness.py"
+      - "tests/test_p208_79_recovery_retry_preflight.py"
+      - "tests/test_p208_3_session_backup_recovery.py"
+      - "tests/test_p208_10_profile_lifecycle.py"
+      - ".github/workflows/p208-83-parallel-assistant-conversations.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  parallel-conversations:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install minimal Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - name: Install offscreen Qt and UI dependencies
+        run: python -m pip install "PyQt6>=6.6,<7" "psutil>=5.9"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run P208.83 parallel assistant window integration
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_83_parallel_assistant_conversations.py' -v
+      - name: Run P208.82 Conversations initialization integration
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_82_conversations_temp_root_integration.py' -v
+      - name: Run P208.81 recovery review Qt regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_81_recovery_review_qt_harness.py' -v
+      - name: Run P208.80 recovery review readiness regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_80_recovery_review_readiness.py' -v
+      - name: Run P208.79 recovery retry preflight regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_79_recovery_retry_preflight.py' -v
+      - name: Run P208.3 conversation backup recovery regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_3_session_backup_recovery.py' -v
+      - name: Run P208.10 profile lifecycle regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_10_profile_lifecycle.py' -v
