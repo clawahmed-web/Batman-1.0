@@ -1,3 +1,6 @@
+## Current continuation — P208.76
+P208.76 removes the unsafe recursive-deletion fallback: directory cleanup is allowed only when the runtime advertises descriptor-safe `shutil.rmtree`; otherwise the journal/quarantine are retained for safe retry or review. Four focused tests and Ubuntu/Windows CI added. Exact-head CI pending; Windows cleanup may intentionally remain pending. See handoff/P208.76-platform-safe-cleanup.md.
+
 ## Current continuation — P208.75
 P208.75 shares filesystem path validation across the read-only inventory and destructive recovery. Recovery journal reads are bounded and identity-checked before decoding; quarantine root/entry checks are repeated around cleanup. Five tests and Ubuntu/Windows CI added; exact-head CI pending. Recursive path-based deletion remains a known residual race, explicitly deferred to P208.76. See handoff/P208.75-recovery-path-safety.md.
 
