@@ -37,11 +37,14 @@ class _Pending:
 class ResourcePermissionBroker:
     """FIFO UI gate whose approval is bound to one exact pending request."""
 
-    def __init__(self, manager: ResourceCapabilityManager, *, clock=time.monotonic):
+    def __init__(self, manager: ResourceCapabilityManager, *, clock=time.monotonic,
+                 timer_factory=threading.Timer):
         self._manager = manager
         self._clock = clock
+        self._timer_factory = timer_factory
         self._lock = threading.RLock()
         self._pending: dict[str, _Pending] = {}
+        self._timers: dict[str, object] = {}
         self._active_id = ""
         self._displayed_id = ""
         self._transitioning = False
@@ -56,12 +59,19 @@ class ResourcePermissionBroker:
     def unbind(self) -> None:
         with self._lock:
             pending = list(self._pending.values())
+            timers = list(self._timers.values())
+            self._timers.clear()
             active = bool(self._active_id)
             self._pending.clear()
             self._active_id = self._displayed_id = ""
             self._transitioning = False
             hide = self._hide_cb
             self._show_cb = self._hide_cb = None
+        for timer in timers:
+            try:
+                timer.cancel()
+            except Exception:
+                pass
         if active and hide:
             try:
                 hide()
@@ -145,6 +155,12 @@ class ResourcePermissionBroker:
                 (resource_type, operation) in _PERSISTENT,
             )
             self._pending[request_id] = item
+            timer = self._timer_factory(
+                REQUEST_TIMEOUT_SECONDS, self.cancel, args=(request_id,)
+            )
+            timer.daemon = True
+            self._timers[request_id] = timer
+            timer.start()
         self._present_next()
         return ("approval_pending" if self.request_state(request_id) != "none"
                 else "denied_ui_failure")
@@ -212,12 +228,18 @@ class ResourcePermissionBroker:
             if not active and choice != "deny":
                 return False
             self._pending.pop(request_id, None)
+            timer = self._timers.pop(request_id, None)
             if active:
                 self._active_id = self._displayed_id = ""
                 self._transitioning = True
                 hide = self._hide_cb
             else:
                 hide = None
+        if timer is not None:
+            try:
+                timer.cancel()
+            except Exception:
+                pass
         if active and hide:
             try:
                 hide()
@@ -257,6 +279,7 @@ class ResourcePermissionBroker:
             item = self._pending.pop(request_id, None)
             if item is None:
                 return False
+            timer = self._timers.pop(request_id, None)
             active = request_id == self._active_id
             if active:
                 self._active_id = self._displayed_id = ""
@@ -264,6 +287,11 @@ class ResourcePermissionBroker:
                 hide = self._hide_cb
             else:
                 hide = None
+        if timer is not None:
+            try:
+                timer.cancel()
+            except Exception:
+                pass
         if active and hide:
             try:
                 hide()
