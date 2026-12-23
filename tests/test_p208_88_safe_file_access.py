@@ -74,6 +74,22 @@ class SafeFileAccessTests(unittest.TestCase):
         with self.assertRaises(access.ResourceAccessError):
             access._list_folder(folder_target, folder_snapshot)
 
+    @unittest.skipIf(os.name == "nt", "Windows folder listing intentionally fails closed")
+    def test_folder_listing_marks_child_symlink_without_following_it(self):
+        folder = self.home / "docs"
+        folder.mkdir()
+        secret = self.home / "secret.txt"
+        secret.write_text("must not be read", encoding="utf-8")
+        link = folder / "shortcut.txt"
+        try:
+            link.symlink_to(secret)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is unavailable on this runner")
+        path, snapshot = access._canonical_target(str(folder), "folder")
+        rendered = access._list_folder(path, snapshot)
+        self.assertIn("link (not followed): shortcut.txt", rendered)
+        self.assertNotIn("must not be read", rendered)
+
     def test_parent_traversal_is_rejected_before_broker(self):
         broker = CaptureBroker()
         with self.assertRaises(access.ResourceAccessError):
@@ -118,6 +134,7 @@ class SafeFileAccessTests(unittest.TestCase):
         with self.assertRaises(access.ResourceAccessError):
             access.request_folder_listing(str(file_path), broker=CaptureBroker())
 
+    @unittest.skipIf(os.name == "nt", "Windows file I/O intentionally fails closed")
     def test_file_size_limit_is_enforced_before_open(self):
         target = self.home / "large.bin"
         target.write_bytes(b"x" * (access.MAX_FILE_BYTES + 1))
@@ -125,6 +142,7 @@ class SafeFileAccessTests(unittest.TestCase):
         with self.assertRaises(access.ResourceAccessError):
             access._read_file(path, snapshot)
 
+    @unittest.skipIf(os.name == "nt", "Windows file I/O intentionally fails closed")
     def test_changed_file_identity_is_rejected(self):
         target = self.home / "notes.txt"
         target.write_text("before", encoding="utf-8")
