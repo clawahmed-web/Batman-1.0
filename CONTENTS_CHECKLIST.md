@@ -6,7 +6,7 @@ Branch `qa/p208-87-trusted-action-profile-context`, Draft PR #330, stacked on P2
 |---|---|---|
 | YES | `app/core/runtime_identity.py` | `62368bb6bd56d281487c6b3d288ad9c136f5925c` |
 | YES | `app/core/action_loader.py` | `c0f9fe02914c45881a4e18829ae9637cdcd0bb47` |
-| YES | `app/core/plugin_loader.py` | `36a918502690d594a610a2950033e23c1923d764` |
+| YES | `app/core/plugin_loader.py` | `9c9b754d09c312d00301cf2c7cebf08898bc9c77` |
 | YES | `app/main.py` | `2cda4caa6dcce6688a994026314712b8437ca413` |
 | YES | `tests/test_p208_87_trusted_action_profile_context.py` | `eb54a924a95d8b14a8d3bee9327a13f6834cf2d6` |
 | YES | `.github/workflows/p208-87-trusted-action-profile-context.yml` | `37a701f8fd6b1a41f21c4137fecef91137086c51` |
