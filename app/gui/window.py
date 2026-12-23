@@ -126,7 +126,7 @@ class MainWindow(QMainWindow):
     _confirm_hide_sig = pyqtSignal()
     _permission_sig = pyqtSignal(str, str, str, bool)  # request id, title, detail, persistent option
     _permission_hide_sig = pyqtSignal()
-    _resource_permission_sig = pyqtSignal(str, str, str, str, str, str, bool)
+    _resource_permission_sig = pyqtSignal(str, str, str, str, str, str, str, bool)
     _resource_permission_hide_sig = pyqtSignal()
     _wake_dl_sig    = pyqtSignal(bool, str)  # wake-word install finished (ok, message)
     _quiz_sig       = pyqtSignal(str, object, object)  # (topic, questions, grader)
@@ -4405,12 +4405,12 @@ class MainWindow(QMainWindow):
 
     def _show_resource_permission_banner(self, request_id: str, profile_id: str,
                                          resource_type: str, operation: str,
-                                         title: str, detail: str,
+                                         resource_id: str, title: str, detail: str,
                                          allow_always: bool):
         self._hide_resource_permission_banner()
         ov = ResourcePermissionBanner(
-            request_id, profile_id, resource_type, operation, title, detail,
-            allow_always, parent=self.centralWidget()
+            request_id, profile_id, resource_type, operation, resource_id,
+            title, detail, allow_always, parent=self.centralWidget()
         )
         ov.answered.connect(self._on_resource_permission_answered)
         self._centre_overlay(ov)
