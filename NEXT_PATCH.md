@@ -1,10 +1,10 @@
-# Current patch — P208.77
+# Current patch — P208.78
 
-Branch: `qa/p208-77-recovery-retry-contract`, stacked on P208.76 / PR #312. Added four tests for repeated unsupported-platform failures, transient cleanup errors, missing quarantine completion, and retry idempotence on capable platforms. Ubuntu/Windows CI added; exact-head results pending. See handoff/P208.77-recovery-retry-contract.md.
+Branch: `qa/p208-78-recovery-review-guidance`, stacked on P208.77 / PR #313. The pending-removal review now explains cleanup capability and gives advisory next steps while remaining strictly read-only. Seven classifier tests, UI source regressions, and Ubuntu/Windows CI added; exact-head results pending. See handoff/P208.78-recovery-review-guidance.md.
 
-# Next patch after P208.77
+# Next patch after P208.78
 
-P208.78: review the user-facing pending-removal inventory and recovery controls. Ensure each state explains whether data remains, whether retry is supported on this platform, and whether manual review is needed. Keep the inventory read-only; any retry action must call the guarded lifecycle service and report failures without hiding evidence.
+P208.79: design and test an explicitly confirmed recovery-retry action. It must re-read the journal and current registry/quarantine state at click time, reject stale review rows, call only the guarded lifecycle recovery service, retain evidence on every failure, and refresh the read-only inventory after success. Do not add destructive controls until the lifecycle contract and GUI tests prove these conditions.
 
 # Current patch — P208.76
 
