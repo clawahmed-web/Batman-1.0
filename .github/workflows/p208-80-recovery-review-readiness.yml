@@ -16,6 +16,7 @@ on:
       - "tests/test_p208_77_recovery_retry_contract.py"
       - "tests/test_p208_71_profile_removal_review_ui.py"
       - "tests/test_p208_10_profile_lifecycle.py"
+      - "tests/test_p208_68_cleanup_journal_safety.py"
       - ".github/workflows/p208-80-recovery-review-readiness.yml"
 
 permissions:
@@ -44,6 +45,7 @@ jobs:
           PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_71_profile_removal_review_ui.py"
           PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_77_recovery_retry_contract.py"
           PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_10_profile_lifecycle.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_68_cleanup_journal_safety.py"
           PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_76_platform_safe_profile_cleanup.py"
           PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_75_profile_removal_recovery_path_safety.py"
           PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_74_profile_removal_path_races.py"
