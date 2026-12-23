@@ -1,3 +1,24 @@
+# BATMAN 1.0 — verified continuation (23 December 2026)
+
+## Integration baseline and active stack
+- `main` latest merged source patch: P208.45; current main head: `19418052013f87eefbd8f20e3b82ae92ec49d635`.
+- P208.52 is active on `qa/p208-52-unified-storage-audit-summary` / PR #288, stacked on P208.51 / PR #287. Its six focused tests and inherited memory/storage regression workflow passed on code head `7906fdffa802bb9b61910d323e18741881634c18` (run 51295277199). The PR remains draft and unmerged.
+- P208.53 is active on `qa/p208-53-profile-asset-review`, stacked on P208.52. It adds read-only item-level review for assistant profile, Persona and avatar assets. Exact-head validation is pending.
+- Preserve the stack; do not merge children before parents or retarget the stack directly to main.
+
+## Verified interface boundary
+- The approved P001–P200 roadmap covers the whole product, not an interface-only patch count. There is no verified fixed number of interface patches remaining.
+- P174–P199 add broad accessibility/feedback coverage; P200–P207 build independent interactive sessions and conversation management; P208 continues storage and retention safeguards.
+- P200 session registry and P201 provider routing are foundations; P202 adds multiple modeless conversation windows. Profile/Persona changes remain restart-to-apply, and owner-device GUI acceptance is still outstanding.
+- The interface is not accepted as complete. Autonomous Self-Development Engine remains deferred until code-level interface requirements and owner acceptance are complete.
+
+## Acceptance boundaries
+- Keep CI, Windows portable build, owner-device Windows GUI, physical microphone/speaker, Android pairing and browser/WebGL/VRM visual acceptance separate.
+- Never infer real-device acceptance from Ubuntu/Windows automated tests.
+- Keep BATMAN independent from Abshdy AI and Mark LVIII; keep assistant identity, Persona and Avatar data separate.
+
+---
+
 # BATMAN 1.0 — current branch-aware status (23 December 2026)
 
 ## Integration and development state
