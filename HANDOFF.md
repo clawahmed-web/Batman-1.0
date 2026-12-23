@@ -2363,5 +2363,6 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Root rows distinguish configured quota values from usage-only measurement. This is not one shared quota and does not imply enforcement for usage-only categories.
 - Added `tests/test_p208_52_unified_storage_audit.py` (6 cases) and added the suite to `.github/workflows/p208-47-assistant-memory-storage.yml` before P208.51 regressions.
 - Exact-head CI pending; no Windows/owner-device acceptance claimed.
+- Follow-up test-fixture correction: the P208.51 legacy JARVIS quota-isolation test now starts from valid JSON, preserving the fail-closed rule for malformed existing memory files.
 
 - Archive and Backups retain the existing fallback to the configured Conversations quota when their own quota setting is absent; the audit labels this inheritance explicitly.
