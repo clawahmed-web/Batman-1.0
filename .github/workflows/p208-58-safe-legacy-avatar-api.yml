@@ -1,4 +1,4 @@
-name: P208.58–P208.65 assistant asset review safety and inventory coverage
+name: P208.58–P208.66 assistant asset review and Persona/avatar interaction safety
 on:
   pull_request:
     paths:
@@ -8,6 +8,8 @@ on:
       - "app/gui/profile_asset_review_dialog.py"
       - "tests/test_p208_64_asset_review_accessibility.py"
       - "tests/test_p208_65_asset_inventory_state.py"
+      - "tests/test_p208_66_persona_avatar_ui_flows.py"
+      - "handoff/P208.66-persona-avatar-ui-flows.md"
       - "handoff/P208.65-asset-inventory-state-tests.md"
       - "handoff/P208.64-asset-review-accessibility.md"
       - "app/core/avatar_model_restore.py"
@@ -134,3 +136,9 @@ jobs:
           PYTHONPATH: .
           QT_QPA_PLATFORM: offscreen
         run: python -m unittest discover -s ../tests -p 'test_p208_65_asset_inventory_state.py' -v
+      - name: Run P208.66 Persona and avatar UI flow regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_66_persona_avatar_ui_flows.py' -v
