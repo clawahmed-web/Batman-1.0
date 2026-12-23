@@ -1,0 +1,64 @@
+name: BATMAN P208.85 resource permission UI
+on:
+  push:
+    branches:
+      - qa/p208-85-resource-permission-ui
+  pull_request:
+    branches:
+      - qa/p208-84-resource-capability-policy
+    paths:
+      - "app/core/resource_permission_requests.py"
+      - "app/gui/overlays.py"
+      - "app/gui/window.py"
+      - "app/ui.py"
+      - "app/main.py"
+      - "tests/test_p208_85_resource_permission_requests.py"
+      - "tests/test_p208_85_resource_permission_ui.py"
+      - "tests/test_p208_84_resource_capabilities.py"
+      - "tests/test_p030_permissions.py"
+      - "tests/test_p031_agent_hub.py"
+      - "tests/test_p178_permission_accessibility.py"
+      - "tests/test_p197_permission_revoke_feedback.py"
+      - ".github/workflows/p208-85-resource-permission-ui.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  resource-permission-ui:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run P208.85 resource permission broker regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_85_resource_permission_requests.py' -v
+      - name: Run P208.85 resource permission UI regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_85_resource_permission_ui.py' -v
+      - name: Run P208.84 resource capability policy regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_84_resource_capabilities.py' -v
+      - name: Run existing assistant data-sharing permission regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest discover -s ../tests -p 'test_p030_permissions.py' -v
+          python -m unittest discover -s ../tests -p 'test_p031_agent_hub.py' -v
+          python -m unittest discover -s ../tests -p 'test_p178_permission_accessibility.py' -v
+          python -m unittest discover -s ../tests -p 'test_p197_permission_revoke_feedback.py' -v
