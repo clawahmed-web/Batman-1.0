@@ -203,6 +203,19 @@ class JarvisUI:
     def hide_permission(self) -> None:
         self._win._permission_hide_sig.emit()
 
+    def show_resource_permission(self, request_id: str, profile_id: str,
+                                  resource_type: str, operation: str,
+                                  title: str, detail: str,
+                                  allow_always: bool) -> None:
+        """Raise a separate OS-resource permission prompt from any worker thread."""
+        self._win._resource_permission_sig.emit(
+            str(request_id), str(profile_id), str(resource_type), str(operation),
+            str(title)[:120], str(detail)[:500], bool(allow_always)
+        )
+
+    def hide_resource_permission(self) -> None:
+        self._win._resource_permission_hide_sig.emit()
+
     @property
     def get_plugins(self):
         return self._win.get_plugins
