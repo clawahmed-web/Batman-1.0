@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from PyQt6.QtCore import QTimer, Qt
+from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QLabel, QMainWindow, QMessageBox, QPushButton, QTableWidget, QVBoxLayout
 
 class _ReviewTimer:
@@ -115,12 +116,14 @@ class ProfileRemovalReviewQtHarnessTests(unittest.TestCase):
 
     def _run_dialog(self, interaction):
         failures = []
+        dialog_ref = []
 
         def dispatch():
             dialog = QApplication.activeModalWidget()
             try:
                 if dialog is None:
                     raise AssertionError("The real recovery review dialog did not become modal.")
+                dialog_ref.append(dialog)
                 interaction(dialog)
             except Exception as exc:
                 failures.append(exc)
@@ -131,8 +134,8 @@ class ProfileRemovalReviewQtHarnessTests(unittest.TestCase):
         QTimer.singleShot(
             5000,
             lambda: (
-                QApplication.activeModalWidget().reject()
-                if QApplication.activeModalWidget() is not None else None
+                dialog_ref[0].reject()
+                if dialog_ref and dialog_ref[0].isVisible() else None
             ),
         )
         self.host._open_profile_removal_review()
@@ -148,7 +151,11 @@ class ProfileRemovalReviewQtHarnessTests(unittest.TestCase):
         self.host._assistant_session_registry = None
         self._patch_review_dependencies()
         def interact(dialog):
-            table = self._select_first_row(dialog)
+            table = dialog.findChild(QTableWidget, "pendingProfileRemovalJournalTable")
+            self.assertIsNotNone(table)
+            table.setFocus()
+            QTest.keyClick(table, Qt.Key.Key_Down)
+            self.assertEqual(table.currentRow(), 0)
             retry = dialog.findChild(QPushButton, "profileRemovalRetryButton")
             status = dialog.findChild(QLabel, "profileRemovalRetryStatus")
             self.assertFalse(retry.isEnabled())
