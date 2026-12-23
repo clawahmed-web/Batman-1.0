@@ -105,6 +105,10 @@ class ResourceCapabilityTests(unittest.TestCase):
         self.assertTrue(self.manager.revoke("jarvis", "file", "read", str(target)))
         self.assertFalse(self.manager.authorize("jarvis", "file", "read", str(target)))
         self.assertTrue(self.manager.authorize("jarvis", "file", "read", str(other)))
+        # Revoking one exact capability does not silently revoke another
+        # operation on the same resource; revoke that capability explicitly.
+        self.assertTrue(self.manager.authorize("jarvis", "file", "write", str(target)))
+        self.assertTrue(self.manager.revoke("jarvis", "file", "write", str(target)))
         self.assertFalse(self.manager.authorize("jarvis", "file", "write", str(target)))
 
     def test_corrupt_persistent_store_denies_without_overwriting_original(self):
