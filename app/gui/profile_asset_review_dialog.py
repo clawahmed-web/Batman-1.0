@@ -141,8 +141,8 @@ class ProfileAssetReviewDialog(QDialog):
             return
         QMessageBox.information(
             self, "Persona import complete",
-            f"Restored {result.persona.name} ({result.persona.id}).\\n"
-            f"Source file retained.\\nSource SHA-256: {result.source_sha256}",
+            f"Restored {result.persona.name} ({result.persona.id}).\n"
+            f"Source file retained.\nSource SHA-256: {result.source_sha256}",
         )
         self.refresh()
 
