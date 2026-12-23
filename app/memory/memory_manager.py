@@ -124,54 +124,32 @@ def load_memory(profile_id: str | None = None) -> dict:
             print(f"[Memory] Load error: {e}")
             return _empty_memory()
 
-def _all_entries(memory: dict) -> list[tuple]:
-    entries = []
-    for cat, items in memory.items():
-        if not isinstance(items, dict):
-            continue
-        for key, entry in items.items():
-            if isinstance(entry, dict) and "value" in entry:
-                entries.append((cat, key, entry))
-    return entries
+class MemoryCapacityError(RuntimeError):
+    """Raised when a memory write exceeds the safety limit; existing data is kept."""
+
+    def __init__(self, attempted_chars: int, max_chars: int) -> None:
+        self.attempted_chars = attempted_chars
+        self.max_chars = max_chars
+        super().__init__(
+            f"Memory was not saved: this write would use {attempted_chars:,} "
+            f"characters, above the {max_chars:,}-character safety limit. "
+            "No existing memory was deleted or overwritten. Review or export "
+            "saved memory, or increase the configured capacity before retrying."
+        )
 
 
-# Set by main.py so a trim can reach the activity log. Deleting something a
-# person told you and mentioning it only on stdout is how a memory loses trust.
-_trim_notifier = None
+def _validate_memory_size(memory: dict) -> None:
+    """Reject oversized writes without pruning or mutating user-owned facts."""
+    serialized = json.dumps(memory, ensure_ascii=False)
+    attempted_chars = len(serialized)
+    if attempted_chars > MEMORY_MAX_CHARS:
+        raise MemoryCapacityError(attempted_chars, MEMORY_MAX_CHARS)
 
-
-def set_trim_notifier(fn) -> None:
-    """Register a callable(str) that surfaces trims to the user."""
-    global _trim_notifier
-    _trim_notifier = fn
-
-
-def _trim_to_limit(memory: dict) -> dict:
-    if len(json.dumps(memory, ensure_ascii=False)) <= MEMORY_MAX_CHARS:
-        return memory
-    entries = _all_entries(memory)
-    entries.sort(key=lambda t: t[2].get("updated", "0000-00-00"))
-    dropped = []
-    for cat, key, _ in entries:
-        if len(json.dumps(memory, ensure_ascii=False)) <= MEMORY_MAX_CHARS:
-            break
-        del memory[cat][key]
-        dropped.append(f"{cat}/{key}")
-        print(f"[Memory] Trimmed {cat}/{key}")
-    if dropped and _trim_notifier:
-        try:
-            _trim_notifier(
-                f"SYS: Memory full — forgot {len(dropped)} oldest entries "
-                f"({', '.join(dropped[:3])}{'…' if len(dropped) > 3 else ''})"
-            )
-        except Exception:
-            pass
-    return memory
 
 def save_memory(memory: dict, profile_id: str | None = None) -> None:
     if not isinstance(memory, dict):
         return
-    memory = _trim_to_limit(memory)
+    _validate_memory_size(memory)
     path = _profile_memory_path(profile_id)
     with _lock:
         _write_memory_file(path, memory)
