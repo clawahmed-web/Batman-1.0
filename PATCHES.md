@@ -2372,3 +2372,4 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Corrected the legacy Windows test's expected error text to match the existing descriptor-safe recursive deletion guard; production cleanup behavior was not relaxed.
 - Added six P208.80 regressions and a new Ubuntu/Windows CI workflow including P208.74–P208.80 and legacy lifecycle coverage. Exact-head CI pending.
 - The inherited P208.85 broker also now auto-expires queued/visible approvals after 90 seconds using cancellable timers; expired prompts are denied and hidden without requiring a click or another request. Deterministic timer coverage included.
+- CI coverage expanded to real PyQt6 Persona Library/Avatar Studio dialog, archive, accessibility and profile-integration suites; previously skipped P208.57 UI cases are rerun with Qt installed.\n
