@@ -127,8 +127,8 @@ class ResourcePermissionBrokerTests(unittest.TestCase):
     def test_oversized_resource_identity_is_rejected_before_prompt(self):
         with self.assertRaisesRegex(ValueError, "too long"):
             self.broker.request(
-                "jarvis", "file", "read", "x" * 2100,
-                "Read oversized target", "Target must be reviewable.",
+                "jarvis", "link", "open", "https://example.com/" + ("x" * 2100),
+                "Open oversized link", "Target must be reviewable.",
                 run=lambda: "should not run",
             )
         self.assertEqual(self.shown, [])
