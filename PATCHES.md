@@ -4,7 +4,7 @@
 - Removes silent truncation of saved facts at 380 characters and removes automatic pruning of session summaries to the newest three entries.
 - Session summaries use the same capacity guard; failed shutdown-summary writes restore the captured session log for retry.
 - The save-memory tool now returns an explicit `not_saved` response and user-visible reason on capacity refusal.
-- Adds eight focused tests and extends the inherited P208.47 workflow for P208.48, P208.47, P208.46 and P179 regressions.
+- Adds nine focused tests and extends the inherited P208.47 workflow for P208.48, P208.47, P208.46 and P179 regressions.
 - Exact-head CI pending. Memory export, configurable memory quota and full review/delete controls remain follow-up work.
 
 
@@ -341,7 +341,7 @@ P208.2 persists every registry mutation and restores profile-owned snapshots whe
 ## Current continuation — 22 December 2026
 - Mainline: P173 / PR #188; P174–P199 remain an ordered unmerged stack.
 - P200: PR #220, qa/p200-independent-assistant-sessions, stacked on P199 v3 / PR #219.
-- P200 adds a bounded, thread-safe, profile-scoped in-memory session registry, eight focused tests, and an Ubuntu/Windows CI workflow. UI/provider integration remains outstanding.
+- P200 adds a bounded, thread-safe, profile-scoped in-memory session registry, nine focused tests, and an Ubuntu/Windows CI workflow. UI/provider integration remains outstanding.
 - P190–P199 exact-head CI was queued/pending at last check; P200 exact-head CI is pending. No green claim is made.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance; P200 is not the engine.
 
