@@ -2104,14 +2104,21 @@ class ResourcePermissionManagerOverlay(_HudOverlay):
             empty.setFont(hud_font(9))
             empty.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
             self.rows_layout.addWidget(empty)
+        try:
+            from core.assistant_profiles import initialize_profiles
+            profiles = initialize_profiles()
+        except Exception:
+            profiles = {}
         for index, grant in enumerate(grants):
             row_host = QWidget(self.rows_host)
             row = QHBoxLayout(row_host)
             row.setContentsMargins(6, 6, 6, 6)
             row.setSpacing(8)
             details = QVBoxLayout()
+            profile = profiles.get(grant["profile"])
+            display_name = getattr(profile, "display_name", grant["profile"])
             scope = QLabel(
-                f"{grant['profile'].upper()}  ·  "
+                f"{display_name} ({grant['profile']})  ·  "
                 f"{grant['resource_type'].upper()} / {grant['operation'].upper()}",
                 row_host,
             )
