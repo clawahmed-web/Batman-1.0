@@ -123,7 +123,11 @@ def load_memory(profile_id: str | None = None) -> dict:
             print(f"[Memory] Load error: {e}")
             return _empty_memory()
 
-class MemoryCapacityError(RuntimeError):
+class MemoryWriteRejected(RuntimeError):
+    """Base error for memory writes refused without changing existing data."""
+
+
+class MemoryCapacityError(MemoryWriteRejected):
     """Raised when a memory write exceeds the safety limit; existing data is kept."""
 
     def __init__(self, attempted_chars: int, max_chars: int) -> None:
@@ -137,6 +141,10 @@ class MemoryCapacityError(RuntimeError):
         )
 
 
+class MemoryStoreReadError(MemoryWriteRejected):
+    """Raised when an existing memory file cannot be safely preserved on write."""
+
+
 def _validate_memory_size(memory: dict) -> None:
     """Reject oversized writes without pruning or mutating user-owned facts."""
     serialized = json.dumps(memory, ensure_ascii=False)
@@ -145,12 +153,33 @@ def _validate_memory_size(memory: dict) -> None:
         raise MemoryCapacityError(attempted_chars, MEMORY_MAX_CHARS)
 
 
+def _validate_existing_memory_file(path: Path) -> None:
+    """Never replace an existing file that cannot be parsed as a memory object."""
+    if not path.exists():
+        return
+    try:
+        existing = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise MemoryStoreReadError(
+            "Memory was not saved: the existing memory file could not be read "
+            "as valid JSON. It was left unchanged; inspect or recover that file "
+            "before retrying."
+        ) from exc
+    if not isinstance(existing, dict):
+        raise MemoryStoreReadError(
+            "Memory was not saved: the existing memory file does not contain "
+            "a JSON object. It was left unchanged; inspect or recover that file "
+            "before retrying."
+        )
+
+
 def save_memory(memory: dict, profile_id: str | None = None) -> None:
     if not isinstance(memory, dict):
         return
-    _validate_memory_size(memory)
-    path = _profile_memory_path(profile_id)
     with _lock:
+        path = _profile_memory_path(profile_id)
+        _validate_memory_size(memory)
+        _validate_existing_memory_file(path)
         _write_memory_file(path, memory)
 
 
@@ -185,11 +214,14 @@ def _recursive_update(target: dict, updates: dict) -> bool:
 def update_memory(memory_update: dict, profile_id: str | None = None) -> dict:
     if not isinstance(memory_update, dict) or not memory_update:
         return load_memory(profile_id)
-    memory = load_memory(profile_id)
-    if _recursive_update(memory, memory_update):
-        save_memory(memory, profile_id)
-        print(f"[Memory] Saved for {profile_id or _active_profile_id()}: {list(memory_update.keys())}")
-    return memory
+    # Keep the read/modify/write transaction under the same re-entrant lock so
+    # simultaneous assistant events cannot overwrite one another's new facts.
+    with _lock:
+        memory = load_memory(profile_id)
+        if _recursive_update(memory, memory_update):
+            save_memory(memory, profile_id)
+            print(f"[Memory] Saved for {profile_id or _active_profile_id()}: {list(memory_update.keys())}")
+        return memory
 
 def _entry_value(entry) -> str:
     """Accept both the {'value': ..., 'updated': ...} shape and a bare string,
@@ -456,22 +488,23 @@ def save_session_summary(summary: str, language: str = "", profile_id: str | Non
     summary = (summary or "").strip()
     if not summary:
         return
-    memory   = load_memory(profile_id)
-    sessions = memory.get("sessions", [])
-    if not isinstance(sessions, list):
-        sessions = []
-    entry: dict = {
-        "date":    datetime.now().strftime("%Y-%m-%d"),
-        "summary": summary,
-    }
-    if language:
-        entry["language"] = language
-    sessions.append(entry)
-    # Session summaries are durable user data. Keep the complete history and
-    # let the shared capacity guard refuse a new write without pruning old rows.
-    memory["sessions"] = sessions
-    save_memory(memory, profile_id)
-    print(f"[Memory] Session saved ({entry['date']}): {summary[:60]}…")
+    with _lock:
+        memory   = load_memory(profile_id)
+        sessions = memory.get("sessions", [])
+        if not isinstance(sessions, list):
+            sessions = []
+        entry: dict = {
+            "date":    datetime.now().strftime("%Y-%m-%d"),
+            "summary": summary,
+        }
+        if language:
+            entry["language"] = language
+        sessions.append(entry)
+        # Session summaries are durable user data. Keep the complete history
+        # and refuse a new write rather than pruning old rows.
+        memory["sessions"] = sessions
+        save_memory(memory, profile_id)
+        print(f"[Memory] Session saved ({entry['date']}): {summary[:60]}…")
 
 
 def pop_last_session(profile_id: str | None = None) -> dict | None:
