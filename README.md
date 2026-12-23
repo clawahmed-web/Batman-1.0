@@ -1,3 +1,9 @@
+## P208.84 — OS-resource capability policy
+- Branch: `qa/p208-84-resource-capability-policy`, Draft PR #326 stacked on P208.83 / PR #320.
+- Added `app/core/resource_capabilities.py`: separate default-deny capability policy, exact assistant/resource/operation grants, 90-second atomically consumed one-time decisions, exact-resource read/list persistent grants only, mutation/link/app launch one-time only, revocation, versioned atomic persistence, fail-closed corruption handling and privacy-minimized audit.
+- Added 12 tests. Exact code/test commit `8b2bb44ce8b5a66157a6633ccc35890376db740a` passed [GitHub Actions run 51374861192](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51374861192) on Ubuntu and Windows: compileall plus 43 tests per platform (12 P208.84, 15 P030, 6 P031, 4 P178, 6 P197).
+- This is policy-core only: no UI approval or OS adapter is wired. Do not claim file/folder/link/phone app actions are end-to-end protected yet. See [P208.84 handoff](handoff/P208.84-resource-capability-policy.md).
+
 ## P208.83 — Parallel assistant conversation windows
 - Tests the production window-opening method and real modeless conversation windows.
 - Starts JARVIS and EDITH requests concurrently using a deterministic fake provider; verifies lazy shared provider construction, separate windows, profile-isolated transcripts/persistence, reuse on reopen, and safe behavior after session deletion.

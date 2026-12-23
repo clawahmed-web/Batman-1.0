@@ -1,8 +1,15 @@
+## Current continuation — P208.84
+- Branch: `qa/p208-84-resource-capability-policy`, stacked on P208.83 / PR #320.
+- Added `app/core/resource_capabilities.py` and `tests/test_p208_84_resource_capabilities.py`.
+- Policy is separate from P030 data-sharing consent; default-deny, assistant-scoped exact-resource grants, one-time atomic consumption/90-second expiry, read-only persistent grants, revocation, corruption fail-closed and privacy-minimized audit.
+- UI approval and file/folder/link/phone-app adapters are not connected. No end-to-end OS access is claimed. Exact code/test commit `8b2bb44ce8b5a66157a6633ccc35890376db740a` passed Ubuntu/Windows run 51374861192: compileall and 43 tests per platform (12 P208.84, 15 P030, 6 P031, 4 P178, 6 P197).
+- See handoff/P208.84-resource-capability-policy.md.
+
 ## Current continuation — P208.83
 - Branch: `qa/p208-83-parallel-assistant-conversations`, stacked on P208.82 / PR #318.
 - Exercises the production `MainWindow._open_assistant_conversation` path and real Qt conversation windows with a real profile-scoped registry/store.
 - Uses a deterministic fake provider to verify simultaneous JARVIS/EDITH requests, one lazy shared service, isolated windows/transcripts, window reuse and fail-closed behavior after session deletion.
-- Conversation-window test commit `21126373f4e92bc04ff883b8e365182e1c2a3eca` and expanded workflow commit `5f5c921bff3d8301c9e64614f709813785022d44` passed run 51370784002. Expanded GitHub Actions run [51370784002](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51370784002) passed on Ubuntu and Windows: 95 tests per platform across P208.83 (1), P208.82 (3), P202 (13), P206 (3), P208.1 (11), P208.81 (5), P208.80 (6), P208.79 (8), P208.3 (29), and P208.10 (16); compileall passed. The initial attempt exposed a test assertion bug; corrected commit passed.
+- Conversation-window test commit `21126373f4e92bc04ff883b8e365182e1c2a3eca` and expanded workflow commit `e00bd62aaf8b76ce7e6094add3752017ece18f59` passed run 51370784002. Expanded GitHub Actions run [51370784002](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51370784002) passed on Ubuntu and Windows: 95 tests per platform across P208.83 (1), P208.82 (3), P202 (13), P206 (3), P208.1 (11), P208.81 (5), P208.80 (6), P208.79 (8), P208.3 (29), and P208.10 (16); compileall passed. The initial attempt exposed a test assertion bug; corrected commit passed.
 - Live provider, full MainWindow startup and owner-device acceptance remain separate.
 Upstream integration risk: P208.1 / PR #230 still reports `mergeable=false` against P208 / PR #228 despite its P202/P206 test fixes and passing CI. It is five commits behind the parent branch; no force-push or merge was performed. Reconcile this history before integrating the full stack.
 - See handoff/P208.83-parallel-assistant-conversations.md.

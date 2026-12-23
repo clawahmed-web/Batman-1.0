@@ -1,0 +1,254 @@
+"""Per-assistant operating-system resource capability policy.
+
+This is deliberately separate from :mod:`core.permissions`, which governs
+assistant-to-assistant data sharing. This module does not open files, launch
+apps, browse URLs, or call platform APIs. Trusted UI code records an explicit
+human decision here; resource adapters must call `authorize` immediately
+before performing the operation.
+
+Persistent grants are exact-resource and read-only. Mutations, link opening,
+and phone-app launches are one-operation approvals only. No decision means
+no access.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
+
+STORE_VERSION = 1
+ONE_TIME_TTL_SECONDS = 90.0
+MAX_ONE_TIME_GRANTS = 128
+
+_OPERATIONS = {
+    "file": frozenset({"read", "write", "delete"}),
+    "folder": frozenset({"list", "read", "write", "delete"}),
+    "link": frozenset({"open"}),
+    "phone_app": frozenset({"launch"}),
+}
+_PERSISTENT = frozenset({("file", "read"), ("folder", "list"), ("folder", "read")})
+_APP_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+
+
+def _resource_identity(resource_type: str, resource_id: str) -> str:
+    if not isinstance(resource_id, str) or not resource_id.strip():
+        raise ValueError("A specific resource identifier is required")
+    value = resource_id.strip()
+    if resource_type in {"file", "folder"}:
+        # resolve(strict=False) normalizes aliases and existing symlink targets;
+        # adapters must still re-check the final path at execution time to
+        # prevent TOCTOU/symlink races.
+        return str(Path(value).expanduser().resolve(strict=False))
+    if resource_type == "link":
+        parts = urlsplit(value)
+        if parts.scheme.lower() not in {"http", "https"} or not parts.hostname:
+            raise ValueError("Only explicit HTTP(S) links can be approved")
+        if parts.username or parts.password:
+            raise ValueError("Links containing embedded credentials are not supported")
+        host = parts.hostname.encode("idna").decode("ascii").lower()
+        port = parts.port
+        netloc = host if port is None or (parts.scheme.lower(), port) in {
+            ("http", 80), ("https", 443)
+        } else f"{host}:{port}"
+        return urlunsplit((parts.scheme.lower(), netloc, parts.path or "/", parts.query, ""))
+    if resource_type == "phone_app":
+        if not _APP_ID.fullmatch(value):
+            raise ValueError("Phone app identifier must be a package/app identifier")
+        return value
+    raise ValueError("Unsupported resource type")
+
+
+class ResourceCapabilityManager:
+    """Thread-safe, per-assistant, exact-resource capability grants."""
+
+    def __init__(self, store_path: Path, audit_path: Path | None = None,
+                 *, clock=time.monotonic):
+        self._store_path = Path(store_path)
+        self._audit_path = Path(audit_path) if audit_path else self._store_path.with_name(
+            "resource_capability_audit.jsonl"
+        )
+        self._clock = clock
+        self._lock = threading.RLock()
+        self._once: dict[tuple[str, str, str, str], float] = {}
+
+    @staticmethod
+    def _profile(profile_id: str) -> str:
+        if not isinstance(profile_id, str) or not profile_id.strip():
+            raise ValueError("A valid assistant profile is required")
+        # Validate against the app's current profile registry, not a model-supplied name.
+        from core.assistant_profiles import initialize_profiles
+        profiles = initialize_profiles()
+        if profile_id not in profiles:
+            raise ValueError("Unknown assistant profile")
+        return profile_id
+
+    @staticmethod
+    def _key(profile: str, resource_type: str, operation: str, identity: str) -> tuple[str, str, str, str]:
+        return profile, resource_type, operation, identity
+
+    def _audit(self, event: str, profile: str, resource_type: str, operation: str) -> None:
+        row = {
+            "at": datetime.now(timezone.utc).isoformat(),
+            "event": event,
+            "profile": profile,
+            "resource_type": resource_type,
+            "operation": operation,
+        }
+        try:
+            self._audit_path.parent.mkdir(parents=True, exist_ok=True)
+            with self._audit_path.open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+        except OSError:
+            # An audit write failure never converts a denial into an approval.
+            pass
+
+    def _read_store(self) -> list[dict]:
+        if not self._store_path.exists():
+            return []
+        try:
+            data = json.loads(self._store_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ValueError("Resource capability store is unreadable; persistent access is disabled") from exc
+        if (not isinstance(data, dict) or type(data.get("version")) is not int
+                or data.get("version") != STORE_VERSION or not isinstance(data.get("grants"), list)):
+            raise ValueError("Resource capability store has an unsupported format")
+        grants = []
+        for row in data["grants"]:
+            if not isinstance(row, dict):
+                continue
+            try:
+                profile = self._profile(row.get("profile"))
+                resource_type = row.get("resource_type")
+                operation = row.get("operation")
+                if resource_type not in _OPERATIONS or operation not in _OPERATIONS[resource_type]:
+                    continue
+                if (resource_type, operation) not in _PERSISTENT:
+                    continue
+                identity = _resource_identity(resource_type, row.get("resource_id"))
+            except (ValueError, TypeError):
+                continue
+            grants.append({
+                "profile": profile,
+                "resource_type": resource_type,
+                "operation": operation,
+                "resource_id": identity,
+                "created": str(row.get("created", "")),
+            })
+        return grants
+
+    def _write_store(self, grants: list[dict]) -> None:
+        self._store_path.parent.mkdir(parents=True, exist_ok=True)
+        temp = self._store_path.with_name(self._store_path.name + ".tmp")
+        try:
+            temp.write_text(json.dumps({"version": STORE_VERSION, "grants": grants},
+                                       indent=2, ensure_ascii=False), encoding="utf-8")
+            os.replace(temp, self._store_path)
+        finally:
+            if temp.exists():
+                temp.unlink()
+
+    def approve_once(self, profile_id: str, resource_type: str,
+                     operation: str, resource_id: str) -> None:
+        """Record one UI-approved operation. The next authorize() consumes it."""
+        profile = self._profile(profile_id)
+        if resource_type not in _OPERATIONS or operation not in _OPERATIONS[resource_type]:
+            raise ValueError("Unsupported resource operation")
+        identity = _resource_identity(resource_type, resource_id)
+        key = self._key(profile, resource_type, operation, identity)
+        with self._lock:
+            now = self._clock()
+            self._once = {k: expiry for k, expiry in self._once.items() if expiry > now}
+            if key not in self._once and len(self._once) >= MAX_ONE_TIME_GRANTS:
+                raise RuntimeError("Too many pending one-time resource approvals")
+            self._once[key] = now + ONE_TIME_TTL_SECONDS
+        self._audit("approved_once", profile, resource_type, operation)
+
+    def approve_always(self, profile_id: str, resource_type: str,
+                       operation: str, resource_id: str) -> None:
+        """Persist only exact-resource read/list grants; mutations are never persistent."""
+        profile = self._profile(profile_id)
+        if resource_type not in _OPERATIONS or operation not in _OPERATIONS[resource_type]:
+            raise ValueError("Unsupported resource operation")
+        if (resource_type, operation) not in _PERSISTENT:
+            raise ValueError("This resource operation is one-time approval only")
+        identity = _resource_identity(resource_type, resource_id)
+        with self._lock:
+            grants = self._read_store()
+            key = self._key(profile, resource_type, operation, identity)
+            if not any(self._key(row["profile"], row["resource_type"], row["operation"],
+                                 row["resource_id"]) == key for row in grants):
+                grants.append({
+                    "profile": profile,
+                    "resource_type": resource_type,
+                    "operation": operation,
+                    "resource_id": identity,
+                    "created": datetime.now(timezone.utc).isoformat(),
+                })
+                self._write_store(grants)
+        self._audit("approved_always", profile, resource_type, operation)
+
+    def authorize(self, profile_id: str, resource_type: str,
+                  operation: str, resource_id: str) -> bool:
+        """Default-deny check; one-time decisions are atomically consumed."""
+        try:
+            profile = self._profile(profile_id)
+            if resource_type not in _OPERATIONS or operation not in _OPERATIONS[resource_type]:
+                return False
+            identity = _resource_identity(resource_type, resource_id)
+        except (ValueError, TypeError):
+            return False
+        key = self._key(profile, resource_type, operation, identity)
+        with self._lock:
+            now = self._clock()
+            self._once = {k: expiry for k, expiry in self._once.items() if expiry > now}
+            if key in self._once:
+                self._once.pop(key, None)
+                self._audit("authorized_once", profile, resource_type, operation)
+                return True
+            try:
+                allowed = any(
+                    self._key(row["profile"], row["resource_type"], row["operation"],
+                              row["resource_id"]) == key
+                    for row in self._read_store()
+                )
+            except ValueError:
+                allowed = False
+        self._audit("authorized_persistent" if allowed else "denied", profile,
+                    resource_type, operation)
+        return allowed
+
+    def revoke(self, profile_id: str, resource_type: str,
+               operation: str, resource_id: str) -> bool:
+        profile = self._profile(profile_id)
+        if resource_type not in _OPERATIONS or operation not in _OPERATIONS[resource_type]:
+            raise ValueError("Unsupported resource operation")
+        identity = _resource_identity(resource_type, resource_id)
+        key = self._key(profile, resource_type, operation, identity)
+        with self._lock:
+            removed_once = self._once.pop(key, None) is not None
+            grants = self._read_store()
+            remaining = [
+                row for row in grants
+                if self._key(row["profile"], row["resource_type"], row["operation"],
+                             row["resource_id"]) != key
+            ]
+            removed_persistent = len(remaining) != len(grants)
+            if removed_persistent:
+                self._write_store(remaining)
+            removed = removed_once or removed_persistent
+        self._audit("revoked" if removed else "revoke_missing", profile,
+                    resource_type, operation)
+        return removed
+
+    def list_grants(self, profile_id: str | None = None) -> list[dict]:
+        with self._lock:
+            grants = self._read_store()
+            if profile_id is None:
+                return [dict(row) for row in grants]
+            profile = self._profile(profile_id)
+            return [dict(row) for row in grants if row["profile"] == profile]
