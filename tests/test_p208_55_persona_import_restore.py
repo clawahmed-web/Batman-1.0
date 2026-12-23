@@ -64,13 +64,14 @@ class PersonaImportRestoreTests(unittest.TestCase):
             "🧩" * 240,
             "",
         )
+        unicode_export = self.source_dir / "unicode-persona.json"
         exported = export_saved_persona(
-            persona.id, self.source,
+            persona.id, unicode_export,
             persona_getter=lambda key: persona,
             managed_root=self.config,
         )
         self.assertGreater(exported.bytes_written, 16 * 1024)
-        result = import_saved_persona_export(self.source)
+        result = import_saved_persona_export(unicode_export)
         self.assertEqual(result.persona, persona)
 
     def test_duplicate_identity_is_refused_without_overwriting_existing_persona(self):
