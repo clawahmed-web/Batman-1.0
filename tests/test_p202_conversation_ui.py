@@ -35,7 +35,8 @@ class ConversationUiIntegrationTests(unittest.TestCase):
     def test_hub_scopes_listing_and_deletion_to_selected_profile(self):
         text = source("app/gui/assistant_conversations.py")
         self.assertIn("list_sessions(profile_id=profile_id)", text)
-        self.assertIn("delete(session.session_id, profile_id=session.profile_id)", text)
+        normalized = " ".join(text.split())
+        self.assertIn("delete( session.session_id, profile_id=session.profile_id )", normalized)
         self.assertIn("QMessageBox.StandardButton.Yes", text)
 
     def test_main_window_exposes_accessible_conversation_entry_point(self):
