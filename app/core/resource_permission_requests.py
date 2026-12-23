@@ -169,6 +169,7 @@ class ResourcePermissionBroker:
         while True:
             expired = None
             failed = None
+            cleanup_timer = None
             with self._lock:
                 if self._transitioning:
                     return
@@ -182,6 +183,7 @@ class ResourcePermissionBroker:
                     for request_id, candidate in tuple(self._pending.items()):
                         if self._clock() - candidate.created_at > REQUEST_TIMEOUT_SECONDS:
                             self._pending.pop(request_id, None)
+                            cleanup_timer = self._timers.pop(request_id, None)
                             expired = candidate
                             break
                         self._active_id = request_id
@@ -192,6 +194,7 @@ class ResourcePermissionBroker:
                 if item is not None:
                     if self._clock() - item.created_at > REQUEST_TIMEOUT_SECONDS:
                         self._pending.pop(item.request_id, None)
+                        cleanup_timer = self._timers.pop(item.request_id, None)
                         self._active_id = self._displayed_id = ""
                         expired = item
                     else:
@@ -206,8 +209,14 @@ class ResourcePermissionBroker:
                             return
                         except Exception:
                             self._pending.pop(item.request_id, None)
+                            cleanup_timer = self._timers.pop(item.request_id, None)
                             self._active_id = self._displayed_id = ""
                             failed = item
+            if cleanup_timer is not None:
+                try:
+                    cleanup_timer.cancel()
+                except Exception:
+                    pass
             if expired is not None:
                 self._cancel(expired)
                 self._log("Resource permission request expired; operation denied.")
