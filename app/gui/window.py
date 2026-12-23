@@ -1730,7 +1730,8 @@ class MainWindow(QMainWindow):
         retry_button.setEnabled(False)\r
 \r
         snapshot_keys = (\r
-            "profile_id", "journal_path", "journal_state", "quarantine_path",\r
+            "profile_id", "journal_path", "journal_fingerprint", "journal_state", "quarantine_path",\r
+            "archive_verified_count", "archive_missing_count", "archive_ambiguous_count",
             "quarantine_status", "archive_evidence_status",\r
             "archived_conversation_count", "registry_present",\r
         )\r
@@ -1799,7 +1800,10 @@ class MainWindow(QMainWindow):
                     archive_store=fresh_archive_store,\r
                     avatar_store=fresh_avatar_store,\r
                 )\r
-                if not lifecycle.recover_pending_cleanup(selected["profile_id"]):\r
+                if not lifecycle.recover_pending_cleanup(\r
+                    selected["profile_id"],\r
+                    expected_journal_fingerprint=fresh_item["journal_fingerprint"],\r
+                ):\r
                     raise RuntimeError("The guarded recovery service found no pending cleanup to complete.")\r
             except Exception as exc:\r
                 QMessageBox.warning(\r
