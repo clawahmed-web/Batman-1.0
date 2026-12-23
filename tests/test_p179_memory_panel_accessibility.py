@@ -53,7 +53,8 @@ class MemoryPanelAccessibilityTests(unittest.TestCase):
         self.assertIn("rows = snapshot['facts']", source)
         self.assertIn("sessions = snapshot['sessions']", source)
         forget = ast.unparse(method("_forget"))
-        self.assertIn("forget(key, category)", forget)
+        self.assertIn("delete_reviewed_memory_fact(profile_id, category, key, fingerprint)", forget)
+        self.assertIn("QMessageBox.question", forget)
 
 
 if __name__ == "__main__":
