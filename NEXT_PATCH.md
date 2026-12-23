@@ -4,6 +4,8 @@ Branch: `qa/p208-83-parallel-assistant-conversations`, stacked on P208.82 / PR #
 
 # Next patch after P208.83
 
+**Preflight blocker:** Upstream integration risk: P208.1 / PR #230 still reports `mergeable=false` against P208 / PR #228 despite its P202/P206 test fixes and passing CI. It is five commits behind the parent branch; no force-push or merge was performed. Reconcile this history before integrating the full stack.
+
 P208.84: audit and implement a distinct OS-resource capability permission layer for file, folder, link and phone-app access. Do not extend or reinterpret P030 `core.permissions`: it is assistant-to-assistant data-sharing consent, and P031 AgentHub explicitly does not grant filesystem, device or network access. Start by inventorying existing file/link/app adapters and defining exact resource identifiers, per-assistant scope, one-time/persistent grant rules, revocation, audit, timeout, cancellation and default-deny behavior. Only connect real platform handlers that exist; unsupported phone-app actions must remain unavailable rather than simulated. Use temporary roots and stubbed external handlers in CI. Then audit Persona Library and Avatar Creator end-to-end, including independent selection and persistence. Do not start Autonomous Self-Development Engine until the interface is complete and explicitly accepted.
 
 # Current patch — P208.82
