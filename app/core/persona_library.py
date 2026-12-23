@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import stat
 import tempfile
 import unicodedata
 from dataclasses import asdict, dataclass
@@ -170,6 +171,19 @@ def import_persona_record(persona: SavedPersona) -> SavedPersona:
     """
     assert_isolated_install()
     with _LOCK:
+        store_path = _store_path()
+        absolute = Path(os.path.abspath(store_path))
+        current = Path(absolute.anchor)
+        for part in absolute.parts[1:]:
+            current = current / part
+            try:
+                info = current.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError as exc:
+                raise ValueError("Persona library path could not be inspected safely") from exc
+            if stat.S_ISLNK(info.st_mode):
+                raise ValueError("Persona library cannot be restored through a symbolic link")
         candidate = _validate_persona(persona)
         personas = _read_store(for_write=True)
         if candidate.id in personas:
