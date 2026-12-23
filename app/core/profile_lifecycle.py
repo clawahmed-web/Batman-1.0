@@ -41,6 +41,24 @@ def _entry_size(path: Path) -> int:
     return info.st_size if stat.S_ISREG(info.st_mode) else 0
 
 
+def _safe_tree_size(path: Path) -> int:
+    """Measure an owned backup tree without following links or special files."""
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return 0
+    if stat.S_ISLNK(info.st_mode):
+        raise ValueError("Avatar backup storage contains a symlink")
+    if stat.S_ISREG(info.st_mode):
+        return info.st_size
+    if not stat.S_ISDIR(info.st_mode):
+        raise ValueError("Avatar backup storage contains an unsupported filesystem entry")
+    total = 0
+    for child in path.iterdir():
+        total += _safe_tree_size(child)
+    return total
+
+
 def _remove_path(path: Path) -> None:
     if path.is_symlink() or path.is_file():
         path.unlink()
@@ -105,6 +123,11 @@ class AssistantProfileLifecycle:
         backup = self.session_store._backup_path(profile_id)
         legacy_backup = self.session_store._legacy_backup_path(profile_id)
         avatar_dir = self.avatar_store.profile_dir(profile_id)
+        avatar_backup_dir = self.avatar_store.root / ".backups" / profile_id
+        avatar_backups_present = _entry_exists(avatar_backup_dir)
+        avatar_backup_bytes = (
+            _safe_tree_size(avatar_backup_dir) if avatar_backups_present else 0
+        )
         return {
             "profile_id": profile_id,
             "display_name": profile.display_name,
@@ -130,6 +153,9 @@ class AssistantProfileLifecycle:
                 _entry_size(legacy_backup) if legacy_backup != backup else 0
             ),
             "avatar_data_present": _entry_exists(avatar_dir),
+            "avatar_backup_present": avatar_backups_present,
+            "avatar_backup_path": str(avatar_backup_dir) if avatar_backups_present else None,
+            "avatar_backup_bytes": avatar_backup_bytes,
             "avatar_data_bytes": sum(
                 item.stat().st_size for item in avatar_dir.rglob("*")
                 if item.is_file() and not item.is_symlink()
@@ -163,6 +189,10 @@ class AssistantProfileLifecycle:
         active response workers, or selected runtime bindings. tasks_disposed
         must confirm delegated work is stopped and any retained task history has
         been exported or otherwise explicitly retained by the caller.
+        backups_disposed receives both conversation recovery snapshots and the
+        profile's VRM backup directory. VRM backups are never moved into the
+        active-avatar quarantine or deleted by this service; callers must retain,
+        export, or explicitly disposition them before profile removal.
         """
         if not isinstance(profile_id, str) or not _PROFILE_ID.fullmatch(profile_id):
             raise ValueError("Invalid assistant profile ID")
@@ -190,10 +220,17 @@ class AssistantProfileLifecycle:
                 raise RuntimeError("Assistant windows or response workers are still active")
             if tasks_disposed(profile_id) is not True:
                 raise RuntimeError("Delegated tasks are active or task history has no approved disposition")
+            avatar_backup_dir = self.avatar_store.root / ".backups" / profile_id
+            if _entry_exists(avatar_backup_dir):
+                # Fail closed for symlinks, special files and malformed backup trees.
+                # The directory is intentionally never included in avatar quarantine:
+                # removing a profile must not silently destroy its restorable VRMs.
+                _safe_tree_size(avatar_backup_dir)
             backup_paths = tuple(dict.fromkeys(
                 path for path in (
                     self.session_store._backup_path(profile_id),
                     self.session_store._legacy_backup_path(profile_id),
+                    avatar_backup_dir,
                 )
                 if _entry_exists(path)
             ))
