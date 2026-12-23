@@ -2496,7 +2496,7 @@ class MemoryOverlay(_HudOverlay):
         before = self.geometry()
         self._clear_layout()
 
-        from memory.memory_manager import all_entries_for_ui, memory_path_for_profile
+        from memory.memory_manager import all_entries_for_ui, memory_path_for_profile_readonly
         from core.runtime_identity import runtime_profile
         profile = runtime_profile()
 
@@ -2513,7 +2513,7 @@ class MemoryOverlay(_HudOverlay):
 
         rows = all_entries_for_ui()
 
-        store = memory_path_for_profile(profile.id)
+        store = memory_path_for_profile_readonly(profile.id)
         cap = QLabel(f"{len(rows)} stored facts — newest first. "
                      f"Nothing here is sent anywhere; it lives in "
                      f"{store.relative_to(store.parents[2]).as_posix()} on this machine.")
@@ -2625,10 +2625,10 @@ class MemoryOverlay(_HudOverlay):
         QTimer.singleShot(0, lambda g=before: self._settle(g))
 
     def _export_memory(self, profile_id: str, display_name: str):
-        from memory.memory_manager import memory_path_for_profile
+        from memory.memory_manager import memory_path_for_profile_readonly
         from core.memory_export import export_memory_file, MemoryExportError
 
-        source = memory_path_for_profile(profile_id)
+        source = memory_path_for_profile_readonly(profile_id)
         suggested = f"batman-memory-{profile_id}.json"
         destination, _ = QFileDialog.getSaveFileName(
             self, f"Export {display_name} memory", str(source.parent / suggested),
