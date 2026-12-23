@@ -1,6 +1,6 @@
 # Current patch — P208.86
 
-Branch: `qa/p208-86-resource-permission-manager`, stacked on P208.85 / PR #327. Adds a distinct persistent OS-resource grant manager and strict fail-closed store validation. Exact-head Ubuntu/Windows CI run 51382097145 is pending. It includes P173 provider accessibility, automatic 90-second request expiry, real Qt permission manager tests, and expanded Persona Library/Avatar Studio UI/archive integration suites. Use the completed job logs for the actual pass/skip counts; do not infer them from the workflow list. See handoff/P208.86-resource-permission-manager.md.
+Branch: `qa/p208-86-resource-permission-manager`, stacked on P208.85 / PR #327. Adds a distinct persistent OS-resource grant manager and strict fail-closed store validation. Exact-head Ubuntu/Windows CI run 51383005003 is pending after the P208.85 parent-branch reconciliation. It includes P173 provider accessibility, automatic 90-second request expiry, real Qt permission manager tests, and expanded Persona Library/Avatar Studio UI/archive integration suites. Use the completed job logs for the actual pass/skip counts; do not infer them from the workflow list. See handoff/P208.86-resource-permission-manager.md.
 
 # Next patch after P208.86
 
