@@ -54,8 +54,12 @@ class ConversationUiIntegrationTests(unittest.TestCase):
 
     def test_conversation_hub_uses_profile_isolated_disk_store_and_restores_sessions(self):
         text = source("app/gui/window.py")
-        self.assertIn('AssistantSessionStore(data("conversations"))', text)
+        self.assertIn("storage_settings.conversation_root", text)
+        self.assertIn("quota_manager=self._assistant_storage_quota_manager", text)
+        self.assertIn("backup_directory=storage_settings.backup_root", text)
+        self.assertIn("backup_quota_manager=self._assistant_backup_quota_manager", text)
         self.assertIn("restore_profiles=tuple(profiles)", text)
+        self.assertIn("session_store.recovered_profiles", text)
 
     def test_main_window_exposes_accessible_conversation_entry_point(self):
         text = source("app/gui/window.py")
