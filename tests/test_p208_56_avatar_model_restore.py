@@ -48,6 +48,10 @@ class AvatarModelRestoreTests(unittest.TestCase):
         self.assertEqual(self.source.read_bytes(), original)
         self.assertEqual(self.store.metadata("jarvis")["sha256"], result["sha256"])
 
+    def test_listing_backups_without_any_history_does_not_create_storage(self):
+        self.assertEqual(list_avatar_model_backups("jarvis", avatar_store=self.store), [])
+        self.assertFalse(self.store.root.exists())
+
     def test_existing_model_requires_explicit_replace(self):
         old = valid_vrm(1)
         self.store.save("jarvis", old)
