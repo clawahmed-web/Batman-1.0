@@ -1690,6 +1690,7 @@ class MainWindow(QMainWindow):
                 evidence_summary,
                 item["quarantine_status"],
                 item["review_status"],
+                item.get("recommended_action", "manual_review"),
             )
             for column, value in enumerate(values):
                 cell = QTableWidgetItem(value)
@@ -1714,6 +1715,9 @@ class MainWindow(QMainWindow):
                 f"Archive evidence issue: {item['archive_evidence_problem'] or 'none detected'}\n"
                 f"Quarantine path: {item['quarantine_path'] or 'not safely available'}\n"
                 f"Quarantine status: {item['quarantine_status']}\n"
+                f"Cleanup capability: {item.get('cleanup_capability', 'unknown')}\n"
+                f"Recommended next step: {item.get('recommended_action', 'manual_review')}\n"
+                f"Guidance: {item.get('recommended_action_detail', 'Manual review required.')}\n"
                 f"Validation issue: {item['problem'] or 'none detected'}\n"
                 f"Review classification: {item['review_status']}"
             )
