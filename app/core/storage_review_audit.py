@@ -6,6 +6,9 @@ is never presented as a complete total.
 """
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 from .assistant_memory_roots import build_assistant_memory_roots
 from .profile_storage_roots import build_profile_persona_avatar_roots
 from .task_storage_roots import build_desktop_task_storage_roots
@@ -40,10 +43,15 @@ def build_storage_review_roots(
         if not path:
             continue
         quota = getattr(settings, quota_attr, None)
+        inherited = False
+        if not quota and root_id in {"archive", "backups"}:
+            quota = getattr(settings, "conversation_quota_bytes", None)
+            inherited = quota is not None
+        display_label = f"{label} (inherits Conversations quota)" if inherited else label
         roots.append(StorageRootSpec(
             root_id=root_id,
-            label=label,
-            path=path,
+            label=display_label,
+            path=Path(os.path.abspath(Path(path).expanduser())),
             quota_bytes=quota,
             warning_ratio=warning_ratio,
             kind="directory",
