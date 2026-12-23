@@ -887,6 +887,6 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - The service reports exact measured bytes, quota, remaining capacity, warning threshold and full state without creating settings or memory files during a read.
 - Integrated quota admission into `memory_manager.save_memory`, covering fact updates, session summaries and explicit deletes that persist a smaller file. Admission reserves only net growth; a rejected write preserves the original file. Shrinking a file remains allowed when usage is already above a lowered quota.
 - MemoryOverlay now displays usage/quota/remaining space and offers a per-assistant MB quota editor. Changing a quota never trims or deletes existing data.
-- Added ten focused tests for default read-only behavior, per-profile isolation, warning/usage reporting, exact boundary, over-quota rejection, quota reduction, manual shrink, corrupt settings and session writes.
+- Added eleven focused tests for default read-only behavior, per-profile isolation, warning/usage reporting, exact boundary, over-quota rejection, quota reduction, manual shrink, corrupt settings and session writes.
 - Extended the inherited Ubuntu workflow to compile the app/tests and run P208.51 before P208.50 and earlier memory/storage regressions. Exact-head CI is pending; no local or Windows acceptance is claimed.
 - Branch: `qa/p208-51-assistant-memory-quota`, stacked on `qa/p208-50-assistant-memory-review` / PR #286.
