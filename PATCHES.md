@@ -4,7 +4,7 @@
 - Removes silent truncation of saved facts at 380 characters and removes automatic pruning of session summaries to the newest three entries.
 - Session summaries use the same capacity guard; failed shutdown-summary writes restore the captured session log for retry.
 - The save-memory tool now returns an explicit `not_saved` response and user-visible reason on capacity refusal.
-- Adds eight focused tests and a dedicated workflow for P208.48, P208.47, P208.46 and P179 regressions.
+- Adds eight focused tests and a extended P208.47 workflow for P208.48, P208.47, P208.46 and P179 regressions.
 - Exact-head CI pending. Memory export, configurable memory quota and full review/delete controls remain follow-up work.
 
 
@@ -1153,7 +1153,7 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 
 ## P097 — linked-assistant deletion impact disclosure (20 December 2026)
 - **Merged:** Persona deletion now identifies all linked assistant profiles before asking for confirmation.
-- PR #84 merged as `c9ab25dc715c1e06c171256cccb930e07a0f3c6b`; exact-head dedicated workflow `50631088158` passed on Ubuntu and Windows, including three repetitions of the P097/P096/P095/P094 focused suites.
+- PR #84 merged as `c9ab25dc715c1e06c171256cccb930e07a0f3c6b`; exact-head extended P208.47 workflow `50631088158` passed on Ubuntu and Windows, including three repetitions of the P097/P096/P095/P094 focused suites.
 - Deletion does not rewrite assistant profiles. Their copied instructions remain the fallback when the library entry is gone.
 - No owner-device visual acceptance is claimed.
 
