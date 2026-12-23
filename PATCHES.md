@@ -2128,4 +2128,4 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added strict read-only memory review snapshots for the selected profile, including all saved facts and complete session history. Invalid JSON, malformed categories, and malformed sessions fail closed.
 - Added fingerprint-checked manual deletion of one fact or one session summary. The operation verifies the exact item has not changed since review, then preserves all unrelated memory.
 - Updated MemoryOverlay with session-history review, per-item confirmation, safe refresh, and HTML escaping of stored content.
-- Added eleven regression tests and included them in the inherited memory/storage CI workflow. Exact-head CI pending.
+- Added twelve regression tests and included them in the inherited memory/storage CI workflow. Exact-head CI pending.
