@@ -26,3 +26,11 @@ Use CONTENTS_CHECKLIST.md as the canonical file-level manifest. Compare remote g
 ## P208 continuation verification — 2026-12-23
 
 P208 branch `qa/p208-explicit-local-session-store`, PR #228. Corrected inherited test commit `88b66626457e338b66f9a7653fe2e92a66ef7951` passed run 51370461392 on Ubuntu and Windows: compileall and 54 session/persistence regression tests, repeated three times per platform. P202's profile-scoped delete source assertion now tolerates multiline formatting; P206's AST comprehension now references the bound class variable. No runtime source changed in this repair. Exact blob hashes are in the P208 section of `CONTENTS_CHECKLIST.md`.
+
+## P208.1 continuation verification — 2026-12-23
+
+- Active branch `qa/p208-1-session-store-validation`, Draft PR #230 stacked on P208 / PR #228.
+- Corrected test/code commit `37fa50b6541abe1ed9a50d3c4373c448c5b48a9c` passed P208.1 workflow run 51370642818 on Ubuntu and Windows: compileall and 59 tests repeated three times per platform.
+- The inherited P208 workflow run 51370644095 also passed on both platforms.
+- P202 whitespace assertion and P206 AST comprehension repairs were carried forward from P208; the initial failures remain in history and are documented in `handoff/P208-inherited-test-repair.md`.
+- Exact source/workflow/handoff blob hashes are recorded in the P208.1 section of `CONTENTS_CHECKLIST.md`.
