@@ -131,7 +131,19 @@ def export_saved_persona(
     except (KeyError, OSError, ValueError, TypeError) as exc:
         raise ProfileAssetExportError("The selected saved Persona could not be read safely") from exc
     expected = {"id", "name", "instructions", "description", "source_preset_id"}
-    if not isinstance(record, dict) or set(record) != expected or record.get("id") != persona_id:
+    if (
+        not isinstance(record, dict)
+        or set(record) != expected
+        or record.get("id") != persona_id
+        or not isinstance(record.get("name"), str)
+        or not 1 <= len(record["name"].strip()) <= 64
+        or not isinstance(record.get("instructions"), str)
+        or not 1 <= len(record["instructions"].strip()) <= 4000
+        or not isinstance(record.get("description"), str)
+        or len(record["description"]) > 240
+        or not isinstance(record.get("source_preset_id"), str)
+        or len(record["source_preset_id"]) > 64
+    ):
         raise ProfileAssetExportError("Saved Persona identity or schema validation failed")
     payload = json.dumps(
         {"format": "batman.saved-persona.v1", "persona": record},
@@ -148,6 +160,7 @@ def export_avatar_model(
     destination,
     *,
     avatar_store=None,
+    managed_root=None,
 ) -> ProfileAssetExportResult:
     """Export one installed VRM after model, owner metadata and digest validation."""
     if not isinstance(profile_id, str) or not profile_id:
@@ -156,7 +169,10 @@ def export_avatar_model(
         from core.avatar_model_store import AvatarModelStore
         avatar_store = AvatarModelStore()
     root = Path(os.path.abspath(Path(avatar_store.root).expanduser()))
-    target = _validate_destination(destination, suffix=".vrm", managed_root=root)
+    if managed_root is None:
+        managed_root = root.parent.parent
+    managed_root = Path(os.path.abspath(Path(managed_root).expanduser()))
+    target = _validate_destination(destination, suffix=".vrm", managed_root=managed_root)
 
     try:
         model_path = Path(avatar_store.path_for(profile_id))
