@@ -1,3 +1,6 @@
+## P208.86 → P208.87 architecture finding — 23 December 2026
+Source audit found that the primary action dispatch path has no trusted assistant profile identity: `action_loader._CTX_KEYS` excludes profile_id and main Live execution passes only player/speak/response/session_memory. The separate assistant conversation service intentionally has no tools. Do not wire per-assistant OS permissions until P208.87 propagates a runtime-owned identity through action dispatch and proves concurrent profile isolation. P208.88 then integrates read/list adapters. See NEXT_PATCH.md and handoff/P208.86-resource-grant-manager.md.
+
 ## P208.86 — Persistent OS-resource grant manager
 - Branch: `qa/p208-86-resource-grant-manager`, stacked on P208.85 / PR #327.
 - Adds a dedicated DEVICE ACCESS panel to inspect persistent exact-resource file/folder read/list grants, showing assistant identity, operation and full canonical target.
