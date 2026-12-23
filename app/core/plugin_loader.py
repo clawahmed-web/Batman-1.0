@@ -117,7 +117,8 @@ class PluginRegistry:
         return rec.scheduling if rec else None
 
     # -- called by main.py from _execute_tool's else branch --
-    def run(self, name: str, parameters: dict, player=None, session_memory=None,\n            profile_id=None) -> str:
+    def run(self, name: str, parameters: dict, player=None, session_memory=None,
+            profile_id=None) -> str:
         rec = self._plugins.get(name)
         if rec is None or not rec.valid:
             return f"Plugin '{name}' is not available."
