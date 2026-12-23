@@ -1,3 +1,10 @@
+## Current continuation — P208.86
+- Branch: `qa/p208-86-resource-permission-manager`, stacked on P208.85 / PR #327.
+- Added resource grant inventory/revoke API, real Qt manager overlay and separate Quick Drawer entry.
+- Corrupt/stale grant stores fail closed and are not rewritten. One-time approvals are excluded from persistent inventory.
+- No OS resource adapters are connected. CI pending.
+- See handoff/P208.86-resource-permission-manager.md.
+
 ## Current continuation — P208.85
 - Branch: `qa/p208-85-resource-permission-ui`, stacked on P208.84 / PR #326.
 - Added `core.resource_permission_requests`, `ResourcePermissionBanner`, thread-safe UI facade signals and MainWindow/runtime binding.
