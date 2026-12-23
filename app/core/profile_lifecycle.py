@@ -425,6 +425,17 @@ class AssistantProfileLifecycle:
                 record = json.loads(journal_bytes.decode("utf-8"))
             except (OSError, UnicodeError, json.JSONDecodeError) as exc:
                 raise RuntimeError("Profile-removal recovery journal is unreadable") from exc
+            journal_chain = directory_chain_snapshot(journal.parent)
+            try:
+                journal_info = journal.lstat()
+            except OSError as exc:
+                raise RuntimeError("Profile-removal recovery journal changed after read") from exc
+            if (
+                journal_chain is None
+                or not directory_chain_unchanged(journal.parent, journal_chain)
+                or not stat.S_ISREG(journal_info.st_mode)
+            ):
+                raise RuntimeError("Profile-removal recovery journal path is unsafe")
             if (
                 not isinstance(record, dict)
                 or type(record.get("schema_version")) is not int
@@ -479,5 +490,13 @@ class AssistantProfileLifecycle:
                     _remove_path(quarantine)
                     if not directory_chain_unchanged(root, root_chain):
                         raise RuntimeError("Avatar cleanup root changed during deletion")
+            latest_journal_info = journal.lstat()
+            if (
+                not directory_chain_unchanged(journal.parent, journal_chain)
+                or not stat.S_ISREG(latest_journal_info.st_mode)
+                or latest_journal_info.st_dev != journal_info.st_dev
+                or latest_journal_info.st_ino != journal_info.st_ino
+            ):
+                raise RuntimeError("Profile-removal recovery journal changed before removal")
             journal.unlink()
             return True
