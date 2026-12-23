@@ -149,6 +149,18 @@ class MemoryRetentionTests(unittest.TestCase):
 
             self.assertEqual(target.read_bytes(), original)
 
+    def test_update_refuses_malformed_existing_category_without_overwrite(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "long_term.json"
+            original = b'{"notes": ["legacy data that must be reviewed"]}'
+            target.write_bytes(original)
+
+            with patch.object(memory_manager, "_profile_memory_path", return_value=target):
+                with self.assertRaises(memory_manager.MemoryStoreReadError):
+                    memory_manager.update_memory({"notes": {"new_fact": {"value": "must not replace"}}})
+
+            self.assertEqual(target.read_bytes(), original)
+
     def test_capacity_error_exposes_actionable_non_destructive_message(self):
         error = memory_manager.MemoryCapacityError(250, 100)
         self.assertIn("250", str(error))
