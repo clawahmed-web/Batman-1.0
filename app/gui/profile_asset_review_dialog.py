@@ -32,6 +32,7 @@ class ProfileAssetReviewDialog(QDialog):
         super().__init__(parent)
         self._config_root = Path(config_root) if config_root is not None else config_dir()
         self.setWindowTitle("BATMAN — Assistant Asset Review")
+        self.setAccessibleName("BATMAN assistant asset review dialog")
         self.setMinimumSize(680, 560)
         self.resize(820, 700)
 
@@ -52,9 +53,13 @@ class ProfileAssetReviewDialog(QDialog):
 
         self._list = QListWidget()
         self._list.setAccessibleName("Read-only assistant profile Persona and avatar asset inventory")
+        self._list.setAccessibleDescription(
+            "Use the arrow keys to inspect inventory entries. This list is read-only; actions are available in the tab order below."
+        )
         layout.addWidget(self._list, 1)
 
         self._export_persona = QPushButton("EXPORT ONE SAVED PERSONA")
+        self._export_persona.setAccessibleName("Export one saved Persona")
         self._export_persona.setAccessibleDescription(
             "Choose one saved Persona and export its validated record to a new JSON file."
         )
@@ -62,6 +67,7 @@ class ProfileAssetReviewDialog(QDialog):
         layout.addWidget(self._export_persona)
 
         self._import_persona = QPushButton("IMPORT SAVED PERSONA JSON")
+        self._import_persona.setAccessibleName("Import saved Persona JSON")
         self._import_persona.setAccessibleDescription(
             "Restore one versioned Persona export without replacing any existing saved Persona."
         )
@@ -69,6 +75,7 @@ class ProfileAssetReviewDialog(QDialog):
         layout.addWidget(self._import_persona)
 
         self._export_avatar = QPushButton("EXPORT ONE ASSISTANT AVATAR MODEL")
+        self._export_avatar.setAccessibleName("Export one assistant avatar model")
         self._export_avatar.setAccessibleDescription(
             "Choose one assistant with an installed VRM model and export a validated copy."
         )
@@ -76,6 +83,7 @@ class ProfileAssetReviewDialog(QDialog):
         layout.addWidget(self._export_avatar)
 
         self._import_avatar = QPushButton("IMPORT VRM MODEL FOR ASSISTANT")
+        self._import_avatar.setAccessibleName("Import VRM model for assistant")
         self._import_avatar.setAccessibleDescription(
             "Import one validated VRM model. Replacing an existing model requires a separate confirmation and retains a backup."
         )
@@ -83,6 +91,7 @@ class ProfileAssetReviewDialog(QDialog):
         layout.addWidget(self._import_avatar)
 
         self._restore_avatar = QPushButton("RESTORE AVATAR MODEL BACKUP")
+        self._restore_avatar.setAccessibleName("Restore avatar model backup")
         self._restore_avatar.setAccessibleDescription(
             "Choose a verified backup belonging to one assistant and restore it without deleting other backups."
         )
@@ -90,6 +99,7 @@ class ProfileAssetReviewDialog(QDialog):
         layout.addWidget(self._restore_avatar)
 
         self._review_avatar_archive = QPushButton("REVIEW RETAINED AVATAR BACKUPS")
+        self._review_avatar_archive.setAccessibleName("Review retained avatar backups")
         self._review_avatar_archive.setAccessibleDescription(
             "Review verified VRM backups for active and removed assistants, export a selected backup, "
             "or restore it only to its original assistant identity."
@@ -98,6 +108,7 @@ class ProfileAssetReviewDialog(QDialog):
         layout.addWidget(self._review_avatar_archive)
 
         self._refresh = QPushButton("REFRESH ASSET INVENTORY")
+        self._refresh.setAccessibleName("Refresh asset inventory")
         self._refresh.setAccessibleDescription(
             "Re-scan assistant profile, Persona and avatar files without changing them."
         )
@@ -105,8 +116,20 @@ class ProfileAssetReviewDialog(QDialog):
         layout.addWidget(self._refresh)
 
         close = QPushButton("CLOSE")
+        close.setAccessibleName("Close assistant asset review")
+        close.setAccessibleDescription("Close this review dialog without changing any assets.")
         close.clicked.connect(self.accept)
         layout.addWidget(close)
+
+        # Keep keyboard traversal deterministic and aligned with the visual action order.
+        self.setTabOrder(self._list, self._export_persona)
+        self.setTabOrder(self._export_persona, self._import_persona)
+        self.setTabOrder(self._import_persona, self._export_avatar)
+        self.setTabOrder(self._export_avatar, self._import_avatar)
+        self.setTabOrder(self._import_avatar, self._restore_avatar)
+        self.setTabOrder(self._restore_avatar, self._review_avatar_archive)
+        self.setTabOrder(self._review_avatar_archive, self._refresh)
+        self.setTabOrder(self._refresh, close)
         self.refresh()
 
     def _show_export_error(self, title: str, error: Exception) -> None:
