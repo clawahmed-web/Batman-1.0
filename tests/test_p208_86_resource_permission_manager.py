@@ -50,7 +50,7 @@ class ResourcePermissionManagerUiTests(unittest.TestCase):
                 revoked,
                 [("jarvis", "file", "read", "/tmp/private-report.txt")],
             )
-            self.assertIn("Revoked", overlay.status_label.text())
+            self.assertIn("revoked", overlay.status_label.text().casefold())
             labels = [label.text().lower() for label in overlay.findChildren(QLabel)]
             self.assertTrue(any("no persistent" in label for label in labels))
             self.assertTrue(any("temporary approvals" in label for label in labels))
