@@ -134,6 +134,13 @@ class StorageReviewDialog(QDialog):
         dialog.exec()
         self._refresh_usage()
 
+    def _open_profile_asset_review(self) -> None:
+        from gui.profile_asset_review_dialog import ProfileAssetReviewDialog
+
+        dialog = ProfileAssetReviewDialog(parent=self)
+        dialog.exec()
+        self._refresh_usage()
+
     def _estimated_size(self, session) -> int:
         row = self._encoder._encode(session, session.profile_id)
         # A deleted session is removed from both the live snapshot and its
