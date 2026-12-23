@@ -204,17 +204,17 @@ Branch: `qa/p208-86-resource-permission-manager`; Draft PR #328, stacked on P208
 | YES | `app/gui/window.py` | `c2e7c7a9416acad0a27ca2fa4cd297e0e5121e20` |
 | YES | `tests/test_p208_84_resource_capabilities.py` | `796c8bc600c15b351f9f8796512b2e476ddbe5cb` |
 | YES | `tests/test_p208_86_resource_permission_manager.py` | `988e563bf0c386a25901d12ce9453451314c77bb` |
-| YES | `.github/workflows/p208-86-resource-permission-manager.yml` | `ead3be71ca484035ee65ce13eac5a34421ebf6e6` |
-| YES | `handoff/P208.86-resource-permission-manager.md` | `d87d69f719e95b6a0ef1c887593e8ba6ef92d1d7` |
+| YES | `.github/workflows/p208-86-resource-permission-manager.yml` | `0c2de279f2e7160f79091ad4485ac8808721ae2a` |
+| YES | `handoff/P208.86-resource-permission-manager.md` | `a7ba6749389efe30d07a869726c5b3e6c780cfcc` |
 | YES | `handoff/IMPORT-VERIFICATION.md` | `ddca522f2e611e8e549e23cb3208910ee7d16007` |
 | YES | `handoff/P208.43-result-share-pagination.md` | `8e1c81053add1fcd6f93ac69e5982a9378f99500` |
 | YES | `handoff/P208.44-streamed-task-history-export.md` | `b7be07b9ac128b059666eb227d3855d87d84bda9` |
 | YES | `handoff/P208.45-streamed-share-audit-export.md` | `9b7324174d132b75e43d8e9f0711308d9968d8d4` |
-| YES | `README.md` | `144fd75ade4b54a55d17bf3e70d2e8cc33f53731` |
-| YES | `HANDOFF.md` | `e5167a8a4a8101c3296e544df5fb8b203fbaee90` |
-| YES | `PATCHES.md` | `24669698a4a53decad2dadfb039f26ebca5097b0` |
-| YES | `NEXT_PATCH.md` | `0e8ddb7aa47058468a206ad28d20d1c9b581909f` |
-| YES | `PROJECT_STATUS.md` | `9c8f61de2da6510cc022226038032ec6c49c5142` |
+| YES | `README.md` | `9bcd9e1d2352f162867520b49595186694416fe2` |
+| YES | `HANDOFF.md` | `d45ddbe9925cd851c380bc5eaaf7b1bd35af1758` |
+| YES | `PATCHES.md` | `638bbc2cba22664ac93f8ef1aa095f0f865b43f3` |
+| YES | `NEXT_PATCH.md` | `f7ba72dd4a8a2d32a895eb52989f0f01c7375f4d` |
+| YES | `PROJECT_STATUS.md` | `282d8206d0f04e2e5a813f4ab6f728a4f09f9cda` |
 
 Mainline reconciliation: three P208.43–P208.45 handoff files were copied from main; no merge/force-push. Main remains 12 commits ahead of the shared merge base; see IMPORT-VERIFICATION.md.
 
