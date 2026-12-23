@@ -5,6 +5,36 @@ import json
 from pathlib import Path
 
 
+def _directory_chain_snapshot(path: Path):
+    """Return stable identities for every existing directory ancestor.
+
+    None means an unsafe/unreadable component. A tuple is a safe snapshot;
+    an empty suffix means the requested directory or an ancestor is absent.
+    """
+    absolute = Path(os.path.abspath(path))
+    chain = [*reversed(absolute.parents), absolute]
+    snapshot = []
+    for component in chain:
+        try:
+            info = component.lstat()
+        except FileNotFoundError:
+            break
+        except OSError:
+            return None
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+            return None
+        snapshot.append((
+            os.path.normcase(str(component)),
+            info.st_dev,
+            info.st_ino,
+        ))
+    return tuple(snapshot)
+
+
+def _directory_chain_unchanged(path: Path, expected) -> bool:
+    return expected is not None and _directory_chain_snapshot(path) == expected
+
+
 def inspect_profile_removal(profile_exists: bool, journal_path: Path) -> dict:
     """Classify removal state without attempting recovery or mutating any file.
 
@@ -129,20 +159,17 @@ def list_pending_profile_removals(
     import stat
 
     profiles_file = Path(profiles_path)
-    journal_root = profiles_file.parent
+    journal_root = profiles_file.parent.absolute()
     avatar_root = Path(avatar_root).expanduser().absolute()
+    journal_chain = _directory_chain_snapshot(journal_root)
+    avatar_chain = _directory_chain_snapshot(avatar_root)
+    if journal_chain is None:
+        return {"items": [], "scan_problem": "journal_directory_not_regular"}
+    avatar_root_safe = avatar_chain is not None
     registered = frozenset(
         value for value in registered_profile_ids
         if isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", value)
     )
-    try:
-        avatar_root_info = avatar_root.lstat()
-        avatar_root_safe = stat.S_ISDIR(avatar_root_info.st_mode) and not stat.S_ISLNK(avatar_root_info.st_mode)
-    except FileNotFoundError:
-        avatar_root_safe = True
-    except OSError:
-        avatar_root_safe = False
-
     allowed_states = {
         "prepared",
         "sessions_archived_and_tombstoned",
@@ -154,10 +181,11 @@ def list_pending_profile_removals(
     quarantine_pattern = re.compile(r"^\.profile-removal-([a-z][a-z0-9_-]{0,31})-[a-f0-9]{32}\.pending$")
 
     try:
-        root_info = journal_root.lstat()
-        if not stat.S_ISDIR(root_info.st_mode):
+        if not _directory_chain_unchanged(journal_root, journal_chain):
             return {"items": [], "scan_problem": "journal_directory_not_regular"}
         entries = sorted(journal_root.iterdir(), key=lambda item: item.name)
+        if not _directory_chain_unchanged(journal_root, journal_chain):
+            return {"items": [], "scan_problem": "journal_directory_not_regular"}
     except FileNotFoundError:
         return {"items": [], "scan_problem": ""}
     except OSError:
@@ -188,6 +216,12 @@ def list_pending_profile_removals(
             "problem": "",
         }
         try:
+            if not _directory_chain_unchanged(journal_root, journal_chain):
+                item["problem"] = "journal_directory_changed_during_inspection"
+                item["journal_review_status"] = "manual_review_required"
+                item["review_status"] = "manual_review_required"
+                items.append(item)
+                continue
             info = path.lstat()
             if not stat.S_ISREG(info.st_mode):
                 item["problem"] = "journal_not_regular_file"
@@ -217,6 +251,8 @@ def list_pending_profile_removals(
                 with os.fdopen(descriptor, "r", encoding="utf-8") as stream:
                     descriptor = -1
                     loaded = json.load(stream)
+                if not _directory_chain_unchanged(journal_root, journal_chain):
+                    raise ValueError("journal_directory_changed_during_inspection")
             finally:
                 if descriptor >= 0:
                     os.close(descriptor)
@@ -257,6 +293,7 @@ def list_pending_profile_removals(
                 quarantine = Path(quarantine_value).absolute()
                 if (
                     not avatar_root_safe
+                    or not _directory_chain_unchanged(avatar_root, avatar_chain)
                     or os.path.normcase(str(quarantine.parent)) != os.path.normcase(str(avatar_root))
                     or not quarantine_pattern.fullmatch(quarantine.name)
                     or not quarantine.name.startswith(f".profile-removal-{profile_id}-")
@@ -265,20 +302,27 @@ def list_pending_profile_removals(
                     item["quarantine_status"] = "path_invalid"
                 else:
                     item["quarantine_path"] = str(quarantine)
-                    try:
-                        quarantine_info = quarantine.lstat()
-                    except FileNotFoundError:
-                        item["quarantine_status"] = "missing"
-                    except OSError:
-                        item["quarantine_status"] = "unavailable"
+                    if not _directory_chain_unchanged(avatar_root, avatar_chain):
+                        item["problem"] = "quarantine_root_changed_during_inspection"
+                        item["quarantine_status"] = "path_invalid"
                     else:
-                        if stat.S_ISDIR(quarantine_info.st_mode):
-                            item["quarantine_status"] = "present_directory"
-                        elif stat.S_ISLNK(quarantine_info.st_mode):
-                            item["quarantine_status"] = "present_symlink"
+                        try:
+                            quarantine_info = quarantine.lstat()
+                        except FileNotFoundError:
+                            item["quarantine_status"] = "missing"
+                        except OSError:
+                            item["quarantine_status"] = "unavailable"
                         else:
-                            item["quarantine_status"] = "unsupported_entry"
-                            item["problem"] = "quarantine_entry_unsupported"
+                            if not _directory_chain_unchanged(avatar_root, avatar_chain):
+                                item["quarantine_status"] = "path_invalid"
+                                item["problem"] = "quarantine_root_changed_during_inspection"
+                            elif stat.S_ISDIR(quarantine_info.st_mode):
+                                item["quarantine_status"] = "present_directory"
+                            elif stat.S_ISLNK(quarantine_info.st_mode):
+                                item["quarantine_status"] = "present_symlink"
+                            else:
+                                item["quarantine_status"] = "unsupported_entry"
+                                item["problem"] = "quarantine_entry_unsupported"
 
             if item["problem"]:
                 item["journal_review_status"] = "manual_review_required"
