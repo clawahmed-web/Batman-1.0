@@ -1396,7 +1396,7 @@ class MainWindow(QMainWindow):
         permission_btn.setStyleSheet(btn_css("off"))
         permission_btn.clicked.connect(self._open_permission_manager)
         lay.addWidget(permission_btn)
-        resource_permission_btn = QPushButton("RESOURCE ACCESS")
+        resource_permission_btn = QPushButton("DEVICE ACCESS")
         self._resource_permission_button = resource_permission_btn
         resource_permission_btn.setObjectName("resourcePermissionManagerButton")
         resource_permission_btn.setAccessibleName("Manage operating system resource permissions")
