@@ -175,3 +175,6 @@ The P208.29 audit also identified task history/workdirs, avatar models/appearanc
 
 ## P208.49 — assistant memory export
 The assistant memory viewer now offers an explicit local JSON export for the selected assistant profile. Export validates the JSON source, rejects symlink paths and existing destinations, publishes atomically without overwriting, and verifies SHA-256. A read-only profile path resolver avoids triggering legacy-memory migration just to select an export source. Export is local-only; no upload, deletion, or source mutation is performed. Exact-head CI and owner-device acceptance are pending.
+
+## P208.50 — assistant memory review and manual deletion
+The assistant memory viewer now reviews both saved facts and the full session-summary history. Corrupt or malformed stores fail closed instead of appearing empty. Each delete action requires confirmation and is guarded by a fingerprint of the exact item shown in the review; stale views cannot delete changed data. Displayed memory text is HTML-escaped. No automatic cleanup or retention trimming is introduced. Exact-head CI and desktop acceptance are pending.
