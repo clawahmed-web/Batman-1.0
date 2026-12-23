@@ -118,6 +118,8 @@ class ResourceCapabilityTests(unittest.TestCase):
         # Revoking one exact capability does not silently revoke another
         # operation on the same resource; revoke that capability explicitly.
         self.assertTrue(self.manager.authorize("jarvis", "file", "write", str(target)))
+        # A fresh pending approval can be explicitly revoked before execution.
+        self.manager.approve_once("jarvis", "file", "write", str(target))
         self.assertTrue(self.manager.revoke("jarvis", "file", "write", str(target)))
         self.assertFalse(self.manager.authorize("jarvis", "file", "write", str(target)))
 
