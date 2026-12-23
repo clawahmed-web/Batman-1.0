@@ -154,9 +154,13 @@ def import_vrm_model(
         AvatarModelStore.validate_vrm(data)
     except ValueError as exc:
         raise AvatarModelRestoreError(str(exc)) from exc
-    if source.resolve() == current.resolve() / "avatar.vrm":
+    managed_root = _ensure_store_root(avatar_store).resolve()
+    try:
+        source.resolve().relative_to(managed_root)
+    except ValueError:
+        pass
+    else:
         raise AvatarModelRestoreError("Source model is already inside managed avatar storage")
-    _ensure_store_root(avatar_store)
     exists = current.exists() or current.is_symlink()
     if exists and not replace_existing:
         raise AvatarModelRestoreError("An avatar already exists; explicit replacement confirmation is required")
