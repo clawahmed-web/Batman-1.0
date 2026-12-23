@@ -1552,3 +1552,16 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Review whether quota controls should extend to task history, reports, Personas/avatar assets and conversation/archive roots; each root must have a verified owner and write-admission integration before it is presented as quota-enforced.
 - Add aggregate-by-category reporting only where measurements are complete. Clearly mark usage-only roots and unavailable roots; never imply that an inventory-only root is quota protected.
 - Preserve manual export/delete/move controls and no-silent-retention behavior.
+
+
+# P208.52 — unified storage audit summary (implemented; validation pending)
+- Branch: `qa/p208-52-unified-storage-audit-summary`, stacked on P208.51 / PR #287.
+- Manage Storage uses one overlap-checked inventory across conversations, archives, backups, background tasks/reports/history, assistant profiles/Personas/avatars, and assistant memory.
+- Shows a complete aggregate only if all roots are measurable; otherwise reports a partial measurement and names unavailable roots.
+- Labels configured quota values separately from usage-only measurement. This does not create a shared quota or claim enforcement for usage-only roots.
+- Five regression tests and inherited Ubuntu workflow integration added; exact-head CI pending.
+
+# P208.53 — unified item-level storage review
+- Extend manual review/export/delete/move affordances to the remaining supported roots only after each item type has a verified owner, safe identity, and reversible/exportable operation.
+- Keep task bundles, memory facts/sessions, Personas/avatar assets, and config data on their existing domain-specific review screens where appropriate; do not add a generic delete button for unknown files.
+- Ensure per-item sizes reconcile with the same inventory snapshot, and show protected/unavailable items without enabling destructive actions.
