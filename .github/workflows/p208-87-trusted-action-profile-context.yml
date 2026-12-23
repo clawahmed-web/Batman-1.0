@@ -1,0 +1,44 @@
+name: BATMAN P208.87 trusted action profile context
+on:
+  push:
+    branches:
+      - qa/p208-87-trusted-action-profile-context
+  pull_request:
+    branches:
+      - qa/p208-86-resource-permission-manager
+    paths:
+      - "app/core/runtime_identity.py"
+      - "app/core/action_loader.py"
+      - "app/core/plugin_loader.py"
+      - "app/main.py"
+      - "tests/test_p208_87_trusted_action_profile_context.py"
+      - "tests/test_p208_84_resource_capabilities.py"
+      - ".github/workflows/p208-87-trusted-action-profile-context.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  trusted-profile-context:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run trusted assistant identity and backward-compatibility regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p "test_p208_87_trusted_action_profile_context.py" -v
+      - name: Run existing P208.84 capability policy regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p "test_p208_84_resource_capabilities.py" -v

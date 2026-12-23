@@ -123,6 +123,12 @@ PROMPT_PATH     = BASE_DIR / "core" / "prompt.txt"
 # stepped over and the assistant keeps talking instead of failing to start.
 LIVE_MODEL          = "models/gemini-3.1-flash-live-preview"
 CHANNELS            = 1
+def _trusted_profile_id():
+    """Read only the immutable assistant identity selected for this process."""
+    from core.runtime_identity import runtime_profile_id
+    return runtime_profile_id()
+
+
 SEND_SAMPLE_RATE    = 16000 
 RECEIVE_SAMPLE_RATE = 24000
 CHUNK_SIZE          = 1024
@@ -940,13 +946,15 @@ class JarvisLive:
         from core import outcome
         parameters = parameters or {}
         try:
+            profile_id = _trusted_profile_id()
             if self._action_registry.has(name):
                 return self._action_registry.run(name, parameters,
-                                                 {"player": self.ui})
+                                                 {"player": self.ui, "profile_id": profile_id})
             if self._plugin_registry.has(name):
                 return self._plugin_registry.run(name, parameters,
                                                  player=self.ui,
-                                                 session_memory=None)
+                                                 session_memory=None,
+                                                 profile_id=profile_id)
         except Exception as e:
             return outcome.failed(name, f"the tool raised an error: {e}")
         return outcome.failed(name, "no tool with this name is available")
@@ -1885,7 +1893,8 @@ class JarvisLive:
                     args["folder"] = self.ui.current_file
                     args["mode"] = "improve"
                 _ctx = {"player": self.ui, "speak": self.speak,
-                        "response": None, "session_memory": None}
+                        "response": None, "session_memory": None,
+                        "profile_id": _trusted_profile_id()}
                 r = await loop.run_in_executor(None, lambda: self._action_registry.run(name, args, _ctx))
                 result = r or "Done."
                 # web_search: mirror results to the on-screen content panel
@@ -1904,7 +1913,8 @@ class JarvisLive:
                 if self._plugin_registry.has(name):
                     r = await loop.run_in_executor(
                         None,
-                        lambda: self._plugin_registry.run(name, args, player=self.ui, session_memory=None)
+                        lambda: self._plugin_registry.run(name, args, player=self.ui, session_memory=None,
+                                                          profile_id=_trusted_profile_id())
                     )
                     result = r or "Done."
                 else:

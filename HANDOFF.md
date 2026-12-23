@@ -1,3 +1,6 @@
+## P208.87 handoff — 23 December 2026
+P208.87 propagates the immutable runtime-owned assistant profile ID to action and plugin handlers. The value comes only from `runtime_profile().id`; invalid identity fails closed. Legacy handlers remain compatible through signature introspection. Main Live dispatch, plugin dispatch and plugin-orchestrated tool dispatch all carry the same profile ID. No OS adapter is connected. Ten focused tests and Ubuntu/Windows CI are added; local tests were not run and exact-head CI is pending. P208.88 remains gated on passing CI. See `handoff/P208.87-trusted-action-profile-context.md`.
+
 ## P208.86 handoff — 23 December 2026
 P208.86 adds a separate OS-resource permission manager overlay and Quick Drawer entry, not the P030 data-sharing manager. It lists persistent exact-resource grants and provides per-grant revoke. One-time approvals are ephemeral and excluded. Invalid/stale store rows now fail closed and are preserved. No OS adapter is connected. CI pending. See handoff/P208.86-resource-permission-manager.md.
 

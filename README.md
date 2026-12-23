@@ -1,3 +1,10 @@
+## P208.87 — Trusted runtime assistant identity context
+- Branch: `qa/p208-87-trusted-action-profile-context`, Draft PR #330 stacked on P208.86 / PR #328.
+- Propagates the process-frozen stable assistant profile ID through action and plugin dispatch. Identity comes only from `runtime_profile().id`; model arguments, display names and Persona text are not trusted.
+- Existing action/plugin handler signatures remain compatible. Missing, blank or invalid runtime identity fails closed.
+- Ten focused tests and Ubuntu/Windows Python 3.12 CI added. Local tests were not run; exact-head CI is queued. No OS adapters are connected. P208.88 file read/folder listing is gated on P208.87 CI.
+- See [P208.87 handoff](handoff/P208.87-trusted-action-profile-context.md).
+
 ## P208.86 — Resource Permission Manager
 - Branch: `qa/p208-86-resource-permission-manager`, stacked on P208.85 / PR #327.
 - Adds a distinct `RESOURCE ACCESS` entry and a scrollable manager for persistent exact-resource grants, showing assistant, resource type, operation and canonical identity with per-grant revoke controls.

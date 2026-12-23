@@ -1,3 +1,25 @@
+## 23 December 2026 · P208.87 trusted runtime identity propagation
+
+Branch `qa/p208-87-trusted-action-profile-context`, Draft PR #330, stacked on P208.86 / PR #328. The patch propagates the process-frozen assistant profile ID through action/plugin dispatch; no OS adapters are connected. Ten focused tests and Ubuntu/Windows Python 3.12 CI are committed. Local tests were not run; exact-head CI remains queued. This section records exact Git blob IDs, not Windows/live acceptance.
+
+| Committed | Path | Git blob SHA-1 |
+|---|---|---|
+| YES | `app/core/runtime_identity.py` | `62368bb6bd56d281487c6b3d288ad9c136f5925c` |
+| YES | `app/core/action_loader.py` | `c0f9fe02914c45881a4e18829ae9637cdcd0bb47` |
+| YES | `app/core/plugin_loader.py` | `9c9b754d09c312d00301cf2c7cebf08898bc9c77` |
+| YES | `app/main.py` | `2cda4caa6dcce6688a994026314712b8437ca413` |
+| YES | `tests/test_p208_87_trusted_action_profile_context.py` | `86de3facf577f7ecb0a6cff26bc9e642f4fc0eba` |
+| YES | `.github/workflows/p208-87-trusted-action-profile-context.yml` | `37a701f8fd6b1a41f21c4137fecef91137086c51` |
+| YES | `handoff/P208.87-trusted-action-profile-context.md` | `20aab9ebfae6ec7569c1545de6aedc9530514994` |
+| YES | `README.md` | `363d8458a1be1f0f4dbad31fa07e4ace15f4659a` |
+| YES | `HANDOFF.md` | `a7f7fd16cb6384843fa053bbb715a78c03915ca2` |
+| YES | `PATCHES.md` | `d2478cef3bd2f90ea0d633e2ff3464ed7ee247f8` |
+| YES | `NEXT_PATCH.md` | `42211680d16a852ca628fb714d4852edc82d73ee` |
+| YES | `PROJECT_STATUS.md` | `4caedd48ada9f7c8169ad83d5b9729a9b8f69b81` |
+| YES | `handoff/IMPORT-VERIFICATION.md` | `f3be4f3696cfeafad43ead34428edfafbceff162` |
+
+Implementation source head: `036a1f351ae8fbe933f70298cb3dd774bef2bd02`. Exact test-code commit `5c83ce7c75b971588026cc19a914504ce928d4ae`: push run [51396311068](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51396311068) and PR run [51396329766](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51396329766) are queued; no test success is claimed. Owner-device Windows GUI acceptance remains open. See [P208.87 handoff](handoff/P208.87-trusted-action-profile-context.md).
+
 # BATMAN 1.0 — Contents and acceptance checklist
 
 ## 18 December 2026 · A04a integration checks
