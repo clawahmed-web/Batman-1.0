@@ -1,10 +1,10 @@
-# Current patch — P208.75
+# Current patch — P208.76
 
-Shared core.path_safety helpers now serve both read-only journal inventory and destructive recovery. Recovery journal reads use a bounded descriptor, no-follow where available, fstat identity checks and parent-chain revalidation before JSON decoding. Quarantine recovery validates the avatar-root chain and entry identity before and after cleanup. Five new tests and Ubuntu/Windows CI added; exact-head CI pending. See handoff/P208.75-recovery-path-safety.md.
+Branch: `qa/p208-76-platform-safe-cleanup`, stacked on P208.75 / PR #311. Recursive profile cleanup now uses `shutil.rmtree` only when the runtime advertises descriptor-safe symlink-attack resistance; otherwise cleanup fails closed and preserves the journal/quarantine. Four focused tests and Ubuntu/Windows CI added. Exact-head CI pending. See handoff/P208.76-platform-safe-cleanup.md.
 
-# Next patch after P208.75
+# Next patch after P208.76
 
-P208.76: secure recursive quarantine deletion against parent-directory replacement. Audit platform primitives, use descriptor-relative deletion where supported, and fail closed where equivalent guarantees are unavailable. Preserve rollback behavior and test on Windows and Ubuntu. Do not describe path-based shutil.rmtree as race-proof.
+P208.77: validate the full lifecycle recovery contract when cleanup is deferred on an unsupported platform. Ensure UI/status surfaces the retained quarantine and journal, retries are idempotent on a capable platform, and manual-review/export guidance is actionable. Add tests for repeated recovery attempts, missing quarantine, and cleanup errors without losing the journal.
 
 # Current patch — P208.74
 
