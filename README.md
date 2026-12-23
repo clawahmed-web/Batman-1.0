@@ -1,3 +1,10 @@
+## P208.81 — Offscreen Qt recovery-review interaction harness
+- Exercises the production profile-removal review method with real PyQt6 widgets on Ubuntu and Windows.
+- Covers keyboard selection and missing-store gating, No-default cancellation, confirmed retry with a fresh inventory scan, stale journal fingerprint rejection, and the empty state.
+- Uses per-test temporary config/avatar roots and controlled lifecycle services; it does not touch real user data.
+- Exact-head CI pending. This is automated Qt interaction coverage, not full application startup or owner-device acceptance.
+- See [handoff/P208.81-recovery-review-qt-harness.md](handoff/P208.81-recovery-review-qt-harness.md).
+
 ## P208.79 — Confirmed and revalidated recovery retry
 - Added a confirmation-gated retry action for eligible pending-removal rows. The default answer is No; unsupported or ambiguous rows remain disabled/manual-review only.
 - The UI re-scans journal, registry, quarantine and archive evidence before retry. A canonical journal fingerprint is passed into the lifecycle service, which rejects a replaced/changed journal before cleanup.
