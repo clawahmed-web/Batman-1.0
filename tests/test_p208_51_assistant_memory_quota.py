@@ -64,6 +64,15 @@ class AssistantMemoryQuotaTests(unittest.TestCase):
         self.assertTrue(snapshot["warning"])
         self.assertFalse(snapshot["full"])
 
+    def test_other_files_in_same_assistant_root_count_toward_quota(self):
+        self.memory.parent.mkdir(parents=True)
+        (self.memory.parent / "memory-index.json").write_bytes(b"x" * 90)
+        quota.set_assistant_memory_quota("jarvis", 100)
+        with patch.object(mm, "_profile_memory_path", return_value=self.memory):
+            with self.assertRaises(mm.MemoryQuotaExceeded):
+                mm.save_memory({"notes": {"fact": {"value": "new memory"}}}, "jarvis")
+        self.assertFalse(self.memory.exists())
+
     def test_write_that_would_exceed_quota_is_rejected_without_overwrite(self):
         original = b'{"notes":{"keep":{"value":"old"}}}'
         self.memory.parent.mkdir(parents=True)
