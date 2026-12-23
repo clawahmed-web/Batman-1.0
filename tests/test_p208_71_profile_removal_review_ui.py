@@ -44,6 +44,16 @@ class ProfileRemovalReviewUiTests(unittest.TestCase):
         self.assertNotIn("rmtree(", method)
         self.assertNotIn("os.replace(", method)
 
+    def test_review_shows_platform_cleanup_capability_and_advisory_next_step(self):
+        for text in (
+            "Recommended next step",
+            "cleanup_capability",
+            "recommended_action_detail",
+            "descriptor-safe cleanup capability",
+            "Guidance:",
+        ):
+            self.assertIn(text, self.window)
+
     def test_empty_inventory_has_explicit_empty_state(self):
         self.assertIn("No pending assistant profile-removal journals were found.", self.window)
 
