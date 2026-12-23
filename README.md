@@ -4,7 +4,7 @@
 
 ## Integration baseline
 
-- `main` latest merged source patch: **P172 / PR #184**, merge `dc82c57c98f9f36f3f830419c8ced603ed197e20`.
+- `main` latest merged source patch: **P173 / PR #188**, merge `3897e717cb3512d610367d952af8e246619622f3`.
 - Current `main` HEAD is `19418052013f87eefbd8f20e3b82ae92ec49d635`, a documentation-only P208.45 handoff commit. P208.43–P208.45 handoff files on main do not mean their source implementations have merged.
 - The P208.43–P208.53 storage/conversation development remains an unmerged stacked branch/PR chain. Do not treat main as the newest implementation state.
 
