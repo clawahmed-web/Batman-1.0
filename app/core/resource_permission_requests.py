@@ -238,7 +238,9 @@ class ResourcePermissionBroker:
                                              item.operation, item.resource_id)
                 approved = self._manager.authorize(item.profile_id, item.resource_type,
                                                    item.operation, item.resource_id)
-        except (OSError, ValueError, RuntimeError) as exc:
+        except Exception as exc:
+            # Any persistence or validation failure must release the caller as
+            # denied; a UI callback must never leave an operation waiting.
             self._log(f"Resource permission could not be recorded; request denied ({type(exc).__name__}).")
         if approved:
             self._run(item)
