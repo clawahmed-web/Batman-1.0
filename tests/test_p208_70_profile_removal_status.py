@@ -20,6 +20,12 @@ class ProfileRemovalStatusTests(unittest.TestCase):
         result = inspect_profile_removal(True, self.journal)
         self.assertEqual(result["outcome"], "removal_failed_profile_retained")
 
+    def test_profile_absent_without_journal_is_committed(self):
+        result = inspect_profile_removal(False, self.journal)
+        self.assertEqual(result["outcome"], "removal_committed")
+        self.assertEqual(result["journal_path"], "")
+        self.assertEqual(result["journal_state"], "")
+
     def test_profile_absent_and_committed_cleanup_journal_requires_review(self):
         self.write("registry_removed_cleanup_pending")
         result = inspect_profile_removal(False, self.journal)
