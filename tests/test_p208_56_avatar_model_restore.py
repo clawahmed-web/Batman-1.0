@@ -158,7 +158,7 @@ class AvatarModelRestoreTests(unittest.TestCase):
         with self.assertRaises(AvatarModelRestoreError):
             list_avatar_model_backups("jarvis", avatar_store=self.store)
 
-    def test_failed_publication_restores_previous_model_and_keeps_backup(self):
+    def test_failed_publication_rolls_back_without_leaving_stale_backup(self):
         old = valid_vrm(1)
         self.store.save("jarvis", old)
         real_replace = __import__("os").replace
@@ -176,7 +176,7 @@ class AvatarModelRestoreTests(unittest.TestCase):
                     self.source, "jarvis", avatar_store=self.store, replace_existing=True
                 )
         self.assertEqual(self.store.load("jarvis"), old)
-        self.assertEqual(len(list_avatar_model_backups("jarvis", avatar_store=self.store)), 1)
+        self.assertEqual(list_avatar_model_backups("jarvis", avatar_store=self.store), [])
 
     def test_unknown_profile_and_invalid_backup_identifier_are_rejected(self):
         with self.assertRaises(ValueError):
