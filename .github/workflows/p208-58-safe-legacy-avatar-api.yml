@@ -23,9 +23,11 @@ on:
     paths:
       - "app/core/avatar_model_store.py"
       - "app/core/profile_lifecycle.py"
+      - "app/core/avatar_backup_archive.py"
       - "app/core/avatar_model_restore.py"
       - "tests/test_p208_58_legacy_avatar_api_safety.py"
       - "tests/test_p208_10_profile_lifecycle.py"
+      - "tests/test_p208_60_avatar_backup_archive.py"
       - "tests/test_p208_57_avatar_model_lifecycle.py"
       - "tests/test_p208_56_avatar_model_restore*.py"
       - "tests/test_avatar_model_store.py"
