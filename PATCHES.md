@@ -1,3 +1,6 @@
+## P208.75 — Recovery journal no-follow reads and quarantine path revalidation
+Added shared filesystem path-safety helpers, refactored the read-only inventory to reuse them, and hardened recover_pending_cleanup with bounded descriptor reads, no-follow/fstat identity checks, parent-chain validation and quarantine-root revalidation. Five regression tests and Ubuntu/Windows CI added. Recursive shutil.rmtree remains path-based and is explicitly not claimed race-proof; see P208.76.
+
 ## P208.74 — Deterministic profile-removal path race tests
 Added deterministic injected changes at journal and avatar path-chain checkpoints, including a parent-directory symlink swap between journal lstat and open. Confirms opened-file identity mismatch blocks fdopen/JSON decoding, review classification fails closed, and journal/quarantine data remains unchanged. Ubuntu/Windows regression workflow added; CI pending.
 
