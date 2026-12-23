@@ -1,4 +1,7 @@
-"""P208.52: overlap-checked aggregate storage review and honest completeness."""
+"""P208.52: overlap-checked aggregate storage review and honest completeness.
+
+Configured quota inheritance remains visible rather than silently becoming usage-only.
+"""
 import sys
 import tempfile
 import unittest
