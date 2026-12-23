@@ -6,6 +6,7 @@ from unittest.mock import patch
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PyQt6.QtWidgets import QApplication, QLabel, QPushButton
 from gui.overlays import ResourcePermissionManagerOverlay
+from core.assistant_profiles import defaults
 
 _APP = QApplication.instance() or QApplication([])
 
@@ -53,6 +54,26 @@ class ResourcePermissionManagerUiTests(unittest.TestCase):
             labels = [label.text().lower() for label in overlay.findChildren(QLabel)]
             self.assertTrue(any("no persistent" in label for label in labels))
             self.assertTrue(any("temporary approvals" in label for label in labels))
+
+    def test_manager_shows_assistant_display_name_and_stable_profile_id(self):
+        grant = {
+            "profile": "jarvis",
+            "resource_type": "file",
+            "operation": "read",
+            "resource_id": "/tmp/visible-name.txt",
+            "created": "2026-12-23T00:00:00+00:00",
+        }
+        with patch("core.resource_permission_requests.list_grants", return_value=[grant]), \
+             patch("core.assistant_profiles.initialize_profiles", return_value=defaults()):
+            overlay = ResourcePermissionManagerOverlay()
+            self.addCleanup(overlay.deleteLater)
+            scope = next(
+                label for label in overlay.findChildren(QLabel)
+                if label.accessibleName() == "Resource grant scope 1"
+            )
+            self.assertIn(defaults()["jarvis"].display_name, scope.text())
+            self.assertIn("(jarvis)", scope.text())
+            self.assertIn("FILE / READ", scope.text())
 
     def test_corrupt_or_stale_store_shows_error_without_revoke_controls(self):
         with patch(
