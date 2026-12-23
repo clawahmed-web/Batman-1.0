@@ -2351,5 +2351,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - `memory_manager.save_memory` now reserves the net growth of the target profile memory file before writing. Fact updates, session summaries and explicit manual deletes all use this path. A rejected growth raises `MemoryQuotaExceeded`; corrupt quota settings raise `MemoryQuotaSettingsError`; the old file is preserved.
 - A smaller write is allowed when current usage exceeds a newly lowered quota, so the user can manually remove selected facts/summaries and recover space. No automatic trimming or deletion exists.
 - MemoryOverlay displays quota usage and offers a per-assistant MB editor. UI acceptance still requires a Windows/owner-device run.
-- Added `tests/test_p208_51_assistant_memory_quota.py` (12 cases) and extended `.github/workflows/p208-47-assistant-memory-storage.yml` to run P208.51 before P208.50 and prior storage regressions.
+- Added `tests/test_p208_51_assistant_memory_quota.py` (13 cases) and extended `.github/workflows/p208-47-assistant-memory-storage.yml` to run P208.51 before P208.50 and prior storage regressions.
 - Exact-head CI pending at handoff. Do not claim tests passed until the run for the final branch head completes successfully.
