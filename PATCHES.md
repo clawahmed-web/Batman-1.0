@@ -1,3 +1,6 @@
+## P208.79 — Confirmed and revalidated recovery retry
+Added an explicit, No-by-default recovery action for eligible pending-removal rows. Before calling the guarded lifecycle service, the UI rebuilds stores and re-scans the inventory, then compares the selected row's journal fingerprint, state, quarantine, registry and archive evidence. The lifecycle service independently rejects a journal fingerprint mismatch. Failure preserves the journal for review. Added preflight, lifecycle and GUI regressions and Ubuntu/Windows CI; exact-head validation pending. See handoff/P208.79-confirmed-recovery-retry.md.
+
 ## P208.78 — Platform-aware recovery review guidance
 Added a pure read-only guidance classifier and surfaced runtime cleanup capability, recommended next step, and rationale in the pending-removal review UI. Retry guidance is blocked for unsafe journals/paths, retained registry entries, and uninspected or incomplete archive evidence. The UI remains read-only. Seven classifier tests and Ubuntu/Windows CI added; exact-head validation pending. See handoff/P208.78-recovery-review-guidance.md.
 
