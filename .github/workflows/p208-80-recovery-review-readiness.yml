@@ -1,6 +1,9 @@
 name: BATMAN P208.80 recovery review readiness
 
 on:
+  push:
+    branches:
+      - qa/p208-80-recovery-review-readiness
   pull_request:
     branches:
       - qa/p208-79-confirmed-recovery-retry
