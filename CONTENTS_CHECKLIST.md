@@ -156,3 +156,14 @@ These additions are on the active stacked development branch `qa/p208-83-paralle
 - P208.82: corrected implementation/workflow commit `5a26d5a0fb476bf781fdcae8f6c57bfac3e38094`, run 51365381640, passed Ubuntu and Windows. Missing test-only `psutil` dependency was corrected and documented.
 - P208.83: corrected code/test commit `21126373f4e92bc04ff883b8e365182e1c2a3eca`, run 51366755580, passed Ubuntu and Windows. Initial test assertion error was corrected and documented.
 - CI is automated Qt/store/provider-boundary testing; full MainWindow startup, live external provider, Windows owner-device, screen-reader and end-user acceptance remain separate.
+
+### Continuation-updated root and verification documents
+
+| Verified | Path | Git blob SHA-1 |
+|---|---|---|
+| YES | `README.md` | `cd0fa7b224d50cebc166d43ec4225ff44f422618` |
+| YES | `HANDOFF.md` | `028e3186176e23687ed6861ecd771292f5235ca7` |
+| YES | `PATCHES.md` | `631d9354a36b12f2a7dec2ecb8e107293d18ef1e` |
+| YES | `NEXT_PATCH.md` | `d3996a29f6f6175afbcccb3daf61800ca25b0149` |
+| YES | `PROJECT_STATUS.md` | `a2f3253e42a2d904a61d56b30dd102ac5323d7ac` |
+| YES | `handoff/IMPORT-VERIFICATION.md` | `018dd1aa17cc410a13debec7a5a831b258fe37ff` |
