@@ -119,6 +119,41 @@ def recovery_review_guidance(item: dict, *, recursive_cleanup_supported: bool | 
     return result
 
 
+
+def recovery_retry_preflight(item: dict, expected_snapshot: dict) -> dict:
+    """Validate a freshly scanned row against the row the user confirmed.
+
+    This is a pure gate only. The lifecycle service repeats all filesystem and
+    registry checks immediately before mutation.
+    """
+    if not isinstance(item, dict) or not isinstance(expected_snapshot, dict):
+        return {"allowed": False, "reason": "invalid_review_snapshot"}
+    keys = (
+        "profile_id", "journal_path", "journal_state", "quarantine_path",
+        "quarantine_status", "archive_evidence_status",
+        "archived_conversation_count", "registry_present",
+    )
+    if any(item.get(key) != expected_snapshot.get(key) for key in keys):
+        return {"allowed": False, "reason": "review_state_changed"}
+    if item.get("problem") or item.get("registry_present"):
+        return {"allowed": False, "reason": "manual_review_required"}
+    if item.get("journal_state") != "registry_removed_cleanup_pending":
+        return {"allowed": False, "reason": "journal_not_committed"}
+    if item.get("archive_evidence_status") != "verified":
+        return {"allowed": False, "reason": "archive_evidence_not_verified"}
+    action = item.get("recommended_action")
+    if action == "retry_recovery_on_this_platform":
+        if item.get("cleanup_capability") != "descriptor_safe_recursive_cleanup_available":
+            return {"allowed": False, "reason": "cleanup_capability_unavailable"}
+        if item.get("quarantine_status") != "present_directory":
+            return {"allowed": False, "reason": "quarantine_state_changed"}
+    elif action == "recovery_can_finalize_missing_quarantine":
+        if item.get("quarantine_status") != "missing":
+            return {"allowed": False, "reason": "quarantine_state_changed"}
+    else:
+        return {"allowed": False, "reason": "manual_review_required"}
+    return {"allowed": True, "reason": "fresh_review_matches"}
+
 def _inspect_archive_evidence(archive_store, profile_id: str, archived_ids: list[str]) -> dict:
     """Match journal IDs to decoded archive records without mutating either store.
 
