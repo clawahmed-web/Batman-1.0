@@ -1706,6 +1706,7 @@ class MainWindow(QMainWindow):
                 f"Journal: {item['journal_path']}\n"
                 f"Journal state: {item['journal_state'] or 'unreadable'}\n"
                 f"Archived conversation IDs recorded in journal: {item['archived_conversation_count']}\n"
+                f"Journal review classification: {item['journal_review_status']}\n"
                 f"Archive evidence status: {item['archive_evidence_status']}\n"
                 f"Archive matches (schema/identity): {item['archive_verified_count']}\n"
                 f"Missing archive records: {item['archive_missing_count']}\n"
