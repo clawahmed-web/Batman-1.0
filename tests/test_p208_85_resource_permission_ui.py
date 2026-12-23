@@ -74,6 +74,7 @@ class ResourcePermissionUiTests(unittest.TestCase):
         self.assertIn("resource_permission_gate.bind(", main)
         self.assertIn("show = self.ui.show_resource_permission", main)
         self.assertIn("hide = self.ui.hide_resource_permission", main)
+        self.assertIn("_atexit.register(resource_permission_gate.unbind)", main)
 
     def test_resource_permission_path_is_not_routed_through_data_sharing_manager(self):
         window = source("app/gui/window.py")
