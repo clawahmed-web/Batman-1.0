@@ -1,3 +1,11 @@
+# Current patch — P208.81
+
+Branch: `qa/p208-81-recovery-review-qt-harness`, based on P208.80 / PR #316. Adds real PyQt6 offscreen interaction coverage for the production profile-removal review method: selection and availability, missing-store guidance, No-default cancellation, confirmed retry/fresh scan, stale fingerprint rejection, and empty state. Tests redirect config/avatar paths to temporary roots and control lifecycle mutation. Ubuntu/Windows Python 3.12 workflow includes inherited recovery/profile regressions. Exact-head CI pending; full app startup and owner-device acceptance are not claimed. See handoff/P208.81-recovery-review-qt-harness.md.
+
+# Next patch after P208.81
+
+P208.82: exercise the full BATMAN application boot and Conversations/recovery-store initialization against isolated temporary config/data roots. Prefer real profile/session/archive/avatar stores and the real lifecycle service, with deterministic fixtures and no access to the developer's actual profile. Verify the review inventory reflects the initialized stores and that recovery remains fail-closed for unsupported cleanup runtimes, incomplete archive evidence, and changed journals. Keep the test independent of owner-device acceptance and do not merge the stacked PR chain automatically.
+
 # Current patch — P208.79
 
 Branch: `qa/p208-79-confirmed-recovery-retry`, stacked on P208.78 / PR #314. Added explicit confirmation, fresh inventory validation, journal fingerprint binding in the lifecycle service, and evidence-preserving failure reporting. Regression tests and Ubuntu/Windows CI added; exact-head results pending. See handoff/P208.79-confirmed-recovery-retry.md.
