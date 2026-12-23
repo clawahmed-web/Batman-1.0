@@ -12,6 +12,9 @@ on:
       - "app/core/assistant_sessions.py"
       - "app/core/assistant_session_store.py"
       - "tests/test_p208_83_parallel_assistant_conversations.py"
+      - "tests/test_p202_conversation_ui.py"
+      - "tests/test_p206_session_capacity.py"
+      - "tests/test_assistant_session_store.py"
       - "tests/test_p208_82_conversations_temp_root_integration.py"
       - "tests/test_p208_81_recovery_review_qt_harness.py"
       - "tests/test_p208_80_recovery_review_readiness.py"
@@ -54,6 +57,23 @@ jobs:
           PYTHONPATH: .
           QT_QPA_PLATFORM: offscreen
         run: python -m unittest discover -s ../tests -p 'test_p208_82_conversations_temp_root_integration.py' -v
+      - name: Run P202 independent conversation UI regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p202_conversation_ui.py' -v
+      - name: Run P206 session capacity regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p206_session_capacity.py' -v
+      - name: Run P208.1 local session store regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_assistant_session_store.py' -v
       - name: Run P208.81 recovery review Qt regressions
         working-directory: app
         env:
