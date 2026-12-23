@@ -227,6 +227,35 @@ def list_avatar_model_backups(profile_id: str, *, avatar_store: AvatarModelStore
     return result
 
 
+def archive_avatar_model(profile_id: str, *, avatar_store: AvatarModelStore) -> dict:
+    """Remove one model from active use while preserving it as a restorable backup."""
+    current = avatar_store.profile_dir(profile_id)
+    if current.is_symlink() or not current.is_dir():
+        raise AvatarModelRestoreError("No safe active avatar model is available to archive")
+    data, metadata = _read_model_directory(current, profile_id)
+    parent = _backup_root(avatar_store, profile_id, create=True)
+    backup = parent / (
+        datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        + "-" + uuid.uuid4().hex[:12]
+    )
+    if backup.exists() or backup.is_symlink():
+        raise AvatarModelRestoreError("A backup with this identifier already exists")
+    os.replace(current, backup)
+    try:
+        avatar_store.set_hud_enabled(profile_id, False)
+    except Exception:
+        if backup.exists() and not current.exists():
+            os.replace(backup, current)
+        raise
+    return {
+        "profile_id": profile_id,
+        "backup_id": backup.name,
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "size_bytes": len(data),
+        "imported_at": metadata.get("imported_at", ""),
+    }
+
+
 def restore_avatar_model_backup(
     profile_id: str,
     backup_id: str,
@@ -274,5 +303,6 @@ __all__ = [
     "AvatarModelRestoreError",
     "import_vrm_model",
     "list_avatar_model_backups",
+    "archive_avatar_model",
     "restore_avatar_model_backup",
 ]
