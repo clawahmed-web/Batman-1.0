@@ -151,3 +151,7 @@ Active branch: `qa/p208-80-recovery-review-readiness`, child of P208.79 / PR #31
 | YES | `PROJECT_STATUS.md` | `41b5d98da2ea06496d5f618db40c14d5989144d4` |
 
 Validation: run 51368369281 passed Ubuntu and Windows, including P208.69 transition-failure tests now explicitly invoked by the P208.80 workflow. Windows capability-dependent skips are documented in the P208.80 handoff. No merge or force-push was performed.
+
+| Verified | Path | Git blob SHA-1 |
+|---|---|---|
+| YES | `handoff/IMPORT-VERIFICATION.md` | `79b2d0833f25fefcb57a15e066a6de5dd24ee07d` |
