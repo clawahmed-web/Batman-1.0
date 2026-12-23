@@ -1,14 +1,16 @@
-name: P208.58–P208.60 avatar backup safety
+name: P208.58–P208.61 avatar backup safety
 on:
   pull_request:
     paths:
       - "app/core/avatar_model_store.py"
       - "app/core/profile_lifecycle.py"
       - "app/core/avatar_backup_archive.py"
+      - "app/gui/profile_asset_review_dialog.py"
       - "app/core/avatar_model_restore.py"
       - "tests/test_p208_58_legacy_avatar_api_safety.py"
       - "tests/test_p208_10_profile_lifecycle.py"
       - "tests/test_p208_60_avatar_backup_archive.py"
+      - "tests/test_p208_61_vrm_archive_review_ui.py"
       - "tests/test_p208_57_avatar_model_lifecycle.py"
       - "tests/test_avatar_model_store.py"
       - ".github/workflows/p208-58-safe-legacy-avatar-api.yml"
@@ -25,10 +27,12 @@ on:
       - "app/core/avatar_model_store.py"
       - "app/core/profile_lifecycle.py"
       - "app/core/avatar_backup_archive.py"
+      - "app/gui/profile_asset_review_dialog.py"
       - "app/core/avatar_model_restore.py"
       - "tests/test_p208_58_legacy_avatar_api_safety.py"
       - "tests/test_p208_10_profile_lifecycle.py"
       - "tests/test_p208_60_avatar_backup_archive.py"
+      - "tests/test_p208_61_vrm_archive_review_ui.py"
       - "tests/test_p208_57_avatar_model_lifecycle.py"
       - "tests/test_p208_56_avatar_model_restore*.py"
       - "tests/test_avatar_model_store.py"
@@ -85,3 +89,8 @@ jobs:
         env:
           PYTHONPATH: .
         run: python -m unittest discover -s ../tests -p 'test_p208_60_avatar_backup_archive.py' -v
+      - name: Run P208.61 retained archive review UI regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_61_vrm_archive_review_ui.py' -v
