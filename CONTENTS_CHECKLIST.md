@@ -214,6 +214,6 @@ Branch: `qa/p208-86-resource-permission-manager`; Draft PR #328, stacked on P208
 | YES | `HANDOFF.md` | `2b0a2a3060ce932ba0f5770e8cc588b0ff36210b` |
 | YES | `PATCHES.md` | `2449c8951d50094079ce48a3831e41ed31d0a41d` |
 | YES | `NEXT_PATCH.md` | `31882ecfcdb52090e93d89cc3f75889cda9fb130` |
-| YES | `PROJECT_STATUS.md` | `cb1b7561bbdd9af6d19ea7a30d15f5e4ce82bcfa` |
+| YES | `PROJECT_STATUS.md` | `145268eeb22967653fde986d0f1347453c1f5be6` |
 
 Mainline reconciliation: three P208.43–P208.45 handoff files were copied from main; no merge/force-push. Main remains 12 commits ahead of the shared merge base; see IMPORT-VERIFICATION.md.
