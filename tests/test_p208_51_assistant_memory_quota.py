@@ -78,6 +78,32 @@ class AssistantMemoryQuotaTests(unittest.TestCase):
         self.assertEqual(snapshot["used_bytes"], len(b"jarvis"))
         self.assertEqual(snapshot["remaining_bytes"], 94)
 
+    def test_legacy_jarvis_write_does_not_charge_other_profiles(self):
+        legacy = self.root / "memory" / "long_term.json"
+        other = self.root / "memory" / "profiles" / "alfred" / "long_term.json"
+        legacy.parent.mkdir(parents=True)
+        other.parent.mkdir(parents=True)
+        legacy.write_bytes(b"old")
+        other.write_bytes(b"x" * 5000)
+        payload = {"notes": {"fact": {"value": "ok"}}}
+        expected = len(json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8"))
+        quota.set_assistant_memory_quota("jarvis", expected)
+        with patch.object(mm, "_profile_memory_path", return_value=legacy):
+            mm.save_memory(payload, "jarvis")
+        self.assertEqual(legacy.stat().st_size, expected)
+        self.assertEqual(other.stat().st_size, 5000)
+
+    def test_legacy_jarvis_write_over_quota_is_rejected_without_overwrite(self):
+        legacy = self.root / "memory" / "long_term.json"
+        legacy.parent.mkdir(parents=True)
+        original = b'{"notes":{}}'
+        legacy.write_bytes(original)
+        quota.set_assistant_memory_quota("jarvis", len(original) + 1)
+        with patch.object(mm, "_profile_memory_path", return_value=legacy):
+            with self.assertRaises(mm.MemoryQuotaExceeded):
+                mm.save_memory({"notes": {"fact": {"value": "too large"}}}, "jarvis")
+        self.assertEqual(legacy.read_bytes(), original)
+
     def test_snapshot_reports_used_remaining_and_warning_threshold(self):
         self.memory.parent.mkdir(parents=True)
         self.memory.write_bytes(b"x" * 86)
