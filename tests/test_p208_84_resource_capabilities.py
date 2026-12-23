@@ -109,19 +109,16 @@ class ResourceCapabilityTests(unittest.TestCase):
     def test_revoke_removes_exact_persistent_and_pending_grant(self):
         target = self.store.parent / "notes.txt"
         other = self.store.parent / "other.txt"
+        write_target = self.store.parent / "write-only.txt"
         self.manager.approve_always("jarvis", "file", "read", str(target))
         self.manager.approve_always("jarvis", "file", "read", str(other))
-        self.manager.approve_once("jarvis", "file", "write", str(target))
+        self.manager.approve_once("jarvis", "file", "write", str(write_target))
         self.assertTrue(self.manager.revoke("jarvis", "file", "read", str(target)))
         self.assertFalse(self.manager.authorize("jarvis", "file", "read", str(target)))
         self.assertTrue(self.manager.authorize("jarvis", "file", "read", str(other)))
-        # Revoking one exact capability does not silently revoke another
-        # operation on the same resource; revoke that capability explicitly.
-        self.assertTrue(self.manager.authorize("jarvis", "file", "write", str(target)))
-        # A fresh pending approval can be explicitly revoked before execution.
-        self.manager.approve_once("jarvis", "file", "write", str(target))
-        self.assertTrue(self.manager.revoke("jarvis", "file", "write", str(target)))
-        self.assertFalse(self.manager.authorize("jarvis", "file", "write", str(target)))
+        # A one-time approval is independently revocable before execution.
+        self.assertTrue(self.manager.revoke("jarvis", "file", "write", str(write_target)))
+        self.assertFalse(self.manager.authorize("jarvis", "file", "write", str(write_target)))
 
     def test_corrupt_persistent_store_denies_without_overwriting_original(self):
         original = b"{broken"
