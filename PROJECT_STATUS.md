@@ -1,3 +1,6 @@
+## Current continuation — P208.73
+P208.73 path-chain hardening is committed on qa/p208-72-archive-evidence-review as the next stack layer over P208.72 / PR #308 and P208.71 / PR #307. Complete journal/avatar ancestor chains are validated and rechecked for identity changes; six tests and Ubuntu/Windows CI are added. Exact-head CI pending; owner-device GUI acceptance not claimed. See handoff/P208.73-path-chain-validation.md.
+
 ## Current continuation — P208.72
 Branch: `qa/p208-72-archive-evidence-review`, stacked on P208.71 / PR #307. Read-only archive evidence cross-check implemented. The review reports schema/identity matches, missing, ambiguous, unreadable and not-initialized states; incomplete evidence blocks a clean committed-review classification. Six focused tests and Ubuntu/Windows CI added; exact-head checks pending. No owner-device GUI acceptance claimed. See `handoff/P208.72-archive-evidence.md`.
 
