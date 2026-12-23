@@ -71,7 +71,7 @@ class ProfileAssetReviewTests(unittest.TestCase):
         dialog = (project / "app" / "gui" / "profile_asset_review_dialog.py").read_text(encoding="utf-8")
         storage = (project / "app" / "gui" / "storage_review_dialog.py").read_text(encoding="utf-8")
         self.assertIn("scan_profile_asset_inventory", dialog)
-        self.assertIn("READ-ONLY REVIEW", dialog)
+        self.assertIn("REVIEW ONLY", dialog)
         self.assertIn("export_saved_persona", dialog)
         self.assertIn("export_avatar_model", dialog)
         self.assertNotIn("QFileDialog.getOpenFileName", dialog)
