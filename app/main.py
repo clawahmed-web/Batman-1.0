@@ -54,7 +54,7 @@ from google import genai
 from google.genai import types
 from ui import JarvisUI
 from memory.memory_manager import (
-    MemoryCapacityError, load_memory, update_memory, format_memory_for_prompt,
+    MemoryWriteRejected, load_memory, update_memory, format_memory_for_prompt,
     save_session_summary, pop_last_session, search_memory,
 )
 
@@ -1759,7 +1759,7 @@ class JarvisLive:
             if key and value:
                 try:
                     update_memory({category: {key: {"value": value}}})
-                except MemoryCapacityError as exc:
+                except MemoryWriteRejected as exc:
                     message = str(exc)
                     print(f"[Memory] Save refused: {message}")
                     self.ui.write_log(message)
@@ -2678,9 +2678,9 @@ class JarvisLive:
                 save_session_summary(summary, lang)
             else:
                 self._session_log = log + self._session_log
-        except MemoryCapacityError as e:
+        except MemoryWriteRejected as e:
             self._session_log = log + self._session_log
-            message = f"Session summary was not saved because memory is full: {e}"
+            message = f"Session summary was not saved: {e}"
             print(f"[Memory] ⚠️ {message}")
             try:
                 self.ui.write_log(message)
