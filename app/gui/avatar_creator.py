@@ -10,7 +10,7 @@ from PyQt6.QtCore import QThread, QUrl, Qt, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QMessageBox,
-    QDoubleSpinBox, QFormLayout, QGroupBox, QLineEdit, QProgressBar,
+    QDoubleSpinBox, QFormLayout, QGroupBox, QInputDialog, QLineEdit, QProgressBar,
     QPushButton, QVBoxLayout, QWidget,
 )
 
@@ -23,7 +23,10 @@ from core.avatar_creator_installer import AvatarCreatorInstaller
 from core.avatar_creator_server import AvatarCreatorServer
 from core.assistant_profiles import initialize_profiles
 from core.avatar_model_store import AvatarModelStore
-from core.avatar_model_restore import archive_avatar_model, import_vrm_model
+from core.avatar_model_restore import (
+    archive_avatar_model, import_vrm_model,
+    list_avatar_model_backups, restore_avatar_model_backup,
+)
 from core.avatar_profiles import AvatarProfileStore
 from core.paths import config_dir
 from gui.style import px_font
@@ -428,6 +431,7 @@ class AvatarCreatorDialog(QDialog):
         self.open_button = QPushButton("OPEN CREATOR")
         self.import_button = QPushButton("IMPORT VRM")
         self.delete_button = QPushButton("REMOVE VRM")
+        self.restore_button = QPushButton("RESTORE BACKUP")
         self.preview_button = QPushButton("PREVIEW VRM")
         self.use_button = QPushButton("USE AS MAIN AVATAR")
         for button in (self.install_button, self.open_button, self.import_button):
@@ -444,7 +448,7 @@ class AvatarCreatorDialog(QDialog):
         layout.addLayout(actions)
 
         model_actions = QHBoxLayout()
-        for button in (self.preview_button, self.delete_button, self.use_button):
+        for button in (self.preview_button, self.restore_button, self.delete_button, self.use_button):
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setFont(px_font(9, spacing=1.0))
             button.setMinimumHeight(32)
@@ -482,6 +486,7 @@ class AvatarCreatorDialog(QDialog):
         self.open_button.clicked.connect(self._open_creator)
         self.import_button.clicked.connect(self._import_vrm)
         self.delete_button.clicked.connect(self._delete_vrm)
+        self.restore_button.clicked.connect(self._restore_vrm_backup)
         self.preview_button.clicked.connect(self._preview_model)
         self.use_button.clicked.connect(self._use_as_hud)
         self._apply_accessibility_metadata()
@@ -786,6 +791,52 @@ class AvatarCreatorDialog(QDialog):
             self._set_accessible_status(self.status, "Full-body VRM is open inside BATMAN. Drag to rotate and scroll to zoom.")
         except Exception as exc:
             QMessageBox.warning(self, "VRM Preview", str(exc))
+
+    def _restore_vrm_backup(self):
+        profile_id = self._profile_id()
+        try:
+            backups = list_avatar_model_backups(profile_id, avatar_store=self.models)
+        except Exception as exc:
+            QMessageBox.warning(self, "Avatar backup review failed", str(exc))
+            return
+        if not backups:
+            QMessageBox.information(
+                self, "Avatar backup restore",
+                f"No verified backups are available for {profile_id.upper()}.",
+            )
+            return
+        labels = {
+            f"{item['backup_id']} · {item['size_bytes'] // 1024} KB · {item['sha256'][:12]}": item
+            for item in backups
+        }
+        selected, accepted = QInputDialog.getItem(
+            self, "Choose avatar backup", "Restore this retained model:",
+            list(labels), 0, False,
+        )
+        if not accepted or selected not in labels:
+            return
+        backup = labels[selected]
+        answer = QMessageBox.warning(
+            self, "Confirm VRM backup restore",
+            f"Restore the selected model for {profile_id.upper()}? "
+            "The selected backup will remain available, and any current model will be retained as another backup.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            result = restore_avatar_model_backup(
+                profile_id, backup["backup_id"], avatar_store=self.models
+            )
+            self._set_accessible_status(
+                self.status,
+                f"Restored VRM backup for {profile_id.upper()} · "
+                f"SHA-256 {result['sha256'][:12]}.",
+            )
+            self._refresh_profile()
+        except Exception as exc:
+            QMessageBox.warning(self, "VRM backup restore failed", str(exc))
 
     def _delete_vrm(self):
         profile_id = self._profile_id()
