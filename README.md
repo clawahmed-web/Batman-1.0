@@ -6,13 +6,13 @@
 
 - `main` latest merged source patch: **P173 / PR #188**, merge `3897e717cb3512d610367d952af8e246619622f3`.
 - Current `main` HEAD is `19418052013f87eefbd8f20e3b82ae92ec49d635`, a documentation-only P208.45 handoff commit. P208.43–P208.45 handoff files on main do not mean their source implementations have merged.
-- The P208.43–P208.54 storage/conversation development remains an unmerged stacked branch/PR chain. Do not treat main as the newest implementation state.
+- The P208.43–P208.55 storage/conversation development remains an unmerged stacked branch/PR chain. Do not treat main as the newest implementation state.
 
 ## Active development stack
 
 - P208.45 / PR #281 → P208.46 / PR #282 → P208.47 / PR #283 → P208.48 / PR #284 → P208.49 / PR #285 → P208.50 / PR #286 → P208.51 / PR #287 → P208.52 / PR #288 → P208.53 / PR #289 → P208.54 / PR #290 → P208.55 / PR #291 (active draft PR).
 - P208.51 adds independent assistant-memory quotas; P208.52 adds the overlap-checked unified storage audit; P208.53 adds read-only item-level review for profile, Persona and avatar assets.
-- P208.51–P208.55 remain draft/unmerged. P208.54 adds narrowly scoped Persona/VRM export on top of the read-only asset inventory. Its exact PR-head checks passed on Ubuntu and Windows; all 20 focused tests plus P208.53/P208.46/P208.47 regressions passed on the tested code head. PR #290 remains draft and unmerged.
+- P208.51–P208.55 remain draft/unmerged. P208.54 adds narrowly scoped Persona/VRM export. PR #290 exact head `1d47f592110973d12b1459617f0e06bd95b240d8` passed P208.54 Ubuntu/Windows and P208.53 Ubuntu workflows. P208.55 adds strict saved-Persona restore; PR #291 exact head `0dbffac01eeb299299da12b46fc1f1fcd718c3d7` passed P208.55, P208.54 and P208.53 PR workflows. Both PRs remain draft and unmerged.
 - Preserve dependency order and do not merge children before parents.
 
 ## Product scope and acceptance
