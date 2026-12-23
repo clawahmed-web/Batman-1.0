@@ -130,8 +130,9 @@ def recovery_retry_preflight(item: dict, expected_snapshot: dict) -> dict:
     if not isinstance(item, dict) or not isinstance(expected_snapshot, dict):
         return {"allowed": False, "reason": "invalid_review_snapshot"}
     keys = (
-        "profile_id", "journal_path", "journal_state", "quarantine_path",
+        "profile_id", "journal_path", "journal_fingerprint", "journal_state", "quarantine_path",
         "quarantine_status", "archive_evidence_status",
+        "archive_verified_count", "archive_missing_count", "archive_ambiguous_count",
         "archived_conversation_count", "registry_present",
     )
     if any(item.get(key) != expected_snapshot.get(key) for key in keys):
