@@ -1,3 +1,9 @@
+## P208.76 — Platform-safe recursive profile cleanup
+- Recursive quarantine deletion now requires Python/platform `shutil.rmtree.avoids_symlink_attacks`; unsupported platforms fail closed and preserve recovery evidence instead of using an unsafe fallback.
+- Regular files and final symlinks are unlinked as single entries; special filesystem types are rejected.
+- Added four focused tests and Ubuntu/Windows Python 3.12 CI. Windows may intentionally retain a cleanup-pending quarantine if descriptor-safe recursive deletion is unavailable.
+- See handoff/P208.76-platform-safe-cleanup.md.
+
 ## P208.75 — Recovery journal no-follow reads
 - Added shared path safety helpers for ancestor-chain validation and bounded no-follow file reads.
 - Recovery journal reads now verify parent-chain and file identity before decoding; quarantine cleanup revalidates the avatar root and entry identity.
