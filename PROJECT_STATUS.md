@@ -1,3 +1,6 @@
+## Current continuation — P208.78
+P208.78 surfaces descriptor-safe cleanup capability and advisory recovery guidance in the pending-removal review table/details. The screen remains read-only; no retry or deletion action was added. Unsafe journal/path states, retained registry entries, and uninspected/incomplete archive evidence require manual review. Seven classifier tests and Ubuntu/Windows CI added; exact-head status pending. See handoff/P208.78-recovery-review-guidance.md.
+
 ## Current continuation — P208.77
 P208.77 adds recovery retry contract tests: fail-closed repeated attempts and transient cleanup errors must preserve both journal and quarantined data; a missing quarantine can complete a committed recovery; successful retry is idempotent where descriptor-safe recursive deletion is supported. Ubuntu/Windows CI added; exact-head status pending. See handoff/P208.77-recovery-retry-contract.md.
 
