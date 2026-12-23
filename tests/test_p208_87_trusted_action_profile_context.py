@@ -4,8 +4,8 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from core.action_loader import _call_handler
-from core.plugin_loader import _call_run
+from core.action_loader import ActionRecord, ActionRegistry, _call_handler
+from core.plugin_loader import PluginRecord, PluginRegistry, _call_run
 from core.runtime_identity import runtime_profile_id
 
 
@@ -90,6 +90,47 @@ class TrustedActionProfileContextTests(unittest.TestCase):
 
         _call_run(plugin, {}, None, None, profile_id="jarvis")
         self.assertEqual(seen["profile_id"], "jarvis")
+
+    def test_action_registry_run_forwards_profile_context(self):
+        seen = {}
+
+        def handler(parameters, profile_id=None):
+            seen["profile_id"] = profile_id
+            return "registry-ok"
+
+        registry = ActionRegistry(
+            {"read_resource": ActionRecord(
+                name="read_resource", handler=handler, valid=True
+            )},
+            logger=lambda _message: None,
+        )
+        result = registry.run(
+            "read_resource", {"resource": "report.txt"},
+            {"profile_id": "jarvis"},
+        )
+        self.assertEqual(result, "registry-ok")
+        self.assertEqual(seen["profile_id"], "jarvis")
+
+    def test_plugin_registry_run_forwards_profile_context(self):
+        seen = {}
+
+        def plugin(parameters, profile_id=None):
+            seen["profile_id"] = profile_id
+            return "plugin-registry-ok"
+
+        registry = PluginRegistry(
+            {"inspect_resource": PluginRecord(
+                name="inspect_resource", run=plugin, valid=True
+            )},
+            logger=lambda _message: None,
+        )
+        with mock.patch("core.plugin_loader.get_plugin_enabled", return_value=True):
+            result = registry.run(
+                "inspect_resource", {"resource": "report.txt"},
+                profile_id="edith",
+            )
+        self.assertEqual(result, "plugin-registry-ok")
+        self.assertEqual(seen["profile_id"], "edith")
 
     def test_runtime_profile_id_is_process_owned_and_validated(self):
         with mock.patch(
