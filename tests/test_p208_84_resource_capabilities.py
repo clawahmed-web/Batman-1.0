@@ -162,7 +162,10 @@ class ResourceCapabilityTests(unittest.TestCase):
                 "profile": "jarvis",
                 "resource_type": "file",
                 "operation": "read",
-                "resource_id": str(target.parent / "." / target.name),
+                # Keep the alias as raw text: pathlib removes /./ while
+                # constructing a Path, which made this regression ineffective
+                # on POSIX runners.
+                "resource_id": f"{target.parent.as_posix()}/./{target.name}",
                 "created": "2026-12-23T00:00:00+00:00",
             }],
         }).encode("utf-8")
