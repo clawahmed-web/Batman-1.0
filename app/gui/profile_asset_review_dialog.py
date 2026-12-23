@@ -10,6 +10,9 @@ from PyQt6.QtWidgets import (
 
 from core.assistant_profiles import initialize_profiles
 from core.avatar_model_store import AvatarModelStore
+from core.avatar_model_restore import (
+    import_vrm_model, list_avatar_model_backups, restore_avatar_model_backup,
+)
 from core.paths import config_dir
 from core.persona_library import list_saved_personas
 from core.profile_asset_export import export_avatar_model, export_saved_persona
@@ -66,6 +69,20 @@ class ProfileAssetReviewDialog(QDialog):
         )
         self._export_avatar.clicked.connect(self._export_avatar_model)
         layout.addWidget(self._export_avatar)
+
+        self._import_avatar = QPushButton("IMPORT VRM MODEL FOR ASSISTANT")
+        self._import_avatar.setAccessibleDescription(
+            "Import one validated VRM model. Replacing an existing model requires a separate confirmation and retains a backup."
+        )
+        self._import_avatar.clicked.connect(self._import_avatar_model)
+        layout.addWidget(self._import_avatar)
+
+        self._restore_avatar = QPushButton("RESTORE AVATAR MODEL BACKUP")
+        self._restore_avatar.setAccessibleDescription(
+            "Choose a verified backup belonging to one assistant and restore it without deleting other backups."
+        )
+        self._restore_avatar.clicked.connect(self._restore_avatar_backup)
+        layout.addWidget(self._restore_avatar)
 
         self._refresh = QPushButton("REFRESH ASSET INVENTORY")
         self._refresh.setAccessibleDescription(
@@ -191,6 +208,133 @@ class ProfileAssetReviewDialog(QDialog):
             f"Exported {profile.display_name}'s VRM model.\n"
             f"{result.bytes_written} bytes\nSHA-256: {result.sha256}",
         )
+
+    def _avatar_store_and_profiles(self):
+        profiles = initialize_profiles()
+        store = AvatarModelStore(
+            root=self._config_root / "avatars" / "models",
+            allowed_profiles=profiles.keys(),
+        )
+        return profiles, store
+
+    def _choose_avatar_profile(self, profiles, *, title: str, prompt: str):
+        labels = {f"{profile.display_name} ({profile.id})": profile for profile in profiles.values()}
+        selected, accepted = QInputDialog.getItem(
+            self, title, prompt, list(labels), 0, False,
+        )
+        if not accepted or selected not in labels:
+            return None
+        return labels[selected]
+
+    def _import_avatar_model(self) -> None:
+        try:
+            profiles, store = self._avatar_store_and_profiles()
+        except (OSError, ValueError, RuntimeError) as exc:
+            self._show_export_error("Avatar import unavailable", exc)
+            return
+        profile = self._choose_avatar_profile(
+            profiles, title="Choose assistant", prompt="Import this VRM model for:"
+        )
+        if profile is None:
+            return
+        filename, _ = QFileDialog.getOpenFileName(
+            self, "Import VRM avatar model", str(Path.home()), "VRM avatar model (*.vrm)"
+        )
+        if not filename:
+            return
+        replacing = store.profile_dir(profile.id).exists() or store.profile_dir(profile.id).is_symlink()
+        if replacing:
+            choice = QMessageBox.warning(
+                self, "Confirm avatar model replacement",
+                f"{profile.display_name} already has an avatar model. Replace it? "
+                "The current model will be retained as a restorable backup; no backup is deleted.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if choice != QMessageBox.StandardButton.Yes:
+                return
+        else:
+            choice = QMessageBox.question(
+                self, "Confirm avatar model import",
+                f"Import this validated VRM model for {profile.display_name}?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if choice != QMessageBox.StandardButton.Yes:
+                return
+        try:
+            result = import_vrm_model(
+                filename, profile.id, avatar_store=store, replace_existing=replacing
+            )
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            self._show_export_error("Avatar import failed", exc)
+            return
+        backup_text = (
+            f"\nPrevious model backup: {result['backup_id']}"
+            if result["backup_id"] else "\nNo previous model needed backup."
+        )
+        QMessageBox.information(
+            self, "Avatar import complete",
+            f"Imported {profile.display_name}'s VRM model.\n"
+            f"{result['size_bytes']} bytes\nSHA-256: {result['sha256']}{backup_text}",
+        )
+        self.refresh()
+
+    def _restore_avatar_backup(self) -> None:
+        try:
+            profiles, store = self._avatar_store_and_profiles()
+        except (OSError, ValueError, RuntimeError) as exc:
+            self._show_export_error("Avatar restore unavailable", exc)
+            return
+        profile = self._choose_avatar_profile(
+            profiles, title="Choose assistant", prompt="Restore an avatar backup for:"
+        )
+        if profile is None:
+            return
+        try:
+            backups = list_avatar_model_backups(profile.id, avatar_store=store)
+        except (OSError, ValueError, RuntimeError) as exc:
+            self._show_export_error("Avatar backup review failed", exc)
+            return
+        if not backups:
+            QMessageBox.information(
+                self, "Avatar backup restore",
+                f"No verified backups are available for {profile.display_name}.",
+            )
+            return
+        labels = {
+            f"{item['backup_id']} · {item['size_bytes']} bytes · {item['sha256'][:12]}": item
+            for item in backups
+        }
+        selected, accepted = QInputDialog.getItem(
+            self, "Choose avatar backup", "Restore this retained backup:",
+            list(labels), 0, False,
+        )
+        if not accepted or selected not in labels:
+            return
+        backup = labels[selected]
+        choice = QMessageBox.warning(
+            self, "Confirm avatar backup restore",
+            f"Restore the selected backup for {profile.display_name}? "
+            "The current model, if present, will itself be retained as another backup.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if choice != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            result = restore_avatar_model_backup(
+                profile.id, backup["backup_id"], avatar_store=store
+            )
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            self._show_export_error("Avatar backup restore failed", exc)
+            return
+        QMessageBox.information(
+            self, "Avatar backup restored",
+            f"Restored backup {result['restored_backup_id']} for {profile.display_name}. "
+            f"Current model backup: {result['current_model_backup_id'] or 'none'}.",
+        )
+        self.refresh()
 
     def refresh(self) -> None:
         self._list.clear()
