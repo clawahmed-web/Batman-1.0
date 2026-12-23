@@ -2261,7 +2261,7 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Branch: `qa/p208-34-task-storage-review-integration`, stacked on P208.33 / PR #267.
 - StorageReviewDialog._refresh_usage() now includes the P208.33 task-root registry and displays task workspace, reports and SQLite metadata separately as usage-only categories.
 - Unavailable roots are explicitly shown as unavailable; no quota/remaining value is fabricated.
-- Added formatter tests and source-wiring regression; extended P208.47 workflow repeats P208.34, P208.33 and P208.30 focused suites.
+- Added formatter tests and source-wiring regression; dedicated workflow repeats P208.34, P208.33 and P208.30 focused suites.
 - No task item deletion/export/move UI, writer quota admission, retention changes or automatic cleanup. Existing automatic retention remains unresolved and must be addressed before quota enforcement.
 - Cloud/server task roots and owner-device Windows acceptance remain outstanding.
 
@@ -2299,7 +2299,7 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added `app/gui/task_storage_review_dialog.py`, reachable through the new REVIEW BACKGROUND TASKS button in Manage Storage.
 - Lists task bundles with title, assistant, status, file count and measured size. Active tasks and bundles with unresolved inventory issues are non-selectable for export.
 - Adds refresh and export-selected flow using QFileDialog and P208.37's verified TaskBundleExportService. Originals are retained; destination collisions and unsafe bundles are refused by the service.
-- Added three focused source-wiring tests and a extended P208.47 workflow that reruns P208.36 inventory and P208.37 export tests.
+- Added three focused source-wiring tests and a dedicated workflow that reruns P208.36 inventory and P208.37 export tests.
 - No task deletion/move, quota admission or retention change. Windows/owner-device GUI acceptance remains outstanding.
 
 # BATMAN 1.0 — P208.39 explicit task deletion handoff
