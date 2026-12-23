@@ -3,7 +3,7 @@
 - Replaces automatic oldest-entry trimming at the 200,000-character guard with an explicit `MemoryCapacityError`; oversized writes are refused before touching the existing file.
 - Removes silent 380-character truncation of individual saved facts and removes the three-entry session-summary cap. Session summaries now use the same non-destructive capacity guard.
 - The save-memory tool returns `not_saved` with a reason on capacity refusal. Failed shutdown summaries restore their captured session log for retry and surface the failure.
-- Adds eight focused regression tests and an exact-branch workflow covering P208.48, P208.47, P208.46 and P179 memory regressions.
+- Adds nine focused regression tests and an exact-branch workflow covering P208.48, P208.47, P208.46 and P179 memory regressions.
 - Exact-head CI is pending. No local test, Windows owner-device or full GUI acceptance is claimed.
 - Scope remains limited: memory export, configurable memory quota and full manual storage review/delete are not implemented by this patch.
 - Next: P208.49 verified assistant-memory export; then P208.50 explicit memory review/delete and quota admission after auditing every memory writer.
