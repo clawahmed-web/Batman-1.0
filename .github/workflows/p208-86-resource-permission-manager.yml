@@ -1,0 +1,121 @@
+name: BATMAN P208.86 resource permission manager
+on:
+  push:
+    branches:
+      - qa/p208-86-resource-permission-manager
+  pull_request:
+    branches:
+      - qa/p208-85-resource-permission-ui
+    paths:
+      - "app/core/resource_capabilities.py"
+      - "app/core/resource_permission_requests.py"
+      - "app/gui/overlays.py"
+      - "app/gui/window.py"
+      - "app/gui/providers_panel.py"
+      - "tests/test_p173_provider_panel_accessibility.py"
+      - "app/gui/avatar_creator.py"
+      - "app/core/avatar_model_restore.py"
+      - "app/core/avatar_model_store.py"
+      - "app/core/persona_library.py"
+      - "tests/test_avatar_creator_dialog.py"
+      - "tests/test_avatar_model_store.py"
+      - "tests/test_p208_55_persona_import_restore.py"
+      - "tests/test_p208_56_avatar_model_restore_ui.py"
+      - "tests/test_p208_57_avatar_model_lifecycle.py"
+      - "tests/test_p089_persona_library.py"
+      - "tests/test_p090_persona_library_ui.py"
+      - "tests/test_p171_avatar_studio_accessibility.py"
+      - "tests/test_p175_persona_profile_dialog_accessibility.py"
+      - "tests/test_p194_persona_source_accessibility.py"
+      - "tests/test_p195_persona_library_row_accessibility.py"
+      - "tests/test_p196_persona_search_accessibility.py"
+      - "tests/test_p198_avatar_studio_live_status.py"
+      - "tests/test_p208_62_vrm_archive_qt_interactions.py"
+      - "tests/test_p208_66_persona_avatar_ui_flows.py"
+      - "tests/test_p208_67_profile_avatar_archive_integration.py"
+      - "tests/test_p208_84_resource_capabilities.py"
+      - "tests/test_p208_86_resource_permission_manager.py"
+      - "tests/test_p208_85_resource_permission_requests.py"
+      - "tests/test_p208_85_resource_permission_ui.py"
+      - ".github/workflows/p208-86-resource-permission-manager.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  resource-permission-manager:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install minimal Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - name: Install offscreen Qt widget runtime
+        run: python -m pip install "PyQt6>=6.6,<7" psutil
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run P173 provider panel accessibility regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p173_provider_panel_accessibility.py' -v
+      - name: Run P208.86 resource permission manager Qt regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_86_resource_permission_manager.py' -v
+      - name: Run Persona and Avatar Studio UI regressions with real Qt runtime
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m unittest discover -s ../tests -p 'test_avatar_creator_dialog.py' -v
+          python -m unittest discover -s ../tests -p 'test_avatar_model_store.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_56_avatar_model_restore_ui.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_57_avatar_model_lifecycle.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_55_persona_import_restore.py' -v
+          python -m unittest discover -s ../tests -p 'test_p089_persona_library.py' -v
+          python -m unittest discover -s ../tests -p 'test_p090_persona_library_ui.py' -v
+          python -m unittest discover -s ../tests -p 'test_p171_avatar_studio_accessibility.py' -v
+          python -m unittest discover -s ../tests -p 'test_p175_persona_profile_dialog_accessibility.py' -v
+          python -m unittest discover -s ../tests -p 'test_p194_persona_source_accessibility.py' -v
+          python -m unittest discover -s ../tests -p 'test_p195_persona_library_row_accessibility.py' -v
+          python -m unittest discover -s ../tests -p 'test_p196_persona_search_accessibility.py' -v
+          python -m unittest discover -s ../tests -p 'test_p198_avatar_studio_live_status.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_62_vrm_archive_qt_interactions.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_66_persona_avatar_ui_flows.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_67_profile_avatar_archive_integration.py' -v
+      - name: Run P208.85 resource permission broker regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_85_resource_permission_requests.py' -v
+      - name: Run P208.85 resource permission UI regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_85_resource_permission_ui.py' -v
+      - name: Run P208.84 resource capability policy regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_84_resource_capabilities.py' -v
+      - name: Run existing assistant data-sharing permission regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest discover -s ../tests -p 'test_p030_permissions.py' -v
+          python -m unittest discover -s ../tests -p 'test_p031_agent_hub.py' -v
+          python -m unittest discover -s ../tests -p 'test_p178_permission_accessibility.py' -v
+          python -m unittest discover -s ../tests -p 'test_p197_permission_revoke_feedback.py' -v

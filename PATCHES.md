@@ -1,5 +1,5 @@
-## P208.85 continuation — strict resource permission persistence integrity
-The P208.85 branch now also hardens P208.84's persisted grant reader: invalid/stale profile rows and non-canonical identities fail closed rather than being silently skipped and later deleted by a write. Approval/revocation leave the original store untouched. Regression tests cover both cases. Latest commit `c59989b6ace91708e4c5702b6b9dc249c0dfd1c5`; exact-head CI queued (run 51381528485).
+## P208.86 — Resource Permission Manager
+Adds a distinct resource access manager overlay and Quick Drawer entry, separate from P030 data-sharing grants. Shows persistent exact-resource assistant/type/operation/identity records with per-grant revocation. One-time approvals are excluded. Invalid/stale grant rows fail closed and are preserved without rewrite. Real Qt and cross-platform CI pending. No resource adapter is connected. See handoff/P208.86-resource-permission-manager.md.
 
 ## P208.85 — OS-resource permission request broker and UI
 Adds a separate FIFO human-approval broker and accessible resource permission banner. Exact request IDs, one visible prompt, 90-second expiry, bounded queue, cancellation, stale-ID protection, no-UI default-deny and execution-time re-authorization. ALWAYS ALLOW is offered only for exact-resource read/list capabilities; mutations, links and app launches are once-only. Adds thread-safe MainWindow signals and runtime binding. No OS adapters are wired yet. CI pending. See handoff/P208.85-resource-permission-ui.md.
@@ -2371,3 +2371,8 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Kept the No-by-default confirmation, fresh evidence rescan, journal fingerprint binding, and lifecycle-level safety checks.
 - Corrected the legacy Windows test's expected error text to match the existing descriptor-safe recursive deletion guard; production cleanup behavior was not relaxed.
 - Added six P208.80 regressions and a new Ubuntu/Windows CI workflow including P208.74–P208.80 and legacy lifecycle coverage. Exact-head CI pending.
+- The inherited P208.85 broker also now auto-expires queued/visible approvals after 90 seconds using cancellable timers; expired prompts are denied and hidden without requiring a click or another request. Deterministic timer coverage included.
+- CI coverage expanded to real PyQt6 Persona Library/Avatar Studio dialog, archive, accessibility and profile-integration suites; previously skipped P208.57 UI cases are rerun with Qt installed.\n
+- Inherited persistence-integrity fix: malformed/stale profile rows and non-canonical stored resource identities fail closed; later approval/revoke operations cannot silently discard unrecognized rows. Added dedicated regressions.
+
+- P208.87 prerequisite found: the live action and plugin dispatch paths do not pass a trusted assistant profile ID. Propagate `runtime_profile().id` before connecting OS-resource adapters.

@@ -41,3 +41,32 @@ This continuation does not modify the historical 16 Dec 2026 imported-source man
 - P208 / PR #228: corrected test commit `88b66626457e338b66f9a7653fe2e92a66ef7951`, run 51370461392 passed Ubuntu and Windows (54 tests × 3 repetitions per platform). Current branch head `5fc3a00ddb52b8550400b5782e6f8f368751c53d` includes documentation-only follow-ups.
 - P208.1 / PR #230: corrected test commit `37fa50b6541abe1ed9a50d3c4373c448c5b48a9c`, run 51370642818 passed Ubuntu and Windows (59 tests × 3 repetitions per platform). Current branch head `bbfc9f60dbfb6e8f9e88ee7ffe6e5bd3a4bf911d` includes documentation-only follow-ups. GitHub still reports PR #230 `mergeable=false`, five commits behind P208; do not force-push or merge until ancestry is reconciled.
 - P208.83 / PR #320: expanded workflow commit `5f5c921bff3d8301c9e64614f709813785022d44`, run 51370784002 passed Ubuntu and Windows (95 tests per platform including P202/P206/P208.1 inherited suites). Current branch head `88f4915bde0ca4b7d87ad1782fe0b52ca2ab9a91` includes documentation-only follow-ups.
+
+
+## Mainline divergence reconciliation — 23 December 2026
+
+- Main currently points to `28393f9a5a3f5652edc8112670395f61ad4e7172`; the active P208.86 stack shares merge base `22b278db6aeb02567feb8952a72f1b455e89b5fa` and remains 12 commits behind main while thousands of product-development commits ahead. No merge or force-push was performed.
+- The 12 main-side commits were inspected. They include P173 accessibility history, P208.12/P203/P208.68 handoff changes and explicit reverts of accidental mainline handoff publication. The net file comparison from P208.82 to main identified three additional handoff records: P208.43 result-share pagination, P208.44 streamed task-history export, and P208.45 share-audit export.
+- Those three handoff documents were copied from main into the active P208.86 branch in separate documentation-only commits. The P208.86 branch therefore preserves their content without merging the unrelated 12-commit mainline ancestry.
+- Open Draft stack remains PR #320 (P208.83) → #326 (P208.84) → #327 (P208.85) → #328 (P208.86). The current P208.86 branch compares ahead of P208.85 by 16 commits with no behind commits; PR #328 remains unmerged and stacked.
+
+### P173 mainline status mismatch
+- Main contains commit `3897e717cb3512d610367d952af8e246619622f3` (P173 provider-panel accessibility) with changes to `providers_panel.py`, its tests, workflow and handoff.
+- Main `PROJECT_STATUS.md` still reports P172 as the latest merged patch, while the P173 commit is already on main. The P173-specific workflow was not triggered for that main push; the associated run lookup returned no P173 workflow result.
+- P208.86 CI now explicitly runs `test_p173_provider_panel_accessibility.py` on Ubuntu and Windows, in addition to the resource permission suites. This validates the source contract in the active stack, but does not substitute for manual keyboard/screen-reader review.
+
+
+## P208.85 parent-branch reconciliation — 23 December 2026
+
+- The P208.85 parent branch advanced from `989a4c6f3045a01ada8b03cd3e7519773393b45b` to `a2b128dddb95d2df57c2bd4ded85dc1206b911d8` with seven commits, including strict persistence-store validation and tests for stale profile rows and non-canonical resource identities.
+- Those source/test changes were manually reconciled into P208.86 while preserving P208.86's stricter OSError/RuntimeError handling and its own stale-profile inventory/revocation test.
+- Created merge commit `53571d01539d619471ebaf5fa88840e6c89f5982` with parents P208.86 `a38c31611758c902479095408bbabd85927c22c3` and P208.85 `a2b128dddb95d2df57c2bd4ded85dc1206b911d8`. Branch update was a normal fast-forward; no force-push or history rewrite.
+- Comparison now reports P208.86 ahead of P208.85 by 56 commits and behind by 0. Draft PR #328 is mergeable and remains unmerged.
+- Exact-head CI after reconciliation: run 51383005003 pending on Ubuntu/Windows.
+
+
+## Parallel P208.86 implementation review — PR #329
+
+- A second Draft PR, #329 on `qa/p208-86-resource-grant-manager`, was discovered as a sibling branch based on P208.85 / PR #327. It overlaps `app/gui/overlays.py` and `app/gui/window.py` with canonical P208.86 PR #328 and provides an alternate manager UI/test implementation.
+- Its architecture finding about missing trusted `profile_id` in action/plugin dispatch was independently verified in `action_loader.py`, `plugin_loader.py` and `main.py`, then adopted into P208.87 planning. Its useful UX details (DEVICE ACCESS label and assistant display name + stable profile ID) were incorporated into #328.
+- #328 remains the canonical, more complete stack because it also carries the public broker grant API, strict persisted-store validation, P208.85 timeout handling, exact resource inventory/revocation, mainline reconciliation, and the expanded cross-platform Qt/Persona/Avatar test workflow. #329 is left open as an alternative Draft to preserve its history; do not merge both branches together because their GUI files overlap. No automatic PR closure or merge was performed.

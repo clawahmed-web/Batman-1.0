@@ -144,11 +144,11 @@ class ResourceCapabilityTests(unittest.TestCase):
         self.assertFalse(self.manager.authorize(
             "jarvis", "file", "read", str(self.store.parent / "old-secret.txt")
         ))
-        with self.assertRaisesRegex(ValueError, "invalid grant"):
+        with self.assertRaisesRegex(ValueError, "invalid"):
             self.manager.approve_always(
                 "jarvis", "file", "read", str(self.store.parent / "new.txt")
             )
-        with self.assertRaisesRegex(ValueError, "invalid grant"):
+        with self.assertRaisesRegex(ValueError, "invalid"):
             self.manager.revoke(
                 "jarvis", "file", "read", str(self.store.parent / "old-secret.txt")
             )
@@ -162,14 +162,38 @@ class ResourceCapabilityTests(unittest.TestCase):
                 "profile": "jarvis",
                 "resource_type": "file",
                 "operation": "read",
-                "resource_id": str(target.parent / "." / target.name),
+                # Keep the alias as raw text: pathlib removes /./ while
+                # constructing a Path, which made this regression ineffective
+                # on POSIX runners.
+                "resource_id": f"{target.parent.as_posix()}/./{target.name}",
                 "created": "2026-12-23T00:00:00+00:00",
             }],
         }).encode("utf-8")
         self.store.write_bytes(original)
         self.assertFalse(self.manager.authorize("jarvis", "file", "read", str(target)))
-        with self.assertRaisesRegex(ValueError, "invalid grant"):
+        with self.assertRaisesRegex(ValueError, "invalid"):
             self.manager.approve_always("jarvis", "file", "read", str(target))
+        self.assertEqual(self.store.read_bytes(), original)
+
+    def test_stale_profile_grant_blocks_listing_and_revocation_without_rewrite(self):
+        payload = {
+            "version": 1,
+            "grants": [{
+                "profile": "deleted-profile",
+                "resource_type": "file",
+                "operation": "read",
+                "resource_id": str(self.store.parent / "old.txt"),
+                "created": "2026-12-23T00:00:00+00:00",
+            }],
+        }
+        original = json.dumps(payload).encode("utf-8")
+        self.store.write_bytes(original)
+        with self.assertRaisesRegex(ValueError, "stale grant"):
+            self.manager.list_grants()
+        with self.assertRaisesRegex(ValueError, "stale grant"):
+            self.manager.revoke(
+                "jarvis", "file", "read", str(self.store.parent / "old.txt")
+            )
         self.assertEqual(self.store.read_bytes(), original)
 
     def test_audit_records_decisions_without_resource_paths_or_urls(self):

@@ -1,5 +1,8 @@
-## P208.85 persistence-integrity hardening
-Strict store validation now rejects stale-profile, malformed and non-canonical persisted grants instead of silently dropping them. Failed authorization is default-deny, and approval/revocation preserve the original invalid store bytes. Tests cover stale profile IDs and non-canonical identities. Latest commit: `c59989b6ace91708e4c5702b6b9dc249c0dfd1c5`; exact-head CI queued (51381528485).
+## P208.86 — Resource Permission Manager
+- Branch: `qa/p208-86-resource-permission-manager`, stacked on P208.85 / PR #327.
+- Adds a distinct `RESOURCE ACCESS` entry and a scrollable manager for persistent exact-resource grants, showing assistant, resource type, operation and canonical identity with per-grant revoke controls.
+- One-time approvals remain ephemeral and are not listed. Corrupt or stale-profile grant stores show an error and are not rewritten. Store parsing now fails closed on invalid/stale rows instead of silently discarding them.
+- Real offscreen Qt tests and Ubuntu/Windows CI are pending. No file/folder/link/phone-app adapter is connected yet. See handoff/P208.86-resource-permission-manager.md.
 
 ## P208.85 — OS-resource permission request broker and UI
 - Branch: `qa/p208-85-resource-permission-ui`, stacked on P208.84 / PR #326.
@@ -429,3 +432,8 @@ Manage Storage now builds one overlap-checked read-only inventory spanning confi
 
 - Scanner hardening addendum: caps journal size at 1 MiB, opens journal descriptors with `O_NOFOLLOW` where supported, checks the opened file identity/type, rejects unhashable/unsupported states and duplicate archive IDs, and rejects unsafe/symlinked avatar roots.
 - Focused inventory coverage now includes 16 cases; the UI wiring suite contains 5 checks.
+- Resource permission broker requests now have a real 90-second timer; expiry automatically denies and removes the request, hides the active prompt and advances the queue. Timer handles are cancelled on resolve/cancel/unbind/UI failure. A deterministic injected-timer regression covers the behavior.
+- P208.86 CI now also runs the real PyQt6 Persona Library and Avatar Studio dialog/accessibility/archive integration suites; this reruns older Avatar Creator UI cases previously skipped because PyQt6 was missing. WebEngine remains an optional runtime dependency and is not claimed as owner-device validated.\n
+- P208.86 also incorporates P208.85's persistence-integrity correction: malformed/stale profile rows and non-canonical stored identities now block all persistent grant access without silently rewriting the store. Both cases have regression coverage.
+
+- Architecture gate for resource adapters: action/plugin dispatch currently lacks a trusted profile ID. P208.87 must propagate the cached runtime identity before any file/folder/browser/phone adapter is connected; see NEXT_PATCH.md.

@@ -1,3 +1,6 @@
+## P208.86 handoff — 23 December 2026
+P208.86 adds a separate OS-resource permission manager overlay and Quick Drawer entry, not the P030 data-sharing manager. It lists persistent exact-resource grants and provides per-grant revoke. One-time approvals are ephemeral and excluded. Invalid/stale store rows now fail closed and are preserved. No OS adapter is connected. CI pending. See handoff/P208.86-resource-permission-manager.md.
+
 ## P208.85 handoff — 23 December 2026
 P208.85 adds a distinct OS-resource permission request broker and accessible UI banner. It is not P030 cross-assistant consent or core.confirm. The broker uses exact request IDs, FIFO display, expiry, cancellation, stale-ID protection, default-deny without UI and execution-time re-authorization. Persistent approval is restricted to exact-resource read/list. No resource adapters are connected yet. CI pending. See handoff/P208.85-resource-permission-ui.md.
 
@@ -2601,3 +2604,8 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added tests/test_p208_80_recovery_review_readiness.py and .github/workflows/p208-80-recovery-review-readiness.yml for Ubuntu/Windows Python 3.12.
 - Exact-head CI pending. Tests are source/wiring regressions, not a substitute for a live Qt GUI run or owner-device acceptance.
 - Next: P208.81 adds an offscreen Qt interaction harness and temporary-root application initialization tests.
+- The P208.85 resource request broker is now hardened with cancellable 90-second timers; expiry automatically denies/hides the prompt and advances the queue. See P208.86 handoff.
+- P208.86 validation now includes PyQt6 Persona Library and Avatar Studio UI/archive integration suites, including cases skipped by the earlier no-Qt P208.57 workflow.\n
+- P208.85/P208.86 resource grant storage now rejects stale/malformed rows and non-canonical identities without rewriting original bytes; see P208.85 and P208.86 handoffs.
+
+- P208.87 must first propagate trusted runtime profile identity through action/plugin dispatch; no OS-resource adapter is safe until this is done. Independent assistant conversation windows remain text-only.

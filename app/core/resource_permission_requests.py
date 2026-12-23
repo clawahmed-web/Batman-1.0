@@ -37,11 +37,14 @@ class _Pending:
 class ResourcePermissionBroker:
     """FIFO UI gate whose approval is bound to one exact pending request."""
 
-    def __init__(self, manager: ResourceCapabilityManager, *, clock=time.monotonic):
+    def __init__(self, manager: ResourceCapabilityManager, *, clock=time.monotonic,
+                 timer_factory=threading.Timer):
         self._manager = manager
         self._clock = clock
+        self._timer_factory = timer_factory
         self._lock = threading.RLock()
         self._pending: dict[str, _Pending] = {}
+        self._timers: dict[str, object] = {}
         self._active_id = ""
         self._displayed_id = ""
         self._transitioning = False
@@ -56,12 +59,19 @@ class ResourcePermissionBroker:
     def unbind(self) -> None:
         with self._lock:
             pending = list(self._pending.values())
+            timers = list(self._timers.values())
+            self._timers.clear()
             active = bool(self._active_id)
             self._pending.clear()
             self._active_id = self._displayed_id = ""
             self._transitioning = False
             hide = self._hide_cb
             self._show_cb = self._hide_cb = None
+        for timer in timers:
+            try:
+                timer.cancel()
+            except Exception:
+                pass
         if active and hide:
             try:
                 hide()
@@ -145,6 +155,12 @@ class ResourcePermissionBroker:
                 (resource_type, operation) in _PERSISTENT,
             )
             self._pending[request_id] = item
+            timer = self._timer_factory(
+                REQUEST_TIMEOUT_SECONDS, self.cancel, args=(request_id,)
+            )
+            timer.daemon = True
+            self._timers[request_id] = timer
+            timer.start()
         self._present_next()
         return ("approval_pending" if self.request_state(request_id) != "none"
                 else "denied_ui_failure")
@@ -153,6 +169,7 @@ class ResourcePermissionBroker:
         while True:
             expired = None
             failed = None
+            cleanup_timer = None
             with self._lock:
                 if self._transitioning:
                     return
@@ -166,6 +183,7 @@ class ResourcePermissionBroker:
                     for request_id, candidate in tuple(self._pending.items()):
                         if self._clock() - candidate.created_at > REQUEST_TIMEOUT_SECONDS:
                             self._pending.pop(request_id, None)
+                            cleanup_timer = self._timers.pop(request_id, None)
                             expired = candidate
                             break
                         self._active_id = request_id
@@ -176,6 +194,7 @@ class ResourcePermissionBroker:
                 if item is not None:
                     if self._clock() - item.created_at > REQUEST_TIMEOUT_SECONDS:
                         self._pending.pop(item.request_id, None)
+                        cleanup_timer = self._timers.pop(item.request_id, None)
                         self._active_id = self._displayed_id = ""
                         expired = item
                     else:
@@ -190,8 +209,14 @@ class ResourcePermissionBroker:
                             return
                         except Exception:
                             self._pending.pop(item.request_id, None)
+                            cleanup_timer = self._timers.pop(item.request_id, None)
                             self._active_id = self._displayed_id = ""
                             failed = item
+            if cleanup_timer is not None:
+                try:
+                    cleanup_timer.cancel()
+                except Exception:
+                    pass
             if expired is not None:
                 self._cancel(expired)
                 self._log("Resource permission request expired; operation denied.")
@@ -212,12 +237,18 @@ class ResourcePermissionBroker:
             if not active and choice != "deny":
                 return False
             self._pending.pop(request_id, None)
+            timer = self._timers.pop(request_id, None)
             if active:
                 self._active_id = self._displayed_id = ""
                 self._transitioning = True
                 hide = self._hide_cb
             else:
                 hide = None
+        if timer is not None:
+            try:
+                timer.cancel()
+            except Exception:
+                pass
         if active and hide:
             try:
                 hide()
@@ -257,6 +288,7 @@ class ResourcePermissionBroker:
             item = self._pending.pop(request_id, None)
             if item is None:
                 return False
+            timer = self._timers.pop(request_id, None)
             active = request_id == self._active_id
             if active:
                 self._active_id = self._displayed_id = ""
@@ -264,6 +296,11 @@ class ResourcePermissionBroker:
                 hide = self._hide_cb
             else:
                 hide = None
+        if timer is not None:
+            try:
+                timer.cancel()
+            except Exception:
+                pass
         if active and hide:
             try:
                 hide()
@@ -287,6 +324,15 @@ class ResourcePermissionBroker:
             if request_id == self._active_id and request_id == self._displayed_id:
                 return "active"
             return "queued"
+
+    def list_grants(self, profile_id: str | None = None) -> list[dict]:
+        """Return persistent OS-resource grants only; pending one-time approvals are excluded."""
+        return self._manager.list_grants(profile_id)
+
+    def revoke_grant(self, profile_id: str, resource_type: str,
+                     operation: str, resource_id: str) -> bool:
+        """Revoke one exact persistent or pending resource capability."""
+        return self._manager.revoke(profile_id, resource_type, operation, resource_id)
 
 
 _default_broker: ResourcePermissionBroker | None = None
@@ -328,3 +374,11 @@ def cancel(request_id: str) -> bool:
 
 def pending_request_id() -> str:
     return default_broker().pending_request_id()
+
+def list_grants(profile_id: str | None = None) -> list[dict]:
+    return default_broker().list_grants(profile_id)
+
+
+def revoke_grant(profile_id: str, resource_type: str,
+                 operation: str, resource_id: str) -> bool:
+    return default_broker().revoke_grant(profile_id, resource_type, operation, resource_id)

@@ -1,5 +1,9 @@
-## P208.85 persistence-integrity review
-The resource capability store reader now rejects malformed rows, removed assistant profiles and non-canonical resource identities as a whole. Authorization defaults to deny; approval and revocation cannot silently rewrite a partially invalid store. Added regressions for stale profile IDs and non-canonical paths. Latest code/test commit: `c59989b6ace91708e4c5702b6b9dc249c0dfd1c5`. Exact-head CI run 51381528485 queued; not yet verified.
+## Current continuation — P208.86
+- Branch: `qa/p208-86-resource-permission-manager`, stacked on P208.85 / PR #327.
+- Added resource grant inventory/revoke API, real Qt manager overlay and separate Quick Drawer entry.
+- Corrupt/stale grant stores fail closed and are not rewritten. One-time approvals are excluded from persistent inventory.
+- No OS resource adapters are connected. CI pending.
+- See handoff/P208.86-resource-permission-manager.md.
 
 ## Current continuation — P208.85
 - Branch: `qa/p208-85-resource-permission-ui`, stacked on P208.84 / PR #326.
@@ -1153,3 +1157,22 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Corrected the inherited Windows lifecycle regression assertion to match the actual fail-closed descriptor-safe rmtree support error. No cleanup policy was weakened.
 - Added six P208.80 source/wiring regressions and a new Ubuntu/Windows Python 3.12 workflow running P208.74–P208.80 plus the legacy lifecycle suite.
 - Branch: qa/p208-80-recovery-review-readiness, stacked on P208.79 / PR #315. Exact-head CI pending; no interactive Qt or owner-device acceptance claimed.
+
+
+## User-facing interface acceptance snapshot — 23 December 2026
+
+- **Persona Library:** real `PersonaLibraryDialog` plus persistent `persona_library` store, built-in preset catalog, search, create/edit/import/delete, linked-profile references and explicit detach behavior are present. The UI text explicitly separates Persona behavior from avatar, voice, identity and memory. Relevant tests include P067, P072, P089–P098, P175, P194–P196 and P208.55/P208.66.
+- **Avatar Studio:** real `AvatarCreatorDialog`, per-assistant VRM model store, profile selection, import/restore/archive lifecycle, HUD preview and motion state are present. P208.56/P208.57 workflows passed Ubuntu/Windows. However, the P208.57 run skipped nine Avatar Creator Qt dialog tests because PyQt6 was not installed in that workflow. Owner-device/WebEngine/VRM visual acceptance remains unverified.
+- **Assistant conversations:** P208.83 passed Ubuntu/Windows with concurrent JARVIS/EDITH windows and a deterministic fake provider. This is not proof of simultaneous live external-model sessions or full MainWindow startup.
+- **OS permissions:** P208.84–P208.86 establish policy, approval UI and persistent grant management, but no file/folder/browser/phone-app adapter is connected yet.
+- **Patch count:** repository docs do not define a fixed interface-only patch count. P001–P200 are whole-product patches; P200 is not a UI completion certificate. Current overall continuation is P208.86 and the interface is not declared complete or user-accepted. The Autonomous Self-Development Engine remains blocked.
+- Resource approval prompts now automatically expire after 90 seconds, deny the pending action and hide/advance the queue; timer cleanup is tested.
+- P208.86 CI has been expanded to install PyQt6 and rerun Persona Library/Avatar Studio UI and archive integration suites; the older P208.57 nine skipped UI tests are now included in the new exact-head run. PyQt6-WebEngine and owner-device visual acceptance remain separate.\n
+- Persistent resource grant parsing also rejects non-canonical stored identities and stale/malformed profile rows; corrupt records are preserved and fail closed rather than being silently discarded during later grant/revoke operations.
+
+
+## P208.87 integration preflight finding — verified source audit
+- `core.action_loader._CTX_KEYS` currently has only `player/speak/response/session_memory`.
+- `main.py` action dispatch passes only `{"player": self.ui}`; plugin dispatch passes only `player` and `session_memory=None`. No trusted assistant `profile_id` reaches handlers.
+- Trusted process identity is available from cached `core.runtime_identity.runtime_profile().id`.
+- Therefore P208.87 must propagate runtime-owned profile identity through action and plugin dispatch before P208.88 can connect file read/folder list. Never use model-supplied profile IDs. Independent assistant conversation windows remain text-only and do not inherit desktop tools.

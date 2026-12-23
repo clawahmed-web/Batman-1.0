@@ -1973,6 +1973,194 @@ class PermissionManagerOverlay(_HudOverlay):
         self.adjustSize()
 
 
+class ResourcePermissionManagerOverlay(_HudOverlay):
+    """Inspect and revoke persistent OS-resource grants, separate from P030 sharing."""
+    _OW = 640
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._status_message = "No resource permission changes have been made."
+        self._load_error = ""
+        self.setAccessibleName("Operating system resource permissions manager")
+        self.setAccessibleDescription(
+            "Review exact-resource operating-system grants for each assistant and revoke them individually. "
+            "This manager is separate from assistant-to-assistant data-sharing permissions."
+        )
+        self.setFixedWidth(self._OW)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(18, 14, 18, 14)
+        root.setSpacing(8)
+
+        header = QLabel("◈  RESOURCE ACCESS MANAGER")
+        header.setAccessibleName("Operating system resource access manager")
+        header.setFont(hud_font(11, QFont.Weight.Bold))
+        header.setStyleSheet(f"color: {C.PRI}; background: transparent;")
+        root.addWidget(header)
+
+        note = QLabel(
+            "These are persistent, exact-resource read/list grants only. "
+            "Writes, deletes, link opens and phone-app launches are one-time approvals. "
+            "This list does not include temporary approvals or assistant-to-assistant data sharing."
+        )
+        note.setAccessibleName("Resource grant scope and limitations")
+        note.setWordWrap(True)
+        note.setFont(hud_font(7))
+        note.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+        root.addWidget(note)
+
+        self.status_label = QLabel(self._status_message)
+        self.status_label.setAccessibleName("Resource permission manager status")
+        self.status_label.setAccessibleDescription(self._status_message)
+        self.status_label.setWordWrap(True)
+        self.status_label.setFont(hud_font(8))
+        self.status_label.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        root.addWidget(self.status_label)
+
+        self.scroll = QScrollArea(self)
+        self.scroll.setAccessibleName("Persistent operating system resource grants")
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.rows_host = QWidget(self.scroll)
+        self.rows_layout = QVBoxLayout(self.rows_host)
+        self.rows_layout.setContentsMargins(2, 2, 2, 2)
+        self.rows_layout.setSpacing(7)
+        self.scroll.setWidget(self.rows_host)
+        root.addWidget(self.scroll, 1)
+
+        close = QPushButton("CLOSE")
+        close.setAccessibleName("Close resource permission manager")
+        close.setAccessibleDescription("Close without changing any remaining resource grants.")
+        close.setFixedHeight(30)
+        close.setFont(hud_font(8))
+        close.setCursor(Qt.CursorShape.PointingHandCursor)
+        close.clicked.connect(self.hide)
+        root.addWidget(close)
+        self._rebuild()
+
+    def _clear_rows(self):
+        while self.rows_layout.count():
+            item = self.rows_layout.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+            elif item.layout() is not None:
+                while item.layout().count():
+                    child = item.layout().takeAt(0)
+                    if child.widget() is not None:
+                        child.widget().deleteLater()
+
+    def _set_status(self, message: str, *, error: bool = False):
+        self._status_message = message
+        self.status_label.setText(message)
+        self.status_label.setAccessibleDescription(message)
+        self.status_label.setStyleSheet(
+            f"color: {C.RED if error else C.TEXT_DIM}; background: transparent;"
+        )
+
+    def _revoke_grant(self, grant: dict):
+        from core.resource_permission_requests import revoke_grant
+        try:
+            revoked = revoke_grant(
+                grant["profile"], grant["resource_type"],
+                grant["operation"], grant["resource_id"],
+            )
+        except Exception as exc:
+            self._set_status(
+                f"Could not revoke this resource grant ({type(exc).__name__}). "
+                "The stored grant file was not intentionally replaced.",
+                error=True,
+            )
+        else:
+            self._set_status(
+                "Resource grant revoked."
+                if revoked else
+                "No change: this exact resource grant was not found.",
+            )
+        self._rebuild(preserve_status=True)
+
+    def _rebuild(self, preserve_status: bool = False):
+        from core.resource_permission_requests import list_grants
+        self._clear_rows()
+        try:
+            grants = list_grants()
+            self._load_error = ""
+        except Exception as exc:
+            grants = []
+            self._load_error = (
+                f"Resource grant store could not be safely read ({type(exc).__name__}). "
+                "No access is inferred and no stored data was changed."
+            )
+        if self._load_error:
+            self._set_status(self._load_error, error=True)
+            return
+        if not preserve_status:
+            self._set_status(self._status_message)
+        if not grants:
+            empty = QLabel("No persistent operating-system resource grants.")
+            empty.setAccessibleName("No persistent resource grants")
+            empty.setAccessibleDescription(
+                "There are no saved exact-resource read/list grants. One-time approvals are not stored here."
+            )
+            empty.setWordWrap(True)
+            empty.setFont(hud_font(9))
+            empty.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+            self.rows_layout.addWidget(empty)
+        try:
+            from core.assistant_profiles import initialize_profiles
+            profiles = initialize_profiles()
+        except Exception:
+            profiles = {}
+        for index, grant in enumerate(grants):
+            row_host = QWidget(self.rows_host)
+            row = QHBoxLayout(row_host)
+            row.setContentsMargins(6, 6, 6, 6)
+            row.setSpacing(8)
+            details = QVBoxLayout()
+            profile = profiles.get(grant["profile"])
+            display_name = getattr(profile, "display_name", grant["profile"])
+            scope = QLabel(
+                f"{display_name} ({grant['profile']})  ·  "
+                f"{grant['resource_type'].upper()} / {grant['operation'].upper()}",
+                row_host,
+            )
+            scope.setAccessibleName(f"Resource grant scope {index + 1}")
+            scope.setFont(hud_font(8, QFont.Weight.Bold))
+            scope.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
+            details.addWidget(scope)
+            identity = QLabel(grant["resource_id"], row_host)
+            identity.setAccessibleName(f"Exact resource identity {index + 1}")
+            identity.setAccessibleDescription(
+                f"Persistent {grant['operation']} permission for this exact resource only."
+            )
+            identity.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            identity.setWordWrap(True)
+            identity.setFont(hud_font(7))
+            identity.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+            details.addWidget(identity)
+            row.addLayout(details, 1)
+            revoke = QPushButton("REVOKE", row_host)
+            revoke.setAccessibleName(
+                f"Revoke {grant['profile']} {grant['resource_type']} {grant['operation']} grant"
+            )
+            revoke.setAccessibleDescription(
+                "Remove this exact persistent operating-system resource permission."
+            )
+            revoke.setObjectName("resourcePermissionRevokeGrant")
+            revoke.setFixedHeight(28)
+            revoke.setFont(hud_font(7, QFont.Weight.Bold))
+            revoke.setCursor(Qt.CursorShape.PointingHandCursor)
+            revoke.setStyleSheet(
+                f"QPushButton {{ color: {C.RED}; background: transparent; "
+                f"border: 1px solid {C.BORDER}; border-radius: 3px; }}"
+                f"QPushButton:hover {{ border-color: {C.RED}; }}"
+            )
+            revoke.clicked.connect(
+                lambda _=False, selected=dict(grant): self._revoke_grant(selected)
+            )
+            row.addWidget(revoke)
+            self.rows_layout.addWidget(row_host)
+        self.rows_layout.addStretch(1)
+
+
 class AudioDeviceOverlay(_HudOverlay):
     """Choose which microphone JARVIS listens to and which speakers it uses.
 
