@@ -2129,3 +2129,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added fingerprint-checked manual deletion of one fact or one session summary. The operation verifies the exact item has not changed since review, then preserves all unrelated memory.
 - Updated MemoryOverlay with session-history review, per-item confirmation, safe refresh, and HTML escaping of stored content.
 - Added twelve regression tests and included them in the inherited memory/storage CI workflow. Exact-head CI pending.
+
+
+## P208.51 — per-assistant memory quota
+- Added `app/core/assistant_memory_quota.py` with independent per-profile quotas, a 10 MiB default, validated versioned settings, atomic persistence outside memory storage, and read-only usage snapshots.
+- Gated all `save_memory` writes—including session summaries—through `StorageQuotaManager.reserve`, reserving net file growth while keeping the write inside the reservation. A full quota rejects growth without replacing existing bytes.
+- Explicit manual reductions are still allowed if the user lowers a quota below current usage. Quota changes themselves never mutate existing memory.
+- MemoryOverlay shows used/quota/remaining, warns near capacity, and includes a per-assistant quota editor.
+- Added ten regression tests and extended the inherited Ubuntu workflow. Exact-head CI pending; no desktop acceptance claimed.
