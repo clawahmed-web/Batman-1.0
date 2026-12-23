@@ -1,3 +1,8 @@
+## P208.74 — Deterministic profile-removal path race tests
+- Added six deterministic race-injection cases covering journal/avatar chain changes, parent-directory replacement between lstat/open, no JSON decode of an outside file, and no persistent data changes.
+- Added Ubuntu/Windows CI for P208.74 and the P208.68–P208.73 lifecycle regression stack; exact-head CI pending.
+- Symlink-dependent tests skip explicitly where the runner lacks permission. See handoff/P208.74-path-race-tests.md.
+
 ## P208.73 — Complete profile-removal path-chain validation
 - Added ancestor-by-ancestor lstat validation for journal and avatar quarantine roots; symlinked or non-directory ancestors fail closed.
 - Snapshots normalized path/device/inode identities and rechecks chains during enumeration and inspection to detect replacement.
