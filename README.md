@@ -1,3 +1,10 @@
+## P208.86 — Persistent OS-resource grant manager
+- Branch: `qa/p208-86-resource-grant-manager`, stacked on P208.85 / PR #327.
+- Adds a dedicated DEVICE ACCESS panel to inspect persistent exact-resource file/folder read/list grants, showing assistant identity, operation and full canonical target.
+- Individual accessible revoke actions refresh the list and report outcome. Corrupt or stale-profile stores show a fail-closed error; the overlay never auto-repairs or rewrites them.
+- Strict P208.84 store validation is retained; P030 data-sharing permissions remain untouched.
+- No OS adapters are connected yet. Offscreen Qt tests and Ubuntu/Windows CI are added; exact-head result pending. See handoff/P208.86-resource-grant-manager.md.
+
 ## P208.85 persistence-integrity hardening
 Strict store validation now rejects stale-profile, malformed and non-canonical persisted grants instead of silently dropping them. Failed authorization is default-deny, and approval/revocation preserve the original invalid store bytes. Tests cover stale profile IDs and non-canonical identities. Latest commit: `c59989b6ace91708e4c5702b6b9dc249c0dfd1c5`; exact-head CI queued (51381528485).
 
