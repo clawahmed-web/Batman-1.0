@@ -1,3 +1,13 @@
+## P208.87 integration preflight finding
+The next file/folder adapter cannot safely be wired yet: `core.action_loader._CTX_KEYS` currently carries only player/speak/response/session_memory, and the primary Live runtime supplies no trusted assistant profile ID to action handlers. Independent assistant conversation windows are explicitly text-only and have no desktop tools. P208.87 must establish runtime-owned identity propagation (never model-supplied) and concurrency isolation before P208.88 connects file read/folder listing. See NEXT_PATCH.md.
+
+## P208.86 — Persistent OS-resource grant manager
+- Branch: `qa/p208-86-resource-grant-manager`, stacked on P208.85 / PR #327.
+- Adds a dedicated DEVICE ACCESS panel to inspect persistent exact-resource file/folder read/list grants, showing assistant identity, operation and full canonical target.
+- Individual accessible revoke actions refresh the list and report outcome. Corrupt or stale-profile stores show a fail-closed error; the overlay never auto-repairs or rewrites them.
+- Strict P208.84 store validation is retained; P030 data-sharing permissions remain untouched.
+- No OS adapters are connected yet. Six offscreen Qt tests cover the manager and HUD entry point. Latest test commit `9fdf7ddb81095f379b88ae184385149083d3fbf7`; exact-head CI run 51382433652 queued. See handoff/P208.86-resource-grant-manager.md.
+
 ## P208.85 persistence-integrity review
 The resource capability store reader now rejects malformed rows, removed assistant profiles and non-canonical resource identities as a whole. Authorization defaults to deny; approval and revocation cannot silently rewrite a partially invalid store. Added regressions for stale profile IDs and non-canonical paths. Latest code/test commit: `c59989b6ace91708e4c5702b6b9dc249c0dfd1c5`. Exact-head CI run 51381528485 queued; not yet verified.
 

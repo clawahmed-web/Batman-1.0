@@ -78,6 +78,7 @@ from gui.overlays import (
     ConfirmBanner,
     PermissionBanner,
     ResourcePermissionBanner,
+    ResourcePermissionManagerOverlay,
     PermissionManagerOverlay,
     CustomizeOverlay,
     MemoryOverlay,
@@ -1396,6 +1397,19 @@ class MainWindow(QMainWindow):
         permission_btn.setStyleSheet(btn_css("off"))
         permission_btn.clicked.connect(self._open_permission_manager)
         lay.addWidget(permission_btn)
+        resource_permission_btn = QPushButton("DEVICE ACCESS")
+        resource_permission_btn.setObjectName("resourcePermissionManagerButton")
+        resource_permission_btn.setAccessibleName("Open device resource permissions manager")
+        resource_permission_btn.setAccessibleDescription(
+            "Review and revoke persistent exact-resource file and folder permissions. "
+            "This is separate from assistant-to-assistant data-sharing permissions."
+        )
+        resource_permission_btn.setFixedHeight(28)
+        resource_permission_btn.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
+        resource_permission_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        resource_permission_btn.setStyleSheet(btn_css("off"))
+        resource_permission_btn.clicked.connect(self._open_resource_permission_manager)
+        lay.addWidget(resource_permission_btn)
         self._sessions_button = QPushButton("CONVERSATIONS")
         self._sessions_button.setObjectName("assistantConversationsButton")
         self._sessions_button.setAccessibleName("Open independent assistant conversations")
@@ -4226,7 +4240,8 @@ class MainWindow(QMainWindow):
     _POPUP_TYPES = ("SetupOverlay", "CustomizeOverlay", "PluginManagerOverlay",
                     "AudioDeviceOverlay", "MemoryOverlay", "PluginSettingsOverlay",
                     "RemoteKeyOverlay", "ProvidersOverlay", "AppearanceOverlay",
-                    "PermissionManagerOverlay", "ResourcePermissionBanner")
+                    "PermissionManagerOverlay", "ResourcePermissionBanner",
+                    "ResourcePermissionManagerOverlay")
 
     def _popups(self) -> list:
         cw = self.centralWidget()
@@ -4984,6 +4999,12 @@ class MainWindow(QMainWindow):
         ov = PermissionManagerOverlay(parent=cw)
         self._show_popup(ov, ov._OW, 520)
         self._permission_manager_overlay = ov
+
+    def _open_resource_permission_manager(self):
+        cw = self.centralWidget()
+        ov = ResourcePermissionManagerOverlay(parent=cw)
+        self._show_popup(ov, ov._OW, 500)
+        self._resource_permission_manager_overlay = ov
 
     def _open_plugin_manager(self):
         plugins = self.get_plugins() if self.get_plugins else []

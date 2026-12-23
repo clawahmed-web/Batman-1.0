@@ -3,9 +3,11 @@ on:
   push:
     branches:
       - qa/p208-85-resource-permission-ui
+      - qa/p208-86-resource-grant-manager
   pull_request:
     branches:
       - qa/p208-84-resource-capability-policy
+      - qa/p208-85-resource-permission-ui
     paths:
       - "app/core/resource_permission_requests.py"
       - "app/gui/overlays.py"
@@ -14,6 +16,7 @@ on:
       - "app/main.py"
       - "tests/test_p208_85_resource_permission_requests.py"
       - "tests/test_p208_85_resource_permission_ui.py"
+      - "tests/test_p208_86_resource_permission_manager_ui.py"
       - "tests/test_p208_84_resource_capabilities.py"
       - "tests/test_p030_permissions.py"
       - "tests/test_p031_agent_hub.py"
@@ -54,6 +57,12 @@ jobs:
           PYTHONPATH: .
           QT_QPA_PLATFORM: offscreen
         run: python -m unittest discover -s ../tests -p 'test_p208_85_resource_permission_ui.py' -v
+      - name: Run P208.86 resource permission manager UI regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_86_resource_permission_manager_ui.py' -v
       - name: Run P208.84 resource capability policy regressions
         working-directory: app
         env:

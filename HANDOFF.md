@@ -1,3 +1,13 @@
+## P208.86 → P208.87 architecture finding — 23 December 2026
+Source audit found that the primary action dispatch path has no trusted assistant profile identity: `action_loader._CTX_KEYS` excludes profile_id and main Live execution passes only player/speak/response/session_memory. The separate assistant conversation service intentionally has no tools. Do not wire per-assistant OS permissions until P208.87 propagates a runtime-owned identity through action dispatch and proves concurrent profile isolation. P208.88 then integrates read/list adapters. See NEXT_PATCH.md and handoff/P208.86-resource-grant-manager.md.
+
+## P208.86 — Persistent OS-resource grant manager
+- Branch: `qa/p208-86-resource-grant-manager`, stacked on P208.85 / PR #327.
+- Adds a dedicated DEVICE ACCESS panel to inspect persistent exact-resource file/folder read/list grants, showing assistant identity, operation and full canonical target.
+- Individual accessible revoke actions refresh the list and report outcome. Corrupt or stale-profile stores show a fail-closed error; the overlay never auto-repairs or rewrites them.
+- Strict P208.84 store validation is retained; P030 data-sharing permissions remain untouched.
+- No OS adapters are connected yet. Offscreen Qt tests and Ubuntu/Windows CI are added; exact-head result pending. See handoff/P208.86-resource-grant-manager.md.
+
 ## P208.85 handoff — 23 December 2026
 P208.85 adds a distinct OS-resource permission request broker and accessible UI banner. It is not P030 cross-assistant consent or core.confirm. The broker uses exact request IDs, FIFO display, expiry, cancellation, stale-ID protection, default-deny without UI and execution-time re-authorization. Persistent approval is restricted to exact-resource read/list. No resource adapters are connected yet. CI pending. See handoff/P208.85-resource-permission-ui.md.
 
