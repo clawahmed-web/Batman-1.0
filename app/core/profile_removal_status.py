@@ -350,6 +350,7 @@ def list_pending_profile_removals(
                 item["review_status"] = item["journal_review_status"]
         except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
             item["problem"] = "journal_unreadable_or_invalid"
+            item["journal_review_status"] = "manual_review_required"
             item["review_status"] = "manual_review_required"
         items.append(item)
 
