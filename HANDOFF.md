@@ -3,7 +3,7 @@
 - Replaces the 200,000-character auto-trim with a fail-closed `MemoryCapacityError`; existing on-disk memory is preserved on rejected writes, and malformed stores are not overwritten.
 - Removes per-fact silent truncation and the three-summary retention cap. Session summaries now use the shared capacity check.
 - The live save-memory tool reports `not_saved`; failed shutdown summary writes restore the session log snapshot and surface a UI log message.
-- Adds thirteen focused tests plus a workflow for P208.48/P208.47/P208.46/P179. Exact-head CI is pending; manual Windows/GUI acceptance is not claimed.
+- Adds seventeen focused tests plus a workflow for P208.48/P208.47/P208.46/P179. Exact-head CI is pending; manual Windows/GUI acceptance is not claimed.
 - Memory export, configurable quota and comprehensive review/delete UI remain unimplemented. Next: P208.49 export, then P208.50 explicit review/delete and quota admission.
 - See `handoff/P208.48-memory-retention-no-silent-trim.md` for implementation details and rollback.
 
@@ -2329,7 +2329,7 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Adds a complete local JSON export for the selected assistant profile from the Memory viewer.
 - Export validates UTF-8 JSON object content, rejects symlink path components and unsafe source files, refuses existing destinations, atomically publishes and verifies SHA-256.
 - A read-only profile path resolver avoids initiating legacy migration merely to select the export source.
-- Six focused regressions and the inherited memory/storage workflow were updated. Exact-head CI remains pending; no tests are claimed as passed.
+- Nine focused regressions and the inherited memory/storage workflow were updated. Exact-head CI passed on run 51280712399; no Windows/owner-device acceptance claimed.
 - Export is copy-only and local-only. It never deletes or overwrites the source or an existing destination.
 
 # BATMAN 1.0 — P208.50 assistant memory review
@@ -2338,5 +2338,18 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Reviews every saved fact and session summary for the selected assistant profile.
 - Corrupt or malformed memory stores fail closed; review path resolution does not migrate memory or write the profile registry.
 - Manual deletion requires confirmation and verifies the exact reviewed item's fingerprint before writing. Stale entries are rejected.
-- twelve focused regressions and the inherited memory/storage workflow were added. P208.49 parent CI passed; P208.50 exact-head CI is pending.
+- Twelve focused regressions and the inherited memory/storage workflow were added. P208.49 parent CI passed; P208.50 exact-head CI run 51281946019 passed. Desktop/owner-device acceptance remains outstanding.
 - No automatic deletion, silent trimming, or bulk removal is introduced.
+
+
+# BATMAN 1.0 — P208.51 per-assistant memory quota handoff
+
+- Branch: `qa/p208-51-assistant-memory-quota`, based on `qa/p208-50-assistant-memory-review` / PR #286. Do not retarget to main or merge ahead of its parents.
+- New service: `app/core/assistant_memory_quota.py`. Settings file: `config/assistant_memory_quotas.json`, stored outside the memory roots. Default quota is 10 MiB per profile; warning threshold defaults to 85%.
+- `assistant_memory_quota_snapshot(profile_id, memory_path=None)` returns used/quota/remaining bytes, ratio, warning and full state without creating settings or memory files.
+- `set_assistant_memory_quota(profile_id, quota_bytes)` changes one profile only. Existing memory is not modified when a quota is changed.
+- `memory_manager.save_memory` now reserves the net growth of the target profile memory file before writing. Fact updates, session summaries and explicit manual deletes all use this path. A rejected growth raises `MemoryQuotaExceeded`; corrupt quota settings raise `MemoryQuotaSettingsError`; the old file is preserved.
+- A smaller write is allowed when current usage exceeds a newly lowered quota, so the user can manually remove selected facts/summaries and recover space. No automatic trimming or deletion exists.
+- MemoryOverlay displays quota usage and offers a per-assistant MB editor. UI acceptance still requires a Windows/owner-device run.
+- Added `tests/test_p208_51_assistant_memory_quota.py` (17 cases) and extended `.github/workflows/p208-47-assistant-memory-storage.yml` to run P208.51 before P208.50 and prior storage regressions.
+- Exact-head CI pending at handoff. Do not claim tests passed until the run for the final branch head completes successfully.

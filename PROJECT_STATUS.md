@@ -879,4 +879,14 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Extended MemoryOverlay to show all session summaries alongside facts, ask for explicit confirmation before each deletion, and refresh safely after the operation.
 - Escaped saved keys and values before rendering rich-text labels to prevent stored content from being interpreted as UI markup.
 - Added twelve focused memory-review regressions and extended the inherited P208.47 workflow to compile app/tests and run P208.50 before P208.49 and the previous storage suites.
-- P208.49 exact-head CI run 51280712399 passed on commit c7d36e5. P208.50 exact-head CI is pending; no P208.50 tests or desktop acceptance are claimed as passed.
+- P208.49 exact-head CI run 51280712399 passed on commit c7d36e5. P208.50 exact-head CI run 51281946019 passed on head 4b87f9b65d77a015e90bf62ec32a527d16d307f0 (compile and assistant-memory-storage job). Desktop/owner-device acceptance remains outstanding.
+
+
+## P208.51 — per-assistant memory quota (23 December 2026)
+- Added `app/core/assistant_memory_quota.py`: a versioned, validated, atomic settings store outside memory roots, with independent quota values per assistant profile and a 10 MiB default.
+- The service reports exact measured bytes, quota, remaining capacity, warning threshold and full state without creating settings or memory files during a read.
+- Integrated quota admission into `memory_manager.save_memory`, covering fact updates, session summaries and explicit deletes that persist a smaller file. Admission reserves only net growth; a rejected write preserves the original file. Shrinking a file remains allowed when usage is already above a lowered quota.
+- MemoryOverlay now displays usage/quota/remaining space and offers a per-assistant MB quota editor. Changing a quota never trims or deletes existing data.
+- Added seventeen focused tests for default read-only behavior, per-profile and legacy-store isolation for both reads and writes, complete profile-root accounting, memory/settings file and parent-directory symlink rejection, warning/usage reporting, exact boundary, over-quota rejection, quota reduction, manual shrink, corrupt settings and session writes.
+- Extended the inherited Ubuntu workflow to compile the app/tests and run P208.51 before P208.50 and earlier memory/storage regressions. Exact-head CI is pending; no local or Windows acceptance is claimed.
+- Branch: `qa/p208-51-assistant-memory-quota`, stacked on `qa/p208-50-assistant-memory-review` / PR #286.

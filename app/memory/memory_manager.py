@@ -163,6 +163,14 @@ class MemoryCapacityError(MemoryWriteRejected):
 class MemoryStoreReadError(MemoryWriteRejected):
     """Raised when an existing memory file cannot be safely preserved on write."""
 
+class MemoryQuotaExceeded(MemoryWriteRejected):
+    """Raised when one assistant's configured memory quota blocks a write."""
+
+
+class MemoryQuotaSettingsError(MemoryWriteRejected):
+    """Raised when quota settings are corrupt or cannot be safely read."""
+
+
 
 def _validate_memory_size(memory: dict) -> None:
     """Reject oversized writes without pruning or mutating user-owned facts."""
@@ -219,7 +227,26 @@ def save_memory(memory: dict, profile_id: str | None = None) -> None:
         path = _profile_memory_path(profile_id)
         _validate_memory_size(memory)
         _validate_existing_memory_file(path)
-        _write_memory_file(path, memory)
+        payload_size = len(json.dumps(memory, indent=2, ensure_ascii=False).encode("utf-8"))
+        selected_profile = _active_profile_id() if profile_id is None else profile_id
+        try:
+            from core.assistant_memory_quota import (
+                AssistantMemoryQuotaError, StorageQuotaError,
+                reserve_assistant_memory_write,
+            )
+            with reserve_assistant_memory_write(selected_profile, path, payload_size):
+                _write_memory_file(path, memory)
+        except StorageQuotaError as exc:
+            raise MemoryQuotaExceeded(
+                f"Memory was not saved for {selected_profile}: this write exceeds that assistant's "
+                "storage quota. No existing memory was deleted or overwritten. Review, export, or "
+                "manually remove selected items, or increase this assistant's quota."
+            ) from exc
+        except AssistantMemoryQuotaError as exc:
+            raise MemoryQuotaSettingsError(
+                "Memory was not saved: assistant memory quota settings are unavailable or invalid. "
+                "No existing memory was changed; review the quota settings before retrying."
+            ) from exc
 
 
 def _preserve_value(val: str) -> str:

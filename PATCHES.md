@@ -4,7 +4,7 @@
 - Removes silent truncation of saved facts at 380 characters and removes automatic pruning of session summaries to the newest three entries.
 - Session summaries use the same capacity guard; failed shutdown-summary writes restore the captured session log for retry.
 - The save-memory tool now returns an explicit `not_saved` response and user-visible reason on capacity refusal.
-- Adds thirteen focused tests and extends the inherited P208.47 workflow for P208.48, P208.47, P208.46 and P179 regressions.
+- Adds seventeen focused tests and extends the inherited P208.47 workflow for P208.48, P208.47, P208.46 and P179 regressions.
 - Exact-head CI pending. Memory export, configurable memory quota and full review/delete controls remain follow-up work.
 
 
@@ -2122,10 +2122,18 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added a read-only profile path resolver to avoid triggering legacy migration when choosing an export source.
 - Added EXPORT MEMORY JSON to MemoryOverlay, with a native save dialog and clear local-only/source-preserved feedback.
 - Added six focused regression tests and extended the inherited P208.47 workflow to run P208.49 before the prior memory/storage regression suites.
-- Exact-head CI pending; no local or owner-device acceptance claimed.
+- Exact-head CI passed on run 51280712399; owner-device acceptance remains outstanding.
 
 ## P208.50 — assistant memory review and manual deletion
 - Added strict read-only memory review snapshots for the selected profile, including all saved facts and complete session history. Invalid JSON, malformed categories, and malformed sessions fail closed.
 - Added fingerprint-checked manual deletion of one fact or one session summary. The operation verifies the exact item has not changed since review, then preserves all unrelated memory.
 - Updated MemoryOverlay with session-history review, per-item confirmation, safe refresh, and HTML escaping of stored content.
-- Added twelve regression tests and included them in the inherited memory/storage CI workflow. Exact-head CI pending.
+- Added seventeen regression tests covering legacy JARVIS writes as well as usage isolation and included them in the inherited memory/storage CI workflow. Exact-head CI passed on run 51281946019; desktop acceptance remains outstanding.
+
+
+## P208.51 — per-assistant memory quota
+- Added `app/core/assistant_memory_quota.py` with independent per-profile quotas, a 10 MiB default, validated versioned settings, atomic persistence outside memory storage, and read-only usage snapshots.
+- Gated all `save_memory` writes—including session summaries—through `StorageQuotaManager.reserve`, reserving net file growth while keeping the write inside the reservation. A full quota rejects growth without replacing existing bytes.
+- Explicit manual reductions are still allowed if the user lowers a quota below current usage. Quota changes themselves never mutate existing memory.
+- MemoryOverlay shows used/quota/remaining, warns near capacity, and includes a per-assistant quota editor.
+- Added seventeen regression tests for profile/legacy isolation, full-root usage accounting, symlink rejection, quota boundaries and no-data-loss behavior; extended the inherited Ubuntu workflow. Exact-head CI pending; no desktop acceptance claimed.

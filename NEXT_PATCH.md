@@ -1537,3 +1537,18 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Warn before the quota is reached; never auto-delete, silently trim, or overwrite when full.
 - At capacity, present a review workflow that lets the user inspect and manually select specific facts/session summaries for deletion or export. Preserve explicit confirmation and conflict checks.
 - Cover quota persistence, boundary conditions, profile isolation, corrupted registry/storage, and no-data-loss behavior with tests.
+
+
+# P208.51 — per-assistant memory quota (implemented; validation pending)
+- Branch: `qa/p208-51-assistant-memory-quota`, stacked on P208.50 / PR #286.
+- Independent configurable quota per assistant profile; default 10 MiB, warning at 85%.
+- Memory viewer displays measured usage, total quota, remaining capacity and warning/full state; quota can be edited in MB.
+- Fact updates and session-summary writes are gated by a reservation for net file growth. Over-quota growth is refused without deleting, trimming or overwriting existing memory.
+- Lowering a quota does not alter stored data; explicit manual reductions remain allowed to recover capacity.
+- Seventeen focused tests and inherited workflow integration added. Exact-head CI pending.
+
+# P208.52 — unified storage quota review
+- After P208.51 exact-head CI and ordered stack validation, connect per-assistant memory usage to the broader storage review inventory without double-counting nested roots.
+- Review whether quota controls should extend to task history, reports, Personas/avatar assets and conversation/archive roots; each root must have a verified owner and write-admission integration before it is presented as quota-enforced.
+- Add aggregate-by-category reporting only where measurements are complete. Clearly mark usage-only roots and unavailable roots; never imply that an inventory-only root is quota protected.
+- Preserve manual export/delete/move controls and no-silent-retention behavior.

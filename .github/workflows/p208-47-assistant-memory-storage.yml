@@ -5,6 +5,8 @@ on:
     paths:
       - "app/main.py"
       - "app/gui/overlays.py"
+      - "app/core/assistant_memory_quota.py"
+      - "tests/test_p208_51_assistant_memory_quota.py"
       - "tests/test_p208_50_memory_review.py"
       - "app/core/memory_export.py"
       - "tests/test_p208_49_assistant_memory_export.py"
@@ -20,6 +22,10 @@ on:
   push:
     paths:
       - "app/core/assistant_memory_roots.py"
+      - "app/core/assistant_memory_quota.py"
+      - "app/memory/memory_manager.py"
+      - "app/gui/overlays.py"
+      - "tests/test_p208_51_assistant_memory_quota.py"
       - "app/core/profile_storage_roots.py"
       - "app/core/task_storage_roots.py"
       - "app/core/unified_storage_inventory.py"
@@ -42,6 +48,7 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
+          python -m unittest discover -s ../tests -p 'test_p208_51_assistant_memory_quota.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_50_memory_review.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_49_assistant_memory_export.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_48_memory_retention.py' -v
