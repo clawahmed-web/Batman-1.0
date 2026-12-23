@@ -1,3 +1,6 @@
+## P208.81 — Offscreen Qt recovery-review interaction harness
+Added real PyQt6 offscreen interaction coverage around the production profile-removal review method. The harness exercises selection, unavailable-store messaging, No-default cancellation, confirmed retry with a fresh scan, stale journal fingerprint rejection, and the empty state. All paths use temporary config/avatar roots and controlled lifecycle dependencies. Added Ubuntu/Windows Python 3.12 CI including P208.80, P208.79, P208.77, P208.71 and P208.10 regressions. Exact-head CI pending; no full application startup or owner-device acceptance is claimed. See handoff/P208.81-recovery-review-qt-harness.md.
+
 ## P208.79 — Confirmed and revalidated recovery retry
 Added an explicit, No-by-default recovery action for eligible pending-removal rows. Before calling the guarded lifecycle service, the UI rebuilds stores and re-scans the inventory, then compares the selected row's journal fingerprint, state, quarantine, registry and archive evidence. The lifecycle service independently rejects a journal fingerprint mismatch. Failure preserves the journal for review. Added preflight, lifecycle and GUI regressions and Ubuntu/Windows CI; exact-head validation pending. See handoff/P208.79-confirmed-recovery-retry.md.
 
