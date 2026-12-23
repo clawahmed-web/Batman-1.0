@@ -8,6 +8,7 @@ on:
       - "app/core/profile_removal_status.py"
       - "app/gui/window.py"
       - "tests/test_p208_70_profile_removal_status.py"
+      - "tests/test_p208_11_profile_removal_ui.py"
       - "tests/test_p208_69_removal_transition_failures.py"
       - "tests/test_p208_68_cleanup_journal_safety.py"
       - ".github/workflows/p208-70-profile-removal-ui-status.yml"
@@ -44,5 +45,6 @@ jobs:
         run: |
           set -e
           PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_70_profile_removal_status.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_11_profile_removal_ui.py"
           PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_69_removal_transition_failures.py"
           PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_68_cleanup_journal_safety.py"
