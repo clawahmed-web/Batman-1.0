@@ -2091,3 +2091,10 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added seven focused tests for 1,007-row streaming, sender scoping and metadata shape, CSV formula sanitization, atomic failure behavior, validation/missing store, UI wiring, and protection against selecting the live SQLite database as the export destination. Both task-history and result-share exporters reject that database path. Extended the task-history workflow to execute P208.45.
 - Exact-head CI and Windows/owner-device acceptance pending.
 - Next: complete the unified storage inventory across assistant profiles, Personas, avatars, task workdirs, reports and backup roots; then add quota admission that refuses writes without deleting or overwriting existing data. Permanent purge remains a separate explicitly confirmed operation.
+
+
+## P208.46 — profile, Persona and avatar storage inventory
+- Added `app/core/profile_storage_roots.py` to register the verified `config_dir()` root once, covering the assistant profile registry, saved Persona library, avatar appearance files, VRM model files and accessory catalogs.
+- Manage Storage now shows this root separately from configured conversation/archive/backup roots and task storage. It is usage-only; no quota or automatic cleanup is implied.
+- Added five focused tests and `.github/workflows/p208-46-profile-persona-avatar-storage.yml` to run P208.46 plus P208.34/P208.33/P208.30 regressions.
+- This is not universal Library coverage: other persistent stores still require source-level discovery and writer mapping before admission control can be claimed.
