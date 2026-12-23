@@ -20,6 +20,7 @@ def _directory_chain_snapshot(path: Path):
         try:
             info = component.lstat()
         except FileNotFoundError:
+            snapshot.append(("missing", os.path.normcase(str(component))))
             break
         except OSError:
             return None
