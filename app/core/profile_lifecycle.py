@@ -416,34 +416,52 @@ class AssistantProfileLifecycle:
             if not _entry_exists(journal):
                 return False
             try:
+                journal_info = journal.lstat()
+            except OSError as exc:
+                raise RuntimeError("Profile-removal recovery journal is unreadable") from exc
+            if not stat.S_ISREG(journal_info.st_mode):
+                raise ValueError("Profile-removal recovery journal must be a regular file")
+            try:
                 record = json.loads(journal.read_text(encoding="utf-8"))
             except (OSError, UnicodeError, json.JSONDecodeError) as exc:
                 raise RuntimeError("Profile-removal recovery journal is unreadable") from exc
             if (
                 not isinstance(record, dict)
+                or type(record.get("schema_version")) is not int
                 or record.get("schema_version") != 1
                 or record.get("profile_id") != profile_id
             ):
                 raise ValueError("Profile-removal recovery journal identity is invalid")
+            if record.get("state") != "registry_removed_cleanup_pending":
+                raise RuntimeError(
+                    "Recovery journal is not committed for cleanup; preserve it for rollback review"
+                )
             if profile_id in self._profiles():
                 raise RuntimeError(
                     "Profile still exists; pending operation requires rollback review, not cleanup"
                 )
             quarantine_value = record.get("avatar_quarantine")
-            if quarantine_value:
+            if quarantine_value is not None:
+                if not isinstance(quarantine_value, str) or not quarantine_value:
+                    raise ValueError("Avatar cleanup path is invalid")
                 quarantine = Path(quarantine_value).absolute()
                 root = Path(self.avatar_store.root).expanduser().absolute()
                 expected_prefix = f".profile-removal-{profile_id}-"
                 if (
                     quarantine.parent != root
-                    or not quarantine.name.startswith(expected_prefix)
-                    or not quarantine.name.endswith(".pending")
                     or not re.fullmatch(
-                        re.escape(expected_prefix) + r"[a-f0-9]{32}\.pending",
+                        re.escape(expected_prefix) + r"[a-f0-9]{32}\\.pending",
                         quarantine.name,
                     )
                 ):
                     raise ValueError("Avatar cleanup path is outside its owned quarantine")
+                if _entry_exists(quarantine):
+                    quarantine_info = quarantine.lstat()
+                    if not (
+                        stat.S_ISDIR(quarantine_info.st_mode)
+                        or stat.S_ISLNK(quarantine_info.st_mode)
+                    ):
+                        raise ValueError("Avatar cleanup quarantine has an unsupported file type")
                 _remove_path(quarantine)
             journal.unlink()
             return True
