@@ -483,7 +483,13 @@ class MemoryReviewError(RuntimeError):
 
 def memory_review_snapshot(profile_id: str | None = None) -> dict:
     """Read all facts and session summaries without migrating or mutating storage."""
-    path = memory_path_for_profile_readonly(profile_id)
+    try:
+        path = memory_path_for_profile_readonly(profile_id)
+    except (OSError, UnicodeError, ValueError, TypeError) as exc:
+        raise MemoryReviewError(
+            "The assistant profile registry could not be read safely. "
+            "No memory was changed; repair the profile registry before reviewing memory."
+        ) from exc
     with _lock:
         if not path.exists():
             return {"path": path, "facts": [], "sessions": []}
