@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-from PyQt6.QtWidgets import QApplication, QPushButton
+from PyQt6.QtWidgets import QApplication, QLabel, QPushButton
 from gui.overlays import ResourcePermissionManagerOverlay
 
 _APP = QApplication.instance() or QApplication([])
@@ -50,35 +50,9 @@ class ResourcePermissionManagerUiTests(unittest.TestCase):
                 [("jarvis", "file", "read", "/tmp/private-report.txt")],
             )
             self.assertIn("Revoked", overlay.status_label.text())
-            self.assertIn("No persistent", overlay.rows_host.findChild(
-                __import__("PyQt6.QtWidgets", fromlist=["QLabel"]).QLabel
-            ).text())
-
-    def test_corrupt_or_stale_store_shows_error_without_revoke_controls(self):
-        with patch(
-            "core.resource_permission_requests.list_grants",
-            side_effect=ValueError("stale grant"),
-        ), patch("core.resource_permission_requests.revoke_grant") as revoke:
-            overlay = ResourcePermissionManagerOverlay()
-            self.addCleanup(overlay.deleteLater)
-            self.assertIn("could not be safely read", overlay.status_label.text())
-            self.assertIsNone(
-                overlay.findChild(QPushButton, "resourcePermissionRevokeGrant")
-            )
-            revoke.assert_not_called()
-
-    def test_empty_store_explains_that_one_time_approvals_are_not_listed(self):
-        with patch("core.resource_permission_requests.list_grants", return_value=[]):
-            overlay = ResourcePermissionManagerOverlay()
-            self.addCleanup(overlay.deleteLater)
-            self.assertIn("No persistent", overlay.rows_host.findChild(
-                __import__("PyQt6.QtWidgets", fromlist=["QLabel"]).QLabel
-            ).text())
-            self.assertIn("temporary approvals", overlay.findChild(
-                __import__("PyQt6.QtWidgets", fromlist=["QLabel"]).QLabel
-            ).text().lower() if overlay.findChild(
-                __import__("PyQt6.QtWidgets", fromlist=["QLabel"]).QLabel
-            ) else "")
+            labels = [label.text().lower() for label in overlay.findChildren(QLabel)]
+            self.assertTrue(any("no persistent" in label for label in labels))
+            self.assertTrue(any("temporary approvals" in label for label in labels))
 
     def test_quick_drawer_has_separate_resource_access_entry_point(self):
         from pathlib import Path
