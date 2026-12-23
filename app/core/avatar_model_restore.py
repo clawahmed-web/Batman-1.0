@@ -60,7 +60,15 @@ def _backup_root(store: AvatarModelStore, profile_id: str, *, create: bool = Tru
         store.profile_dir(profile_id)  # validates profile identity and allowlist
     except ValueError as exc:
         raise AvatarModelRestoreError(str(exc)) from exc
-    root = _ensure_store_root(store) / ".backups"
+    store_root = store.root
+    _reject_symlink_components(store_root)
+    if not store_root.exists() and not create:
+        return None
+    if create:
+        store_root = _ensure_store_root(store)
+    elif not store_root.is_dir():
+        raise AvatarModelRestoreError("Avatar model storage root is unsafe")
+    root = store_root / ".backups"
     _reject_symlink_components(root)
     if not root.exists() and not create:
         return None
