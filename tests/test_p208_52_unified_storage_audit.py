@@ -1,6 +1,6 @@
 """P208.52: overlap-checked aggregate storage review and honest completeness.
 
-Configured quota inheritance remains visible rather than silently becoming usage-only.
+Configured quota inheritance remains visible rather than silently becoming usage-only; UI assertions target only the audit method.
 """
 import sys
 import tempfile
