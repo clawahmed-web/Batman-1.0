@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import stat
+import ctypes
 from pathlib import Path
 
 from core.runtime_identity import runtime_profile_id
@@ -18,6 +19,24 @@ MAX_FILE_BYTES = 1024 * 1024
 MAX_FOLDER_ENTRIES = 500
 MAX_DISPLAY_NAME = 240
 _ALLOWED_ROOT = Path.home()
+
+
+def _normalized_existing_path(path: Path) -> Path:
+    """Expand Windows 8.3 aliases without resolving or following reparse points."""
+    absolute = Path(os.path.abspath(os.fspath(path)))
+    if os.name != "nt":
+        return absolute
+    get_long = ctypes.windll.kernel32.GetLongPathNameW
+    get_long.argtypes = (ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32)
+    get_long.restype = ctypes.c_uint32
+    required = get_long(str(absolute), None, 0)
+    if not required:
+        raise ResourceAccessError("Windows could not normalize the existing target path")
+    buffer = ctypes.create_unicode_buffer(required + 1)
+    written = get_long(str(absolute), buffer, len(buffer))
+    if not written or written >= len(buffer):
+        raise ResourceAccessError("Windows target path normalization failed")
+    return Path(buffer.value)
 
 
 class ResourceAccessError(ValueError):
@@ -43,9 +62,9 @@ def _identity(info) -> tuple[int, int, int, int]:
 
 def _chain_snapshot(path: Path) -> tuple:
     """Snapshot every existing directory from the trusted root to path."""
-    root = _ALLOWED_ROOT.resolve(strict=True)
+    root = _normalized_existing_path(_ALLOWED_ROOT.resolve(strict=True))
     try:
-        lexical = Path(os.path.abspath(os.fspath(path)))
+        lexical = _normalized_existing_path(path)
         lexical.relative_to(root)
     except (OSError, ValueError) as exc:
         raise ResourceAccessError("Target is outside the allowed home directory") from exc
@@ -82,9 +101,9 @@ def _canonical_target(raw_path: str, expected_kind: str) -> tuple[Path, tuple]:
     candidate = Path(raw).expanduser()
     if not candidate.is_absolute():
         candidate = _ALLOWED_ROOT / candidate
-    candidate = Path(os.path.abspath(os.fspath(candidate)))
+    candidate = _normalized_existing_path(candidate)
     try:
-        candidate.relative_to(_ALLOWED_ROOT.resolve(strict=True))
+        candidate.relative_to(_normalized_existing_path(_ALLOWED_ROOT.resolve(strict=True)))
     except (OSError, ValueError) as exc:
         raise ResourceAccessError("Target is outside the allowed home directory") from exc
     parent = candidate if expected_kind == "folder" else candidate.parent
