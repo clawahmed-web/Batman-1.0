@@ -58,6 +58,7 @@ def list_pending_profile_removals(
     Journal filenames are the discovery boundary. Records are never repaired,
     replayed, unlinked, or otherwise changed by this function.
     """
+    import os
     import re
     import stat
 
