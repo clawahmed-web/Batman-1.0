@@ -99,6 +99,8 @@ class ProfileLifecycleTests(unittest.TestCase):
         self.assertGreater(inventory["primary_snapshot_bytes"], 0)
         self.assertGreater(inventory["recovery_backup_bytes"], 0)
         self.assertEqual(inventory["avatar_data_bytes"], 5)
+        self.assertFalse(inventory["avatar_backup_present"])
+        self.assertEqual(inventory["avatar_backup_bytes"], 0)
 
     def test_builtin_profiles_are_never_removable(self):
         with self.assertRaises(PermissionError):
@@ -128,6 +130,44 @@ class ProfileLifecycleTests(unittest.TestCase):
         self.assertTrue(observed)
         self.assertTrue(all(Path(path).exists() for path in observed))
         self.assertEqual(len(self.registry.list_sessions(profile_id="custom_one")), 1)
+        self.assertIn("custom_one", load_profiles(self.profiles_path))
+
+    def test_vrm_backup_directory_is_in_inventory_and_requires_disposition(self):
+        backup_dir = self.avatar_store.root / ".backups" / "custom_one"
+        backup_dir.mkdir(parents=True)
+        (backup_dir / "older-model.vrm").write_bytes(b"retained-vrm")
+        inventory = self.service.inventory("custom_one")
+        self.assertTrue(inventory["avatar_backup_present"])
+        self.assertEqual(inventory["avatar_backup_bytes"], len(b"retained-vrm"))
+        self.assertEqual(Path(inventory["avatar_backup_path"]), backup_dir)
+
+        observed = []
+        with self.assertRaisesRegex(RuntimeError, "Recovery backups were not exported"):
+            self._remove(backups_disposed=lambda profile, paths: observed.extend(paths) or False)
+        self.assertIn(backup_dir, observed)
+        self.assertEqual((backup_dir / "older-model.vrm").read_bytes(), b"retained-vrm")
+        self.assertIn("custom_one", load_profiles(self.profiles_path))
+        self.assertTrue(self.avatar_store.profile_dir("custom_one").exists())
+
+    def test_profile_removal_never_deletes_retained_vrm_backups(self):
+        backup_dir = self.avatar_store.root / ".backups" / "custom_one"
+        backup_dir.mkdir(parents=True)
+        backup_file = backup_dir / "older-model.vrm"
+        backup_file.write_bytes(b"recoverable-model")
+        result = self._remove()
+        self.assertTrue(result["removed"])
+        self.assertTrue(backup_file.is_file())
+        self.assertEqual(backup_file.read_bytes(), b"recoverable-model")
+        self.assertFalse(self.avatar_store.profile_dir("custom_one").exists())
+
+    def test_unsafe_vrm_backup_tree_blocks_profile_removal(self):
+        backup_root = self.avatar_store.root / ".backups"
+        backup_root.mkdir()
+        backup_path = backup_root / "custom_one"
+        backup_path.write_text("not a backup directory", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "unsupported filesystem entry"):
+            self._remove()
+        self.assertTrue(backup_path.is_file())
         self.assertIn("custom_one", load_profiles(self.profiles_path))
 
     def test_backup_only_conversations_are_archived_before_backup_deletion(self):
