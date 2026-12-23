@@ -1,0 +1,45 @@
+name: BATMAN P208.88 safe file read and folder listing
+on:
+  push:
+    branches:
+      - qa/p208-88-safe-file-read-folder-list
+  pull_request:
+    branches:
+      - qa/p208-87-trusted-action-profile-context
+    paths:
+      - "app/core/resource_file_access.py"
+      - "app/core/resource_capabilities.py"
+      - "app/core/resource_permission_requests.py"
+      - "app/core/runtime_identity.py"
+      - "tests/test_p208_88_safe_file_access.py"
+      - ".github/workflows/p208-88-safe-file-read-folder-list.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  safe-file-access:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run read-only resource access regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p "test_p208_88_safe_file_access.py" -v
+      - name: Run inherited permission manager and trusted identity regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest discover -s ../tests -p "test_p208_86_resource_permission_manager.py" -v
+          python -m unittest discover -s ../tests -p "test_p208_87_trusted_action_profile_context.py" -v
