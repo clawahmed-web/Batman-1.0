@@ -55,17 +55,23 @@ def _ensure_store_root(store: AvatarModelStore) -> Path:
     return root
 
 
-def _backup_root(store: AvatarModelStore, profile_id: str) -> Path:
+def _backup_root(store: AvatarModelStore, profile_id: str, *, create: bool = True) -> Path | None:
     try:
         store.profile_dir(profile_id)  # validates profile identity and allowlist
     except ValueError as exc:
         raise AvatarModelRestoreError(str(exc)) from exc
     root = _ensure_store_root(store) / ".backups"
     _reject_symlink_components(root)
-    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if not root.exists() and not create:
+        return None
+    if create:
+        root.mkdir(mode=0o700, parents=True, exist_ok=True)
     profile_root = root / profile_id
     _reject_symlink_components(profile_root)
-    profile_root.mkdir(mode=0o700, exist_ok=True)
+    if not profile_root.exists() and not create:
+        return None
+    if create:
+        profile_root.mkdir(mode=0o700, exist_ok=True)
     if profile_root.is_symlink() or not profile_root.is_dir():
         raise AvatarModelRestoreError("Avatar backup directory is unsafe")
     return profile_root
@@ -138,6 +144,8 @@ def _retain_current(store: AvatarModelStore, profile_id: str) -> Path | None:
     _read_model_directory(current, profile_id)
     backup_parent = _backup_root(store, profile_id)
     backup = backup_parent / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + "-" + uuid.uuid4().hex[:12])
+    if backup.exists() or backup.is_symlink():
+        raise AvatarModelRestoreError("A backup with this identifier already exists")
     os.replace(current, backup)
     return backup
 
@@ -191,7 +199,9 @@ def import_vrm_model(
 
 def list_avatar_model_backups(profile_id: str, *, avatar_store: AvatarModelStore) -> list[dict]:
     """List only integrity-checked backups belonging to the requested profile."""
-    parent = _backup_root(avatar_store, profile_id)
+    parent = _backup_root(avatar_store, profile_id, create=False)
+    if parent is None:
+        return []
     result = []
     for entry in sorted(parent.iterdir(), key=lambda item: item.name, reverse=True):
         if entry.is_symlink() or not entry.is_dir():
@@ -220,7 +230,9 @@ def restore_avatar_model_backup(
         raise AvatarModelRestoreError("Invalid avatar backup identifier")
     if any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for char in backup_id):
         raise AvatarModelRestoreError("Invalid avatar backup identifier")
-    parent = _backup_root(avatar_store, profile_id)
+    parent = _backup_root(avatar_store, profile_id, create=False)
+    if parent is None:
+        raise AvatarModelRestoreError("No avatar backups are available for this assistant")
     current = avatar_store.profile_dir(profile_id)
     backup = parent / backup_id
     _reject_symlink_components(backup)
