@@ -1,9 +1,9 @@
 # P208.48 active continuation — memory retention without silent deletion
 - Branch: `qa/p208-48-memory-retention-no-silent-trim`, stacked on P208.47 / PR #283.
-- Replaces automatic oldest-entry trimming at the 200,000-character guard with an explicit `MemoryCapacityError`; oversized writes are refused before touching the existing file.
+- Replaces automatic oldest-entry trimming at the 200,000-character guard with a non-destructive capacity refusal; malformed existing stores are also protected from overwrite.
 - Removes silent 380-character truncation of individual saved facts and removes the three-entry session-summary cap. Session summaries now use the same non-destructive capacity guard.
 - The save-memory tool returns `not_saved` with a reason on capacity refusal. Failed shutdown summaries restore their captured session log for retry and surface the failure.
-- Adds nine focused regression tests and an exact-branch workflow covering P208.48, P208.47, P208.46 and P179 memory regressions.
+- Adds eleven focused regression tests and an exact-branch workflow covering P208.48, P208.47, P208.46 and P179 memory regressions.
 - Exact-head CI is pending. No local test, Windows owner-device or full GUI acceptance is claimed.
 - Scope remains limited: memory export, configurable memory quota and full manual storage review/delete are not implemented by this patch.
 - Next: P208.49 verified assistant-memory export; then P208.50 explicit memory review/delete and quota admission after auditing every memory writer.
@@ -1151,7 +1151,7 @@ P200 is not an automatic completion certificate. Do not start the Autonomous Sel
 ## P140 — current continuation (21 December 2026)
 - P140 is open as a draft candidate on `qa/p140-audio-stream-liveness-watchdog`, stacked on P139 PR #142.
 - It monitors callback delivery rather than signal level. The eight-second stale threshold plus two consecutive two-second observations avoids reconnecting for ordinary short gaps; a recovered callback resets the detector.
-- Exact-head push workflow [50794380222](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50794380222) passed on Ubuntu and Windows. Each platform completed three repetitions of the nine focused suites (234 test executions per platform). Physical microphone recovery remains an owner-device check.
+- Exact-head push workflow [50794380222](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50794380222) passed on Ubuntu and Windows. Each platform completed three repetitions of the eleven focused suites (234 test executions per platform). Physical microphone recovery remains an owner-device check.
 - Keep the dependency order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140. Do not merge P140 directly to main.
 - Next after P140: inspect actual session cancellation and stream teardown under repeated stall/recovery races; only then choose the next distinct audio/runtime defect.
 
