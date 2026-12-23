@@ -1569,3 +1569,11 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - A04 run `50854080607` completed successfully on both integration and Ollama/Qwen3 Windows jobs. Arabic passed after a retry; physical RTX 3050 and real Android audio remain unmeasured.
 - P156 adds conservative Arabic-script transcript viseme hints, preserving PCM timing and intensity authority. Work branch: `qa/p156-arabic-viseme-support`.
 - Focused tests and exact-head CI are pending. See `handoff/P156.md`.
+
+
+## Approved Freefall Computer Use stream (23 December 2026)
+- Freefall integration is approved as BATMAN patches P231–P240; existing P209–P230 numbering remains untouched.
+- BATMAN retains authority over permissions, confirmations, assistant/session isolation, task lifecycle, privacy and audit. Freefall is a replaceable MCP backend.
+- Default Dry-run; Background only for explicitly selected apps after opt-in and Windows validation. Drive remains disabled until a real consent/takeover/Stop UI is tested.
+- No automatic Freefall download/install/update and no vendored upstream source. See `handoff/FREEFALL-PATCH-ROADMAP.md`.
+- Planning only; no live desktop control or binary execution claimed. P231 has not started.

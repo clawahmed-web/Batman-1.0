@@ -1318,3 +1318,11 @@ Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit A
 - P169 makes audio-device/provider reconnect feedback truthful and contains callback failures; it does not prove physical microphone/speaker recovery.
 - Remaining acceptance is on the owner's Windows device and physical audio hardware. CI is not a substitute for that check.
 - Autonomous Self-Development Engine remains deferred until the user-facing interface is completed and accepted.
+
+
+## Approved Freefall Computer Use integration stream — P231–P240
+- Freefall is approved as a separately versioned MCP Computer Use backend within BATMAN, not as a separate product or vendored source fork.
+- P231–P238 cover provider contract, MCP lifecycle, Dry-run, BATMAN-owned permission broker, app-scoped Background, task monitoring/recovery, settings UI and multi-assistant conflict control.
+- P239 reserves Windows Drive consent and interactive control; Drive remains disabled until real consent UI, takeover and emergency Stop are implemented and Windows-tested.
+- P240 covers Windows/Arabic/privacy/real-world acceptance. Default is Dry-run; no automatic install/update; BATMAN permissions remain authoritative.
+- P209–P230 numbering is preserved. See `handoff/FREEFALL-PATCH-ROADMAP.md` and `research/FREEFALL_INTEGRATION_ASSESSMENT.md`. Planning only; P231 has not started.
