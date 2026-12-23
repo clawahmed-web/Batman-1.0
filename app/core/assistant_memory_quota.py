@@ -191,11 +191,15 @@ def reserve_assistant_memory_write(
         raise ValueError("new_size_bytes must be a non-negative integer")
     path = Path(memory_path).expanduser().absolute()
     try:
-        current_size = path.lstat().st_size if path.exists() else 0
+        info = path.lstat()
+    except FileNotFoundError:
+        current_size = 0
     except OSError as exc:
         raise AssistantMemoryQuotaError("Existing assistant memory cannot be measured safely") from exc
-    if path.is_symlink():
-        raise AssistantMemoryQuotaError("Assistant memory file cannot be a symbolic link")
+    else:
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+            raise AssistantMemoryQuotaError("Assistant memory path must be a regular, non-symlink file")
+        current_size = max(0, info.st_size)
     quota, warning_ratio = _quota_for(profile_id, Path(settings_path) if settings_path is not None else None)
     if new_size_bytes < current_size:
         # Explicit manual deletion/reduction must remain possible when a user
