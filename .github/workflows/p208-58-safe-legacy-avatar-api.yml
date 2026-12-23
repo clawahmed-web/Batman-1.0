@@ -1,0 +1,65 @@
+name: P208.58 non-destructive legacy avatar APIs
+on:
+  pull_request:
+    paths:
+      - "app/core/avatar_model_store.py"
+      - "app/core/avatar_model_restore.py"
+      - "tests/test_p208_58_legacy_avatar_api_safety.py"
+      - "tests/test_p208_57_avatar_model_lifecycle.py"
+      - "tests/test_avatar_model_store.py"
+      - ".github/workflows/p208-58-safe-legacy-avatar-api.yml"
+      - "handoff/P208.58-safe-legacy-avatar-api.md"
+      - "README.md"
+      - "HANDOFF.md"
+      - "NEXT_PATCH.md"
+      - "PATCHES.md"
+      - "PROJECT_STATUS.md"
+  push:
+    paths:
+      - "app/core/avatar_model_store.py"
+      - "app/core/avatar_model_restore.py"
+      - "tests/test_p208_58_legacy_avatar_api_safety.py"
+      - "tests/test_p208_57_avatar_model_lifecycle.py"
+      - "tests/test_p208_56_avatar_model_restore*.py"
+      - "tests/test_avatar_model_store.py"
+      - ".github/workflows/p208-58-safe-legacy-avatar-api.yml"
+      - "handoff/P208.58-safe-legacy-avatar-api.md"
+      - "README.md"
+      - "HANDOFF.md"
+      - "NEXT_PATCH.md"
+      - "PATCHES.md"
+      - "PROJECT_STATUS.md"
+jobs:
+  legacy-avatar-api-safety:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run P208.58 legacy API safety regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_58_legacy_avatar_api_safety.py' -v
+      - name: Run P208.57 lifecycle regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_57_avatar_model_lifecycle.py' -v
+      - name: Run P208.56 transaction regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_56_avatar_model_restore*.py' -v
+      - name: Run AvatarModelStore regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_avatar_model_store.py' -v
