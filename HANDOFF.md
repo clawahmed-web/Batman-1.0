@@ -1,3 +1,6 @@
+## P208.75 handoff — 23 December 2026
+P208.75 introduces shared core.path_safety helpers and hardens recover_pending_cleanup journal reads with bounded no-follow descriptor access, fstat identity checks and parent-chain validation. Quarantine root and entry identity are rechecked before/after cleanup. Five regression tests and Ubuntu/Windows CI added; exact-head results pending. Important: recursive _remove_path/shutil.rmtree remains path-based and not fully race-proof; P208.76 must address descriptor-relative deletion or fail closed. See handoff/P208.75-recovery-path-safety.md.
+
 ## P208.74 handoff — 23 December 2026
 P208.74 adds deterministic race-injection tests for journal and avatar path-chain changes, including replacing the journal parent with a symlink between lstat and os.open. The identity mismatch must block fdopen/JSON decoding; tests also assert manual-review outcomes and unchanged journal/quarantine data. Ubuntu/Windows CI added; exact-head results pending. Branch qa/p208-74-path-race-tests, stacked after PR #309 → #308 → #307. See handoff/P208.74-path-race-tests.md.
 
