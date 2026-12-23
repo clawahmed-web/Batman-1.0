@@ -133,13 +133,11 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 ## Current development state
 
-- Latest merged patch on `main`: **P173** / PR #188.
-- Active ordered development: **P174–P200**; current top is P200 / [PR #220](https://github.com/clawahmed-web/Batman-1.0/pull/220), stacked on P199 / [PR #219](https://github.com/clawahmed-web/Batman-1.0/pull/219).
-- P190–P200 remain unmerged and stacked. See [PATCHES.md](PATCHES.md) and [HANDOFF.md](HANDOFF.md) for exact branch/PR state.
-- Latest-head CI reruns are pending after identified test/workflow fixes. Earlier results do not certify the current heads.
-- The approved **200-patch roadmap covers the complete BATMAN 1.0 product**, not only the interface.
-- P200 adds the bounded, profile-scoped session registry foundation. Multiple independent desktop conversations are not yet wired to the UI/provider and are not claimed as shipped.
-- Physical Windows GUI/screen-reader, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- Latest merged source patch: **P208.45** on `main`; current main head `19418052013f87eefbd8f20e3b82ae92ec49d635`.
+- P208.52 is active on PR #288, stacked on P208.51; six focused tests and the inherited memory/storage workflow passed on code head `7906fdffa802bb9b61910d323e18741881634c18`. PR remains draft and unmerged.
+- P208.53 is active on `qa/p208-53-profile-asset-review`, stacked on P208.52; read-only item-level review for assistant profiles, Personas and avatar assets is implemented, with exact-head CI pending.
+- The approved P001–P200 roadmap covers the complete product; it does not define a fixed interface-only patch count. P201 onward continues conversation and storage work.
+- The interface is not yet accepted as complete. Owner-device Windows GUI, physical microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain separate.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
 
 ## Windows Alpha
