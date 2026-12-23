@@ -3,7 +3,7 @@
 - Replaces the 200,000-character auto-trim with a fail-closed `MemoryCapacityError`; existing on-disk memory is preserved on rejected writes, and malformed stores are not overwritten.
 - Removes per-fact silent truncation and the three-summary retention cap. Session summaries now use the shared capacity check.
 - The live save-memory tool reports `not_saved`; failed shutdown summary writes restore the session log snapshot and surface a UI log message.
-- Adds thirteen focused tests plus a workflow for P208.48/P208.47/P208.46/P179. Exact-head CI is pending; manual Windows/GUI acceptance is not claimed.
+- Adds fourteen focused tests plus a workflow for P208.48/P208.47/P208.46/P179. Exact-head CI is pending; manual Windows/GUI acceptance is not claimed.
 - Memory export, configurable quota and comprehensive review/delete UI remain unimplemented. Next: P208.49 export, then P208.50 explicit review/delete and quota admission.
 - See `handoff/P208.48-memory-retention-no-silent-trim.md` for implementation details and rollback.
 
@@ -2351,5 +2351,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - `memory_manager.save_memory` now reserves the net growth of the target profile memory file before writing. Fact updates, session summaries and explicit manual deletes all use this path. A rejected growth raises `MemoryQuotaExceeded`; corrupt quota settings raise `MemoryQuotaSettingsError`; the old file is preserved.
 - A smaller write is allowed when current usage exceeds a newly lowered quota, so the user can manually remove selected facts/summaries and recover space. No automatic trimming or deletion exists.
 - MemoryOverlay displays quota usage and offers a per-assistant MB editor. UI acceptance still requires a Windows/owner-device run.
-- Added `tests/test_p208_51_assistant_memory_quota.py` (13 cases) and extended `.github/workflows/p208-47-assistant-memory-storage.yml` to run P208.51 before P208.50 and prior storage regressions.
+- Added `tests/test_p208_51_assistant_memory_quota.py` (14 cases) and extended `.github/workflows/p208-47-assistant-memory-storage.yml` to run P208.51 before P208.50 and prior storage regressions.
 - Exact-head CI pending at handoff. Do not claim tests passed until the run for the final branch head completes successfully.
