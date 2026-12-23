@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "app/main.py"
+      - "app/gui/overlays.py"
+      - "app/core/memory_export.py"
+      - "tests/test_p208_49_assistant_memory_export.py"
       - "app/memory/memory_manager.py"
       - "tests/test_p208_48_memory_retention.py"
       - "app/core/assistant_memory_roots.py"
@@ -38,6 +41,7 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
+          python -m unittest discover -s ../tests -p 'test_p208_49_assistant_memory_export.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_48_memory_retention.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_47_assistant_memory_storage.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_46_profile_persona_avatar_storage.py' -v
