@@ -1,3 +1,6 @@
+## P208.78 handoff — 23 December 2026
+P208.78 adds read-only, platform-aware next-step guidance to pending profile-removal review. It distinguishes guarded retry on a capable runtime, retention/retry elsewhere, finalization of an already-missing quarantine, and manual review. Uninspected or incomplete archive evidence blocks retry guidance. The UI performs no mutation. Seven classifier tests, UI regressions and Ubuntu/Windows Python 3.12 CI added; exact-head results pending. See handoff/P208.78-recovery-review-guidance.md.
+
 ## P208.77 handoff — 23 December 2026
 P208.77 validates recovery retry semantics after P208.76's platform capability gate. Tests cover repeated unsupported-platform attempts preserving journal/quarantine, transient cleanup errors retaining evidence, missing quarantine allowing committed recovery completion, and idempotent retry on platforms advertising descriptor-safe rmtree. Ubuntu/Windows Python 3.12 CI added; exact-head checks pending. No local or owner-device success claimed. See handoff/P208.77-recovery-retry-contract.md.
 
