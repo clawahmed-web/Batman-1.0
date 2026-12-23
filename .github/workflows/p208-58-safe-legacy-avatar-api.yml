@@ -1,9 +1,11 @@
-name: P208.58–P208.67 profile and avatar archive lifecycle integration
+name: P208.58–P208.68 profile cleanup journal safety
 on:
   pull_request:
     paths:
       - "app/core/avatar_model_store.py"
       - "app/core/profile_lifecycle.py"
+      - "tests/test_p208_68_cleanup_journal_safety.py"
+      - "handoff/P208.68-cleanup-journal-hardening.md"
       - "app/core/avatar_backup_archive.py"
       - "app/gui/profile_asset_review_dialog.py"
       - "tests/test_p208_64_asset_review_accessibility.py"
@@ -149,3 +151,8 @@ jobs:
         env:
           PYTHONPATH: .
         run: python -m unittest discover -s ../tests -p 'test_p208_67_profile_avatar_archive_integration.py' -v
+      - name: Run P208.68 interrupted profile cleanup journal safety regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_68_cleanup_journal_safety.py' -v

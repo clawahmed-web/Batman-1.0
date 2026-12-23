@@ -1,5 +1,13 @@
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
+## P208.68 — Interrupted profile cleanup journal hardening
+- Branch: `qa/p208-68-cleanup-journal-hardening`, PR #304, Draft and unmerged.
+- `recover_pending_cleanup` now requires a regular non-symlink journal, strict integer schema version, exact committed state `registry_removed_cleanup_pending`, and a correctly scoped quarantine path and supported filesystem entry type.
+- Five tests cover successful committed cleanup, rejection of pre-commit journal state, boolean schema rejection, journal symlink rejection, and safe removal of an owned quarantine symlink without touching its external target.
+- Exact code/test head `c7bb80a2819ae56772bd2c7932cc0ee319986698` passed [GitHub Actions run 51334527024](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51334527024) on Ubuntu and Windows. Both passed compileall and all five P208.68 tests, plus inherited profile and avatar safety suites.
+- No retained VRM backup archives are deleted. Cleanup remains scoped to transaction-owned active-avatar quarantine after registry commit.
+- Next: P208.69 injects failures at profile-removal transitions and verifies rollback or preserved operator-review journals.
+
 ## P208.67 — Profile removal and retained VRM archive lifecycle integration
 - Branch: `qa/p208-67-profile-avatar-archive-integration`, stacked on P208.66 / PR #302. PR #303 is Draft and unmerged.
 - Adds two integration tests using the real `AssistantProfileLifecycle`, `AvatarModelStore`, VRM import/backup service, and retained archive APIs.
@@ -7,7 +15,7 @@
 - Verifies a retained backup cannot be reassigned to another assistant and remains intact after rejection.
 - Exact code/workflow head `5c3662b94d39278e77374237c9ea04bd800d3542` passed GitHub Actions run **51332780916** on Ubuntu and Windows. Both passed compileall and both P208.67 integration tests (2/2 per OS), plus inherited avatar safety suites.
 - No backup deletion or cross-assistant restore was added. Owner-device acceptance remains outstanding.
-- Next: P208.68 audits rollback and pending-cleanup recovery with real avatar backups, preserving explicit backup disposition and no-auto-delete behavior.
+- Next: P208.69 injects failures at profile-removal transitions and verifies rollback or preserved operator-review journals.
 
 ## P208.66 — Persona and VRM asset UI flow regressions
 - Branch: `qa/p208-66-persona-avatar-ui-flows`, stacked on P208.65 / PR #301. PR #302 is Draft and unmerged.
