@@ -2653,10 +2653,10 @@ class JarvisLive:
 
     async def _save_session_summary(self) -> None:
         """Summarise the current session in 1-2 sentences and save to long_term.json."""
-        log = self._session_log
+        log = list(self._session_log)
         if len(log) < 3:          # need at least one exchange to be worth saving
             return
-        self._session_log = []    # reset immediately so the next session starts clean
+        self._session_log = []    # isolate this snapshot while the summary is written
 
         memory = load_memory()
         lang_entry = memory.get("identity", {}).get("language", {})
@@ -2676,7 +2676,18 @@ class JarvisLive:
             )
             if summary:
                 save_session_summary(summary, lang)
+            else:
+                self._session_log = log + self._session_log
+        except MemoryCapacityError as e:
+            self._session_log = log + self._session_log
+            message = f"Session summary was not saved because memory is full: {e}"
+            print(f"[Memory] ⚠️ {message}")
+            try:
+                self.ui.write_log(message)
+            except Exception:
+                pass
         except Exception as e:
+            self._session_log = log + self._session_log
             print(f"[Memory] ⚠️ Session summary failed: {e}")
 
     # ── System monitor ──────────────────────────────────────────────────────────
