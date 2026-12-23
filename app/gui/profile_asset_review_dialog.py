@@ -13,6 +13,11 @@ from core.avatar_model_store import AvatarModelStore
 from core.avatar_model_restore import (
     import_vrm_model, list_avatar_model_backups, restore_avatar_model_backup,
 )
+from core.avatar_backup_archive import (
+    export_retained_avatar_backup,
+    list_retained_avatar_backups,
+    restore_retained_avatar_backup,
+)
 from core.paths import config_dir
 from core.persona_library import list_saved_personas
 from core.profile_asset_export import export_avatar_model, export_saved_persona
@@ -83,6 +88,14 @@ class ProfileAssetReviewDialog(QDialog):
         )
         self._restore_avatar.clicked.connect(self._restore_avatar_backup)
         layout.addWidget(self._restore_avatar)
+
+        self._review_avatar_archive = QPushButton("REVIEW RETAINED AVATAR BACKUPS")
+        self._review_avatar_archive.setAccessibleDescription(
+            "Review verified VRM backups for active and removed assistants, export a selected backup, "
+            "or restore it only to its original assistant identity."
+        )
+        self._review_avatar_archive.clicked.connect(self._review_retained_avatar_backups)
+        layout.addWidget(self._review_avatar_archive)
 
         self._refresh = QPushButton("REFRESH ASSET INVENTORY")
         self._refresh.setAccessibleDescription(
@@ -333,6 +346,110 @@ class ProfileAssetReviewDialog(QDialog):
             self, "Avatar backup restored",
             f"Restored backup {result['restored_backup_id']} for {profile.display_name}. "
             f"Current model backup: {result['current_model_backup_id'] or 'none'}.",
+        )
+        self.refresh()
+
+
+    def _review_retained_avatar_backups(self) -> None:
+        try:
+            profiles, store = self._avatar_store_and_profiles()
+            backups = list_retained_avatar_backups(
+                avatar_store=store, active_profile_ids=profiles.keys()
+            )
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            self._show_export_error("Retained avatar archive unavailable", exc)
+            return
+        if not backups:
+            QMessageBox.information(
+                self, "Retained avatar archive",
+                "No verified retained VRM backups are available. No files were created or changed.",
+            )
+            return
+
+        labels = {
+            (
+                f"{item['profile_id']} · "
+                f"{'ACTIVE ASSISTANT' if item['profile_active'] else 'REMOVED ASSISTANT'} · "
+                f"{item['backup_id']} · {item['size_bytes']} bytes · "
+                f"{item['sha256'][:12]}"
+            ): item
+            for item in backups
+        }
+        selected, accepted = QInputDialog.getItem(
+            self, "Review retained avatar backups",
+            "Choose one verified backup. Original assistant ownership cannot be changed:",
+            list(labels), 0, False,
+        )
+        if not accepted or selected not in labels:
+            return
+        backup = labels[selected]
+        actions = ["EXPORT BACKUP PACKAGE"]
+        if backup["profile_active"]:
+            actions.append("RESTORE TO ORIGINAL ASSISTANT")
+        action, accepted = QInputDialog.getItem(
+            self, "Retained avatar backup action",
+            f"Original owner: {backup['profile_id']}. Choose an action:",
+            actions, 0, False,
+        )
+        if not accepted or action not in actions:
+            return
+
+        if action == "EXPORT BACKUP PACKAGE":
+            filename, _ = QFileDialog.getSaveFileName(
+                self, "Export retained VRM backup",
+                str(Path.home() / f"{backup['profile_id']}-{backup['backup_id']}.zip"),
+                "BATMAN VRM Backup Package (*.zip)",
+            )
+            if not filename:
+                return
+            choice = QMessageBox.warning(
+                self, "Confirm retained backup export",
+                f"Export backup {backup['backup_id']} for original assistant "
+                f"{backup['profile_id']}? The source backup will remain unchanged.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if choice != QMessageBox.StandardButton.Yes:
+                return
+            try:
+                result = export_retained_avatar_backup(
+                    backup["profile_id"], backup["backup_id"], filename,
+                    avatar_store=store,
+                )
+            except (OSError, ValueError, RuntimeError, KeyError) as exc:
+                self._show_export_error("Retained backup export failed", exc)
+                return
+            QMessageBox.information(
+                self, "Retained backup export complete",
+                f"Exported original assistant {result['profile_id']} backup "
+                f"{result['backup_id']}.\\n{result['export_size_bytes']} package bytes"
+                f"\\nPackage SHA-256: {result['export_sha256']}",
+            )
+            return
+
+        choice = QMessageBox.warning(
+            self, "Confirm original-assistant restore",
+            f"Restore backup {backup['backup_id']} to its original assistant "
+            f"{backup['profile_id']}? The current avatar, if present, will be retained "
+            "as another backup. Restoring to another assistant is not supported.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if choice != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            result = restore_retained_avatar_backup(
+                backup["profile_id"], backup["backup_id"],
+                avatar_store=store, active_profile_ids=profiles.keys(),
+            )
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            self._show_export_error("Retained backup restore failed", exc)
+            return
+        QMessageBox.information(
+            self, "Retained backup restored",
+            f"Restored {result['restored_backup_id']} to original assistant "
+            f"{backup['profile_id']}. Current model backup: "
+            f"{result['current_model_backup_id'] or 'none'}.",
         )
         self.refresh()
 
