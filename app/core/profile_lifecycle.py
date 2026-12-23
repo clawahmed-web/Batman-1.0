@@ -7,6 +7,7 @@ are mandatory so callers cannot silently remove an assistant with live work.
 """
 from __future__ import annotations
 
+import errno
 import json
 import os
 import re
@@ -88,10 +89,29 @@ def _avatar_backup_path(avatar_store, profile_id: str) -> Path:
 
 
 def _remove_path(path: Path) -> None:
-    if path.is_symlink() or path.is_file():
+    """Remove an owned path without falling back to an unsafe recursive walker.
+
+    CPython's shutil.rmtree selects its descriptor-relative implementation only
+    when the platform advertises symlink-attack resistance. On platforms without
+    that guarantee (notably common Windows builds), recursive cleanup is refused
+    and the caller retains the recovery journal for manual review.
+    """
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return
+    if stat.S_ISLNK(info.st_mode) or stat.S_ISREG(info.st_mode):
         path.unlink()
-    elif path.exists():
-        shutil.rmtree(path)
+        return
+    if not stat.S_ISDIR(info.st_mode):
+        raise OSError(errno.EPERM, "Refusing to remove a special filesystem entry", str(path))
+    if not getattr(shutil.rmtree, "avoids_symlink_attacks", False):
+        raise OSError(
+            getattr(errno, "ENOTSUP", errno.EPERM),
+            "Recursive cleanup is unavailable without descriptor-safe rmtree support",
+            str(path),
+        )
+    shutil.rmtree(path)
 
 
 class AssistantProfileLifecycle:
