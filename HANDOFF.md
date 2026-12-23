@@ -4,7 +4,8 @@
 - `main` latest merged source patch: P173 / PR #188 (`3897e717cb3512d610367d952af8e246619622f3`). Current main HEAD `19418052013f87eefbd8f20e3b82ae92ec49d635` is a documentation-only P208.45 handoff commit; P208.43–P208.45 source implementations remain in the unmerged stacked PR chain.
 - P208.52 is active on `qa/p208-52-unified-storage-audit-summary` / PR #288, stacked on P208.51 / PR #287. Its six focused tests and inherited memory/storage regression workflow passed on code head `7906fdffa802bb9b61910d323e18741881634c18` (run 51295277199). The PR remains draft and unmerged.
 - P208.53 is active on `qa/p208-53-profile-asset-review` / PR #289, stacked on P208.52. Its read-only item-level review is the base for P208.54; all seven exact-head PR workflows passed on `a019d951ba5a0ec248176ddab23c4ea6fd850987`.
-- P208.54 is active on `qa/p208-54-safe-profile-asset-export` / PR #290, stacked on P208.53 / PR #289. It adds explicit, no-overwrite export for one saved Persona and one validated per-assistant VRM model. Exact PR-head `b66a604289de5fd6e07425ec6bfa9bc27f9661e9` passed P208.54 Ubuntu/Windows (run 51301562519) and P208.53 Ubuntu (run 51301562420). The preceding code-head run passed 20 P208.54 + 5 P208.53 + 5 P208.46 + 6 P208.47 tests and compileall on both operating systems (run 51301302318). Generic profile/config/credential export and all delete/move actions remain disabled. No owner-device GUI acceptance is claimed.
+- P208.54 is active on `qa/p208-54-safe-profile-asset-export` / PR #290, stacked on P208.53 / PR #289. It adds explicit, no-overwrite export for one saved Persona and one validated per-assistant VRM model. Exact PR-head `1d47f592110973d12b1459617f0e06bd95b240d8` passed P208.54 Ubuntu/Windows (run 51301813987) and P208.53 Ubuntu (run 51301813874). The preceding code-head run passed 20 P208.54 + 5 P208.53 + 5 P208.46 + 6 P208.47 tests and compileall on both operating systems (run 51301302318). Generic profile/config/credential export and all delete/move actions remain disabled. No owner-device GUI acceptance is claimed.
+- P208.55 is active on `qa/p208-55-persona-import-restore` / PR #291, stacked on P208.54 / PR #290. It restores one versioned Persona export without overwriting existing records, preserving stable identity and source-preset provenance. Code-bearing head `883e5a2124ca4095727a2c8002ec9f31b84a001f` passed 18 P208.55, 9 P089, 20 P208.54 and 5 P208.53 tests plus compileall on Ubuntu and Windows (run 51302935671). PR #291 documentation head `ed95adcd6ea97289904e503275749435959d6947` then passed P208.55 (51303957553), P208.54 (51303957592) and P208.53 (51303957758) PR workflows; push run 51303950681 also passed. Later changes are documentation-only; no owner-device GUI acceptance is claimed.
 - Preserve the stack; do not merge children before parents or retarget the stack directly to main.
 
 ## Verified interface boundary
@@ -28,7 +29,19 @@
 - Adds 20 focused tests covering schema, identifiers, owner checks, integrity, malformed VRM, symlinks, no-overwrite, managed-root boundaries and UI wiring.
 - Dedicated Ubuntu/Windows workflow compiles app/tests and runs P208.54 plus P208.53/P208.46/P208.47 regressions. An earlier 16-test P208.54 run passed on both operating systems; expanded 20-test exact-head run is pending.
 - No Windows owner-device GUI or user acceptance is claimed.
-- Next: after exact-head validation, design a separate, reversible import/restore patch with provenance and conflict handling. Do not add generic delete or move actions.
+- Next: design a separate VRM import/restore transaction with staging, validation, backup and rollback. Do not reuse AvatarModelStore's current destructive replace behavior.
+
+
+## P208.55 — safe saved Persona import and restore
+- Branch: `qa/p208-55-persona-import-restore`, stacked on P208.54 / PR #290; PR #291 remains draft and unmerged.
+- Adds strict import of the versioned `batman.saved-persona.v1` JSON emitted by P208.54. Preserves the stable Persona ID and source-preset provenance.
+- The domain API rejects duplicate IDs/names and full libraries before writing; no existing Persona is overwritten. Optional ID/name overrides must be explicit.
+- Rejects duplicate JSON keys, unsupported schemas, unknown fields, malformed data, invalid IDs/provenance, oversized files, non-regular files and symlinked paths.
+- Adds an import action with a second confirmation defaulting to No. The source export file remains unchanged; no profile or Avatar state is automatically edited.
+- Adds 18 focused tests, including refusal of a symlinked Persona library store and a maximum-length Unicode Persona round trip. The import bound is 24 KiB so every schema-valid Persona emitted by P208.54 can be restored.
+- Exact code head `883e5a2124ca4095727a2c8002ec9f31b84a001f` passed P208.55 (18), P089 (9), P208.54 (20) and P208.53 (5) tests plus compileall on Ubuntu and Windows (run 51302935671). The later documentation-only commits are being revalidated.
+- No owner-device GUI acceptance is claimed.
+- Next: a separate VRM import/restore transaction with staging, validation, backup and rollback. Do not reuse AvatarModelStore's current destructive replace behavior without a new transaction.
 
 ---
 

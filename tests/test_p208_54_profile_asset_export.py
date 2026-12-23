@@ -257,7 +257,10 @@ class ProfileAssetExportTests(unittest.TestCase):
         self.assertIn("export_avatar_model(profile.id, filename", ui)
         self.assertIn("list_saved_personas()", ui)
         self.assertIn("store.has_model(profile.id)", ui)
-        self.assertNotIn("QFileDialog.getOpenFileName", ui)
+        self.assertIn("QFileDialog.getOpenFileName", ui)
+        self.assertIn("import_saved_persona_export(filename)", ui)
+        self.assertIn("Confirm Persona restore", ui)
+        self.assertIn("QMessageBox.StandardButton.No", ui)
         self.assertNotIn(".unlink(", ui)
         self.assertNotIn("shutil.rmtree", ui)
 

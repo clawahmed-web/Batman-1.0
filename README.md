@@ -6,13 +6,13 @@
 
 - `main` latest merged source patch: **P173 / PR #188**, merge `3897e717cb3512d610367d952af8e246619622f3`.
 - Current `main` HEAD is `19418052013f87eefbd8f20e3b82ae92ec49d635`, a documentation-only P208.45 handoff commit. P208.43–P208.45 handoff files on main do not mean their source implementations have merged.
-- The P208.43–P208.54 storage/conversation development remains an unmerged stacked branch/PR chain. Do not treat main as the newest implementation state.
+- The P208.43–P208.55 storage/conversation development remains an unmerged stacked branch/PR chain. Do not treat main as the newest implementation state.
 
 ## Active development stack
 
-- P208.45 / PR #281 → P208.46 / PR #282 → P208.47 / PR #283 → P208.48 / PR #284 → P208.49 / PR #285 → P208.50 / PR #286 → P208.51 / PR #287 → P208.52 / PR #288 → P208.53 / PR #289 → P208.54 (active draft PR).
+- P208.45 / PR #281 → P208.46 / PR #282 → P208.47 / PR #283 → P208.48 / PR #284 → P208.49 / PR #285 → P208.50 / PR #286 → P208.51 / PR #287 → P208.52 / PR #288 → P208.53 / PR #289 → P208.54 / PR #290 → P208.55 / PR #291 (active draft PR).
 - P208.51 adds independent assistant-memory quotas; P208.52 adds the overlap-checked unified storage audit; P208.53 adds read-only item-level review for profile, Persona and avatar assets.
-- P208.51–P208.54 remain draft/unmerged. P208.54 adds narrowly scoped Persona/VRM export on top of the read-only asset inventory. Its exact PR-head checks passed on Ubuntu and Windows; all 20 focused tests plus P208.53/P208.46/P208.47 regressions passed on the tested code head. PR #290 remains draft and unmerged.
+- P208.51–P208.55 remain draft/unmerged. P208.54 adds narrowly scoped Persona/VRM export. PR #290 exact head `1d47f592110973d12b1459617f0e06bd95b240d8` passed P208.54 Ubuntu/Windows and P208.53 Ubuntu workflows. P208.55 adds strict saved-Persona restore; code head `883e5a2124ca4095727a2c8002ec9f31b84a001f` passed its 18-test suite and inherited regressions on Ubuntu and Windows. PR #291's subsequent documentation head `ed95adcd6ea97289904e503275749435959d6947` passed P208.55, P208.54 and P208.53 PR workflows. Both PRs remain draft and unmerged.
 - Preserve dependency order and do not merge children before parents.
 
 ## Product scope and acceptance
@@ -21,16 +21,26 @@
 - Owner-device Windows/Linux GUI, screen-reader, physical audio, Android pairing, external-drive and browser/WebGL/VRM acceptance remain separate from automated CI.
 - The interface is not declared complete. The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
 
+## P208.55 — safe saved Persona import and restore
+- Branch: `qa/p208-55-persona-import-restore`, stacked on P208.54 / PR #290; PR #291 remains draft and unmerged.
+- Adds strict import of the versioned `batman.saved-persona.v1` JSON emitted by P208.54. Preserves the stable Persona ID and source-preset provenance.
+- The domain API rejects duplicate IDs/names and full libraries before writing; no existing Persona is overwritten. Optional ID/name overrides must be explicit.
+- Rejects duplicate JSON keys, unsupported schemas, unknown fields, malformed data, invalid IDs/provenance, oversized files, non-regular files and symlinked paths.
+- Adds an import action with a second confirmation defaulting to No. The source export file remains unchanged; no profile or Avatar state is automatically edited.
+- Adds 18 focused tests, including symlinked-store refusal and maximum-length Unicode round trip. Earlier 16-test code head passed on Ubuntu and Windows; expanded exact-head validation is pending.
+- No owner-device GUI acceptance is claimed.
+- Next: a separate VRM import/restore transaction with staging, validation, backup and rollback. Do not reuse AvatarModelStore's current destructive replace behavior without a new transaction.
+
 ## P208.54 — safe per-item assistant asset export
 - Branch: `qa/p208-54-safe-profile-asset-export`, stacked on P208.53 / PR #289.
 - Adds explicit export for exactly one saved Persona as versioned `batman.saved-persona.v1` JSON, using the Persona domain API and a strict field allowlist.
 - Adds export for exactly one assistant's VRM model through `AvatarModelStore`; validates VRM bytes, profile ownership, metadata size and SHA-256 before publishing.
 - Both actions require an absolute path in an existing folder, correct extension, no symlink components, destination outside managed config storage, and atomic no-replace publication. Existing files are never overwritten; originals remain in place.
-- Assistant Asset Review exposes two domain-scoped export actions. Generic profile/config/credential/appearance/accessory export, move, delete and import remain unavailable.
+- Assistant Asset Review exposes two domain-scoped export actions. Generic profile/config/credential/appearance/accessory export, move and delete remain unavailable. Persona import is implemented separately in P208.55; VRM import remains deferred.
 - Adds 20 focused tests covering schema, identifiers, owner checks, integrity, malformed VRM, symlinks, no-overwrite, managed-root boundaries and UI wiring.
 - Dedicated Ubuntu/Windows workflow compiles app/tests and runs P208.54 plus P208.53/P208.46/P208.47 regressions. An earlier 16-test P208.54 run passed on both operating systems; expanded 20-test exact-head run is pending.
 - No Windows owner-device GUI or user acceptance is claimed.
-- Next: after exact-head validation, design a separate, reversible import/restore patch with provenance and conflict handling. Do not add generic delete or move actions.
+- Next: design a separate transactional VRM import/restore flow with backup and rollback. Do not add generic delete or move actions.
 
 ## Latest continuation — P208.3 (22 December 2026)
 - P208.3 adds a validated last-known-good backup for each assistant's local conversation snapshot. A damaged primary snapshot can fall back to the previous validated snapshot; the UI explicitly warns that the newest changes may be missing.

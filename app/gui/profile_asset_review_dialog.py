@@ -13,6 +13,7 @@ from core.avatar_model_store import AvatarModelStore
 from core.paths import config_dir
 from core.persona_library import list_saved_personas
 from core.profile_asset_export import export_avatar_model, export_saved_persona
+from core.profile_asset_import import import_saved_persona_export
 from core.profile_asset_review import scan_profile_asset_inventory
 
 
@@ -31,7 +32,7 @@ class ProfileAssetReviewDialog(QDialog):
             "Review the files used by assistant profiles, saved Personas and avatar assets. "
             "Only saved Persona records and validated per-assistant VRM models have dedicated "
             "export actions. Profile registries, appearance settings, credentials and unknown "
-            "configuration files are never offered for generic export, move or deletion."
+            "configuration files are never offered for generic export, move or deletion. Persona import is versioned and never overwrites existing entries."
         )
         intro.setWordWrap(True)
         layout.addWidget(intro)
@@ -51,6 +52,13 @@ class ProfileAssetReviewDialog(QDialog):
         )
         self._export_persona.clicked.connect(self._export_persona_record)
         layout.addWidget(self._export_persona)
+
+        self._import_persona = QPushButton("IMPORT SAVED PERSONA JSON")
+        self._import_persona.setAccessibleDescription(
+            "Restore one versioned Persona export without replacing any existing saved Persona."
+        )
+        self._import_persona.clicked.connect(self._import_persona_record)
+        layout.addWidget(self._import_persona)
 
         self._export_avatar = QPushButton("EXPORT ONE ASSISTANT AVATAR MODEL")
         self._export_avatar.setAccessibleDescription(
@@ -107,6 +115,36 @@ class ProfileAssetReviewDialog(QDialog):
             self, "Persona export complete",
             f"Exported {persona.name}.\n{result.bytes_written} bytes\nSHA-256: {result.sha256}",
         )
+
+    def _import_persona_record(self) -> None:
+        filename, _ = QFileDialog.getOpenFileName(
+            self, "Import saved Persona",
+            str(Path.home()),
+            "BATMAN Persona JSON (*.json)",
+        )
+        if not filename:
+            return
+        choice = QMessageBox.question(
+            self,
+            "Confirm Persona restore",
+            "Add this Persona to the saved Persona library? Existing entries will never be "
+            "overwritten, and the selected export file will remain unchanged.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if choice != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            result = import_saved_persona_export(filename)
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            self._show_export_error("Persona import failed", exc)
+            return
+        QMessageBox.information(
+            self, "Persona import complete",
+            f"Restored {result.persona.name} ({result.persona.id}).\n"
+            f"Source file retained.\nSource SHA-256: {result.source_sha256}",
+        )
+        self.refresh()
 
     def _export_avatar_model(self) -> None:
         try:
@@ -180,7 +218,7 @@ class ProfileAssetReviewDialog(QDialog):
 
         self._summary.setText(
             f"{len(root.entries)} item(s) · {root.measured_bytes / (1024 ** 2):.2f} MB measured "
-            "· DOMAIN-SCOPED EXPORT ONLY"
+            "· DOMAIN-SCOPED ASSET ACTIONS"
         )
         for entry in root.entries:
             relative = Path(entry.relative_path)
@@ -189,7 +227,7 @@ class ProfileAssetReviewDialog(QDialog):
             item = QListWidgetItem(label)
             item.setToolTip(
                 "Relative path: " + relative.as_posix()
-                + "\nOnly separately validated Persona and VRM export actions are available."
+                + "\nOnly separately validated Persona and VRM export/restore actions are available."
             )
             self._list.addItem(item)
 
