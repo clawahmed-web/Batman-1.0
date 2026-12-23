@@ -132,3 +132,41 @@ Run 50256907288 built the native ZIP after 38/38 tests three times. The clean ru
 ## A02 additional appearance check
 
 See [the A02 follow-up](handoff/A02.md). Windows will check the existing LOOK and FACE controls in three colours. This only extends the capture harness and adds no avatar code. Local regressions passed 38/38 on three passes. Track A03 launch evidence separately.
+
+
+## 23 December 2026 — P208.81–P208.83 continuation assets
+
+These additions are on the active stacked development branch `qa/p208-83-parallel-assistant-conversations`, not yet merged to `main`. Compare Git blob SHA-1 values against the branch before importing. The P208.81–P208.83 patches modify tests, GitHub Actions workflows and handoff/documentation only; no production runtime files were changed, so no ZIP installer was generated.
+
+| Verified | Path | Git blob SHA-1 |
+|---|---|---|
+| YES | `tests/test_p208_81_recovery_review_qt_harness.py` | `b96f1d3d931ef9f42014595730c0d9846a5c454f` |
+| YES | `tests/test_p208_82_conversations_temp_root_integration.py` | `22aff985753eba0660441a125b1ca4cba672b5ba` |
+| YES | `tests/test_p208_83_parallel_assistant_conversations.py` | `6f29013b67b518fe60b97301252d26a83de08160` |
+| YES | `tests/test_p202_conversation_ui.py` | `31e4e226c5c4c3f852058e4a939e146efd44d49d` |
+| YES | `tests/test_p206_session_capacity.py` | `64a61d779a6586073f9cd24d42379e22d5306fec` |
+| YES | `tests/test_assistant_session_store.py` | `9acfe1bb71f50777123ebc3ca44ae4b6ddab935d` |
+| YES | `.github/workflows/p208-81-recovery-review-qt-harness.yml` | `664090995965a6d1b56722357d56ebf750f57fda` |
+| YES | `.github/workflows/p208-82-conversations-temp-root-integration.yml` | `2f37cba01e5b490e33b75af259b869fbe47ba1c0` |
+| YES | `.github/workflows/p208-83-parallel-assistant-conversations.yml` | `c489d6300340ecbd5fbf04aa1cf0c00b05d3b3ff` |
+| YES | `handoff/P208.81-recovery-review-qt-harness.md` | `f4986053eabf3b993b859a5294940f8d4b3f7f20` |
+| YES | `handoff/P208.82-conversations-temp-root-integration.md` | `4a0357a02b360e634b4518273b126ccaf6ec9fb7` |
+| YES | `handoff/P208.82-ci-correction.md` | `cfef571722f4b289b82de81828df2b3f0bbd9d0e` |
+| YES | `handoff/P208.83-parallel-assistant-conversations.md` | `b7f39644c0dfa78f0d51625859a4b04d0579eb5e` |
+
+### Exact CI evidence
+- P208.81: current branch-head run 51364246973 and inherited P208.58–P208.69 run 51364246547 passed Ubuntu and Windows.
+- P208.82: corrected implementation/workflow commit `5a26d5a0fb476bf781fdcae8f6c57bfac3e38094`, run 51365381640, passed Ubuntu and Windows. Missing test-only `psutil` dependency was corrected and documented.
+- P208.83: conversation-window test commit `21126373f4e92bc04ff883b8e365182e1c2a3eca` plus expanded workflow commit `5f5c921bff3d8301c9e64614f709813785022d44`, run 51370784002, passed Ubuntu and Windows with 95 tests per platform including P202/P206/P208.1 inherited suites.
+- CI is automated Qt/store/provider-boundary testing; full MainWindow startup, live external provider, Windows owner-device, screen-reader and end-user acceptance remain separate.
+
+### Continuation-updated root and verification documents
+
+| Verified | Path | Git blob SHA-1 |
+|---|---|---|
+| YES | `README.md` | `07c99141b2dbf31b825c9f93a404c5c8d0d2b27b` |
+| YES | `HANDOFF.md` | `aca06d53e31b86d96c54fa8cd602cec7d0996c94` |
+| YES | `PATCHES.md` | `f135faf659bf78e82deba177f5aef41b35ce172a` |
+| YES | `NEXT_PATCH.md` | `f02918857f39c826f739e74c8304b91963f18c98` |
+| YES | `PROJECT_STATUS.md` | `4c11da5a205ae571c0b2b2d001897e0855be0628` |
+| YES | `handoff/IMPORT-VERIFICATION.md` | `1595fae3603bfaf9bfe43ecc0aecba470f8a0f39` |

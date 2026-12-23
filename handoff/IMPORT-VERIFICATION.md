@@ -21,3 +21,23 @@ The original six commits are listed for provenance. Git bundle verified locally 
 
 ## Reviewer
 Use CONTENTS_CHECKLIST.md as the canonical file-level manifest. Compare remote git tree to listed paths and hashes, verify Windows acceptance separately. Next planned batch remains 021–040.
+
+
+## P208.81–P208.83 continuation verification — 2026-12-23
+
+Active branch: `qa/p208-83-parallel-assistant-conversations`; current development stack is Draft PRs #316 → #317 → #318 → #320. These are not merged to main. Exact paths and Git blob SHA-1 values are recorded in the P208.81–P208.83 section of `CONTENTS_CHECKLIST.md`.
+
+- P208.81 recovery review: real offscreen Qt interaction harness around the production review method. Current-head Ubuntu/Windows CI run 51364246973 passed; inherited P208.58–P208.69 Avatar/Profile workflow run 51364246547 passed both platforms.
+- P208.82 Conversations initialization: real Qt hub, storage settings/quota managers, session store and registry under temporary roots. Corrected implementation/workflow commit `5a26d5a0fb476bf781fdcae8f6c57bfac3e38094`; run 51365381640 passed both platforms. The first run exposed missing test-only psutil; workflow dependency corrected and failure retained in `handoff/P208.82-ci-correction.md`.
+- P208.83 parallel conversations: real conversation windows and session stores with deterministic fake provider; concurrent JARVIS/EDITH sends, isolated transcripts, lazy shared service and deleted-session denial. Conversation-window test commit `21126373f4e92bc04ff883b8e365182e1c2a3eca` plus expanded workflow commit `5f5c921bff3d8301c9e64614f709813785022d44`; run 51370784002 passed both platforms. The workflow explicitly runs P202 (13), P206 (3), P208.1 (11), P208.82 (3), P208.81 (5), P208.80 (6), P208.79 (8), P208.3 (29), P208.10 (16), and P208.83 (1): 95 tests per platform, plus compileall. Initial P208.83 assertion and inherited P202/P206 test defects were corrected and retained in history.
+- Across each respective run, compileall and the inherited recovery/profile/session suites passed. No live external provider, full `MainWindow.__init__`, physical Windows owner-device, screen-reader or end-user acceptance is claimed.
+- All three patches changed tests, workflows and documentation only. No runtime source was changed and no cumulative ZIP installer was generated. Rollback is by reverting the test/workflow/handoff commits or closing the stacked PR; no user data or app runtime state is touched.
+
+This continuation does not modify the historical 16 Dec 2026 imported-source manifest above; it records additional development assets on the active feature branch.
+
+
+## Current stack integration status — 2026-12-23
+
+- P208 / PR #228: corrected test commit `88b66626457e338b66f9a7653fe2e92a66ef7951`, run 51370461392 passed Ubuntu and Windows (54 tests × 3 repetitions per platform). Current branch head `5fc3a00ddb52b8550400b5782e6f8f368751c53d` includes documentation-only follow-ups.
+- P208.1 / PR #230: corrected test commit `37fa50b6541abe1ed9a50d3c4373c448c5b48a9c`, run 51370642818 passed Ubuntu and Windows (59 tests × 3 repetitions per platform). Current branch head `bbfc9f60dbfb6e8f9e88ee7ffe6e5bd3a4bf911d` includes documentation-only follow-ups. GitHub still reports PR #230 `mergeable=false`, five commits behind P208; do not force-push or merge until ancestry is reconciled.
+- P208.83 / PR #320: expanded workflow commit `5f5c921bff3d8301c9e64614f709813785022d44`, run 51370784002 passed Ubuntu and Windows (95 tests per platform including P202/P206/P208.1 inherited suites). Current branch head `88f4915bde0ca4b7d87ad1782fe0b52ca2ab9a91` includes documentation-only follow-ups.
