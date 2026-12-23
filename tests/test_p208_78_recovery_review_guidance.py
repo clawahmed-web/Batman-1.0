@@ -44,6 +44,13 @@ class RecoveryReviewGuidanceTests(unittest.TestCase):
         self.assertEqual(invalid["recommended_action"], "manual_review")
         self.assertEqual(broken["recommended_action"], "manual_review")
 
+    def test_uninspected_archive_evidence_blocks_retry_guidance(self):
+        result = recovery_review_guidance(
+            row(review_status="archive_evidence_not_inspected"),
+            recursive_cleanup_supported=True,
+        )
+        self.assertEqual(result["recommended_action"], "manual_review")
+
     def test_archive_evidence_problem_blocks_automated_retry_guidance(self):
         result = recovery_review_guidance(
             row(review_status="archive_evidence_ambiguous"),
