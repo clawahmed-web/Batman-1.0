@@ -30,7 +30,8 @@ class ProfileRemovalReviewUiTests(unittest.TestCase):
 
     def test_review_revalidates_fresh_inventory_before_guarded_recovery(self):
         self.assertIn("list_pending_profile_removals(", self.window)
-        self.assertIn('archive_store=getattr(self, "_assistant_archive_store", None)', self.window)
+        self.assertIn("archive_store = self._get_assistant_archive_store()", self.window)
+        self.assertIn("archive_store=archive_store", self.window)
         self.assertIn("Archive matches confirm decoded ", self.window)
         self.assertIn("schema and identity only, not cryptographic integrity.", self.window)
         start = self.window.index("    def _open_profile_removal_review")
