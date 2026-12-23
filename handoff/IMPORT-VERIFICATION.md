@@ -21,3 +21,16 @@ The original six commits are listed for provenance. Git bundle verified locally 
 
 ## Reviewer
 Use CONTENTS_CHECKLIST.md as the canonical file-level manifest. Compare remote git tree to listed paths and hashes, verify Windows acceptance separately. Next planned batch remains 021–040.
+
+
+## P208.81–P208.83 continuation verification — 2026-12-23
+
+Active branch: `qa/p208-83-parallel-assistant-conversations`; current development stack is Draft PRs #316 → #317 → #318 → #320. These are not merged to main. Exact paths and Git blob SHA-1 values are recorded in the P208.81–P208.83 section of `CONTENTS_CHECKLIST.md`.
+
+- P208.81 recovery review: real offscreen Qt interaction harness around the production review method. Current-head Ubuntu/Windows CI run 51364246973 passed; inherited P208.58–P208.69 Avatar/Profile workflow run 51364246547 passed both platforms.
+- P208.82 Conversations initialization: real Qt hub, storage settings/quota managers, session store and registry under temporary roots. Corrected implementation/workflow commit `5a26d5a0fb476bf781fdcae8f6c57bfac3e38094`; run 51365381640 passed both platforms. The first run exposed missing test-only psutil; workflow dependency corrected and failure retained in `handoff/P208.82-ci-correction.md`.
+- P208.83 parallel conversations: real conversation windows and session stores with deterministic fake provider; concurrent JARVIS/EDITH sends, isolated transcripts, lazy shared service and deleted-session denial. Corrected code/test commit `21126373f4e92bc04ff883b8e365182e1c2a3eca`; run 51366755580 passed both platforms. First run exposed a test assertion bug, corrected and retained in PR history.
+- Across each respective run, compileall and the inherited recovery/profile/session suites passed. No live external provider, full `MainWindow.__init__`, physical Windows owner-device, screen-reader or end-user acceptance is claimed.
+- All three patches changed tests, workflows and documentation only. No runtime source was changed and no cumulative ZIP installer was generated. Rollback is by reverting the test/workflow/handoff commits or closing the stacked PR; no user data or app runtime state is touched.
+
+This continuation does not modify the historical 16 Dec 2026 imported-source manifest above; it records additional development assets on the active feature branch.
