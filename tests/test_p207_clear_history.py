@@ -14,9 +14,10 @@ class ClearConversationHistoryTests(unittest.TestCase):
     def test_clear_action_requires_confirmation_and_preserves_session(self):
         text = source("app/gui/assistant_conversations.py")
         self.assertIn('self._clear_history = QPushButton("CLEAR HISTORY")', text)
-        self.assertIn("QMessageBox.question(", text)
-        self.assertIn("The conversation name, pin and session remain.", text)
-        self.assertIn("self._on_clear(session)", text)
+        self.assertIn("Archive a verified copy of this conversation before clearing its messages?", text)
+        self.assertIn('"Clear without archive"', text)
+        self.assertIn("updated = self._on_clear(session)", text)
+        self.assertIn("self.refresh()", text)
 
     def test_active_turn_is_not_cleared_under_a_running_worker(self):
         main = source("app/gui/window.py")
