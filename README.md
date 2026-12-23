@@ -1,3 +1,10 @@
+## P208.79 — Confirmed and revalidated recovery retry
+- Added a confirmation-gated retry action for eligible pending-removal rows. The default answer is No; unsupported or ambiguous rows remain disabled/manual-review only.
+- The UI re-scans journal, registry, quarantine and archive evidence before retry. A canonical journal fingerprint is passed into the lifecycle service, which rejects a replaced/changed journal before cleanup.
+- Failures retain the recovery journal and surface the error; success refreshes the inventory. The action does not restore the removed assistant or delete archived conversations.
+- Added stale-snapshot/preflight and lifecycle fingerprint regressions plus Ubuntu/Windows Python 3.12 CI for P208.74–P208.79. Exact-head CI pending.
+- See handoff/P208.79-confirmed-recovery-retry.md.
+
 ## P208.78 — Platform-aware recovery review guidance
 - Pending-removal review now explains whether the current runtime supports descriptor-safe recursive cleanup and recommends guarded retry, retention on a capable platform, finalization of a missing quarantine, or manual review.
 - The table and selected-row details show the recommended next step and rationale. The UI remains read-only and never retries or deletes files.

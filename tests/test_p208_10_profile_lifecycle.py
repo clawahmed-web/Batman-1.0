@@ -284,7 +284,7 @@ class ProfileLifecycleTests(unittest.TestCase):
             self.assertFalse(quarantine.exists())
             self.assertFalse(journal.exists())
         else:
-            with self.assertRaisesRegex(OSError, "descriptor-safe recursive cleanup"):
+            with self.assertRaisesRegex(OSError, "descriptor-safe rmtree support"):
                 self.service.recover_pending_cleanup("custom_one")
             self.assertTrue(quarantine.is_dir())
             self.assertEqual((quarantine / "avatar.vrm").read_bytes(), b"staged")

@@ -8,6 +8,7 @@ are mandatory so callers cannot silently remove an assistant with live work.
 from __future__ import annotations
 
 import errno
+import hashlib
 import json
 import os
 import re
@@ -432,8 +433,19 @@ class AssistantProfileLifecycle:
                     "recovery_journal": str(journal),
                 }
 
-    def recover_pending_cleanup(self, profile_id: str) -> bool:
-        """Finish avatar-quarantine cleanup after a committed registry removal."""
+    def recover_pending_cleanup(
+        self, profile_id: str, *, expected_journal_fingerprint: str | None = None
+    ) -> bool:
+        """Finish committed cleanup, optionally bound to a freshly reviewed journal.
+
+        The optional fingerprint prevents a confirmed UI action from applying to
+        a different valid journal that replaced the row after the review scan.
+        """
+        if expected_journal_fingerprint is not None and (
+            not isinstance(expected_journal_fingerprint, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", expected_journal_fingerprint)
+        ):
+            raise ValueError("Invalid expected recovery journal fingerprint")
         if not isinstance(profile_id, str) or not _PROFILE_ID.fullmatch(profile_id):
             raise ValueError("Invalid assistant profile ID")
         with _LOCK:
@@ -469,6 +481,14 @@ class AssistantProfileLifecycle:
                 or record.get("profile_id") != profile_id
             ):
                 raise ValueError("Profile-removal recovery journal identity is invalid")
+            if expected_journal_fingerprint is not None:
+                actual_fingerprint = hashlib.sha256(
+                    json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+                ).hexdigest()
+                if actual_fingerprint != expected_journal_fingerprint:
+                    raise RuntimeError(
+                        "Profile-removal recovery journal changed after the review confirmation"
+                    )
             if record.get("state") != "registry_removed_cleanup_pending":
                 raise RuntimeError(
                     "Recovery journal is not committed for cleanup; preserve it for rollback review"

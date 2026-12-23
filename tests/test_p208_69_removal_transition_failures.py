@@ -1,5 +1,6 @@
 """P208.69 injected-failure coverage for profile-removal transaction transitions."""
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -116,10 +117,23 @@ class ProfileRemovalTransitionFailureTests(unittest.TestCase):
         self.assertEqual(record["state"], "registry_removed_cleanup_pending")
         quarantine = Path(record["avatar_quarantine"])
         self.assertTrue(quarantine.is_dir())
-        self.assertTrue(self.service.recover_pending_cleanup("custom_one"))
-        self.assertFalse(quarantine.exists())
-        self.assertFalse(journal.exists())
-        self.assertFalse(self.service.recover_pending_cleanup("custom_one"))
+        if getattr(shutil.rmtree, "avoids_symlink_attacks", False):
+            self.assertTrue(self.service.recover_pending_cleanup("custom_one"))
+            self.assertFalse(quarantine.exists())
+            self.assertFalse(journal.exists())
+            self.assertFalse(self.service.recover_pending_cleanup("custom_one"))
+        else:
+            with self.assertRaisesRegex(
+                OSError, "without descriptor-safe rmtree support"
+            ):
+                self.service.recover_pending_cleanup("custom_one")
+            # Unsupported platforms must retain the exact review evidence.
+            self.assertTrue(quarantine.is_dir())
+            self.assertTrue(journal.is_file())
+            self.assertEqual(
+                json.loads(journal.read_text(encoding="utf-8"))["state"],
+                "registry_removed_cleanup_pending",
+            )
 
     def test_failure_to_publish_postcommit_journal_preserves_operator_review_state(self):
         original_write = self.service._write_journal

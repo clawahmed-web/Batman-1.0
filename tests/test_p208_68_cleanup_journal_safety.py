@@ -1,5 +1,6 @@
 """P208.68 fail-closed validation for interrupted profile cleanup journals."""
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -97,9 +98,14 @@ class CleanupJournalSafetyTests(unittest.TestCase):
 
     def test_committed_cleanup_journal_removes_only_owned_quarantine(self):
         self.write_record()
-        self.assertTrue(self.service.recover_pending_cleanup("custom_one"))
-        self.assertFalse(self.quarantine.exists())
-        self.assertFalse(self.journal.exists())
+        if getattr(shutil.rmtree, "avoids_symlink_attacks", False):
+            self.assertTrue(self.service.recover_pending_cleanup("custom_one"))
+            self.assertFalse(self.quarantine.exists())
+            self.assertFalse(self.journal.exists())
+        else:
+            with self.assertRaisesRegex(OSError, "without descriptor-safe rmtree support"):
+                self.service.recover_pending_cleanup("custom_one")
+            self.assert_preserved()
 
     def test_precommit_journal_state_is_not_treated_as_cleanup_authorization(self):
         self.write_record(state="profile_data_staged")
