@@ -3,7 +3,7 @@
 - Adds a dedicated DEVICE ACCESS panel to inspect persistent exact-resource file/folder read/list grants, showing assistant identity, operation and full canonical target.
 - Individual accessible revoke actions refresh the list and report outcome. Corrupt or stale-profile stores show a fail-closed error; the overlay never auto-repairs or rewrites them.
 - Strict P208.84 store validation is retained; P030 data-sharing permissions remain untouched.
-- No OS adapters are connected yet. Offscreen Qt tests and Ubuntu/Windows CI are added; exact-head result pending. See handoff/P208.86-resource-grant-manager.md.
+- No OS adapters are connected yet. Six offscreen Qt tests cover the manager and HUD entry point. Latest test commit `9fdf7ddb81095f379b88ae184385149083d3fbf7`; exact-head CI run 51382433652 queued. See handoff/P208.86-resource-grant-manager.md.
 
 ## P208.85 continuation — strict resource permission persistence integrity
 The P208.85 branch now also hardens P208.84's persisted grant reader: invalid/stale profile rows and non-canonical identities fail closed rather than being silently skipped and later deleted by a write. Approval/revocation leave the original store untouched. Regression tests cover both cases. Latest commit `c59989b6ace91708e4c5702b6b9dc249c0dfd1c5`; exact-head CI queued (run 51381528485).
