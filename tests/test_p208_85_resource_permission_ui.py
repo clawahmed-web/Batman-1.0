@@ -40,6 +40,8 @@ class ResourcePermissionUiTests(unittest.TestCase):
         self.assertIn("resourcePermissionAlwaysAllow", banner)
         self.assertIn("deny.setDefault(True)", banner)
         self.assertIn("deny.setFocus()", banner)
+        self.assertIn('self.answered.emit(self.request_id, "deny")', banner)
+        self.assertIn("def _do_close(self)", banner)
 
     def test_resource_banner_explains_persistent_grant_limits(self):
         banner = class_source("app/gui/overlays.py", "ResourcePermissionBanner")
