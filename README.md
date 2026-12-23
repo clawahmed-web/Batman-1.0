@@ -1,3 +1,9 @@
+## P208.73 — Complete profile-removal path-chain validation
+- Added ancestor-by-ancestor lstat validation for journal and avatar quarantine roots; symlinked or non-directory ancestors fail closed.
+- Snapshots normalized path/device/inode identities and rechecks chains during enumeration and inspection to detect replacement.
+- Added six path-chain regression tests and Ubuntu/Windows CI; exact-head CI pending.
+- Read-only only: no journal, archive, quarantine, profile or avatar mutation. See handoff/P208.73-path-chain-validation.md.
+
 ## P208.72 — Profile-removal conversation archive evidence
 - Branch: `qa/p208-72-archive-evidence-review`, stacked on P208.71 / PR #307.
 - Compares journal-recorded conversation IDs with the decoded, profile-scoped archive store.
