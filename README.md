@@ -1,3 +1,9 @@
+## P208.75 — Recovery journal no-follow reads
+- Added shared path safety helpers for ancestor-chain validation and bounded no-follow file reads.
+- Recovery journal reads now verify parent-chain and file identity before decoding; quarantine cleanup revalidates the avatar root and entry identity.
+- Added five recovery-path regression tests and Ubuntu/Windows CI. Recursive path-based directory deletion remains a documented P208.76 risk.
+- See handoff/P208.75-recovery-path-safety.md.
+
 ## P208.74 — Deterministic profile-removal path race tests
 - Added six deterministic race-injection cases covering journal/avatar chain changes, parent-directory replacement between lstat/open, no JSON decode of an outside file, and no persistent data changes.
 - Added Ubuntu/Windows CI for P208.74 and the P208.68–P208.73 lifecycle regression stack; exact-head CI pending.
