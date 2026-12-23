@@ -12,7 +12,7 @@
 
 - P208.45 / PR #281 → P208.46 / PR #282 → P208.47 / PR #283 → P208.48 / PR #284 → P208.49 / PR #285 → P208.50 / PR #286 → P208.51 / PR #287 → P208.52 / PR #288 → P208.53 / PR #289 → P208.54 / PR #290 → P208.55 / PR #291 (active draft PR).
 - P208.51 adds independent assistant-memory quotas; P208.52 adds the overlap-checked unified storage audit; P208.53 adds read-only item-level review for profile, Persona and avatar assets.
-- P208.51–P208.55 remain draft/unmerged. P208.54 adds narrowly scoped Persona/VRM export. PR #290 exact head `1d47f592110973d12b1459617f0e06bd95b240d8` passed P208.54 Ubuntu/Windows and P208.53 Ubuntu workflows. P208.55 adds strict saved-Persona restore; PR #291 exact head `0dbffac01eeb299299da12b46fc1f1fcd718c3d7` passed P208.55, P208.54 and P208.53 PR workflows. Both PRs remain draft and unmerged.
+- P208.51–P208.55 remain draft/unmerged. P208.54 adds narrowly scoped Persona/VRM export. PR #290 exact head `1d47f592110973d12b1459617f0e06bd95b240d8` passed P208.54 Ubuntu/Windows and P208.53 Ubuntu workflows. P208.55 adds strict saved-Persona restore; code head `883e5a2124ca4095727a2c8002ec9f31b84a001f` passed its 18-test suite and inherited regressions on Ubuntu and Windows. PR #291's subsequent documentation head `ed95adcd6ea97289904e503275749435959d6947` passed P208.55, P208.54 and P208.53 PR workflows. Both PRs remain draft and unmerged.
 - Preserve dependency order and do not merge children before parents.
 
 ## Product scope and acceptance
