@@ -13,10 +13,6 @@ on:
       - "app/memory/memory_manager.py"
       - "tests/test_p208_48_memory_retention.py"
       - "app/core/assistant_memory_roots.py"
-      - "app/core/assistant_memory_quota.py"
-      - "tests/test_p208_51_assistant_memory_quota.py"
-      - "app/memory/memory_manager.py"
-      - "app/gui/overlays.py"
       - "app/core/profile_storage_roots.py"
       - "app/core/task_storage_roots.py"
       - "app/core/unified_storage_inventory.py"
@@ -26,6 +22,10 @@ on:
   push:
     paths:
       - "app/core/assistant_memory_roots.py"
+      - "app/core/assistant_memory_quota.py"
+      - "app/memory/memory_manager.py"
+      - "app/gui/overlays.py"
+      - "tests/test_p208_51_assistant_memory_quota.py"
       - "app/core/profile_storage_roots.py"
       - "app/core/task_storage_roots.py"
       - "app/core/unified_storage_inventory.py"
