@@ -94,8 +94,10 @@ def import_saved_persona_export(
     path, payload = _read_source(source)
     try:
         document = json.loads(payload.decode("utf-8"), object_pairs_hook=_reject_duplicate_keys)
-    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise PersonaImportError("Persona export is not valid UTF-8 JSON") from exc
+    except ValueError as exc:
+        raise PersonaImportError(str(exc)) from exc
     if not isinstance(document, dict) or set(document) != {"format", "persona"}:
         raise PersonaImportError("Persona export envelope is invalid")
     if document.get("format") != "batman.saved-persona.v1":
