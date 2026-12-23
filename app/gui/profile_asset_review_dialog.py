@@ -1,28 +1,37 @@
-"""Read-only item-level review for assistant profile, Persona and avatar assets."""
+"""Item-level assistant asset review with narrowly scoped, verified exports."""
 from __future__ import annotations
 
 from pathlib import Path
 
-from PyQt6.QtWidgets import QDialog, QLabel, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout
+from PyQt6.QtWidgets import (
+    QDialog, QFileDialog, QInputDialog, QLabel, QListWidget,
+    QListWidgetItem, QMessageBox, QPushButton, QVBoxLayout,
+)
 
+from core.assistant_profiles import initialize_profiles
+from core.avatar_model_store import AvatarModelStore
+from core.paths import config_dir
+from core.persona_library import list_saved_personas
+from core.profile_asset_export import export_avatar_model, export_saved_persona
 from core.profile_asset_review import scan_profile_asset_inventory
 
 
 class ProfileAssetReviewDialog(QDialog):
-    """Show every measured configuration asset without generic file actions."""
+    """Review all config assets; expose only validated Persona and VRM exports."""
 
     def __init__(self, *, parent=None, config_root=None):
         super().__init__(parent)
-        self._config_root = config_root
+        self._config_root = Path(config_root) if config_root is not None else config_dir()
         self.setWindowTitle("BATMAN — Assistant Asset Review")
-        self.setMinimumSize(680, 480)
-        self.resize(820, 620)
+        self.setMinimumSize(680, 560)
+        self.resize(820, 700)
 
         layout = QVBoxLayout(self)
         intro = QLabel(
             "Review the files used by assistant profiles, saved Personas and avatar assets. "
-            "This screen is read-only: unknown configuration files are never offered for "
-            "generic export, move or deletion."
+            "Only saved Persona records and validated per-assistant VRM models have dedicated "
+            "export actions. Profile registries, appearance settings, credentials and unknown "
+            "configuration files are never offered for generic export, move or deletion."
         )
         intro.setWordWrap(True)
         layout.addWidget(intro)
@@ -36,6 +45,20 @@ class ProfileAssetReviewDialog(QDialog):
         self._list.setAccessibleName("Read-only assistant profile Persona and avatar asset inventory")
         layout.addWidget(self._list, 1)
 
+        self._export_persona = QPushButton("EXPORT ONE SAVED PERSONA")
+        self._export_persona.setAccessibleDescription(
+            "Choose one saved Persona and export its validated record to a new JSON file."
+        )
+        self._export_persona.clicked.connect(self._export_persona_record)
+        layout.addWidget(self._export_persona)
+
+        self._export_avatar = QPushButton("EXPORT ONE ASSISTANT AVATAR MODEL")
+        self._export_avatar.setAccessibleDescription(
+            "Choose one assistant with an installed VRM model and export a validated copy."
+        )
+        self._export_avatar.clicked.connect(self._export_avatar_model)
+        layout.addWidget(self._export_avatar)
+
         self._refresh = QPushButton("REFRESH ASSET INVENTORY")
         self._refresh.setAccessibleDescription(
             "Re-scan assistant profile, Persona and avatar files without changing them."
@@ -48,6 +71,89 @@ class ProfileAssetReviewDialog(QDialog):
         layout.addWidget(close)
         self.refresh()
 
+    def _show_export_error(self, title: str, error: Exception) -> None:
+        QMessageBox.warning(self, title, str(error))
+
+    def _export_persona_record(self) -> None:
+        try:
+            personas = list_saved_personas()
+        except (OSError, ValueError, RuntimeError) as exc:
+            self._show_export_error("Persona export unavailable", exc)
+            return
+        if not personas:
+            QMessageBox.information(self, "Persona export", "There are no saved Personas to export.")
+            return
+        labels = {f"{persona.name} ({persona.id})": persona for persona in personas}
+        selected, accepted = QInputDialog.getItem(
+            self, "Choose saved Persona", "Export exactly one saved Persona:",
+            list(labels), 0, False,
+        )
+        if not accepted or selected not in labels:
+            return
+        persona = labels[selected]
+        filename, _ = QFileDialog.getSaveFileName(
+            self, "Export saved Persona",
+            str(Path.home() / f"{persona.id}.json"),
+            "BATMAN Persona JSON (*.json)",
+        )
+        if not filename:
+            return
+        try:
+            result = export_saved_persona(persona.id, filename)
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            self._show_export_error("Persona export failed", exc)
+            return
+        QMessageBox.information(
+            self, "Persona export complete",
+            f"Exported {persona.name}.\n{result.bytes_written} bytes\nSHA-256: {result.sha256}",
+        )
+
+    def _export_avatar_model(self) -> None:
+        try:
+            profiles = initialize_profiles()
+            store = AvatarModelStore(
+                root=self._config_root / "avatars" / "models",
+                allowed_profiles=profiles.keys(),
+            )
+            available = [
+                profile for profile in profiles.values()
+                if store.has_model(profile.id)
+            ]
+        except (OSError, ValueError, RuntimeError) as exc:
+            self._show_export_error("Avatar export unavailable", exc)
+            return
+        if not available:
+            QMessageBox.information(
+                self, "Avatar export", "No assistant has an installed avatar model to export."
+            )
+            return
+        labels = {f"{profile.display_name} ({profile.id})": profile for profile in available}
+        selected, accepted = QInputDialog.getItem(
+            self, "Choose assistant avatar", "Export the validated VRM model for:",
+            list(labels), 0, False,
+        )
+        if not accepted or selected not in labels:
+            return
+        profile = labels[selected]
+        filename, _ = QFileDialog.getSaveFileName(
+            self, "Export assistant avatar model",
+            str(Path.home() / f"{profile.id}-avatar.vrm"),
+            "VRM avatar model (*.vrm)",
+        )
+        if not filename:
+            return
+        try:
+            result = export_avatar_model(profile.id, filename, avatar_store=store,
+                                         managed_root=self._config_root)
+        except (OSError, ValueError, RuntimeError, KeyError) as exc:
+            self._show_export_error("Avatar export failed", exc)
+            return
+        QMessageBox.information(
+            self, "Avatar export complete",
+            f"Exported {profile.display_name}'s VRM model.\n"
+            f"{result.bytes_written} bytes\nSHA-256: {result.sha256}",
+        )
+
     def refresh(self) -> None:
         self._list.clear()
         try:
@@ -56,14 +162,14 @@ class ProfileAssetReviewDialog(QDialog):
             self._summary.setText(
                 "ASSISTANT ASSET INVENTORY UNAVAILABLE — "
                 + str(exc)
-                + ". No item actions are available."
+                + ". Export actions remain domain-scoped and no generic file actions are available."
             )
             return
 
         if root.status == "unavailable" or root.measured_bytes is None:
             self._summary.setText(
                 "ASSISTANT ASSET INVENTORY UNAVAILABLE — review required. "
-                "No item actions are available."
+                "No generic file actions are available."
             )
             return
         if root.status == "not_created":
@@ -74,23 +180,16 @@ class ProfileAssetReviewDialog(QDialog):
 
         self._summary.setText(
             f"{len(root.entries)} item(s) · {root.measured_bytes / (1024 ** 2):.2f} MB measured "
-            "· READ-ONLY REVIEW"
+            "· DOMAIN-SCOPED EXPORT ONLY"
         )
-        base = Path(root.path)
         for entry in root.entries:
             relative = Path(entry.relative_path)
-            label = (
-                f"{relative.as_posix()} · {entry.size_bytes / (1024 ** 2):.3f} MB"
-            )
-            if entry.symbolic_link:
-                label += " · SYMBOLIC LINK — NOT ACTIONABLE"
-            else:
-                label += " · REVIEW ONLY"
+            label = f"{relative.as_posix()} · {entry.size_bytes / (1024 ** 2):.3f} MB"
+            label += " · SYMBOLIC LINK — NOT ACTIONABLE" if entry.symbolic_link else " · REVIEW ONLY"
             item = QListWidgetItem(label)
             item.setToolTip(
-                "Relative path: "
-                + relative.as_posix()
-                + "\nNo export, move or delete action is enabled for this item."
+                "Relative path: " + relative.as_posix()
+                + "\nOnly separately validated Persona and VRM export actions are available."
             )
             self._list.addItem(item)
 
