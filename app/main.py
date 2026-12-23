@@ -54,9 +54,8 @@ from google import genai
 from google.genai import types
 from ui import JarvisUI
 from memory.memory_manager import (
-    load_memory, update_memory, format_memory_for_prompt,
-    save_session_summary, pop_last_session,
-    search_memory, set_trim_notifier,
+    MemoryCapacityError, load_memory, update_memory, format_memory_for_prompt,
+    save_session_summary, pop_last_session, search_memory,
 )
 
 # The file-backed tools (open_app, web_search, browser_control, …) are no longer
@@ -1758,7 +1757,18 @@ class JarvisLive:
             key      = args.get("key", "")
             value    = args.get("value", "")
             if key and value:
-                update_memory({category: {key: {"value": value}}})
+                try:
+                    update_memory({category: {key: {"value": value}}})
+                except MemoryCapacityError as exc:
+                    message = str(exc)
+                    print(f"[Memory] Save refused: {message}")
+                    self.ui.write_log(message)
+                    if not self.ui.muted:
+                        self.ui.set_state("LISTENING")
+                    return types.FunctionResponse(
+                        id=fc.id, name=name,
+                        response={"result": "not_saved", "reason": message, "silent": True}
+                    )
                 print(f"[Memory] 💾 save_memory: {category}/{key} = {value}")
             if not self.ui.muted:
                 self.ui.set_state("LISTENING")
@@ -2978,8 +2988,6 @@ class JarvisLive:
             hide = self.ui.hide_permission,
             log  = self.ui.write_log,
         )
-        set_trim_notifier(self.ui.write_log)
-
         # Tell the device picker the exact rates the streams open at, from the
         # constants that actually open them — so it can never list a device that
         # cannot be opened at them.
