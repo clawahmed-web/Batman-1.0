@@ -194,7 +194,7 @@ CI evidence: run 51374861192 passed compileall and 43 tests per platform (P208.8
 
 ## P208.86 exact continuation assets — 23 December 2026
 
-Branch: `qa/p208-86-resource-permission-manager`; Draft PR #328, stacked on P208.85 / PR #327. Exact tested tree commit `ecfb830e0e423f0a914f69399593c18a90ce0794` includes parent reconciliation, final DEVICE ACCESS display-name UI, timer hardening, P173 and Persona/Avatar test steps; Ubuntu/Windows run 51384272069 pending. Later commits update documentation only.
+Branch: `qa/p208-86-resource-permission-manager`; Draft PR #328, stacked on P208.85 / PR #327. Exact tested tree commit `f1992a1087988645e5549e57cb6272d76bf7e420` includes parent reconciliation, DEVICE ACCESS/display-name UI, P030 separation regression, timer hardening, P173 and Persona/Avatar test steps; Ubuntu/Windows run 51384582994 pending. Later commits update documentation only.
 
 | Verified | Path | Git blob SHA-1 |
 |---|---|---|
@@ -203,17 +203,17 @@ Branch: `qa/p208-86-resource-permission-manager`; Draft PR #328, stacked on P208
 | YES | `app/gui/overlays.py` | `76115e73e7420167342efc28c5303009a81fee53` |
 | YES | `app/gui/window.py` | `bd96f74f2ea5df3cc246eb7bfef72f5d6c4c52d1` |
 | YES | `tests/test_p208_84_resource_capabilities.py` | `ee16430150e1e61c77f81dc189d30242cdb173c5` |
-| YES | `tests/test_p208_86_resource_permission_manager.py` | `d2f68ca36aeb331c3f8e9668449d95bdd42b2536` |
+| YES | `tests/test_p208_86_resource_permission_manager.py` | `01eda7b7398dcd0e9a806b75e8d56855b0905f4b` |
 | YES | `.github/workflows/p208-86-resource-permission-manager.yml` | `0c2de279f2e7160f79091ad4485ac8808721ae2a` |
 | YES | `handoff/P208.86-resource-permission-manager.md` | `8b793318b45e8c306c16973bbb330bd0dbea947e` |
-| YES | `handoff/IMPORT-VERIFICATION.md` | `8381960d84405edd5859e7a214fc9f91756ac08d` |
+| YES | `handoff/IMPORT-VERIFICATION.md` | `492a368c19f31905928f01cce0d89cd1214c344a` |
 | YES | `handoff/P208.43-result-share-pagination.md` | `8e1c81053add1fcd6f93ac69e5982a9378f99500` |
 | YES | `handoff/P208.44-streamed-task-history-export.md` | `b7be07b9ac128b059666eb227d3855d87d84bda9` |
 | YES | `handoff/P208.45-streamed-share-audit-export.md` | `9b7324174d132b75e43d8e9f0711308d9968d8d4` |
 | YES | `README.md` | `5735ed43e2c3f0411477d89ab93d3fea844403b1` |
 | YES | `HANDOFF.md` | `483d581c4ac50cf8e8760b808ef9bb6498fd2381` |
 | YES | `PATCHES.md` | `f34c956e28580e0f1c35d1983ee6349162b640f7` |
-| YES | `NEXT_PATCH.md` | `c257b0cd4105b93909962338df1967ae52e6dc27` |
+| YES | `NEXT_PATCH.md` | `cec8c2c9b897b224087d9fb758e98f021194345f` |
 | YES | `PROJECT_STATUS.md` | `6f63038d496fd293bd84efddebc281ded6a3363d` |
 
 Mainline reconciliation: three P208.43–P208.45 handoff files were copied from main; no merge/force-push. Main remains 12 commits ahead of the shared merge base; see IMPORT-VERIFICATION.md.
