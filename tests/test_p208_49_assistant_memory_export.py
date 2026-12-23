@@ -3,6 +3,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1] / "app"
@@ -86,7 +87,7 @@ class AssistantMemoryExportTests(unittest.TestCase):
             root.mkdir()
             legacy = root / "long_term.json"
             legacy.write_text('{"identity": {}}', encoding="utf-8")
-            with unittest.mock.patch("core.assistant_profiles.initialize_profiles", return_value={"jarvis": {}}), \
+            with patch("core.assistant_profiles.initialize_profiles", return_value={"jarvis": {}}), \
                  unittest.mock.patch.object(memory_manager, "_memory_root", return_value=root):
                 resolved = memory_manager.memory_path_for_profile_readonly("jarvis")
             self.assertEqual(resolved, legacy)
