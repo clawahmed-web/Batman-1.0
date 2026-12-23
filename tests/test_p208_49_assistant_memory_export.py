@@ -87,11 +87,12 @@ class AssistantMemoryExportTests(unittest.TestCase):
             root.mkdir()
             legacy = root / "long_term.json"
             legacy.write_text('{"identity": {}}', encoding="utf-8")
-            with patch("core.assistant_profiles.load_profiles", return_value={"jarvis": {}}), \
+            with patch("core.paths.config_dir", return_value=Path(temp) / "config"), \
                  patch.object(memory_manager, "_memory_root", return_value=root):
                 resolved = memory_manager.memory_path_for_profile_readonly("jarvis")
             self.assertEqual(resolved, legacy)
             self.assertFalse((root / "profiles").exists())
+            self.assertFalse((Path(temp) / "config").exists())
 
     def test_readonly_profile_resolver_prefers_profile_scoped_store(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -100,14 +101,14 @@ class AssistantMemoryExportTests(unittest.TestCase):
             target.parent.mkdir(parents=True)
             target.write_text('{"notes": {}}', encoding="utf-8")
             (root / "long_term.json").write_text('{"identity": {}}', encoding="utf-8")
-            with patch("core.assistant_profiles.load_profiles", return_value={"jarvis": {}}), \
+            with patch("core.paths.config_dir", return_value=Path(temp) / "config"), \
                  patch.object(memory_manager, "_memory_root", return_value=root):
                 resolved = memory_manager.memory_path_for_profile_readonly("jarvis")
             self.assertEqual(resolved, target)
 
     def test_readonly_profile_resolver_rejects_unknown_profile(self):
         with tempfile.TemporaryDirectory() as temp:
-            with patch("core.assistant_profiles.load_profiles", return_value={"jarvis": {}}), \
+            with patch("core.paths.config_dir", return_value=Path(temp) / "config"), \
                  patch.object(memory_manager, "_memory_root", return_value=Path(temp)):
                 with self.assertRaises(ValueError):
                     memory_manager.memory_path_for_profile_readonly("unknown")
