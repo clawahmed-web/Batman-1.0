@@ -104,7 +104,9 @@ class AssistantMemoryQuotaTests(unittest.TestCase):
         self.memory.parent.mkdir(parents=True)
         self.memory.write_bytes(original)
         quota.set_assistant_memory_quota("jarvis", len(original) + 1)
-        with patch.object(mm, "_profile_memory_path", return_value=self.memory):
+        with patch.object(mm, "_profile_memory_path", return_value=self.memory), patch.object(
+            mm, "_active_profile_id", return_value="jarvis"
+        ):
             with self.assertRaises(mm.MemoryQuotaExceeded):
                 mm.save_session_summary("This summary cannot fit")
         self.assertEqual(self.memory.read_bytes(), original)
