@@ -2331,3 +2331,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - A read-only profile path resolver avoids initiating legacy migration merely to select the export source.
 - Six focused regressions and the inherited memory/storage workflow were updated. Exact-head CI remains pending; no tests are claimed as passed.
 - Export is copy-only and local-only. It never deletes or overwrites the source or an existing destination.
+
+# BATMAN 1.0 — P208.50 assistant memory review
+
+- Branch: qa/p208-50-assistant-memory-review, stacked on P208.49 / PR #285.
+- Reviews every saved fact and session summary for the selected assistant profile.
+- Corrupt or malformed memory stores fail closed; review path resolution does not migrate memory or write the profile registry.
+- Manual deletion requires confirmation and verifies the exact reviewed item's fingerprint before writing. Stale entries are rejected.
+- Ten focused regressions and the inherited memory/storage workflow were added. P208.49 parent CI passed; P208.50 exact-head CI is pending.
+- No automatic deletion, silent trimming, or bulk removal is introduced.
