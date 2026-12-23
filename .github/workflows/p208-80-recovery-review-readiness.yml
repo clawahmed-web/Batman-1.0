@@ -1,0 +1,46 @@
+name: BATMAN P208.80 recovery review readiness
+
+on:
+  pull_request:
+    branches:
+      - qa/p208-79-confirmed-recovery-retry
+    paths:
+      - "app/gui/window.py"
+      - "app/core/profile_lifecycle.py"
+      - "app/core/profile_removal_status.py"
+      - "tests/test_p208_80_recovery_review_readiness.py"
+      - "tests/test_p208_79_recovery_retry_preflight.py"
+      - "tests/test_p208_77_recovery_retry_contract.py"
+      - "tests/test_p208_71_profile_removal_review_ui.py"
+      - "tests/test_p208_10_profile_lifecycle.py"
+      - ".github/workflows/p208-80-recovery-review-readiness.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  recovery-review:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run recovery review readiness and inherited regressions
+        shell: bash
+        run: |
+          set -e
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_80_recovery_review_readiness.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_79_recovery_retry_preflight.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_71_profile_removal_review_ui.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_77_recovery_retry_contract.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_10_profile_lifecycle.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_76_platform_safe_profile_cleanup.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_75_profile_removal_recovery_path_safety.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_74_profile_removal_path_races.py"
