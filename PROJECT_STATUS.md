@@ -1,3 +1,6 @@
+## Current continuation — P208.74
+P208.74 adds six deterministic filesystem race tests and Ubuntu/Windows CI. Coverage includes journal and avatar path-chain changes, parent symlink replacement between lstat/open, no outside JSON decoding, fail-closed classification and unchanged persistent data. CI pending; no local test or owner-device GUI success claimed. Branch qa/p208-73-path-chain-validation; stacked PR chain #307–#309, with P208.74 PR to follow. See handoff/P208.74-path-race-tests.md.
+
 ## Current continuation — P208.73
 P208.73 path-chain hardening is committed on qa/p208-72-archive-evidence-review as the next stack layer over P208.72 / PR #308 and P208.71 / PR #307. Complete journal/avatar ancestor chains are validated and rechecked for identity changes; six tests and Ubuntu/Windows CI are added. Exact-head CI pending; owner-device GUI acceptance not claimed. See handoff/P208.73-path-chain-validation.md.
 
