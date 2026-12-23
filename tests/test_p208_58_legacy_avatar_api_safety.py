@@ -59,9 +59,10 @@ class LegacyAvatarApiSafetyTests(unittest.TestCase):
             )
             retained.add(self.store.load("jarvis"))
         self.assertEqual(retained, {first, second})
+        # Restore preserves each selected backup and archives the displaced model.
         self.assertEqual(len(list_avatar_model_backups(
             "jarvis", avatar_store=self.store
-        )), 2)
+        )), 4)
 
     def test_legacy_delete_archives_and_clears_hud_selection(self):
         original = valid_vrm(4)
