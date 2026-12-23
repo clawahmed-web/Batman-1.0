@@ -435,3 +435,5 @@ Manage Storage now builds one overlap-checked read-only inventory spanning confi
 - Resource permission broker requests now have a real 90-second timer; expiry automatically denies and removes the request, hides the active prompt and advances the queue. Timer handles are cancelled on resolve/cancel/unbind/UI failure. A deterministic injected-timer regression covers the behavior.
 - P208.86 CI now also runs the real PyQt6 Persona Library and Avatar Studio dialog/accessibility/archive integration suites; this reruns older Avatar Creator UI cases previously skipped because PyQt6 was missing. WebEngine remains an optional runtime dependency and is not claimed as owner-device validated.\n
 - P208.86 also incorporates P208.85's persistence-integrity correction: malformed/stale profile rows and non-canonical stored identities now block all persistent grant access without silently rewriting the store. Both cases have regression coverage.
+
+- Architecture gate for resource adapters: action/plugin dispatch currently lacks a trusted profile ID. P208.87 must propagate the cached runtime identity before any file/folder/browser/phone adapter is connected; see NEXT_PATCH.md.
