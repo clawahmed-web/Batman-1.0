@@ -9,6 +9,7 @@ import json
 import os
 import re
 import tempfile
+from contextlib import nullcontext
 from pathlib import Path
 from threading import RLock
 
@@ -162,6 +163,10 @@ def reserve_assistant_memory_write(
     if path.is_symlink():
         raise AssistantMemoryQuotaError("Assistant memory file cannot be a symbolic link")
     quota, warning_ratio = _quota_for(profile_id, Path(settings_path) if settings_path is not None else None)
+    if new_size_bytes < current_size:
+        # Explicit manual deletion/reduction must remain possible when a user
+        # lowers the quota below current usage.
+        return nullcontext()
     manager = StorageQuotaManager(path.parent, quota, warning_ratio=warning_ratio)
     return manager.reserve(max(0, new_size_bytes - current_size))
 
