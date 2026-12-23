@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import stat
 import tempfile
 from dataclasses import asdict, dataclass
@@ -114,7 +115,7 @@ def export_saved_persona(
     managed_root=None,
 ) -> ProfileAssetExportResult:
     """Export exactly one validated user-saved Persona as a portable JSON file."""
-    if not isinstance(persona_id, str) or not persona_id or len(persona_id) > 48:
+    if not isinstance(persona_id, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,47}", persona_id):
         raise ValueError("Invalid saved Persona identity")
     if persona_getter is None:
         from core.persona_library import get_saved_persona
@@ -143,6 +144,7 @@ def export_saved_persona(
         or len(record["description"]) > 240
         or not isinstance(record.get("source_preset_id"), str)
         or len(record["source_preset_id"]) > 64
+        or (record["source_preset_id"] and not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", record["source_preset_id"]))
     ):
         raise ProfileAssetExportError("Saved Persona identity or schema validation failed")
     payload = json.dumps(
