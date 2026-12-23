@@ -135,6 +135,7 @@ class CleanupJournalSafetyTests(unittest.TestCase):
         external = self.root / "external-avatar"
         external.mkdir()
         (external / "keep.vrm").write_bytes(b"do-not-touch")
+        (self.quarantine / "avatar.vrm").unlink()
         self.quarantine.rmdir()
         try:
             self.quarantine.symlink_to(external, target_is_directory=True)
