@@ -74,8 +74,9 @@ def recovery_review_guidance(item: dict, *, recursive_cleanup_supported: bool | 
         ),
     }
     if item.get("problem") or item.get("review_status") in {
-        "manual_review_required", "archive_evidence_unreadable",
-        "archive_evidence_ambiguous", "archive_evidence_incomplete",
+        "manual_review_required", "archive_evidence_not_inspected",
+        "archive_evidence_unreadable", "archive_evidence_ambiguous",
+        "archive_evidence_incomplete",
     }:
         return result
     if item.get("registry_present"):
