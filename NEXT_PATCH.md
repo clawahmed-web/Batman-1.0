@@ -1545,7 +1545,7 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Memory viewer displays measured usage, total quota, remaining capacity and warning/full state; quota can be edited in MB.
 - Fact updates and session-summary writes are gated by a reservation for net file growth. Over-quota growth is refused without deleting, trimming or overwriting existing memory.
 - Lowering a quota does not alter stored data; explicit manual reductions remain allowed to recover capacity.
-- Ten focused tests and inherited workflow integration added. Exact-head CI pending.
+- Eleven focused tests and inherited workflow integration added. Exact-head CI pending.
 
 # P208.52 — unified storage quota review
 - After P208.51 exact-head CI and ordered stack validation, connect per-assistant memory usage to the broader storage review inventory without double-counting nested roots.
