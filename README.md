@@ -1,3 +1,10 @@
+## P208.82 — Conversations initialization integration
+- Exercises the actual `MainWindow._open_assistant_conversations` path with the real Qt Conversations hub and real local settings, quota, session-store and registry services.
+- Uses isolated temporary config/conversation/archive/backup roots; verifies JARVIS/EDITH separation, persistence/reload, lazy provider construction, malformed-settings fail-closed behavior and first-run setup cancellation.
+- Corrected exact implementation/workflow head `5a26d5a0fb476bf781fdcae8f6c57bfac3e38094` passed GitHub Actions run [51365381640](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51365381640) on Ubuntu and Windows. Compileall and all suites passed on both: P208.82 (3 tests), P208.81 (5), P208.80 (6), P208.79 (8), P208.3 (29), and P208.10 (16). The first attempt failed before test import because CI omitted `psutil`, required by `gui.theme`; P208.82 workflow now installs it and the corrected run passed. The initial failure is documented, not counted as a pass.
+- Does not claim full `MainWindow.__init__`, live provider or owner-device acceptance.
+- See [handoff/P208.82-conversations-temp-root-integration.md](handoff/P208.82-conversations-temp-root-integration.md).
+
 ## P208.81 — Offscreen Qt recovery-review interaction harness
 - Exercises the production profile-removal review method with real PyQt6 widgets on Ubuntu and Windows.
 - Covers keyboard selection and missing-store gating, No-default cancellation, confirmed retry with a fresh inventory scan, stale journal fingerprint rejection, and the empty state.

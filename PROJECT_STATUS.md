@@ -1,3 +1,11 @@
+## Current continuation — P208.82
+- Branch: `qa/p208-82-conversations-temp-root-integration`, stacked on P208.81 / PR #317.
+- Adds real offscreen integration coverage for `MainWindow._open_assistant_conversations`, using the actual Qt hub, settings/quota/session stores and registry under isolated temporary roots.
+- Verifies session creation/persistence/reload, JARVIS/EDITH separation, lazy provider construction, corrupt-settings fail-closed behavior and first-run cancellation without creating default roots.
+- Corrected implementation/workflow head `5a26d5a0fb476bf781fdcae8f6c57bfac3e38094` passed Ubuntu/Windows in run 51365381640: P208.82 (3), P208.81 (5), P208.80 (6), P208.79 (8), P208.3 (29), and P208.10 (16) tests per platform; compileall passed. The first attempt exposed missing CI-only psutil; it was added and the corrected run passed.
+- Full MainWindow constructor, live provider and owner-device acceptance remain separate.
+- See handoff/P208.82-conversations-temp-root-integration.md.
+
 ## Current continuation — P208.81
 - Branch: `qa/p208-81-recovery-review-qt-harness`, based on P208.80 head `21363b1dd09d020408066cb3db921bb107724cca`; stacked child of PR #316.
 - Adds real PyQt6 offscreen interaction tests for the production profile-removal review method: keyboard selection, missing-store gating, No-default cancellation, confirmed retry with fresh inventory, stale fingerprint rejection, and empty state.
