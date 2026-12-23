@@ -1,7 +1,7 @@
 ## P208.83 — Parallel assistant conversation windows
 - Tests the production window-opening method and real modeless conversation windows.
 - Starts JARVIS and EDITH requests concurrently using a deterministic fake provider; verifies lazy shared provider construction, separate windows, profile-isolated transcripts/persistence, reuse on reopen, and safe behavior after session deletion.
-- Real profile-scoped session store and registry; temporary storage; Ubuntu/Windows offscreen CI pending.
+- Real profile-scoped session store and registry; temporary storage. Expanded GitHub Actions run [51370784002](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51370784002) passed on Ubuntu and Windows: 95 tests per platform across P208.83 (1), P208.82 (3), P202 (13), P206 (3), P208.1 (11), P208.81 (5), P208.80 (6), P208.79 (8), P208.3 (29), and P208.10 (16); compileall passed.
 - See [handoff/P208.83-parallel-assistant-conversations.md](handoff/P208.83-parallel-assistant-conversations.md).
 
 ## P208.82 — Conversations initialization integration
