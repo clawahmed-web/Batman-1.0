@@ -421,6 +421,12 @@ class AssistantProfileLifecycle:
             if not _entry_exists(journal):
                 return False
             try:
+                initial_journal_info = journal.lstat()
+            except OSError as exc:
+                raise RuntimeError("Profile-removal recovery journal is unreadable") from exc
+            if not stat.S_ISREG(initial_journal_info.st_mode):
+                raise ValueError("Profile-removal recovery journal must be a regular file")
+            try:
                 journal_bytes = read_regular_file_no_follow(journal, max_bytes=1024 * 1024)
                 record = json.loads(journal_bytes.decode("utf-8"))
             except (OSError, UnicodeError, json.JSONDecodeError) as exc:
