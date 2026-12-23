@@ -32,6 +32,7 @@ class SafeFileAccessTests(unittest.TestCase):
         self.profile_patch.start()
         self.addCleanup(self.profile_patch.stop)
 
+    @unittest.skipIf(os.name == "nt", "Windows native no-follow handle backend is intentionally fail-closed")
     def test_read_request_is_bound_to_trusted_profile_and_exact_file(self):
         target = self.home / "notes.txt"
         target.write_text("private notes", encoding="utf-8")
@@ -46,6 +47,7 @@ class SafeFileAccessTests(unittest.TestCase):
         self.assertIn(str(target), args[5])
         self.assertEqual(args[6](), "private notes")
 
+    @unittest.skipIf(os.name == "nt", "Windows handle-pinned directory enumeration is intentionally fail-closed")
     def test_folder_listing_is_bound_to_exact_folder_and_does_not_follow_links(self):
         folder = self.home / "docs"
         folder.mkdir()
@@ -58,6 +60,19 @@ class SafeFileAccessTests(unittest.TestCase):
         args, _kwargs = broker.request_args
         self.assertEqual(args[:4], ("jarvis", "folder", "list", str(folder)))
         self.assertIn("file · 1 bytes: a.txt", args[6]())
+
+    @unittest.skipUnless(os.name == "nt", "Windows-only fail-closed backend check")
+    def test_windows_file_and_folder_io_fail_closed_without_native_handles(self):
+        file_path = self.home / "safe.txt"
+        file_path.write_text("safe", encoding="utf-8")
+        folder = self.home / "folder"
+        folder.mkdir()
+        file_target, file_snapshot = access._canonical_target(str(file_path), "file")
+        folder_target, folder_snapshot = access._canonical_target(str(folder), "folder")
+        with self.assertRaises(access.ResourceAccessError):
+            access._read_file(file_target, file_snapshot)
+        with self.assertRaises(access.ResourceAccessError):
+            access._list_folder(folder_target, folder_snapshot)
 
     def test_parent_traversal_is_rejected_before_broker(self):
         broker = CaptureBroker()
