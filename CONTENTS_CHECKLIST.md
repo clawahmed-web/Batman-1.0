@@ -10,15 +10,15 @@ Branch `qa/p208-87-trusted-action-profile-context`, Draft PR #330, stacked on P2
 | YES | `app/main.py` | `2cda4caa6dcce6688a994026314712b8437ca413` |
 | YES | `tests/test_p208_87_trusted_action_profile_context.py` | `86de3facf577f7ecb0a6cff26bc9e642f4fc0eba` |
 | YES | `.github/workflows/p208-87-trusted-action-profile-context.yml` | `37a701f8fd6b1a41f21c4137fecef91137086c51` |
-| YES | `handoff/P208.87-trusted-action-profile-context.md` | `35321c8b4ff5fd42346b92ff778b9bb4ddf73716` |
-| YES | `README.md` | `d0d7e95af1892e26157638b9c8c9bca48d4af8aa` |
-| YES | `HANDOFF.md` | `2acecbea1b1100667be24610246444ac19f247e5` |
-| YES | `PATCHES.md` | `90e54511ec39272792cf0f8cfad059fc8a073b4f` |
-| YES | `NEXT_PATCH.md` | `f25b4bfef794a8393b5ccc4dc0dfdaa602dc46c4` |
-| YES | `PROJECT_STATUS.md` | `6d985e3c3ccf08afab2247e4c533b8d462dbcbd6` |
-| YES | `handoff/IMPORT-VERIFICATION.md` | `6215c1b1b1c8bdf02b5ffeec153d91e9b1fe84f9` |
+| YES | `handoff/P208.87-trusted-action-profile-context.md` | `240f83c939aa00239ef045ec1ba560d8c3148592` |
+| YES | `README.md` | `363d8458a1be1f0f4dbad31fa07e4ace15f4659a` |
+| YES | `HANDOFF.md` | `a7f7fd16cb6384843fa053bbb715a78c03915ca2` |
+| YES | `PATCHES.md` | `d2478cef3bd2f90ea0d633e2ff3464ed7ee247f8` |
+| YES | `NEXT_PATCH.md` | `aad997ffdd382d6e7cb56d9a73e90d8facd51d78` |
+| YES | `PROJECT_STATUS.md` | `4caedd48ada9f7c8169ad83d5b9729a9b8f69b81` |
+| YES | `handoff/IMPORT-VERIFICATION.md` | `0b024536b0c165bbdc5caf5cf5011138192cc046` |
 
-Exact tested code head: `036a1f351ae8fbe933f70298cb3dd774bef2bd02`. Push run 51389751440 and PR run 51389806497 are queued; no test success is claimed. Owner-device Windows GUI acceptance remains open. See [P208.87 handoff](handoff/P208.87-trusted-action-profile-context.md).
+Implementation source head: `036a1f351ae8fbe933f70298cb3dd774bef2bd02`. Exact test-code commit `5c83ce7c75b971588026cc19a914504ce928d4ae`: push run [51396311068](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51396311068) and PR run [51396329766](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51396329766) are queued; no test success is claimed. Owner-device Windows GUI acceptance remains open. See [P208.87 handoff](handoff/P208.87-trusted-action-profile-context.md).
 
 # BATMAN 1.0 — Contents and acceptance checklist
 
