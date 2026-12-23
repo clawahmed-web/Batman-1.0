@@ -1,3 +1,13 @@
+# P208.48 — memory retention without silent deletion
+- Branch: `qa/p208-48-memory-retention-no-silent-trim`, stacked on P208.47 / PR #283.
+- Replaces oldest-entry trimming at the 200,000-character guard with a non-destructive capacity refusal. The existing memory file is preserved byte-for-byte when a write is rejected.
+- Removes silent truncation of saved facts at 380 characters and removes automatic pruning of session summaries to the newest three entries.
+- Session summaries use the same capacity guard; failed shutdown-summary writes restore the captured session log for retry.
+- The save-memory tool now returns an explicit `not_saved` response and user-visible reason on capacity refusal.
+- Adds eight focused tests and a dedicated workflow for P208.48, P208.47, P208.46 and P179 regressions.
+- Exact-head CI pending. Memory export, configurable memory quota and full review/delete controls remain follow-up work.
+
+
 # P208.28 continuation documentation reconciliation
 
 - Reconciles the current continuation state across README.md, PATCHES.md, PROJECT_STATUS.md, HANDOFF.md and NEXT_PATCH.md.
