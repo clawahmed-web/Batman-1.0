@@ -1911,8 +1911,7 @@ class MainWindow(QMainWindow):
         if result.get("cleanup_pending"):
             QMessageBox.warning(
                 self, "Assistant removed — cleanup pending",
-                "The profile removal committed. Quarantined profile data remains "
-                "and requires recovery review; BATMAN has not attempted automatic cleanup. "
+                "The profile removal committed. Quarantined profile data remains " + nl + "and requires recovery review; BATMAN has not attempted automatic cleanup. "
                 + str(result.get("recovery_journal", "")),
             )
         else:
