@@ -63,3 +63,10 @@ This continuation does not modify the historical 16 Dec 2026 imported-source man
 - Created merge commit `53571d01539d619471ebaf5fa88840e6c89f5982` with parents P208.86 `a38c31611758c902479095408bbabd85927c22c3` and P208.85 `a2b128dddb95d2df57c2bd4ded85dc1206b911d8`. Branch update was a normal fast-forward; no force-push or history rewrite.
 - Comparison now reports P208.86 ahead of P208.85 by 56 commits and behind by 0. Draft PR #328 is mergeable and remains unmerged.
 - Exact-head CI after reconciliation: run 51383005003 pending on Ubuntu/Windows.
+
+
+## Parallel P208.86 implementation review — PR #329
+
+- A second Draft PR, #329 on `qa/p208-86-resource-grant-manager`, was discovered as a sibling branch based on P208.85 / PR #327. It overlaps `app/gui/overlays.py` and `app/gui/window.py` with canonical P208.86 PR #328 and provides an alternate manager UI/test implementation.
+- Its architecture finding about missing trusted `profile_id` in action/plugin dispatch was independently verified in `action_loader.py`, `plugin_loader.py` and `main.py`, then adopted into P208.87 planning. Its useful UX details (DEVICE ACCESS label and assistant display name + stable profile ID) were incorporated into #328.
+- #328 remains the canonical, more complete stack because it also carries the public broker grant API, strict persisted-store validation, P208.85 timeout handling, exact resource inventory/revocation, mainline reconciliation, and the expanded cross-platform Qt/Persona/Avatar test workflow. #329 is left open as an alternative Draft to preserve its history; do not merge both branches together because their GUI files overlap. No automatic PR closure or merge was performed.
