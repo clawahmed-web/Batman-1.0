@@ -83,6 +83,7 @@ class ProfileRemovalArchiveEvidenceTests(unittest.TestCase):
         self.assertEqual(item["archive_verified_count"], 1)
         self.assertEqual(item["archive_missing_count"], 0)
         self.assertEqual(item["archive_ambiguous_count"], 0)
+        self.assertEqual(item["review_status"], "committed_cleanup_review")
 
     def test_missing_archive_is_reported_without_claiming_verification(self):
         self.write_journal([self.session.session_id])
@@ -91,6 +92,7 @@ class ProfileRemovalArchiveEvidenceTests(unittest.TestCase):
         self.assertEqual(item["archive_verified_count"], 0)
         self.assertEqual(item["archive_missing_count"], 1)
         self.assertEqual(item["archive_ambiguous_count"], 0)
+        self.assertEqual(item["review_status"], "archive_evidence_incomplete")
 
     def test_duplicate_archive_identity_is_ambiguous(self):
         self.write_journal([self.session.session_id])
@@ -102,6 +104,7 @@ class ProfileRemovalArchiveEvidenceTests(unittest.TestCase):
         self.assertEqual(item["archive_verified_count"], 0)
         self.assertEqual(item["archive_missing_count"], 0)
         self.assertEqual(item["archive_ambiguous_count"], 1)
+        self.assertEqual(item["review_status"], "archive_evidence_ambiguous")
 
     def test_foreign_profile_record_is_never_counted_as_owned_evidence(self):
         self.write_journal([self.session.session_id])
@@ -118,6 +121,7 @@ class ProfileRemovalArchiveEvidenceTests(unittest.TestCase):
         self.assertEqual(item["archive_verified_count"], 0)
         self.assertEqual(item["archive_missing_count"], 0)
         self.assertEqual(item["archive_ambiguous_count"], 1)
+        self.assertEqual(item["review_status"], "archive_evidence_ambiguous")
 
     def test_tampered_archive_is_unreadable_not_misreported_as_missing(self):
         archived = self.archive.archive(self.session, assistant_name="Custom Assistant")
@@ -129,6 +133,7 @@ class ProfileRemovalArchiveEvidenceTests(unittest.TestCase):
         self.assertIsNone(item["archive_verified_count"])
         self.assertIsNone(item["archive_missing_count"])
         self.assertIsNone(item["archive_ambiguous_count"])
+        self.assertEqual(item["review_status"], "archive_evidence_unreadable")
 
 
 if __name__ == "__main__":
