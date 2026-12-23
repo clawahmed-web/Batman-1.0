@@ -1166,3 +1166,4 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - **Assistant conversations:** P208.83 passed Ubuntu/Windows with concurrent JARVIS/EDITH windows and a deterministic fake provider. This is not proof of simultaneous live external-model sessions or full MainWindow startup.
 - **OS permissions:** P208.84–P208.86 establish policy, approval UI and persistent grant management, but no file/folder/browser/phone-app adapter is connected yet.
 - **Patch count:** repository docs do not define a fixed interface-only patch count. P001–P200 are whole-product patches; P200 is not a UI completion certificate. Current overall continuation is P208.86 and the interface is not declared complete or user-accepted. The Autonomous Self-Development Engine remains blocked.
+- Resource approval prompts now automatically expire after 90 seconds, deny the pending action and hide/advance the queue; timer cleanup is tested.
