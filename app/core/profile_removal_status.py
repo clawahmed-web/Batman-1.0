@@ -84,8 +84,8 @@ def list_pending_profile_removals(
         "registry_removed_cleanup_pending",
         "rollback_incomplete",
     }
-    filename_pattern = re.compile(r"^\\.profile-removal-([a-z][a-z0-9_-]{0,31})\\.json$")
-    quarantine_pattern = re.compile(r"^\\.profile-removal-([a-z][a-z0-9_-]{0,31})-[a-f0-9]{32}\\.pending$")
+    filename_pattern = re.compile(r"^\.profile-removal-([a-z][a-z0-9_-]{0,31})\.json$")
+    quarantine_pattern = re.compile(r"^\.profile-removal-([a-z][a-z0-9_-]{0,31})-[a-f0-9]{32}\.pending$")
 
     try:
         root_info = journal_root.lstat()
