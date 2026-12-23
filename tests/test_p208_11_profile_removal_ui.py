@@ -70,7 +70,7 @@ class ProfileRemovalUiIntegrationTests(unittest.TestCase):
     def test_committed_removal_without_journal_is_not_reported_as_failure(self):
         self.assertIn('elif outcome == "removal_committed":', self.window)
         self.assertIn("Assistant removal committed", self.window)
-        self.assertIn("Assistant remains registered; removal did not commit.", self.window)
+        self.assertIn("The assistant remains registered; removal did not commit.", self.window)
 
     def test_cleanup_pending_message_preserves_operator_review_boundary(self):
         self.assertIn("Quarantined profile data remains", self.window)
