@@ -1,7 +1,9 @@
 """P208.63 retained VRM archive corruption and rollback regressions."""
 import hashlib
 import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from core.avatar_backup_archive import (
@@ -9,9 +11,29 @@ from core.avatar_backup_archive import (
     list_retained_avatar_backups,
     restore_retained_avatar_backup,
 )
+from core.avatar_model_restore import import_vrm_model
+from core.avatar_model_store import AvatarModelStore
+from test_p208_60_avatar_backup_archive import valid_vrm
 
 
 class RetainedAvatarArchiveIntegrityTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.store = AvatarModelStore(
+            self.root / "models", allowed_profiles={"jarvis", "edith"}
+        )
+        self.source = self.root / "incoming.vrm"
+        self.source.write_bytes(valid_vrm(2))
+        self.original_model = valid_vrm(1)
+        self.replaced_model = valid_vrm(2)
+        self.store.save("jarvis", self.original_model)
+        imported = import_vrm_model(
+            self.source, "jarvis", avatar_store=self.store, replace_existing=True
+        )
+        self.backup_id = imported["backup_id"]
+
     def test_corrupt_backup_model_blocks_inventory_export_and_restore_without_touching_current(self):
         current_before = self.store.load("jarvis")
         backup_dir = self.store.root / ".backups" / "jarvis" / self.backup_id
@@ -80,7 +102,10 @@ class RetainedAvatarArchiveIntegrityTests(unittest.TestCase):
     def test_failed_atomic_export_publication_cleans_temporary_file(self):
         destination = self.root / "exports" / "never-published.zip"
         destination.parent.mkdir()
-        with patch("core.avatar_backup_archive.os.link", side_effect=OSError("simulated publication failure")):
+        with patch(
+            "core.avatar_backup_archive.os.link",
+            side_effect=OSError("simulated publication failure"),
+        ):
             with self.assertRaisesRegex(OSError, "publication failure"):
                 export_retained_avatar_backup(
                     "jarvis", self.backup_id, destination, avatar_store=self.store
@@ -91,24 +116,4 @@ class RetainedAvatarArchiveIntegrityTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    import sys
-    from pathlib import Path
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from test_p208_60_avatar_backup_archive import RetainedAvatarArchiveTests
-
-    class P20863Fixture(RetainedAvatarArchiveTests):
-        def setUp(self):
-            super().setUp()
-            self.original_model = __import__(
-                "test_p208_60_avatar_backup_archive"
-            ).valid_vrm(1)
-            self.replaced_model = __import__(
-                "test_p208_60_avatar_backup_archive"
-            ).valid_vrm(2)
-
-    class P20863ExecutableTests(
-        P20863Fixture, RetainedAvatarArchiveIntegrityTests
-    ):
-        pass
-
     unittest.main()
