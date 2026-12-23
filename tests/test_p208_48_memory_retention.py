@@ -82,7 +82,7 @@ class MemoryRetentionTests(unittest.TestCase):
             memory_manager.MEMORY_MAX_CHARS = 10_000
 
             with patch.object(memory_manager, "_profile_memory_path", return_value=target):
-                memory_manager.update_memory({"notes": {"long_fact": {"value": value}})
+                memory_manager.update_memory({"notes": {"long_fact": {"value": value}}})
                 loaded = memory_manager.load_memory()
 
             self.assertEqual(loaded["notes"]["long_fact"]["value"], value)
@@ -99,6 +99,18 @@ class MemoryRetentionTests(unittest.TestCase):
 
             self.assertEqual([row["summary"] for row in loaded["sessions"]],
                              [f"summary {index}" for index in range(4)])
+
+    def test_long_session_summary_is_preserved_without_silent_truncation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "long_term.json"
+            summary = "s" * 600
+            memory_manager.MEMORY_MAX_CHARS = 10_000
+
+            with patch.object(memory_manager, "_profile_memory_path", return_value=target):
+                memory_manager.save_session_summary(summary)
+                loaded = memory_manager.load_memory()
+
+            self.assertEqual(loaded["sessions"][0]["summary"], summary)
 
     def test_session_summary_capacity_refusal_preserves_existing_file(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -125,6 +137,8 @@ class MemoryRetentionTests(unittest.TestCase):
         self.assertIn('"result": "not_saved"', source)
         self.assertIn("self.ui.write_log(message)", source)
         self.assertNotIn("set_trim_notifier", source)
+        self.assertIn("self._session_log = log + self._session_log", source)
+        self.assertIn("Session summary was not saved because memory is full", source)
 
 
 if __name__ == "__main__":
