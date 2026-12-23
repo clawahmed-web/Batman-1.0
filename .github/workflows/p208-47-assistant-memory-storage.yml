@@ -1,0 +1,42 @@
+name: P208.47 Assistant memory storage inventory
+
+on:
+  pull_request:
+    paths:
+      - "app/core/assistant_memory_roots.py"
+      - "app/core/profile_storage_roots.py"
+      - "app/core/task_storage_roots.py"
+      - "app/core/unified_storage_inventory.py"
+      - "app/gui/storage_review_dialog.py"
+      - "tests/test_p208_47_assistant_memory_storage.py"
+      - ".github/workflows/p208-47-assistant-memory-storage.yml"
+  push:
+    paths:
+      - "app/core/assistant_memory_roots.py"
+      - "app/core/profile_storage_roots.py"
+      - "app/core/task_storage_roots.py"
+      - "app/core/unified_storage_inventory.py"
+      - "app/gui/storage_review_dialog.py"
+      - "tests/test_p208_47_assistant_memory_storage.py"
+      - ".github/workflows/p208-47-assistant-memory-storage.yml"
+
+jobs:
+  assistant-memory-storage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile application and tests
+        run: python -m compileall -q app/core app/gui tests
+      - name: Run memory and storage inventory regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest discover -s ../tests -p 'test_p208_47_assistant_memory_storage.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_46_profile_persona_avatar_storage.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_34_storage_review_task_inventory.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_33_task_storage_roots.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_30_unified_storage_inventory.py' -v
