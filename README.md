@@ -2,7 +2,7 @@
 - Exercises the production profile-removal review method with real PyQt6 widgets on Ubuntu and Windows.
 - Covers keyboard selection and missing-store gating, No-default cancellation, confirmed retry with a fresh inventory scan, stale journal fingerprint rejection, and the empty state.
 - Uses per-test temporary config/avatar roots and controlled lifecycle services; it does not touch real user data.
-- Exact-head CI pending. This is automated Qt interaction coverage, not full application startup or owner-device acceptance.
+- Exact-head Ubuntu/Windows CI passed on commit `50327503e85eb4d707bbc61b1e5b477bb16cbd29` (runs 51363885792 and 51363896326); the inherited P208.58–P208.69 workflow also passed (51363896957). Windows correctly skipped one capability-dependent recursive-cleanup test because descriptor-safe `shutil.rmtree` is unavailable; fail-closed tests passed.
 - See [handoff/P208.81-recovery-review-qt-harness.md](handoff/P208.81-recovery-review-qt-harness.md).
 
 ## P208.79 — Confirmed and revalidated recovery retry
