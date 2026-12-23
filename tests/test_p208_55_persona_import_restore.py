@@ -164,6 +164,20 @@ class PersonaImportRestoreTests(unittest.TestCase):
             import_saved_persona_export(self.source)
         self.assertEqual(store.read_bytes(), before)
 
+    def test_symlinked_persona_library_store_is_refused_without_touching_target(self):
+        store = self.config / "batman_persona_library.json"
+        outside = self.root / "outside-personas.json"
+        outside.write_text("[]", encoding="utf-8")
+        try:
+            store.symlink_to(outside)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlink creation is unavailable")
+        before = outside.read_bytes()
+        with self.assertRaisesRegex(PersonaImportError, "symbolic link"):
+            import_saved_persona_export(self.source)
+        self.assertEqual(outside.read_bytes(), before)
+        self.assertTrue(store.is_symlink())
+
     def test_capacity_limit_refuses_import_without_pruning_existing_personas(self):
         for index in range(persona_library.MAX_PERSONAS):
             persona_library.save_persona(f"Persona {index}", f"Instructions {index}.")
