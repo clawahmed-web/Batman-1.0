@@ -12,6 +12,7 @@ on:
       - "app/core/plugin_loader.py"
       - "app/main.py"
       - "tests/test_p208_87_trusted_action_profile_context.py"
+      - "tests/test_p208_84_resource_capabilities.py"
       - ".github/workflows/p208-87-trusted-action-profile-context.yml"
 
 permissions:
