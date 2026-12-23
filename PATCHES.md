@@ -341,7 +341,7 @@ P208.2 persists every registry mutation and restores profile-owned snapshots whe
 ## Current continuation — 22 December 2026
 - Mainline: P173 / PR #188; P174–P199 remain an ordered unmerged stack.
 - P200: PR #220, qa/p200-independent-assistant-sessions, stacked on P199 v3 / PR #219.
-- P200 adds a bounded, thread-safe, profile-scoped in-memory session registry, twelve focused tests, and an Ubuntu/Windows CI workflow. UI/provider integration remains outstanding.
+- P200 adds a bounded, thread-safe, profile-scoped in-memory session registry, eight focused tests, and an Ubuntu/Windows CI workflow. UI/provider integration remains outstanding.
 - P190–P199 exact-head CI was queued/pending at last check; P200 exact-head CI is pending. No green claim is made.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance; P200 is not the engine.
 
@@ -1580,7 +1580,7 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Nested exception groups are retryable only when every leaf is transient; mixed groups fail closed.
 - Preserve P145 cancellation guard and existing Gemini quota/model fallback, API-key prompt and Live-config compatibility branches.
 - Unknown/local/actionable failures now log an explicit stop message, set the UI to SLEEPING and re-raise after session cleanup instead of silently retrying forever.
-- Add twelve focused tests and a dedicated Ubuntu/Windows workflow repeating P146 and P145–P133/P127 lifecycle regressions three times.
+- Add nine focused tests and a dedicated Ubuntu/Windows workflow repeating P146 and P145–P133/P127 lifecycle regressions three times.
 - CI does not replace real provider outage, invalid credential, GUI and physical audio acceptance.
 
 
