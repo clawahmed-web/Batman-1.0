@@ -54,3 +54,12 @@ This continuation does not modify the historical 16 Dec 2026 imported-source man
 - Main contains commit `3897e717cb3512d610367d952af8e246619622f3` (P173 provider-panel accessibility) with changes to `providers_panel.py`, its tests, workflow and handoff.
 - Main `PROJECT_STATUS.md` still reports P172 as the latest merged patch, while the P173 commit is already on main. The P173-specific workflow was not triggered for that main push; the associated run lookup returned no P173 workflow result.
 - P208.86 CI now explicitly runs `test_p173_provider_panel_accessibility.py` on Ubuntu and Windows, in addition to the resource permission suites. This validates the source contract in the active stack, but does not substitute for manual keyboard/screen-reader review.
+
+
+## P208.85 parent-branch reconciliation — 23 December 2026
+
+- The P208.85 parent branch advanced from `989a4c6f3045a01ada8b03cd3e7519773393b45b` to `a2b128dddb95d2df57c2bd4ded85dc1206b911d8` with seven commits, including strict persistence-store validation and tests for stale profile rows and non-canonical resource identities.
+- Those source/test changes were manually reconciled into P208.86 while preserving P208.86's stricter OSError/RuntimeError handling and its own stale-profile inventory/revocation test.
+- Created merge commit `53571d01539d619471ebaf5fa88840e6c89f5982` with parents P208.86 `a38c31611758c902479095408bbabd85927c22c3` and P208.85 `a2b128dddb95d2df57c2bd4ded85dc1206b911d8`. Branch update was a normal fast-forward; no force-push or history rewrite.
+- Comparison now reports P208.86 ahead of P208.85 by 56 commits and behind by 0. Draft PR #328 is mergeable and remains unmerged.
+- Exact-head CI after reconciliation: run 51383005003 pending on Ubuntu/Windows.
