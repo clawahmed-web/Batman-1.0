@@ -1,0 +1,73 @@
+name: BATMAN P208.81 recovery review Qt interaction harness
+on:
+  push:
+    branches:
+      - qa/p208-81-recovery-review-qt-harness
+  pull_request:
+    branches:
+      - qa/p208-80-recovery-review-readiness
+    paths:
+      - "app/gui/window.py"
+      - "app/core/profile_lifecycle.py"
+      - "app/core/profile_removal_status.py"
+      - "tests/test_p208_81_recovery_review_qt_harness.py"
+      - "tests/test_p208_80_recovery_review_readiness.py"
+      - "tests/test_p208_79_recovery_retry_preflight.py"
+      - "tests/test_p208_77_recovery_retry_contract.py"
+      - "tests/test_p208_71_profile_removal_review_ui.py"
+      - "tests/test_p208_10_profile_lifecycle.py"
+      - ".github/workflows/p208-81-recovery-review-qt-harness.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  recovery-review-qt:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install minimal Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - name: Install offscreen Qt widget runtime
+        run: python -m pip install "PyQt6>=6.6,<7"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run P208.81 real Qt interaction harness
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_81_recovery_review_qt_harness.py' -v
+      - name: Run P208.80 recovery review wiring regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_80_recovery_review_readiness.py' -v
+      - name: Run P208.79 recovery retry preflight regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_79_recovery_retry_preflight.py' -v
+      - name: Run P208.71 recovery review UI regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_71_profile_removal_review_ui.py' -v
+      - name: Run P208.77 recovery retry contract regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_77_recovery_retry_contract.py' -v
+      - name: Run P208.10 profile lifecycle regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_10_profile_lifecycle.py' -v
