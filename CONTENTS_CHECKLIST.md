@@ -198,23 +198,23 @@ Branch: `qa/p208-86-resource-permission-manager`; Draft PR #328, stacked on P208
 
 | Verified | Path | Git blob SHA-1 |
 |---|---|---|
-| YES | `app/core/resource_capabilities.py` | `b784e9b94f3cc6dc5e360445a34edb26c48841a8` |
+| YES | `app/core/resource_capabilities.py` | `caa662ff881848649f8c11f4a131457fc03de290` |
 | YES | `app/core/resource_permission_requests.py` | `387900eb59a3bb785f37436b1a4c6e528f04ba22` |
 | YES | `app/gui/overlays.py` | `3594210cea0940d3fce8ad083609ae34286f6307` |
 | YES | `app/gui/window.py` | `c2e7c7a9416acad0a27ca2fa4cd297e0e5121e20` |
-| YES | `tests/test_p208_84_resource_capabilities.py` | `796c8bc600c15b351f9f8796512b2e476ddbe5cb` |
+| YES | `tests/test_p208_84_resource_capabilities.py` | `ee16430150e1e61c77f81dc189d30242cdb173c5` |
 | YES | `tests/test_p208_86_resource_permission_manager.py` | `988e563bf0c386a25901d12ce9453451314c77bb` |
 | YES | `.github/workflows/p208-86-resource-permission-manager.yml` | `0c2de279f2e7160f79091ad4485ac8808721ae2a` |
-| YES | `handoff/P208.86-resource-permission-manager.md` | `a7ba6749389efe30d07a869726c5b3e6c780cfcc` |
-| YES | `handoff/IMPORT-VERIFICATION.md` | `ddca522f2e611e8e549e23cb3208910ee7d16007` |
+| YES | `handoff/P208.86-resource-permission-manager.md` | `78891f0d3d73b3373fedbbeb5866dc848a7da10a` |
+| YES | `handoff/IMPORT-VERIFICATION.md` | `8381960d84405edd5859e7a214fc9f91756ac08d` |
 | YES | `handoff/P208.43-result-share-pagination.md` | `8e1c81053add1fcd6f93ac69e5982a9378f99500` |
 | YES | `handoff/P208.44-streamed-task-history-export.md` | `b7be07b9ac128b059666eb227d3855d87d84bda9` |
 | YES | `handoff/P208.45-streamed-share-audit-export.md` | `9b7324174d132b75e43d8e9f0711308d9968d8d4` |
-| YES | `README.md` | `9bcd9e1d2352f162867520b49595186694416fe2` |
-| YES | `HANDOFF.md` | `d45ddbe9925cd851c380bc5eaaf7b1bd35af1758` |
-| YES | `PATCHES.md` | `638bbc2cba22664ac93f8ef1aa095f0f865b43f3` |
-| YES | `NEXT_PATCH.md` | `f7ba72dd4a8a2d32a895eb52989f0f01c7375f4d` |
-| YES | `PROJECT_STATUS.md` | `282d8206d0f04e2e5a813f4ab6f728a4f09f9cda` |
+| YES | `README.md` | `ca90481e7825142be25ae3edbb0f7b857c390166` |
+| YES | `HANDOFF.md` | `434f1fc6f1cfdce8a363533b1caa6ce852e55964` |
+| YES | `PATCHES.md` | `42a2f48772ac8ad7fa7d5014849d6848a4d587c8` |
+| YES | `NEXT_PATCH.md` | `be0f7b1ed97eca3704ee254ad49ecec7e7b54bd7` |
+| YES | `PROJECT_STATUS.md` | `48f30f057180228f5d184a9c6f8b52277b5df1d7` |
 
 Mainline reconciliation: three P208.43–P208.45 handoff files were copied from main; no merge/force-push. Main remains 12 commits ahead of the shared merge base; see IMPORT-VERIFICATION.md.
 
