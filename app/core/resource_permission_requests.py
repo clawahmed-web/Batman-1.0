@@ -107,6 +107,8 @@ class ResourcePermissionBroker:
         if resource_type not in _OPERATIONS or operation not in _OPERATIONS[resource_type]:
             raise ValueError("Unsupported resource operation")
         identity = _resource_identity(resource_type, resource_id)
+        if len(identity) > 2048:
+            raise ValueError("Resource identifier is too long to review safely")
         if not str(title or "").strip() or not str(detail or "").strip():
             raise ValueError("A resource request must describe the exact action and target")
         if not callable(run):
