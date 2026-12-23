@@ -1,3 +1,6 @@
+## P208.85 persistence-integrity review
+The resource capability store reader now rejects malformed rows, removed assistant profiles and non-canonical resource identities as a whole. Authorization defaults to deny; approval and revocation cannot silently rewrite a partially invalid store. Added regressions for stale profile IDs and non-canonical paths. Latest code/test commit: `c59989b6ace91708e4c5702b6b9dc249c0dfd1c5`. Exact-head CI run 51381528485 queued; not yet verified.
+
 ## Current continuation — P208.85
 - Branch: `qa/p208-85-resource-permission-ui`, stacked on P208.84 / PR #326.
 - Added `core.resource_permission_requests`, `ResourcePermissionBanner`, thread-safe UI facade signals and MainWindow/runtime binding.
