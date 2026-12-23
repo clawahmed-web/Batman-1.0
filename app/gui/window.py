@@ -4226,7 +4226,7 @@ class MainWindow(QMainWindow):
     _POPUP_TYPES = ("SetupOverlay", "CustomizeOverlay", "PluginManagerOverlay",
                     "AudioDeviceOverlay", "MemoryOverlay", "PluginSettingsOverlay",
                     "RemoteKeyOverlay", "ProvidersOverlay", "AppearanceOverlay",
-                    "PermissionManagerOverlay")
+                    "PermissionManagerOverlay", "ResourcePermissionBanner")
 
     def _popups(self) -> list:
         cw = self.centralWidget()
