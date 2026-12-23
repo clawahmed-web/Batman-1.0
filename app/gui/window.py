@@ -1612,7 +1612,8 @@ class MainWindow(QMainWindow):
         try:
             avatar_store = AvatarModelStore(allowed_profiles=profiles.keys())
             inventory = list_pending_profile_removals(
-                profiles_path, avatar_store.root, profiles.keys()
+                profiles_path, avatar_store.root, profiles.keys(),
+                archive_store=getattr(self, "_assistant_archive_store", None),
             )
         except Exception as exc:
             QMessageBox.warning(
@@ -1631,7 +1632,8 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(dialog)
         explanation = QLabel(
             "This screen only inspects recovery journals and quarantine entries. "
-            "It does not retry removal, restore profiles, delete files, or resolve journals."
+            "It does not retry removal, restore profiles, delete files, or resolve journals. "
+            "Archive matches confirm decoded schema and identity only, not cryptographic integrity."
         )
         explanation.setWordWrap(True)
         explanation.setAccessibleName("Read-only recovery review explanation")
@@ -1646,10 +1648,10 @@ class MainWindow(QMainWindow):
             layout.addWidget(scan_label)
 
         items = inventory["items"]
-        table = QTableWidget(len(items), 6, dialog)
+        table = QTableWidget(len(items), 7, dialog)
         table.setObjectName("pendingProfileRemovalJournalTable")
         table.setHorizontalHeaderLabels([
-            "Assistant", "Registry", "Journal state", "Archived chats", "Quarantine", "Review status"
+            "Assistant", "Registry", "Journal state", "Journal IDs", "Archive evidence", "Quarantine", "Review status"
         ])
         table.setAccessibleName("Pending profile removal journal inventory")
         table.setAccessibleDescription(
@@ -1669,11 +1671,23 @@ class MainWindow(QMainWindow):
         details.setAccessibleName("Selected removal journal details")
         for row, item in enumerate(items):
             assistant = item["display_name"] or item["profile_id"]
+            evidence_status = item["archive_evidence_status"]
+            if evidence_status == "not_initialized":
+                evidence_summary = "Not inspected"
+            elif evidence_status == "unreadable":
+                evidence_summary = "Unreadable"
+            else:
+                evidence_summary = (
+                    f"{item['archive_verified_count']} verified / "
+                    f"{item['archive_missing_count']} missing / "
+                    f"{item['archive_ambiguous_count']} ambiguous"
+                )
             values = (
                 f"{assistant} ({item['profile_id']})",
                 "Present" if item["registry_present"] else "Absent",
                 item["journal_state"] or "Unreadable",
                 str(item["archived_conversation_count"]),
+                evidence_summary,
                 item["quarantine_status"],
                 item["review_status"],
             )
@@ -1691,7 +1705,12 @@ class MainWindow(QMainWindow):
                 f"Registry entry: {'present' if item['registry_present'] else 'absent'}\n"
                 f"Journal: {item['journal_path']}\n"
                 f"Journal state: {item['journal_state'] or 'unreadable'}\n"
-                f"Archived conversation IDs recorded: {item['archived_conversation_count']}\n"
+                f"Archived conversation IDs recorded in journal: {item['archived_conversation_count']}\n"
+                f"Archive evidence status: {item['archive_evidence_status']}\n"
+                f"Archive matches (schema/identity): {item['archive_verified_count']}\n"
+                f"Missing archive records: {item['archive_missing_count']}\n"
+                f"Ambiguous archive records: {item['archive_ambiguous_count']}\n"
+                f"Archive evidence issue: {item['archive_evidence_problem'] or 'none detected'}\n"
                 f"Quarantine path: {item['quarantine_path'] or 'not safely available'}\n"
                 f"Quarantine status: {item['quarantine_status']}\n"
                 f"Validation issue: {item['problem'] or 'none detected'}\n"
