@@ -131,9 +131,8 @@ class PendingRemovalJournalInventoryTests(unittest.TestCase):
         self.assertEqual(self.scan()["items"], [])
 
     def test_missing_journal_directory_is_empty_not_an_error(self):
-        self.profiles.unlink()
-        self.config.rmdir()
-        result = list_pending_profile_removals(self.profiles, self.avatars, ())
+        missing_profiles = self.root / "missing-config" / "batman_profiles.json"
+        result = list_pending_profile_removals(missing_profiles, self.avatars, ())
         self.assertEqual(result, {"items": [], "scan_problem": ""})
 
 
