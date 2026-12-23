@@ -72,6 +72,44 @@ def scan_storage_review_inventory(
     return UnifiedStorageInventoryService(roots).scan()
 
 
+def format_storage_review_roots(inventory: UnifiedStorageInventory) -> list[str]:
+    """Format every root while distinguishing configured quotas from usage-only."""
+    rows = []
+    for root in inventory.roots:
+        if root.status == "unavailable" or root.measured_bytes is None:
+            rows.append(f"{root.label}: usage unavailable · review required")
+            continue
+        if root.status == "not_created":
+            if root.quota_bytes is None:
+                rows.append(f"{root.label}: not created · usage-only")
+            else:
+                rows.append(
+                    f"{root.label}: not created · 0.00 MB used / "
+                    f"{root.quota_bytes / (1024 ** 2):.2f} MB configured quota"
+                )
+            continue
+
+        used = root.measured_bytes / (1024 ** 2)
+        if root.quota_bytes is None:
+            quota_state = "usage-only · no quota configured"
+        else:
+            quota_state = (
+                f"{used:.2f} / {root.quota_bytes / (1024 ** 2):.2f} MB "
+                f"configured quota · {max(0, root.remaining_bytes or 0) / (1024 ** 2):.2f} MB remaining"
+            )
+            if root.full:
+                quota_state += " · FULL"
+            elif root.warning:
+                quota_state += " · WARNING"
+        detail = ", ".join(
+            f"{name} {size / (1024 ** 2):.1f} MB"
+            for name, size in root.category_bytes[:4]
+        )
+        suffix = f" · By folder: {detail}" if detail else ""
+        rows.append(f"{root.label}: {quota_state} · {root.entry_count} item(s){suffix}")
+    return rows
+
+
 def format_storage_review_total(inventory: UnifiedStorageInventory) -> str:
     """Show a complete total only when every configured root was measured."""
     measured = inventory.total_measured_bytes / (1024 ** 2)
@@ -101,6 +139,7 @@ def format_storage_review_total(inventory: UnifiedStorageInventory) -> str:
 
 __all__ = [
     "build_storage_review_roots",
+    "format_storage_review_roots",
     "format_storage_review_total",
     "scan_storage_review_inventory",
 ]
