@@ -132,8 +132,8 @@ class MemoryCapacityError(RuntimeError):
         super().__init__(
             f"Memory was not saved: this write would use {attempted_chars:,} "
             f"characters, above the {max_chars:,}-character safety limit. "
-            "No existing memory was deleted or overwritten. Review or export "
-            "saved memory, or increase the configured capacity before retrying."
+            "No existing memory was deleted or overwritten. Review "
+            "saved facts in the assistant memory viewer and remove only items you select before retrying."
         )
 
 
