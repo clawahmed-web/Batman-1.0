@@ -41,3 +41,11 @@ This continuation does not modify the historical 16 Dec 2026 imported-source man
 - P208 / PR #228: corrected test commit `88b66626457e338b66f9a7653fe2e92a66ef7951`, run 51370461392 passed Ubuntu and Windows (54 tests × 3 repetitions per platform). Current branch head `5fc3a00ddb52b8550400b5782e6f8f368751c53d` includes documentation-only follow-ups.
 - P208.1 / PR #230: corrected test commit `37fa50b6541abe1ed9a50d3c4373c448c5b48a9c`, run 51370642818 passed Ubuntu and Windows (59 tests × 3 repetitions per platform). Current branch head `bbfc9f60dbfb6e8f9e88ee7ffe6e5bd3a4bf911d` includes documentation-only follow-ups. GitHub still reports PR #230 `mergeable=false`, five commits behind P208; do not force-push or merge until ancestry is reconciled.
 - P208.83 / PR #320: expanded workflow commit `5f5c921bff3d8301c9e64614f709813785022d44`, run 51370784002 passed Ubuntu and Windows (95 tests per platform including P202/P206/P208.1 inherited suites). Current branch head `88f4915bde0ca4b7d87ad1782fe0b52ca2ab9a91` includes documentation-only follow-ups.
+
+
+## Mainline divergence reconciliation — 23 December 2026
+
+- Main currently points to `28393f9a5a3f5652edc8112670395f61ad4e7172`; the active P208.86 stack shares merge base `22b278db6aeb02567feb8952a72f1b455e89b5fa` and remains 12 commits behind main while thousands of product-development commits ahead. No merge or force-push was performed.
+- The 12 main-side commits were inspected. They include P173 accessibility history, P208.12/P203/P208.68 handoff changes and explicit reverts of accidental mainline handoff publication. The net file comparison from P208.82 to main identified three additional handoff records: P208.43 result-share pagination, P208.44 streamed task-history export, and P208.45 share-audit export.
+- Those three handoff documents were copied from main into the active P208.86 branch in separate documentation-only commits. The P208.86 branch therefore preserves their content without merging the unrelated 12-commit mainline ancestry.
+- Open Draft stack remains PR #320 (P208.83) → #326 (P208.84) → #327 (P208.85) → #328 (P208.86). The current P208.86 branch compares ahead of P208.85 by 16 commits with no behind commits; PR #328 remains unmerged and stacked.
