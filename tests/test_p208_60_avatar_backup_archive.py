@@ -10,6 +10,7 @@ from pathlib import Path
 from core.avatar_backup_archive import (
     export_retained_avatar_backup,
     list_retained_avatar_backups,
+    restore_retained_avatar_backup,
 )
 from core.avatar_model_restore import import_vrm_model, restore_avatar_model_backup
 from core.avatar_model_store import AvatarModelStore
@@ -133,6 +134,20 @@ class RetainedAvatarArchiveTests(unittest.TestCase):
             restore_avatar_model_backup(
                 "edith", self.backup_id, avatar_store=self.store
             )
+        self.assertFalse(self.store.has_model("edith"))
+
+    def test_restore_requires_original_assistant_identity_to_be_active(self):
+        with self.assertRaises(ValueError):
+            restore_retained_avatar_backup(
+                "jarvis", self.backup_id, avatar_store=self.store,
+                active_profile_ids={"edith"},
+            )
+        restored = restore_retained_avatar_backup(
+            "jarvis", self.backup_id, avatar_store=self.store,
+            active_profile_ids={"jarvis", "edith"},
+        )
+        self.assertEqual(restored["restored_backup_id"], self.backup_id)
+        self.assertEqual(self.store.load("jarvis"), valid_vrm(1))
         self.assertFalse(self.store.has_model("edith"))
 
     def test_archive_inventory_rejects_symlinked_backup_owner(self):
