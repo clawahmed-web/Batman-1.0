@@ -8,8 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from PyQt6.QtCore import QTimer
-from PyQt6.QtWidgets import QApplication, QLabel, QMainWindow, QMessageBox, QPushButton, QTableWidget
+from PyQt6.QtCore import QTimer, Qt
+from PyQt6.QtWidgets import QApplication, QLabel, QMainWindow, QMessageBox, QPushButton, QTableWidget, QVBoxLayout
 
 from core.profile_removal_status import recovery_retry_preflight
 
@@ -36,6 +36,8 @@ def _load_review_method():
         "QPushButton": QPushButton,
         "QTableWidget": QTableWidget,
         "QTimer": QTimer,
+        "Qt": Qt,
+        "QVBoxLayout": QVBoxLayout,
     }
     exec(compile(ast.Module(body=[method], type_ignores=[]), "app/gui/window.py", "exec"), namespace)
     return namespace[method.name]
