@@ -48,10 +48,76 @@ def inspect_profile_removal(profile_exists: bool, journal_path: Path) -> dict:
     }
 
 
+def _inspect_archive_evidence(archive_store, profile_id: str, archived_ids: list[str]) -> dict:
+    """Match journal IDs to decoded archive records without mutating either store.
+
+    "verified" means the archive store decoded one record with the expected
+    profile/session identity. It is not a cryptographic integrity assertion.
+    """
+    if archive_store is None:
+        return {
+            "archive_evidence_status": "not_initialized",
+            "archive_verified_count": None,
+            "archive_missing_count": None,
+            "archive_ambiguous_count": None,
+            "archive_evidence_problem": "",
+        }
+    try:
+        records = archive_store.list_archives(profile_id=profile_id)
+        counts = {}
+        foreign_ids = set()
+        scope_violation = False
+        for record in records:
+            session = getattr(record, "session", None)
+            session_id = getattr(session, "session_id", None)
+            owner_id = getattr(session, "profile_id", None)
+            if not isinstance(session_id, str) or not session_id:
+                raise ValueError("archive_record_identity_invalid")
+            if owner_id != profile_id:
+                if session_id in archived_ids:
+                    foreign_ids.add(session_id)
+                else:
+                    scope_violation = True
+                continue
+            counts[session_id] = counts.get(session_id, 0) + 1
+    except Exception as exc:
+        return {
+            "archive_evidence_status": "unreadable",
+            "archive_verified_count": None,
+            "archive_missing_count": None,
+            "archive_ambiguous_count": None,
+            "archive_evidence_problem": type(exc).__name__,
+        }
+
+    verified = sum(1 for session_id in archived_ids if counts.get(session_id) == 1 and session_id not in foreign_ids)
+    missing = sum(1 for session_id in archived_ids if counts.get(session_id, 0) == 0 and session_id not in foreign_ids)
+    ambiguous = sum(1 for session_id in archived_ids if counts.get(session_id, 0) > 1 or session_id in foreign_ids)
+    if scope_violation:
+        ambiguous += 1
+    if ambiguous:
+        status = "ambiguous"
+        problem = "archive_profile_scope_violation" if scope_violation else "duplicate_or_foreign_archive_identity"
+    elif missing:
+        status = "partial"
+        problem = "archive_records_missing"
+    else:
+        status = "verified"
+        problem = ""
+    return {
+        "archive_evidence_status": status,
+        "archive_verified_count": verified,
+        "archive_missing_count": missing,
+        "archive_ambiguous_count": ambiguous,
+        "archive_evidence_problem": problem,
+    }
+
+
 def list_pending_profile_removals(
     profiles_path: Path,
     avatar_root: Path,
     registered_profile_ids,
+    *,
+    archive_store=None,
 ) -> dict:
     """Return a read-only, fail-closed inventory of removal journals.
 
@@ -110,8 +176,14 @@ def list_pending_profile_removals(
             "journal_state": "",
             "display_name": "",
             "archived_conversation_count": 0,
+            "archive_evidence_status": "not_initialized",
+            "archive_verified_count": None,
+            "archive_missing_count": None,
+            "archive_ambiguous_count": None,
+            "archive_evidence_problem": "",
             "quarantine_path": "",
             "quarantine_status": "not_recorded",
+            "journal_review_status": "review_required",
             "review_status": "review_required",
             "problem": "",
         }
@@ -174,6 +246,7 @@ def list_pending_profile_removals(
             item["journal_state"] = state
             item["display_name"] = display_name[:160]
             item["archived_conversation_count"] = len(archived_ids)
+            item.update(_inspect_archive_evidence(archive_store, profile_id, archived_ids))
             quarantine_value = loaded.get("avatar_quarantine")
             if quarantine_value is None:
                 item["quarantine_status"] = "not_recorded"
@@ -208,13 +281,26 @@ def list_pending_profile_removals(
                             item["problem"] = "quarantine_entry_unsupported"
 
             if item["problem"]:
-                item["review_status"] = "manual_review_required"
+                item["journal_review_status"] = "manual_review_required"
             elif state == "registry_removed_cleanup_pending" and not item["registry_present"]:
-                item["review_status"] = "committed_cleanup_review"
+                item["journal_review_status"] = "committed_cleanup_review"
             elif state == "rollback_incomplete" and item["registry_present"]:
-                item["review_status"] = "rollback_review"
+                item["journal_review_status"] = "rollback_review"
             else:
-                item["review_status"] = "state_review_required"
+                item["journal_review_status"] = "state_review_required"
+
+            if item["problem"]:
+                item["review_status"] = "manual_review_required"
+            elif item["archive_evidence_status"] == "unreadable":
+                item["review_status"] = "archive_evidence_unreadable"
+            elif item["archive_evidence_status"] == "ambiguous":
+                item["review_status"] = "archive_evidence_ambiguous"
+            elif item["archive_evidence_status"] == "partial":
+                item["review_status"] = "archive_evidence_incomplete"
+            elif item["archive_evidence_status"] == "not_initialized":
+                item["review_status"] = "archive_evidence_not_inspected"
+            else:
+                item["review_status"] = item["journal_review_status"]
         except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
             item["problem"] = "journal_unreadable_or_invalid"
             item["review_status"] = "manual_review_required"

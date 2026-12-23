@@ -1,3 +1,11 @@
+## P208.72 — Profile-removal conversation archive evidence
+- Branch: `qa/p208-72-archive-evidence-review`, stacked on P208.71 / PR #307.
+- Compares journal-recorded conversation IDs with the decoded, profile-scoped archive store.
+- Shows verified schema/identity matches, missing records, ambiguous duplicate/foreign identities, and explicit not-initialized/unreadable states.
+- Review classification fails closed when archive evidence is incomplete or unavailable. No archive, journal, quarantine or profile data is modified.
+- Ubuntu/Windows CI is pending. "Verified" is schema/identity matching, not cryptographic integrity; owner-device GUI acceptance remains separate.
+- See [P208.72 handoff](handoff/P208.72-archive-evidence.md).
+
 ## P208.71 — Read-only profile-removal journal review
 - Branch: `qa/p208-71-removal-journal-review`, stacked on P208.70 / PR #306.
 - Adds a header REVIEW action and an accessible, read-only desktop dialog that lists interrupted profile-removal journals even when the affected assistant is no longer registered.

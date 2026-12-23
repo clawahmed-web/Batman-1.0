@@ -1,3 +1,6 @@
+## P208.72 — Profile-removal conversation archive evidence
+Added optional profile-scoped archive-store cross-checking for pending removal journals. The read-only review now distinguishes verified schema/identity matches, missing archive records, ambiguous duplicate/foreign identities, not-initialized and unreadable evidence. Classification fails closed when evidence is unavailable or incomplete. Six focused tests and Ubuntu/Windows CI added; exact-head validation pending. No archive or journal mutation.
+
 ## P208.71 — Read-only profile-removal journal review
 
 Added a read-only desktop review surface for pending removal journals, including registry state, validated lifecycle state, archived-ID count, quarantine status and exact safe paths. The scanner rejects malformed identities and unsafe paths without following symlinks. No destructive or recovery action is exposed. Focused tests and Ubuntu/Windows CI added; exact-head validation pending.

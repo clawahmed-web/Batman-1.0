@@ -1,3 +1,6 @@
+## P208.72 handoff — 23 December 2026
+P208.72 adds profile-scoped, read-only archive evidence checks to the pending profile-removal review. Journal IDs are compared against decoded archive records; missing, ambiguous, unreadable and not-initialized states are explicit and fail closed. "Verified" means schema/identity match, not cryptographic integrity. No recovery or data mutation. Branch: `qa/p208-72-archive-evidence-review`, stacked on P208.71 / PR #307. Exact-head Ubuntu/Windows CI pending. See `handoff/P208.72-archive-evidence.md`.
+
 ## P208.71 handoff — 23 December 2026
 
 P208.71 adds a read-only pending-removal journal inventory service and main-window review dialog. It validates journal identity/schema/state and quarantine ownership, correlates profile-registry presence, and reports malformed or unsafe entries for manual review. It does not recover, restore, delete or modify data. Branch: `qa/p208-71-removal-journal-review`, stacked on P208.70 / PR #306. Exact-head Ubuntu/Windows CI pending. See `handoff/P208.71-removal-journal-review.md`.
