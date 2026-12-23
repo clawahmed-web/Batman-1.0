@@ -1,3 +1,9 @@
+## P208.83 — Parallel assistant conversation windows
+- Tests the production window-opening method and real modeless conversation windows.
+- Starts JARVIS and EDITH requests concurrently using a deterministic fake provider; verifies lazy shared provider construction, separate windows, profile-isolated transcripts/persistence, reuse on reopen, and safe behavior after session deletion.
+- Real profile-scoped session store and registry; temporary storage; Ubuntu/Windows offscreen CI pending.
+- See [handoff/P208.83-parallel-assistant-conversations.md](handoff/P208.83-parallel-assistant-conversations.md).
+
 ## P208.82 — Conversations initialization integration
 - Exercises the actual `MainWindow._open_assistant_conversations` path with the real Qt Conversations hub and real local settings, quota, session-store and registry services.
 - Uses isolated temporary config/conversation/archive/backup roots; verifies JARVIS/EDITH separation, persistence/reload, lazy provider construction, malformed-settings fail-closed behavior and first-run setup cancellation.
