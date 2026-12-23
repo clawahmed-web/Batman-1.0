@@ -1,12 +1,22 @@
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
+## P208.59 — Safe VRM backup disposition during assistant removal
+- Branch: `qa/p208-59-vrm-backup-profile-removal-guard`, stacked on P208.58 / PR #294. Draft and unmerged.
+- Extends assistant-removal inventory to report whether `.backups/<profile_id>` exists, its owned byte count, and its exact path.
+- Includes the per-assistant VRM backup directory in the mandatory `backups_disposed` gate alongside conversation recovery snapshots. A refusal stops removal before session/profile/avatar mutation.
+- VRM backup trees are checked without following symlinks; symlinked or unsupported filesystem entries fail closed.
+- The profile-removal transaction does not move VRM backups into the active-avatar quarantine and never deletes them. The caller must explicitly confirm their disposition; retained VRM files remain untouched after profile removal.
+- Adds regressions for inventory, refusal before mutation, backup survival after successful profile removal, and unsafe backup-tree refusal.
+- Ubuntu/Windows CI extends the P208.58 workflow to run the P208.10 profile-lifecycle suite in addition to P208.58/P208.57/P208.56/AvatarModelStore suites. Exact-head result pending; no local test run or owner-device GUI acceptance is claimed.
+- Next: design a separately recoverable VRM archive ownership/restore workflow so retained backups remain discoverable even after a profile is removed. Do not auto-delete or silently reassign them.
+
 ## P208.58 — Safe legacy AvatarModelStore API (active)
 - Branch: `qa/p208-58-safe-legacy-avatar-api`, stacked on P208.57 / PR #293; this patch remains unmerged and must not be retargeted directly to main.
 - Closes the legacy destructive compatibility gap: `AvatarModelStore.save()` delegates to the transactional P208.56 importer and retains each valid replaced model in a unique profile-scoped backup; `delete()` archives rather than permanently removes the active model.
 - Unsafe/corrupt active models block replacement. Deleting an absent model is a no-op and preserves existing backups. Compatibility return shapes are retained.
 - Adds five focused regressions and a dedicated Ubuntu/Windows workflow covering P208.58, P208.57, P208.56, and AvatarModelStore tests.
-- Exact-head CI is pending; no local execution or owner-device GUI acceptance is claimed.
-- Next: inspect custom-profile removal for orphaned `.backups/<profile_id>` data and add explicit, verified archive/export disposition before cleanup. Do not silently delete VRM backups. Autonomous Self-Development Engine remains deferred until interface completion and owner acceptance.
+- Exact-head CI run 51325979743 passed on Ubuntu and Windows; no local execution or owner-device GUI acceptance is claimed.
+- Next: P208.59 adds VRM-backup inventory and a mandatory disposition gate; retained backups are not deleted during profile removal. Autonomous Self-Development Engine remains deferred until interface completion and owner acceptance.
 
 
 ## P208.57 — Avatar Studio safe model lifecycle (active)
