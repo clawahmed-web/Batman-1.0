@@ -2340,3 +2340,16 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Manual deletion requires confirmation and verifies the exact reviewed item's fingerprint before writing. Stale entries are rejected.
 - twelve focused regressions and the inherited memory/storage workflow were added. P208.49 parent CI passed; P208.50 exact-head CI is pending.
 - No automatic deletion, silent trimming, or bulk removal is introduced.
+
+
+# BATMAN 1.0 — P208.51 per-assistant memory quota handoff
+
+- Branch: `qa/p208-51-assistant-memory-quota`, based on `qa/p208-50-assistant-memory-review` / PR #286. Do not retarget to main or merge ahead of its parents.
+- New service: `app/core/assistant_memory_quota.py`. Settings file: `config/assistant_memory_quotas.json`, stored outside the memory roots. Default quota is 10 MiB per profile; warning threshold defaults to 85%.
+- `assistant_memory_quota_snapshot(profile_id, memory_path=None)` returns used/quota/remaining bytes, ratio, warning and full state without creating settings or memory files.
+- `set_assistant_memory_quota(profile_id, quota_bytes)` changes one profile only. Existing memory is not modified when a quota is changed.
+- `memory_manager.save_memory` now reserves the net growth of the target profile memory file before writing. Fact updates, session summaries and explicit manual deletes all use this path. A rejected growth raises `MemoryQuotaExceeded`; corrupt quota settings raise `MemoryQuotaSettingsError`; the old file is preserved.
+- A smaller write is allowed when current usage exceeds a newly lowered quota, so the user can manually remove selected facts/summaries and recover space. No automatic trimming or deletion exists.
+- MemoryOverlay displays quota usage and offers a per-assistant MB editor. UI acceptance still requires a Windows/owner-device run.
+- Added `tests/test_p208_51_assistant_memory_quota.py` (10 cases) and extended `.github/workflows/p208-47-assistant-memory-storage.yml` to run P208.51 before P208.50 and prior storage regressions.
+- Exact-head CI pending at handoff. Do not claim tests passed until the run for the final branch head completes successfully.
