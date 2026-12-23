@@ -22,7 +22,8 @@ class ProfileRemovalReviewUiTests(unittest.TestCase):
     def test_review_displays_registry_journal_archive_and_quarantine_state(self):
         for text in (
             "Journal state",
-            "Archived chats",
+            "Journal IDs",
+            "Archive evidence",
             "Quarantine",
             "Review status",
             "Profile ID:",
@@ -33,6 +34,8 @@ class ProfileRemovalReviewUiTests(unittest.TestCase):
 
     def test_review_uses_inventory_service_and_does_not_call_recovery(self):
         self.assertIn("list_pending_profile_removals(", self.window)
+        self.assertIn('archive_store=getattr(self, "_assistant_archive_store", None)', self.window)
+        self.assertIn("Archive matches confirm decoded schema and identity only", self.window)
         start = self.window.index("    def _open_profile_removal_review")
         end = self.window.index("    def _remove_assistant_profile", start)
         method = self.window[start:end]
