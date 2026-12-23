@@ -124,6 +124,15 @@ class ResourcePermissionBrokerTests(unittest.TestCase):
         self.assertFalse(ran.is_set())
         self.assertEqual(self.manager.list_grants(), [])
 
+    def test_oversized_resource_identity_is_rejected_before_prompt(self):
+        with self.assertRaisesRegex(ValueError, "too long"):
+            self.broker.request(
+                "jarvis", "file", "read", "x" * 2100,
+                "Read oversized target", "Target must be reviewable.",
+                run=lambda: "should not run",
+            )
+        self.assertEqual(self.shown, [])
+
     def test_missing_ui_denies_and_releases_caller(self):
         broker = ResourcePermissionBroker(self.manager)
         cancelled = threading.Event()
