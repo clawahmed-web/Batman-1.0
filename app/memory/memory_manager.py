@@ -173,7 +173,7 @@ def _validate_existing_memory_file(path: Path) -> None:
         )
     for category in _empty_memory():
         items = existing.get(category)
-        if items is not None and not isinstance(items, dict):
+        if category in existing and not isinstance(items, dict):
             raise MemoryStoreReadError(
                 f"Memory was not saved: the existing '{category}' category is malformed. "
                 "The file was left unchanged; inspect or recover it before retrying."
@@ -186,7 +186,7 @@ def _validate_existing_memory_file(path: Path) -> None:
                         "contains an unreadable entry. The file was left unchanged."
                     )
     sessions = existing.get("sessions")
-    if sessions is not None and not isinstance(sessions, list):
+    if "sessions" in existing and not isinstance(sessions, list):
         raise MemoryStoreReadError(
             "Memory was not saved: the existing session-summary history is malformed. "
             "The file was left unchanged; inspect or recover it before retrying."
