@@ -1,6 +1,7 @@
 """Read-only classification of interrupted assistant-profile removals."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import stat
@@ -276,6 +277,7 @@ def list_pending_profile_removals(
         item = {
             "profile_id": profile_id,
             "journal_path": str(path),
+            "journal_fingerprint": "",
             "registry_present": profile_id in registered,
             "journal_state": "",
             "display_name": "",
@@ -334,6 +336,9 @@ def list_pending_profile_removals(
                     os.close(descriptor)
             if not isinstance(loaded, dict):
                 raise ValueError("journal_root_not_object")
+            item["journal_fingerprint"] = hashlib.sha256(
+                json.dumps(loaded, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+            ).hexdigest()
             if (
                 type(loaded.get("schema_version")) is not int
                 or loaded.get("schema_version") != 1
