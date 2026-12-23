@@ -227,16 +227,19 @@ class ResourcePermissionBroker:
         if self._clock() - item.created_at > REQUEST_TIMEOUT_SECONDS:
             choice = "deny"
         approved = False
-        if choice == "once":
-            self._manager.approve_once(item.profile_id, item.resource_type,
-                                       item.operation, item.resource_id)
-            approved = self._manager.authorize(item.profile_id, item.resource_type,
-                                               item.operation, item.resource_id)
-        elif choice == "always" and item.allow_always:
-            self._manager.approve_always(item.profile_id, item.resource_type,
-                                         item.operation, item.resource_id)
-            approved = self._manager.authorize(item.profile_id, item.resource_type,
-                                               item.operation, item.resource_id)
+        try:
+            if choice == "once":
+                self._manager.approve_once(item.profile_id, item.resource_type,
+                                           item.operation, item.resource_id)
+                approved = self._manager.authorize(item.profile_id, item.resource_type,
+                                                   item.operation, item.resource_id)
+            elif choice == "always" and item.allow_always:
+                self._manager.approve_always(item.profile_id, item.resource_type,
+                                             item.operation, item.resource_id)
+                approved = self._manager.authorize(item.profile_id, item.resource_type,
+                                                   item.operation, item.resource_id)
+        except (OSError, ValueError, RuntimeError) as exc:
+            self._log(f"Resource permission could not be recorded; request denied ({type(exc).__name__}).")
         if approved:
             self._run(item)
             return True
