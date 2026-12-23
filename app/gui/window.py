@@ -1633,7 +1633,9 @@ class MainWindow(QMainWindow):
         explanation = QLabel(
             "This screen only inspects recovery journals and quarantine entries. "
             "It does not retry removal, restore profiles, delete files, or resolve journals. "
-            "Archive matches confirm decoded schema and identity only, not cryptographic integrity."
+            "Recommended next steps are advisory and depend on the journal, quarantine, and "
+            "this runtime's descriptor-safe cleanup capability. Archive matches confirm decoded "
+            "schema and identity only, not cryptographic integrity."
         )
         explanation.setWordWrap(True)
         explanation.setAccessibleName("Read-only recovery review explanation")
