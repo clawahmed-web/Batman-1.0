@@ -1627,7 +1627,7 @@ class MainWindow(QMainWindow):
 
         dialog = QDialog(self)
         dialog.setObjectName("profileRemovalReviewDialog")
-        dialog.setWindowTitle("Assistant removal review — read only")
+        dialog.setWindowTitle("Assistant removal recovery review")
         dialog.setAccessibleName("Pending assistant profile removal review")
         dialog.setMinimumSize(1040, 440)
         layout = QVBoxLayout(dialog)
@@ -1717,9 +1717,9 @@ class MainWindow(QMainWindow):
                 f"Archive evidence issue: {item['archive_evidence_problem'] or 'none detected'}\n"
                 f"Quarantine path: {item['quarantine_path'] or 'not safely available'}\n"
                 f"Quarantine status: {item['quarantine_status']}\n"
-                f"Cleanup capability: {item.get('cleanup_capability', 'unknown')}\\n"
-                f"Recommended next step: {item.get('recommended_action', 'manual_review')}\\n"
-                f"Guidance: {item.get('recommended_action_detail', 'Manual review required.')}\\n"
+                f"Cleanup capability: {item.get('cleanup_capability', 'unknown')}\n"
+                f"Recommended next step: {item.get('recommended_action', 'manual_review')}\n"
+                f"Guidance: {item.get('recommended_action_detail', 'Manual review required.')}\n"
                 f"Validation issue: {item['problem'] or 'none detected'}\n"
                 f"Review classification: {item['review_status']}"
             )
@@ -1764,7 +1764,7 @@ class MainWindow(QMainWindow):
                 return\r
             answer = QMessageBox.question(\r
                 dialog, "Confirm profile-removal recovery",\r
-                f"Retry committed cleanup for {selected['profile_id']}?\\n\\n"\r
+                f"Retry committed cleanup for {selected['profile_id']}?\n\n"\r
                 "BATMAN will re-scan the journal and archive evidence before acting. " \r
                 "If cleanup fails, the recovery journal will be retained for another review. " \r
                 "This does not restore the removed assistant or delete archived conversations.",\r
@@ -1804,7 +1804,7 @@ class MainWindow(QMainWindow):
             except Exception as exc:\r
                 QMessageBox.warning(\r
                     dialog, "Recovery not completed",\r
-                    f"{type(exc).__name__}: {exc}\\n\\n"\r
+                    f"{type(exc).__name__}: {exc}\n\n"\r
                     "Reopen the review to inspect the current journal and quarantine state. " \r
                     "BATMAN does not discard the recovery journal on a failed retry.",\r
                 )\r
