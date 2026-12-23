@@ -2551,7 +2551,7 @@ class MemoryOverlay(_HudOverlay):
         else:
             scroll = QScrollArea()
             scroll.setAccessibleName("Saved memory facts")
-            scroll.setAccessibleDescription("Scroll through saved facts for the active assistant. Each row includes its category, update date and a control to remove that fact.")
+            scroll.setAccessibleDescription("Scroll through saved facts and session summaries for the active assistant. Each row includes a control to remove only that selected item after confirmation.")
             scroll.setWidgetResizable(True)
             scroll.setFixedHeight(min(420, 34 * (len(rows) + len(sessions)) + 30))
             scroll.setStyleSheet(
@@ -2723,7 +2723,7 @@ class MemoryOverlay(_HudOverlay):
         try:
             deleted = delete_reviewed_memory_fact(profile_id, category, key, fingerprint)
         except (MemoryReviewError, OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Memory was not deleted", str(exc))
+            QMessageBox.warning(self, "Memory was not deleted", html.escape(str(exc)))
             QTimer.singleShot(0, self._rebuild)
             return
         if not deleted:
@@ -2744,7 +2744,7 @@ class MemoryOverlay(_HudOverlay):
         try:
             deleted = delete_reviewed_session_summary(profile_id, index, fingerprint)
         except (MemoryReviewError, OSError, ValueError) as exc:
-            QMessageBox.warning(self, "Session was not deleted", str(exc))
+            QMessageBox.warning(self, "Session was not deleted", html.escape(str(exc)))
             QTimer.singleShot(0, self._rebuild)
             return
         if not deleted:
