@@ -56,7 +56,10 @@ def _ensure_store_root(store: AvatarModelStore) -> Path:
 
 
 def _backup_root(store: AvatarModelStore, profile_id: str) -> Path:
-    store.profile_dir(profile_id)  # validates profile identity and allowlist
+    try:
+        store.profile_dir(profile_id)  # validates profile identity and allowlist
+    except ValueError as exc:
+        raise AvatarModelRestoreError(str(exc)) from exc
     root = _ensure_store_root(store) / ".backups"
     _reject_symlink_components(root)
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -217,8 +220,8 @@ def restore_avatar_model_backup(
         raise AvatarModelRestoreError("Invalid avatar backup identifier")
     if any(char not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" for char in backup_id):
         raise AvatarModelRestoreError("Invalid avatar backup identifier")
-    current = avatar_store.profile_dir(profile_id)
     parent = _backup_root(avatar_store, profile_id)
+    current = avatar_store.profile_dir(profile_id)
     backup = parent / backup_id
     _reject_symlink_components(backup)
     if backup.parent != parent or backup.is_symlink() or not backup.is_dir():
