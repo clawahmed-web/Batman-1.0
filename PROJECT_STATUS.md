@@ -1169,3 +1169,10 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Resource approval prompts now automatically expire after 90 seconds, deny the pending action and hide/advance the queue; timer cleanup is tested.
 - P208.86 CI has been expanded to install PyQt6 and rerun Persona Library/Avatar Studio UI and archive integration suites; the older P208.57 nine skipped UI tests are now included in the new exact-head run. PyQt6-WebEngine and owner-device visual acceptance remain separate.\n
 - Persistent resource grant parsing also rejects non-canonical stored identities and stale/malformed profile rows; corrupt records are preserved and fail closed rather than being silently discarded during later grant/revoke operations.
+
+
+## P208.87 integration preflight finding — verified source audit
+- `core.action_loader._CTX_KEYS` currently has only `player/speak/response/session_memory`.
+- `main.py` action dispatch passes only `{"player": self.ui}`; plugin dispatch passes only `player` and `session_memory=None`. No trusted assistant `profile_id` reaches handlers.
+- Trusted process identity is available from cached `core.runtime_identity.runtime_profile().id`.
+- Therefore P208.87 must propagate runtime-owned profile identity through action and plugin dispatch before P208.88 can connect file read/folder list. Never use model-supplied profile IDs. Independent assistant conversation windows remain text-only and do not inherit desktop tools.
