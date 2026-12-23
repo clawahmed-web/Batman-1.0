@@ -827,7 +827,7 @@ Limits: this adds the provider-backed dispatch service and runtime registration 
 - Explicitly excludes task text, prompts, provider responses, conversation content, credentials, and other payloads.
 - Startup recovery marks stale nonterminal records as interrupted; retention can prune terminal records after a selected number of days, and users can clear all saved metadata.
 - Desktop task panel now exposes KEEP HISTORY, APPLY RETENTION, and CLEAR HISTORY controls.
-- Six focused tests cover metadata-only storage, recovery, status updates, retention, capacity bounds, and clearing.
+- Nine focused tests cover metadata-only storage, recovery, status updates, retention, capacity bounds, and clearing.
 - Branch: `qa/p036-private-task-history-main`. Await Linux and Windows CI before merge.
 
 
