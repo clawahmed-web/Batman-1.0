@@ -2343,3 +2343,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added six focused regressions and extended the inherited memory/storage CI workflow. Exact-head CI pending.
 
 - Archive and Backups retain the existing fallback to the configured Conversations quota when their own quota setting is absent; the audit labels this inheritance explicitly.
+
+
+## P208.80 — recovery review readiness
+- Resolved a real UI dead-end: once Conversations has loaded the session stores, the pending-removal review initializes the configured archive store before its first evidence scan. Previously the row was marked not_initialized, which disabled retry before the handler could initialize the archive store.
+- Added visible availability guidance for uninitialized session stores, missing/unverified archive evidence, eligible guarded recovery, and manual-review blocks.
+- Mouse selection and keyboard row changes both refresh the retry state. The action remains disabled until the existing evidence preflight permits it.
+- Kept the No-by-default confirmation, fresh evidence rescan, journal fingerprint binding, and lifecycle-level safety checks.
+- Corrected the legacy Windows test's expected error text to match the existing descriptor-safe recursive deletion guard; production cleanup behavior was not relaxed.
+- Added six P208.80 regressions and a new Ubuntu/Windows CI workflow including P208.74–P208.80 and legacy lifecycle coverage. Exact-head CI pending.
