@@ -2361,5 +2361,7 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - The unified inventory service validates that all roots are disjoint before scanning. A duplicate or nested root raises a visible audit error; the UI does not calculate a potentially double-counted total.
 - Complete inventories display TOTAL MEASURED STORAGE. Any unavailable root changes the label to PARTIAL STORAGE MEASUREMENT and names the unavailable roots.
 - Root rows distinguish configured quota values from usage-only measurement. This is not one shared quota and does not imply enforcement for usage-only categories.
-- Added `tests/test_p208_52_unified_storage_audit.py` (5 cases) and added the suite to `.github/workflows/p208-47-assistant-memory-storage.yml` before P208.51 regressions.
+- Added `tests/test_p208_52_unified_storage_audit.py` (6 cases) and added the suite to `.github/workflows/p208-47-assistant-memory-storage.yml` before P208.51 regressions.
 - Exact-head CI pending; no Windows/owner-device acceptance claimed.
+
+- Archive and Backups retain the existing fallback to the configured Conversations quota when their own quota setting is absent; the audit labels this inheritance explicitly.
