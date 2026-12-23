@@ -205,6 +205,27 @@ def reserve_assistant_memory_write(
         # Explicit manual deletion/reduction must remain possible when a user
         # lowers the quota below current usage.
         return nullcontext()
+
+    # Before migration, JARVIS may still write to memory/long_term.json.
+    # Its quota belongs to that one file, not the shared memory directory:
+    # scanning the parent would charge ALFRED and other profiles to JARVIS.
+    if path.name == "long_term.json" and path.parent.name != profile_id:
+        absolute = Path(os.path.abspath(path))
+        current = Path(absolute.anchor)
+        for part in absolute.parts[1:]:
+            current = current / part
+            try:
+                info = current.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError as exc:
+                raise AssistantMemoryQuotaError("Legacy assistant memory cannot be inspected safely") from exc
+            if stat.S_ISLNK(info.st_mode):
+                raise AssistantMemoryQuotaError("Legacy assistant memory cannot traverse symbolic links")
+        if current_size + (new_size_bytes - current_size) > quota:
+            raise StorageQuotaError("Legacy assistant memory write exceeds its profile quota")
+        return nullcontext()
+
     manager = StorageQuotaManager(path.parent, quota, warning_ratio=warning_ratio)
     return manager.reserve(max(0, new_size_bytes - current_size))
 
