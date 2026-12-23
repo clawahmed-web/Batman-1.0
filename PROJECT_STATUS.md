@@ -1,3 +1,11 @@
+## Current continuation — P208.81
+- Branch: `qa/p208-81-recovery-review-qt-harness`, based on P208.80 head `21363b1dd09d020408066cb3db921bb107724cca`; stacked child of PR #316.
+- Adds real PyQt6 offscreen interaction tests for the production profile-removal review method: keyboard selection, missing-store gating, No-default cancellation, confirmed retry with fresh inventory, stale fingerprint rejection, and empty state.
+- All paths use temporary config/avatar roots and controlled lifecycle dependencies. Ubuntu/Windows Python 3.12 workflow added, including P208.80/P208.79/P208.77/P208.71/P208.10 regression suites.
+- Exact-head CI pending. No full application startup, physical desktop or owner-device acceptance is claimed.
+- Keep Draft and stacked; do not merge or retarget before P208.80 parent validation/review.
+- Next: P208.82 full application boot and Conversations/recovery-store initialization against isolated temporary config/data roots, using real stores/lifecycle where safe.
+
 ## Current continuation — P208.79
 P208.79 adds explicit, guarded retry for verified committed-removal journals. The UI requires confirmation, re-scans inventory, compares journal fingerprint and archive/quarantine state, then calls the lifecycle service with the expected fingerprint. The service rejects journal replacement before cleanup; failures preserve the journal. Cross-platform regression CI added; exact-head results pending. See handoff/P208.79-confirmed-recovery-retry.md.
 
