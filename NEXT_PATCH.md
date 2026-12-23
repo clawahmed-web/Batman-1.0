@@ -1,6 +1,10 @@
-# Next patch after P208.71
+# Current patch — P208.72
 
-P208.72: strengthen journal review evidence by cross-checking archived conversation IDs against the actual archive store and reporting verified/missing/ambiguous archive counts without changing archives. Keep this optional when the archive store is not initialized; never claim completeness from journal metadata alone. Add tamper, missing archive, duplicate ID, profile isolation, and unreadable archive tests. No recovery or cleanup actions.
+Branch: `qa/p208-72-archive-evidence-review`, stacked on P208.71 / PR #307. Cross-check journal conversation IDs against the profile-scoped archive store. The read-only UI reports schema/identity matches, missing, ambiguous, unreadable and not-initialized states; unavailable/incomplete evidence fails closed. Six focused tests and Ubuntu/Windows CI are committed; exact-head validation pending. See `handoff/P208.72-archive-evidence.md`.
+
+# Next patch after P208.72
+
+P208.73: harden the complete ancestor path chain for profile-removal journal and avatar roots, not only the final directory component. Reject symlinked parent components and identity changes; add safe-path regression tests on Ubuntu and Windows. Preserve read-only review and fail-closed behavior. First complete exact-head P208.72 CI and review the full stacked PR sequence.
 
 # Next patch after P208.70
 
