@@ -201,6 +201,31 @@ class ProfileAssetExportTests(unittest.TestCase):
         self.assertEqual(target.read_bytes(), b"keep")
         self.assertIsNotNone(store.load("jarvis"))
 
+    def test_ui_exposes_only_domain_scoped_export_actions(self):
+        ui = (Path(__file__).resolve().parents[1] / "app" / "gui" /
+              "profile_asset_review_dialog.py").read_text(encoding="utf-8")
+        self.assertIn("EXPORT ONE SAVED PERSONA", ui)
+        self.assertIn("EXPORT ONE ASSISTANT AVATAR MODEL", ui)
+        self.assertIn("export_saved_persona(persona.id, filename)", ui)
+        self.assertIn("export_avatar_model(profile.id, filename", ui)
+        self.assertIn("list_saved_personas()", ui)
+        self.assertIn("store.has_model(profile.id)", ui)
+        self.assertNotIn("QFileDialog.getOpenFileName", ui)
+        self.assertNotIn(".unlink(", ui)
+        self.assertNotIn("shutil.rmtree", ui)
+
+    def test_avatar_export_destination_is_outside_entire_managed_config_root(self):
+        store = AvatarModelStore(root=self.managed / "avatars" / "models",
+                                 allowed_profiles={"jarvis"})
+        store.save("jarvis", valid_vrm())
+        with self.assertRaises(ProfileAssetExportError):
+            export_avatar_model(
+                "jarvis", self.managed / "local-copy.vrm", avatar_store=store,
+                managed_root=self.managed,
+            )
+        self.assertTrue(store.path_for("jarvis").is_file())
+        self.assertFalse((self.managed / "local-copy.vrm").exists())
+
     def test_failed_export_leaves_no_staging_files(self):
         target = self.destination / "safe.json"
         with self.assertRaises(ProfileAssetExportError):
