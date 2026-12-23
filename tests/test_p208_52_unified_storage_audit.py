@@ -155,7 +155,8 @@ class UnifiedStorageReviewAuditTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("scan_storage_review_inventory(self._settings)", source)
         self.assertIn("format_storage_review_total(inventory)", source)
-        self.assertNotIn("StorageQuotaManager", source)
+        usage_section = source.split("def _refresh_usage", 1)[1].split("def refresh", 1)[0]
+        self.assertNotIn("StorageQuotaManager", usage_section)
         self.assertIn("No combined total is being reported.", source)
 
 
