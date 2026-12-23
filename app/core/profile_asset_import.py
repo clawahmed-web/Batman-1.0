@@ -6,6 +6,7 @@ import json
 import os
 import re
 import stat
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -111,16 +112,31 @@ def import_saved_persona_export(
 
     name = record["name"] if name_override is None else name_override
     persona_id = record["id"] if persona_id_override is None else persona_id_override
-    if not isinstance(name, str) or not 1 <= len(name.strip()) <= 64:
-        raise ValueError("Imported Persona name must contain 1–64 characters")
     if not isinstance(persona_id, str) or not _PERSONA_ID.fullmatch(persona_id):
         raise ValueError("Imported Persona identity is invalid")
+
+    def clean(value: str, limit: int, *, allow_empty: bool = False) -> str:
+        if not isinstance(value, str):
+            raise ValueError("Imported Persona fields must be text")
+        value = unicodedata.normalize("NFC", value).strip()
+        if len(value) > limit or (not value and not allow_empty):
+            raise ValueError("Imported Persona field is empty or exceeds its size limit")
+        if any(unicodedata.category(char).startswith("C") for char in value):
+            raise ValueError("Imported Persona contains unsupported control characters")
+        return value
+
+    name = clean(name, 64)
+    instructions = clean(record["instructions"], 4000)
+    description = clean(record["description"], 240, allow_empty=True)
+    source_preset_id = clean(record["source_preset_id"], 64, allow_empty=True)
+    if source_preset_id and not _PRESET_ID.fullmatch(source_preset_id):
+        raise ValueError("Imported Persona source preset identity is invalid")
     candidate = SavedPersona(
         id=persona_id,
         name=name,
-        instructions=record["instructions"],
-        description=record["description"],
-        source_preset_id=record["source_preset_id"],
+        instructions=instructions,
+        description=description,
+        source_preset_id=source_preset_id,
     )
     if persona_importer is None:
         from .persona_library import import_persona_record
