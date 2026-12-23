@@ -88,6 +88,19 @@ class MemoryReviewTests(unittest.TestCase):
         self.assertNotIn("name", saved["identity"])
         self.assertIn("keep", saved["notes"])
 
+    def test_fact_deletion_is_scoped_to_selected_profile(self):
+        alfred_path = Path(self.temp.name) / "alfred.json"
+        jarvis_path = Path(self.temp.name) / "jarvis.json"
+        alfred = {"identity": {"name": {"value": "Alfred"}}}
+        jarvis = {"identity": {"name": {"value": "Bruce"}}}
+        alfred_path.write_text(json.dumps(alfred), encoding="utf-8")
+        jarvis_path.write_text(json.dumps(jarvis), encoding="utf-8")
+        fingerprint = json.dumps(jarvis["identity"]["name"], ensure_ascii=False, sort_keys=True)
+        with patch.object(mm, "_profile_memory_path", side_effect=lambda profile: alfred_path if profile == "alfred" else jarvis_path):
+            self.assertTrue(mm.delete_reviewed_memory_fact("jarvis", "identity", "name", fingerprint))
+        self.assertEqual(json.loads(alfred_path.read_text()), alfred)
+        self.assertEqual(json.loads(jarvis_path.read_text())["identity"], {})
+
     def test_changed_fact_is_not_deleted(self):
         original = {"identity": {"name": {"value": "New value"}}}
         self.path.write_text(json.dumps(original), encoding="utf-8")
