@@ -119,10 +119,14 @@ def list_pending_profile_removals(
             info = path.lstat()
             if not stat.S_ISREG(info.st_mode):
                 item["problem"] = "journal_not_regular_file"
+                item["journal_review_status"] = "manual_review_required"
+                item["review_status"] = "manual_review_required"
                 items.append(item)
                 continue
             if info.st_size > 1024 * 1024:
                 item["problem"] = "journal_too_large"
+                item["journal_review_status"] = "manual_review_required"
+                item["review_status"] = "manual_review_required"
                 items.append(item)
                 continue
             flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
