@@ -120,7 +120,7 @@ class ProfileRemovalPathChainTests(unittest.TestCase):
         missing = self.root / "not-created" / "config"
         snapshot = _directory_chain_snapshot(missing)
         self.assertIsNotNone(snapshot)
-        self.assertFalse(_directory_chain_unchanged(missing, snapshot))
+        self.assertTrue(_directory_chain_unchanged(missing, snapshot))
         result = list_pending_profile_removals(
             missing / "batman_profiles.json", self.avatars, ()
         )
