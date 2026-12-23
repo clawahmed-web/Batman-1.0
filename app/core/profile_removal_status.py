@@ -69,6 +69,14 @@ def list_pending_profile_removals(
         value for value in registered_profile_ids
         if isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", value)
     )
+    try:
+        avatar_root_info = avatar_root.lstat()
+        avatar_root_safe = stat.S_ISDIR(avatar_root_info.st_mode) and not stat.S_ISLNK(avatar_root_info.st_mode)
+    except FileNotFoundError:
+        avatar_root_safe = True
+    except OSError:
+        avatar_root_safe = False
+
     allowed_states = {
         "prepared",
         "sessions_archived_and_tombstoned",
@@ -148,7 +156,8 @@ def list_pending_profile_removals(
             else:
                 quarantine = Path(quarantine_value).absolute()
                 if (
-                    os.path.normcase(str(quarantine.parent)) != os.path.normcase(str(avatar_root))
+                    not avatar_root_safe
+                    or os.path.normcase(str(quarantine.parent)) != os.path.normcase(str(avatar_root))
                     or not quarantine_pattern.fullmatch(quarantine.name)
                     or not quarantine.name.startswith(f".profile-removal-{profile_id}-")
                 ):
