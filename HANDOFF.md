@@ -1,3 +1,6 @@
+## P208.74 handoff — 23 December 2026
+P208.74 adds deterministic race-injection tests for journal and avatar path-chain changes, including replacing the journal parent with a symlink between lstat and os.open. The identity mismatch must block fdopen/JSON decoding; tests also assert manual-review outcomes and unchanged journal/quarantine data. Ubuntu/Windows CI added; exact-head results pending. Branch qa/p208-73-path-chain-validation, stacked after PR #309 → #308 → #307. See handoff/P208.74-path-race-tests.md.
+
 ## P208.73 handoff — 23 December 2026
 P208.73 hardens the read-only profile-removal inventory against symlinked ancestor directories and directory replacement. It snapshots normalized path/device/inode identities for journal and avatar roots, records missing suffixes, and rechecks during inspection. Six regression tests and Ubuntu/Windows CI added; exact-head checks pending. No recovery or data mutation. Intended stack: P208.73 → P208.72 / PR #308 → P208.71 / PR #307. See handoff/P208.73-path-chain-validation.md.
 
