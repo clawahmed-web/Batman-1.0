@@ -3,7 +3,7 @@
 - Replaces the 200,000-character auto-trim with a fail-closed `MemoryCapacityError`; existing on-disk memory is preserved on rejected writes, and malformed stores are not overwritten.
 - Removes per-fact silent truncation and the three-summary retention cap. Session summaries now use the shared capacity check.
 - The live save-memory tool reports `not_saved`; failed shutdown summary writes restore the session log snapshot and surface a UI log message.
-- Adds eleven focused tests plus a workflow for P208.48/P208.47/P208.46/P179. Exact-head CI is pending; manual Windows/GUI acceptance is not claimed.
+- Adds twelve focused tests plus a workflow for P208.48/P208.47/P208.46/P179. Exact-head CI is pending; manual Windows/GUI acceptance is not claimed.
 - Memory export, configurable quota and comprehensive review/delete UI remain unimplemented. Next: P208.49 export, then P208.50 explicit review/delete and quota admission.
 - See `handoff/P208.48-memory-retention-no-silent-trim.md` for implementation details and rollback.
 
