@@ -25,7 +25,7 @@ def inspect_profile_removal(profile_exists: bool, journal_path: Path) -> dict:
                 if not isinstance(loaded, dict):
                     raise ValueError("journal root is not an object")
                 record = loaded
-            except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
+            except (OSError, UnicodeError, json.JSONDecodeError, ValueError, TypeError):
                 journal_problem = "journal_unreadable"
 
     if profile_exists:
@@ -121,7 +121,29 @@ def list_pending_profile_removals(
                 item["problem"] = "journal_not_regular_file"
                 items.append(item)
                 continue
-            loaded = json.loads(path.read_text(encoding="utf-8"))
+            if info.st_size > 1024 * 1024:
+                item["problem"] = "journal_too_large"
+                items.append(item)
+                continue
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+            descriptor = os.open(path, flags)
+            try:
+                opened_info = os.fstat(descriptor)
+                latest_info = path.lstat()
+                if (
+                    not stat.S_ISREG(opened_info.st_mode)
+                    or stat.S_ISLNK(latest_info.st_mode)
+                    or (info.st_ino and opened_info.st_ino != info.st_ino)
+                    or (info.st_dev and opened_info.st_dev != info.st_dev)
+                    or opened_info.st_size > 1024 * 1024
+                ):
+                    raise ValueError("journal_changed_during_inspection")
+                with os.fdopen(descriptor, "r", encoding="utf-8") as stream:
+                    descriptor = -1
+                    loaded = json.load(stream)
+            finally:
+                if descriptor >= 0:
+                    os.close(descriptor)
             if not isinstance(loaded, dict):
                 raise ValueError("journal_root_not_object")
             if (
@@ -131,7 +153,7 @@ def list_pending_profile_removals(
             ):
                 raise ValueError("journal_identity_invalid")
             state = loaded.get("state")
-            if state not in allowed_states:
+            if not isinstance(state, str) or state not in allowed_states:
                 raise ValueError("journal_state_unsupported")
             display_name = loaded.get("display_name", "")
             if not isinstance(display_name, str):
@@ -141,6 +163,7 @@ def list_pending_profile_removals(
                 not isinstance(archived_ids, list)
                 or any(not isinstance(value, str) or not value for value in archived_ids)
                 or len(archived_ids) > 100000
+                or len(set(archived_ids)) != len(archived_ids)
             ):
                 raise ValueError("journal_archive_inventory_invalid")
 
@@ -161,7 +184,7 @@ def list_pending_profile_removals(
                     or not quarantine_pattern.fullmatch(quarantine.name)
                     or not quarantine.name.startswith(f".profile-removal-{profile_id}-")
                 ):
-                    item["problem"] = "quarantine_path_outside_owned_root"
+                    item["problem"] = "quarantine_root_or_path_unsafe"
                     item["quarantine_status"] = "path_invalid"
                 else:
                     item["quarantine_path"] = str(quarantine)
