@@ -1596,6 +1596,7 @@ class MainWindow(QMainWindow):
         from core.storage_export import build_export_filename
         from core.storage_item_transfer import StorageItemTransferService
         from core.task_history_store import TaskHistoryStore
+        from core.profile_removal_status import inspect_profile_removal
 
         profile_id = self._profile_selector.currentData()
         profiles = initialize_profiles()
@@ -1792,7 +1793,68 @@ class MainWindow(QMainWindow):
                 backups_disposed=backups_disposed,
             )
         except Exception as exc:
-            QMessageBox.warning(self, "Assistant was not removed", str(exc))
+            # Registry removal can commit before a later journal/cleanup error.
+            # Report the authoritative state; never attempt recovery from this UI path.
+            try:
+                profile_still_exists = profile_id in initialize_profiles()
+                journal_path = lifecycle._journal_path(profile_id)
+                status = inspect_profile_removal(profile_still_exists, journal_path)
+            except Exception:
+                status = {
+                    "outcome": "removal_status_unavailable",
+                    "journal_path": "",
+                    "journal_state": "",
+                    "journal_problem": "status_inspection_failed",
+                }
+            outcome = status["outcome"]
+            journal_detail = ""
+            if status.get("journal_path"):
+                journal_detail += f"\nRecovery journal: {status['journal_path']}"
+            if status.get("journal_state"):
+                journal_detail += f"\nJournal state: {status['journal_state']}"
+            if status.get("journal_problem"):
+                journal_detail += f"\nJournal inspection: {status['journal_problem']}"
+            if outcome == "removal_committed_review_required":
+                QMessageBox.warning(
+                    self, "Removal committed — recovery review required",
+                    "The assistant is absent from the profile registry, so removal committed. "
+                    "Recovery/quarantine data is preserved for operator review. "
+                    "No automatic cleanup was attempted." + journal_detail
+                    + f"\nOriginal error: {type(exc).__name__}: {exc}",
+                )
+                self._log.append_log(
+                    f"WRN: Assistant {profile_id} removal committed; recovery review required."
+                )
+            elif outcome == "rollback_review_required":
+                QMessageBox.critical(
+                    self, "Removal rollback incomplete — review required",
+                    "The assistant remains registered, but rollback is incomplete. "
+                    "Its journal and archived data were preserved. Do not retry removal "
+                    "until the recovery state has been reviewed." + journal_detail
+                    + f"\nOriginal error: {type(exc).__name__}: {exc}",
+                )
+            elif outcome == "profile_retained_review_required":
+                QMessageBox.warning(
+                    self, "Assistant retained — removal review required",
+                    "The assistant remains registered and a removal journal remains. "
+                    "No cleanup was attempted." + journal_detail
+                    + f"\nOriginal error: {type(exc).__name__}: {exc}",
+                )
+            elif outcome == "removal_status_unavailable":
+                QMessageBox.critical(
+                    self, "Removal status unavailable",
+                    "BATMAN could not safely determine the final removal state. "
+                    "Preserve the profile, journal and quarantine data for manual review. "
+                    "Do not retry or clean up automatically."
+                    + f"\nOriginal error: {type(exc).__name__}: {exc}",
+                )
+            else:
+                QMessageBox.warning(
+                    self, "Assistant was not removed",
+                    "The assistant remains registered; removal did not commit. "
+                    "No profile data was intentionally cleaned up."
+                    + f"\nDetails: {type(exc).__name__}: {exc}",
+                )
             return
 
         if self._agent_task_runtime is not None:
@@ -1836,8 +1898,9 @@ class MainWindow(QMainWindow):
         self._log.append_log(f"SYS: Custom assistant {profile.display_name} removed after verified data disposition.")
         if result.get("cleanup_pending"):
             QMessageBox.warning(
-                self, "Assistant removed; avatar cleanup pending",
-                "The assistant was removed, but its quarantined avatar needs cleanup. "
+                self, "Assistant removed — cleanup pending",
+                "The profile removal committed. Quarantined profile data remains "
+                "and requires recovery review; BATMAN has not attempted automatic cleanup. "
                 + str(result.get("recovery_journal", "")),
             )
         else:
