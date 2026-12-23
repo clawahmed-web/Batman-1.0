@@ -96,6 +96,18 @@ class ResourcePermissionManagerUiTests(unittest.TestCase):
             self.assertTrue(any("no persistent" in label for label in labels))
             self.assertTrue(any("temporary approvals" in label for label in labels))
 
+    def test_manager_overlay_never_reads_or_mutates_p030_data_sharing_permissions(self):
+        from pathlib import Path
+        source = (Path(__file__).resolve().parents[1] / "app/gui/overlays.py").read_text(
+            encoding="utf-8"
+        )
+        start = source.index("class ResourcePermissionManagerOverlay")
+        end = source.index("class AudioDeviceOverlay", start)
+        manager_source = source[start:end]
+        self.assertNotIn("core.permissions", manager_source)
+        self.assertIn("core.resource_permission_requests import list_grants", manager_source)
+        self.assertIn("core.resource_permission_requests import revoke_grant", manager_source)
+
     def test_quick_drawer_has_separate_resource_access_entry_point(self):
         from pathlib import Path
         source = (Path(__file__).resolve().parents[1] / "app/gui/window.py").read_text(
