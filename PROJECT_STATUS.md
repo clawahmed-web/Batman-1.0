@@ -878,5 +878,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added profile-scoped, fingerprint-checked deletion for one selected fact or one selected session summary. A stale view is rejected; unrelated categories and session entries are preserved.
 - Extended MemoryOverlay to show all session summaries alongside facts, ask for explicit confirmation before each deletion, and refresh safely after the operation.
 - Escaped saved keys and values before rendering rich-text labels to prevent stored content from being interpreted as UI markup.
-- Added ten focused memory-review regressions and extended the inherited P208.47 workflow to compile app/tests and run P208.50 before P208.49 and the previous storage suites.
+- Added eleven focused memory-review regressions and extended the inherited P208.47 workflow to compile app/tests and run P208.50 before P208.49 and the previous storage suites.
 - P208.49 exact-head CI run 51280712399 passed on commit c7d36e5. P208.50 exact-head CI is pending; no P208.50 tests or desktop acceptance are claimed as passed.
