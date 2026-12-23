@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import stat
+import shutil
 from pathlib import Path
 
 from core.path_safety import directory_chain_snapshot as _directory_chain_snapshot
@@ -51,6 +52,70 @@ def inspect_profile_removal(profile_exists: bool, journal_path: Path) -> dict:
         "journal_state": (record or {}).get("state", ""),
         "journal_problem": journal_problem or "",
     }
+
+
+
+def recovery_review_guidance(item: dict, *, recursive_cleanup_supported: bool | None = None) -> dict:
+    """Describe a safe next step for a journal row; never perform recovery."""
+    if recursive_cleanup_supported is None:
+        recursive_cleanup_supported = bool(
+            getattr(shutil.rmtree, "avoids_symlink_attacks", False)
+        )
+    result = {
+        "cleanup_capability": (
+            "descriptor_safe_recursive_cleanup_available"
+            if recursive_cleanup_supported else
+            "descriptor_safe_recursive_cleanup_unavailable"
+        ),
+        "recommended_action": "manual_review",
+        "recommended_action_detail": (
+            "Inspect the journal and filesystem state before taking any action. "
+            "This screen does not modify files or retry recovery."
+        ),
+    }
+    if item.get("problem") or item.get("review_status") in {
+        "manual_review_required", "archive_evidence_unreadable",
+        "archive_evidence_ambiguous", "archive_evidence_incomplete",
+    }:
+        return result
+    if item.get("registry_present"):
+        result["recommended_action_detail"] = (
+            "The assistant still exists in the registry. Do not retry committed cleanup; "
+            "review the rollback or retained-profile state first."
+        )
+        return result
+    if item.get("journal_state") != "registry_removed_cleanup_pending":
+        return result
+    quarantine = item.get("quarantine_status")
+    if quarantine == "missing":
+        result["recommended_action"] = "recovery_can_finalize_missing_quarantine"
+        result["recommended_action_detail"] = (
+            "The registry removal is committed and the recorded quarantine is already absent. "
+            "The recovery service can verify and finalize the stale journal; this screen will not do so."
+        )
+    elif quarantine == "present_directory" and recursive_cleanup_supported:
+        result["recommended_action"] = "retry_recovery_on_this_platform"
+        result["recommended_action_detail"] = (
+            "The quarantine remains present and this runtime advertises descriptor-safe recursive cleanup. "
+            "Retry through the recovery service, not from this read-only screen."
+        )
+    elif quarantine == "present_directory":
+        result["recommended_action"] = "retain_and_retry_on_supported_platform"
+        result["recommended_action_detail"] = (
+            "The quarantine remains intact, but this runtime does not advertise descriptor-safe recursive cleanup. "
+            "Keep the journal and data; retry on a platform/runtime that provides that capability."
+        )
+    elif quarantine == "not_recorded":
+        result["recommended_action_detail"] = (
+            "No quarantine path was recorded. Review the journal and archive evidence manually; "
+            "do not infer that avatar data was removed."
+        )
+    else:
+        result["recommended_action_detail"] = (
+            "The quarantine entry is not a normal directory or is unavailable. "
+            "Do not retry destructive cleanup; inspect the path and journal manually."
+        )
+    return result
 
 
 def _inspect_archive_evidence(archive_store, profile_id: str, archived_ids: list[str]) -> dict:
@@ -320,6 +385,7 @@ def list_pending_profile_removals(
                 item["review_status"] = "archive_evidence_not_inspected"
             else:
                 item["review_status"] = item["journal_review_status"]
+            item.update(recovery_review_guidance(item))
         except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
             item["problem"] = "journal_unreadable_or_invalid"
             item["journal_review_status"] = "manual_review_required"
