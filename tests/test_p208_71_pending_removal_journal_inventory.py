@@ -44,7 +44,8 @@ class PendingRemovalJournalInventoryTests(unittest.TestCase):
         self.assertEqual(result["scan_problem"], "")
         self.assertEqual(len(result["items"]), 1)
         item = result["items"][0]
-        self.assertEqual(item["review_status"], "committed_cleanup_review")
+        self.assertEqual(item["journal_review_status"], "committed_cleanup_review")
+        self.assertEqual(item["review_status"], "archive_evidence_not_inspected")
         self.assertEqual(item["journal_state"], "registry_removed_cleanup_pending")
         self.assertEqual(item["archived_conversation_count"], 2)
         self.assertEqual(item["quarantine_status"], "present_directory")
@@ -56,13 +57,15 @@ class PendingRemovalJournalInventoryTests(unittest.TestCase):
         self.write(state="rollback_incomplete")
         item = self.scan(registered={"custom"})["items"][0]
         self.assertTrue(item["registry_present"])
-        self.assertEqual(item["review_status"], "rollback_review")
+        self.assertEqual(item["journal_review_status"], "rollback_review")
+        self.assertEqual(item["review_status"], "archive_evidence_not_inspected")
 
     def test_precommit_journal_with_absent_profile_is_not_auto_resolved(self):
         self.write(state="profile_data_staged")
         item = self.scan()["items"][0]
         self.assertFalse(item["registry_present"])
-        self.assertEqual(item["review_status"], "state_review_required")
+        self.assertEqual(item["journal_review_status"], "state_review_required")
+        self.assertEqual(item["review_status"], "archive_evidence_not_inspected")
 
     def test_symlink_journal_is_listed_but_never_followed(self):
         target = self.root / "external.json"
