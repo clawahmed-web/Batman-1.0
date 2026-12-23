@@ -52,6 +52,20 @@ class ProfileAssetReviewTests(unittest.TestCase):
             self.assertTrue(link.symbolic_link)
             self.assertEqual(outside.read_bytes(), b"outside-secret")
 
+    def test_symlinked_configuration_root_fails_closed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            outside = Path(temp) / "outside"
+            outside.mkdir()
+            (outside / "private.json").write_bytes(b"private")
+            root = Path(temp) / "config-link"
+            root.symlink_to(outside, target_is_directory=True)
+
+            inventory = scan_profile_asset_inventory(config_root=root)
+            self.assertEqual(inventory.status, "unavailable")
+            self.assertIsNone(inventory.measured_bytes)
+            self.assertEqual(inventory.entries, ())
+            self.assertEqual((outside / "private.json").read_bytes(), b"private")
+
     def test_dialog_is_inventory_only_and_connected_to_manage_storage(self):
         project = Path(__file__).resolve().parents[1]
         dialog = (project / "app" / "gui" / "profile_asset_review_dialog.py").read_text(encoding="utf-8")
