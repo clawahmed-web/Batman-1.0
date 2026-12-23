@@ -14,7 +14,7 @@ from typing import Callable
 from .persona_library import SavedPersona
 
 
-MAX_PERSONA_EXPORT_BYTES = 16 * 1024
+MAX_PERSONA_EXPORT_BYTES = 24 * 1024
 _PERSONA_ID = re.compile(r"[a-z][a-z0-9_-]{0,47}")
 _PRESET_ID = re.compile(r"[a-z][a-z0-9_-]{0,63}")
 _EXPECTED_FIELDS = {"id", "name", "instructions", "description", "source_preset_id"}
