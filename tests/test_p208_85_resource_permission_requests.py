@@ -10,6 +10,26 @@ from core.resource_capabilities import ResourceCapabilityManager
 from core.resource_permission_requests import ResourcePermissionBroker
 
 
+class ManualTimer:
+    def __init__(self, interval, function, args=()):
+        self.interval = interval
+        self.function = function
+        self.args = args
+        self.daemon = False
+        self.started = False
+        self.cancelled = False
+
+    def start(self):
+        self.started = True
+
+    def cancel(self):
+        self.cancelled = True
+
+    def fire(self):
+        if self.started and not self.cancelled:
+            self.function(*self.args)
+
+
 class ResourcePermissionBrokerTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -106,6 +126,32 @@ class ResourcePermissionBrokerTests(unittest.TestCase):
         self.assertEqual(self.broker.pending_request_id(), second)
         self.assertTrue(self.broker.cancel(second))
         self.assertTrue(second_cancelled.wait(1))
+
+    def test_timeout_timer_automatically_cancels_visible_request(self):
+        cancelled = threading.Event()
+        ran = threading.Event()
+        hidden = []
+        broker = ResourcePermissionBroker(
+            self.manager, timer_factory=ManualTimer
+        )
+        broker.bind(
+            show=lambda *args: None,
+            hide=lambda: hidden.append(True),
+        )
+        broker.request(
+            "jarvis", "file", "read", self.temp.name + "/timer-expiry.txt",
+            "Read timed resource", "Timer expiry must deny.",
+            run=ran.set, on_cancel=cancelled.set,
+        )
+        request_id = broker.pending_request_id()
+        timer = broker._timers[request_id]
+        self.assertTrue(timer.started)
+        timer.fire()
+        self.assertTrue(cancelled.wait(1))
+        self.assertFalse(ran.is_set())
+        self.assertEqual(broker.pending_request_id(), "")
+        self.assertTrue(hidden)
+        self.assertTrue(timer.cancelled)
 
     def test_expired_visible_request_is_denied(self):
         now = [10.0]
