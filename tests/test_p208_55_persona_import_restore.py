@@ -73,7 +73,7 @@ class PersonaImportRestoreTests(unittest.TestCase):
         persona_library.save_persona("Research Analyst", "Existing content.")
         before = persona_library.list_saved_personas()
         with self.assertRaisesRegex(PersonaImportError, "name already exists"):
-            import_saved_persona_export(self.source)
+            import_saved_persona_export(self.source, persona_id_override="different-analyst")
         self.assertEqual(persona_library.list_saved_personas(), before)
 
     def test_explicit_identity_and_name_override_resolve_conflicts_without_overwrite(self):
