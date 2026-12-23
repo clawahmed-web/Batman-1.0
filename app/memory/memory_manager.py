@@ -462,7 +462,7 @@ def save_session_summary(summary: str, language: str = "", profile_id: str | Non
         sessions = []
     entry: dict = {
         "date":    datetime.now().strftime("%Y-%m-%d"),
-        "summary": summary[:280],
+        "summary": summary,
     }
     if language:
         entry["language"] = language
