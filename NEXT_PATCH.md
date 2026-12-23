@@ -1,3 +1,11 @@
+# Current patch — P208.79
+
+Branch: `qa/p208-79-confirmed-recovery-retry`, stacked on P208.78 / PR #314. Added explicit confirmation, fresh inventory validation, journal fingerprint binding in the lifecycle service, and evidence-preserving failure reporting. Regression tests and Ubuntu/Windows CI added; exact-head results pending. See handoff/P208.79-confirmed-recovery-retry.md.
+
+# Next patch after P208.79
+
+P208.80: review the complete pending-removal experience end-to-end. Add runtime Qt interaction tests or a focused headless harness for selection, disabled/enabled retry state, No/cancel behavior, stale journal rejection, success refresh, and failure retention. Verify the actual application boot path and recovery-store initialization before making the action generally discoverable. Keep destructive recovery disabled on platforms without descriptor-safe recursive cleanup.
+
 # Current patch — P208.78
 
 Branch: `qa/p208-78-recovery-review-guidance`, stacked on P208.77 / PR #313. The pending-removal review now explains cleanup capability and gives advisory next steps while remaining strictly read-only. Seven classifier tests, UI source regressions, and Ubuntu/Windows CI added; exact-head results pending. See handoff/P208.78-recovery-review-guidance.md.
