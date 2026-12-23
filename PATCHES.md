@@ -1,3 +1,6 @@
+## P208.73 — Complete profile-removal path-chain validation
+Added portable ancestor-chain snapshots for journal and avatar roots, rejecting symlink/non-directory ancestors and detecting identity changes during read-only inventory. Missing path suffixes are pinned in the snapshot. Six focused regression tests and Ubuntu/Windows CI added; exact-head validation pending. No recovery or data mutation.
+
 ## P208.72 — Profile-removal conversation archive evidence
 Added optional profile-scoped archive-store cross-checking for pending removal journals. The read-only review now distinguishes verified schema/identity matches, missing archive records, ambiguous duplicate/foreign identities, not-initialized and unreadable evidence. Classification fails closed when evidence is unavailable or incomplete. Six focused tests and Ubuntu/Windows CI added; exact-head validation pending. No archive or journal mutation.
 
