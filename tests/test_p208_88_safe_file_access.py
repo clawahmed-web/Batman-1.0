@@ -27,7 +27,7 @@ class SafeFileAccessTests(unittest.TestCase):
         self.root_patch.start()
         self.addCleanup(self.root_patch.stop)
         self.profile_patch = patch(
-            "core.runtime_identity.runtime_profile_id", return_value="jarvis"
+            "core.resource_file_access.runtime_profile_id", return_value="jarvis"
         )
         self.profile_patch.start()
         self.addCleanup(self.profile_patch.stop)
