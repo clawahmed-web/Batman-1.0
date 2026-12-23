@@ -1,5 +1,13 @@
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
+## P208.66 — Persona and VRM asset UI flow regressions
+- Branch: `qa/p208-66-persona-avatar-ui-flows`, stacked on P208.65 / PR #301. PR #302 is Draft and unmerged.
+- Adds seven offscreen Qt interaction tests for Persona export cancellation at selection/destination; Persona import No-default confirmation; avatar export destination cancellation; new VRM import No-default confirmation; existing VRM replacement No-default confirmation; and avatar backup restore No-default confirmation.
+- Uses synthetic source files and mocked domain services. Cancel/No paths must not call import/export/restore; source files and existing profile directories remain intact.
+- Exact PR code/test head `b03b265e59014f7a57024fd0ebc0329b82f37f3d` passed GitHub Actions run **51332119855** on Ubuntu and Windows. Both passed compileall and all seven P208.66 tests (7/7 per OS), plus inherited avatar safety suites.
+- No destructive actions were added. Owner-device GUI and screen-reader acceptance remain outstanding.
+- Next: P208.67 reviews profile removal, Avatar Studio and retained archive workflows as one lifecycle, with tests for ownership preservation and recovery boundaries. Autonomous Self-Development Engine remains deferred until interface completion and explicit approval.
+
 ## P208.65 — Assistant Asset Review inventory-state integration tests
 - Branch: `qa/p208-65-asset-inventory-state-tests`, stacked on P208.64 / PR #300. PR #301 is Draft and unmerged.
 - Adds accessible status-label description and an accessible name for the introductory instructions.
@@ -23,7 +31,7 @@
 - Extends the Ubuntu/Windows P208.58–P208.63 workflow.
 - Exact code/workflow head `e348702e4809aa64a8b4beaa09d9db0502f2c945` passed GitHub Actions run **51330377769** on Ubuntu and Windows. Both passed compileall and all four P208.63 tests (4/4 per OS), plus inherited avatar backup safety suites.
 - No deletion, overwrite, or cross-assistant restore behavior was added. Corrupt backups remain retained for review. No owner-device GUI acceptance is claimed.
-- P208.64 and P208.65 completed accessibility, keyboard-navigation and inventory-state coverage. Next: P208.66 audits Persona/avatar import/export/restore paths and cross-screen consistency. Autonomous Self-Development Engine remains deferred until interface completion and explicit approval.
+- P208.64 and P208.65 completed accessibility, keyboard-navigation and inventory-state coverage. Next: P208.67 reviews profile removal, Avatar Studio and retained archive workflows as one lifecycle. Autonomous Self-Development Engine remains deferred until interface completion and explicit approval.
 
 ## P208.62 — Retained VRM archive Qt interaction tests
 - Branch: `qa/p208-62-vrm-archive-qt-interaction-tests`, stacked on P208.61 / PR #297. Draft and unmerged.
