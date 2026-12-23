@@ -1648,10 +1648,10 @@ class MainWindow(QMainWindow):
             layout.addWidget(scan_label)
 
         items = inventory["items"]
-        table = QTableWidget(len(items), 7, dialog)
+        table = QTableWidget(len(items), 8, dialog)
         table.setObjectName("pendingProfileRemovalJournalTable")
         table.setHorizontalHeaderLabels([
-            "Assistant", "Registry", "Journal state", "Journal IDs", "Archive evidence", "Quarantine", "Review status"
+            "Assistant", "Registry", "Journal state", "Journal IDs", "Archive evidence", "Quarantine", "Review status", "Recommended next step"
         ])
         table.setAccessibleName("Pending profile removal journal inventory")
         table.setAccessibleDescription(
