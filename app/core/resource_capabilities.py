@@ -120,20 +120,22 @@ class ResourceCapabilityManager:
                 or data.get("version") != STORE_VERSION or not isinstance(data.get("grants"), list)):
             raise ValueError("Resource capability store has an unsupported format")
         grants = []
-        for row in data["grants"]:
+        for index, row in enumerate(data["grants"]):
             if not isinstance(row, dict):
-                continue
+                raise ValueError(f"Resource capability store contains an invalid grant at row {index}; no changes were made")
             try:
                 profile = self._profile(row.get("profile"))
                 resource_type = row.get("resource_type")
                 operation = row.get("operation")
                 if resource_type not in _OPERATIONS or operation not in _OPERATIONS[resource_type]:
-                    continue
+                    raise ValueError("Unsupported resource capability scope")
                 if (resource_type, operation) not in _PERSISTENT:
-                    continue
+                    raise ValueError("A persistent store contains a non-persistent operation")
                 identity = _resource_identity(resource_type, row.get("resource_id"))
-            except (ValueError, TypeError):
-                continue
+            except (ValueError, TypeError, OSError, RuntimeError) as exc:
+                raise ValueError(
+                    f"Resource capability store contains an invalid or stale grant at row {index}; no changes were made"
+                ) from exc
             grants.append({
                 "profile": profile,
                 "resource_type": resource_type,
