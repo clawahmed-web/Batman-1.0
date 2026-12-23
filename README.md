@@ -1,3 +1,6 @@
+## P208.85 persistence-integrity hardening
+Strict store validation now rejects stale-profile, malformed and non-canonical persisted grants instead of silently dropping them. Failed authorization is default-deny, and approval/revocation preserve the original invalid store bytes. Tests cover stale profile IDs and non-canonical identities. Latest commit: `c59989b6ace91708e4c5702b6b9dc249c0dfd1c5`; exact-head CI queued (51381528485).
+
 ## P208.85 — OS-resource permission request broker and UI
 - Branch: `qa/p208-85-resource-permission-ui`, stacked on P208.84 / PR #326.
 - Adds a FIFO exact-request broker with one visible prompt, 90-second expiry, 32-request cap, cancellation, stale-ID protection, no-UI default-deny and execution-time re-authorization.
