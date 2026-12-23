@@ -1,7 +1,7 @@
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
 ## Integration baseline and active stack
-- `main` latest merged source patch: P208.45; current main head: `19418052013f87eefbd8f20e3b82ae92ec49d635`.
+- `main` latest merged source patch: P172 / PR #184 (`dc82c57c98f9f36f3f830419c8ced603ed197e20`). Current main HEAD `19418052013f87eefbd8f20e3b82ae92ec49d635` is a documentation-only P208.45 handoff commit; P208.43–P208.45 source implementations remain in the unmerged stacked PR chain.
 - P208.52 is active on `qa/p208-52-unified-storage-audit-summary` / PR #288, stacked on P208.51 / PR #287. Its six focused tests and inherited memory/storage regression workflow passed on code head `7906fdffa802bb9b61910d323e18741881634c18` (run 51295277199). The PR remains draft and unmerged.
 - P208.53 is active on `qa/p208-53-profile-asset-review`, stacked on P208.52. It adds read-only item-level review for assistant profile, Persona and avatar assets. Five focused tests and inherited P208.34/P208.38/P208.46/P208.47 PR workflows passed on head `49ff9ba85037d57bce07313c36a02f2800cb4854`; no Windows owner-device GUI acceptance is claimed.
 - Preserve the stack; do not merge children before parents or retarget the stack directly to main.
