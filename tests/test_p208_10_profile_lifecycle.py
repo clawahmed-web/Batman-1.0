@@ -165,9 +165,25 @@ class ProfileLifecycleTests(unittest.TestCase):
         backup_root.mkdir()
         backup_path = backup_root / "custom_one"
         backup_path.write_text("not a backup directory", encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "unsupported filesystem entry"):
+        with self.assertRaisesRegex(ValueError, "regular directory"):
             self._remove()
         self.assertTrue(backup_path.is_file())
+        self.assertIn("custom_one", load_profiles(self.profiles_path))
+
+    def test_symlink_inside_vrm_backup_tree_blocks_profile_removal(self):
+        backup_dir = self.avatar_store.root / ".backups" / "custom_one"
+        backup_dir.mkdir(parents=True)
+        external = self.root / "external.vrm"
+        external.write_bytes(b"outside-profile-data")
+        link = backup_dir / "linked-model.vrm"
+        try:
+            link.symlink_to(external)
+        except (OSError, NotImplementedError) as exc:
+            self.skipTest(f"Symlink creation is unavailable: {exc}")
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            self._remove()
+        self.assertTrue(external.is_file())
+        self.assertTrue(link.is_symlink())
         self.assertIn("custom_one", load_profiles(self.profiles_path))
 
     def test_backup_only_conversations_are_archived_before_backup_deletion(self):
