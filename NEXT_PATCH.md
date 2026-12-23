@@ -3,7 +3,7 @@
 - Replaces automatic oldest-entry trimming at the 200,000-character guard with a non-destructive capacity refusal; malformed existing stores and categories are also protected from overwrite.
 - Removes silent 380-character truncation of individual saved facts and removes the three-entry session-summary cap. Session summaries now use the same non-destructive capacity guard.
 - The save-memory tool returns `not_saved` with a reason on capacity refusal. Failed shutdown summaries restore their captured session log for retry and surface the failure.
-- Adds twelve focused regression tests and an exact-branch workflow covering P208.48, P208.47, P208.46 and P179 memory regressions.
+- Adds thirteen focused regression tests and an exact-branch workflow covering P208.48, P208.47, P208.46 and P179 memory regressions.
 - Exact-head CI is pending. No local test, Windows owner-device or full GUI acceptance is claimed.
 - Scope remains limited: memory export, configurable memory quota and full manual storage review/delete are not implemented by this patch.
 - Next: P208.49 verified assistant-memory export; then P208.50 explicit memory review/delete and quota admission after auditing every memory writer.
@@ -1175,7 +1175,7 @@ P200 is not an automatic completion certificate. Do not start the Autonomous Sel
 ## P143 — next verification
 - P143 adds deterministic coverage for reconnect event scheduling, empty duplicate wakes, worker-thread signals and requests carried across TaskGroup unwind/session startup.
 - Keep P143 stacked on P142. Do not merge until the entire P133–P143 dependency chain is reviewed in order.
-- Exact-head workflow [50798797230](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50798797230) passed on Ubuntu and Windows: twelve focused suites three times (300 test executions per platform), plus compileall. Physical audio-device reconnect and full GUI acceptance remain separate owner-device checks.
+- Exact-head workflow [50798797230](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50798797230) passed on Ubuntu and Windows: thirteen focused suites three times (300 test executions per platform), plus compileall. Physical audio-device reconnect and full GUI acceptance remain separate owner-device checks.
 - Next audit after P143: verify the reconnect supervisor's retry/backoff and failure containment so a repeated provider-connect failure cannot create a tight reconnect loop or silently abandon pending requests.
 
 
