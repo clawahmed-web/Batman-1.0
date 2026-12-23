@@ -1,0 +1,41 @@
+name: P208.48 Memory retention without silent deletion
+
+on:
+  pull_request:
+    paths:
+      - "app/main.py"
+      - "app/memory/memory_manager.py"
+      - "tests/test_p208_48_memory_retention.py"
+      - "tests/test_p208_47_assistant_memory_storage.py"
+      - "tests/test_p208_46_profile_persona_avatar_storage.py"
+      - "tests/test_p179_memory_panel_accessibility.py"
+      - ".github/workflows/p208-48-memory-retention.yml"
+  push:
+    paths:
+      - "app/main.py"
+      - "app/memory/memory_manager.py"
+      - "tests/test_p208_48_memory_retention.py"
+      - "tests/test_p208_47_assistant_memory_storage.py"
+      - "tests/test_p208_46_profile_persona_avatar_storage.py"
+      - "tests/test_p179_memory_panel_accessibility.py"
+      - ".github/workflows/p208-48-memory-retention.yml"
+
+jobs:
+  memory-retention:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run memory retention and compatibility regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest discover -s ../tests -p 'test_p208_48_memory_retention.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_47_assistant_memory_storage.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_46_profile_persona_avatar_storage.py' -v
+          python -m unittest discover -s ../tests -p 'test_p179_memory_panel_accessibility.py' -v
