@@ -21,6 +21,10 @@ from core.task_storage_roots import (
     build_desktop_task_storage_roots,
     format_task_storage_inventory,
 )
+from core.profile_storage_roots import (
+    build_profile_persona_avatar_roots,
+    format_profile_storage_inventory,
+)
 from core.unified_storage_inventory import UnifiedStorageInventoryService
 
 
@@ -176,9 +180,9 @@ class StorageReviewDialog(QDialog):
                 )
             except (OSError, ValueError, RuntimeError):
                 rows.append(label + ": usage unavailable — scan incomplete or path inaccessible")
-        # Task workspace, reports and task-history SQLite metadata are outside
-        # the three user-configured Library roots. Include them as separate,
-        # usage-only categories; never infer a quota or auto-cleanup policy.
+        # Task stores and assistant identity/configuration stores are outside
+        # the three user-configured Library roots. Measure each verified root
+        # separately; never infer a quota or auto-cleanup policy.
         try:
             task_inventory = UnifiedStorageInventoryService(
                 build_desktop_task_storage_roots()
@@ -186,6 +190,16 @@ class StorageReviewDialog(QDialog):
             rows.extend(format_task_storage_inventory(task_inventory))
         except (OSError, ValueError, RuntimeError):
             rows.append("Task storage: usage unavailable — inventory needs review")
+        try:
+            profile_inventory = UnifiedStorageInventoryService(
+                build_profile_persona_avatar_roots()
+            ).scan()
+            rows.extend(format_profile_storage_inventory(profile_inventory))
+        except (OSError, ValueError, RuntimeError):
+            rows.append(
+                "Assistant profiles, Personas and avatar assets: "
+                "usage unavailable — inventory needs review"
+            )
         self._usage.setText("   |   ".join(rows))
 
     def refresh(self) -> None:
