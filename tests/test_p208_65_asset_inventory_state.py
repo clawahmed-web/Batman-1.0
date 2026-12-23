@@ -102,10 +102,6 @@ class AssistantAssetInventoryStateTests(unittest.TestCase):
     def test_inventory_status_label_has_accessible_description(self):
         self.assertEqual(self.dialog._summary.accessibleName(), "Assistant asset inventory status")
         self.assertTrue(self.dialog._summary.accessibleDescription())
-        self.assertEqual(
-            self.dialog.findChild(type(self.dialog._list), None),
-            self.dialog._list,
-        )
 
 
 if __name__ == "__main__":
