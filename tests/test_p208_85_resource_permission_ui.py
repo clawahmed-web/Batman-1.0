@@ -1,7 +1,14 @@
 """P208.85: resource-permission UI is separate, accessible and wired to its broker."""
 import ast
+import os
 from pathlib import Path
 import unittest
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PyQt6.QtWidgets import QApplication, QPushButton
+from gui.overlays import ResourcePermissionBanner
+
+_APP = QApplication.instance() or QApplication([])
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,6 +27,52 @@ def class_source(path, name):
 
 
 class ResourcePermissionUiTests(unittest.TestCase):
+    def test_real_qt_banner_displays_exact_target_and_emits_once(self):
+        banner = ResourcePermissionBanner(
+            "request-1", "jarvis", "file", "read",
+            "/tmp/private-report.txt", "Read report", "Review this file.",
+            True,
+        )
+        self.addCleanup(banner.deleteLater)
+        self.assertEqual(banner.accessibleName(), "Operating system resource permission")
+        target = next(
+            label for label in banner.findChildren(__import__("PyQt6.QtWidgets", fromlist=["QLabel"]).QLabel)
+            if label.accessibleName() == "Exact resource identity"
+        )
+        self.assertEqual(target.text(), "/tmp/private-report.txt")
+        always = banner.findChild(QPushButton, "resourcePermissionAlwaysAllow")
+        self.assertIsNotNone(always)
+        emitted = []
+        banner.answered.connect(lambda request_id, choice: emitted.append((request_id, choice)))
+        banner.findChild(QPushButton, "resourcePermissionAllowOnce").click()
+        self.assertEqual(emitted, [("request-1", "once")])
+
+    def test_real_qt_banner_hides_persistent_choice_for_mutations(self):
+        banner = ResourcePermissionBanner(
+            "request-2", "edith", "file", "write",
+            "/tmp/report.txt", "Write report", "Replace this file.",
+            False,
+        )
+        self.addCleanup(banner.deleteLater)
+        self.assertIsNone(banner.findChild(QPushButton, "resourcePermissionAlwaysAllow"))
+        emitted = []
+        banner.answered.connect(lambda request_id, choice: emitted.append((request_id, choice)))
+        banner.findChild(QPushButton, "resourcePermissionDeny").click()
+        self.assertEqual(emitted, [("request-2", "deny")])
+
+    def test_real_qt_banner_window_close_denies(self):
+        banner = ResourcePermissionBanner(
+            "request-3", "jarvis", "link", "open",
+            "https://example.com/#section", "Open link", "Open exact URL.",
+            False,
+        )
+        self.addCleanup(banner.deleteLater)
+        emitted = []
+        banner.answered.connect(lambda request_id, choice: emitted.append((request_id, choice)))
+        banner.show()
+        banner.close()
+        self.assertEqual(emitted, [("request-3", "deny")])
+
     def test_resource_banner_names_exact_resource_scope_and_safe_choices(self):
         banner = class_source("app/gui/overlays.py", "ResourcePermissionBanner")
         for text in (
