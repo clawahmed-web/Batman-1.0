@@ -1,6 +1,6 @@
 # Current patch — P208.87
 
-Branch: `qa/p208-87-trusted-action-profile-context`, stacked on P208.86 / PR #328. Propagates the process-frozen stable assistant profile ID through action and plugin handlers. Model arguments and display names are not identity sources. Legacy handler signatures remain compatible. No OS adapters are connected. Ten focused regressions and Ubuntu/Windows CI added; local tests not run and exact-head CI pending. See `handoff/P208.87-trusted-action-profile-context.md`.
+Branch: `qa/p208-87-trusted-action-profile-context`, stacked on P208.86 / PR #328. Propagates the process-frozen stable assistant profile ID through action and plugin handlers. Model arguments and display names are not identity sources. Legacy handler signatures remain compatible. No OS adapters are connected. Ten focused regressions and Ubuntu/Windows CI are present. First exact-head PR run `51396861141`: Windows passed compileall + 10 P208.87 + 15 P208.84 tests; Ubuntu passed compileall + 10 P208.87 tests but exposed a POSIX test-fixture bug in inherited P208.84 test `test_noncanonical_persistent_identity_is_not_silently_normalized` (the `Path` constructor erased `/./`). The fixture now builds the noncanonical identity as raw text, and the workflow path filter now includes the P208.84 test. Correction commits: `c6d2a6690444d35632e47beaf731348c037030e9` and `fdc0161e39d05cd794312eb83d608119f1fcf5a7`. Await exact-head rerun before validation. See `handoff/P208.87-trusted-action-profile-context.md`.
 
 # P208.88 preflight — source audit findings (not implementation)
 
