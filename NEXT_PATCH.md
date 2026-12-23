@@ -1,6 +1,6 @@
 # Current patch — P208.86
 
-Branch: `qa/p208-86-resource-grant-manager`, stacked on P208.85 / PR #327. Adds a separate persistent OS-resource grant manager overlay and DEVICE ACCESS entry point. Lists exact assistant/resource/operation grants and revokes individually. Invalid/corrupt/stale-profile stores fail closed without rewrite. Exact-head CI pending; no production OS adapters are connected. See handoff/P208.86-resource-grant-manager.md.
+Branch: `qa/p208-86-resource-grant-manager`, stacked on P208.85 / PR #327. Adds a separate persistent OS-resource grant manager overlay and DEVICE ACCESS entry point. Lists exact assistant/resource/operation grants and revokes individually. Invalid/corrupt/stale-profile stores fail closed without rewrite. Latest test commit `9fdf7ddb81095f379b88ae184385149083d3fbf7`; exact-head CI run 51382433652 queued. No production OS adapters are connected. See handoff/P208.86-resource-grant-manager.md.
 
 # Next patch after P208.86
 
