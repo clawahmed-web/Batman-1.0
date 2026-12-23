@@ -173,13 +173,13 @@ class ProfileRemovalReviewQtHarnessTests(unittest.TestCase):
              patch("core.profile_removal_status.list_pending_profile_removals", side_effect=[self.inventory, self.inventory]) as scan, \
              patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), \
              patch.object(QMessageBox, "information"), \
-             patch.object(QMessageBox, "warning"), \
-             patch.object(QTimer, "singleShot", side_effect=lambda *_args: None):
+             patch.object(QMessageBox, "warning"):
             def interact(dialog):
                 self._select_first_row(dialog)
                 retry = dialog.findChild(QPushButton, "profileRemovalRetryButton")
                 self.assertTrue(retry.isEnabled())
-                retry.click()
+                with patch.object(QTimer, "singleShot", side_effect=lambda *_args: None):
+                    retry.click()
                 self.assertFalse(dialog.isVisible())
             self._run_dialog(interact)
         self.assertEqual(scan.call_count, 2)
@@ -195,8 +195,7 @@ class ProfileRemovalReviewQtHarnessTests(unittest.TestCase):
                    side_effect=[self.inventory, {"scan_problem": "", "items": [fresh]}]), \
              patch("core.profile_lifecycle.AssistantProfileLifecycle") as lifecycle, \
              patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), \
-             patch.object(QMessageBox, "warning") as warning, \
-             patch.object(QTimer, "singleShot", side_effect=lambda *_args: None):
+             patch.object(QMessageBox, "warning") as warning:
             def interact(dialog):
                 self._select_first_row(dialog)
                 retry = dialog.findChild(QPushButton, "profileRemovalRetryButton")
