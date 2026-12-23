@@ -150,7 +150,7 @@ def list_pending_profile_removals(
                 if (
                     os.path.normcase(str(quarantine.parent)) != os.path.normcase(str(avatar_root))
                     or not quarantine_pattern.fullmatch(quarantine.name)
-                    or quarantine.name.split("-", 3)[2] != profile_id
+                    or not quarantine.name.startswith(f".profile-removal-{profile_id}-")
                 ):
                     item["problem"] = "quarantine_path_outside_owned_root"
                     item["quarantine_status"] = "path_invalid"
