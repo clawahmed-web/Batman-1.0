@@ -12,7 +12,7 @@
 - Branch: `qa/p208-47-profile-memory-inventory`, stacked on P208.46 / PR #282.
 - Registers only `memory/profiles` and the legacy `memory/long_term.json` file. The full memory parent is deliberately excluded because task workspace and task-history SQLite are separately registered roots.
 - Inventory avoids migration-capable memory path helpers, does not create missing roots, and does not mutate stored memory.
-- Adds six focused tests and a extended P208.47 workflow covering P208.47 plus P208.46/P208.34/P208.33/P208.30 regressions.
+- Adds six focused tests and the inherited P208.47 workflow covering P208.47 plus P208.46/P208.34/P208.33/P208.30 regressions.
 - Source audit found `_trim_to_limit()` still removed oldest entries when the 200,000-character guard was exceeded; P208.48 addresses this separate retention gap.
 - Next: verified memory export, explicit review/delete, and quota admission after writer coverage is complete.
 
@@ -20,7 +20,7 @@
 - Branch: `qa/p208-46-profile-persona-avatar-inventory`, stacked on P208.45 / PR #281.
 - Registers the verified application `config` directory once as a usage-only root. Source-verified contents include assistant profile registry, saved Persona library, per-assistant avatar appearance settings, VRM models and accessory catalogs.
 - Adds a measured/not-created/unavailable summary to Manage Storage; one parent root prevents nested avatar/model files from being counted twice.
-- Adds five focused tests and a extended P208.47 workflow covering P208.46 plus P208.34/P208.33/P208.30 regressions.
+- Adds five focused tests and a dedicated workflow covering P208.46 plus P208.34/P208.33/P208.30 regressions.
 - No quota is assigned to this root and no writers are quota-gated yet. Storage totals remain partial until all other persistent categories and writers are audited.
 - Next: audit remaining persistent roots (memory, voice data, task artifacts, backups and any independent model/cache stores), then design per-writer quota admission with explicit fail-closed behavior.
 
@@ -636,7 +636,7 @@ P200 is not an automatic completion certificate. Do not start the Autonomous Sel
 - P179 / PR #194: profile-scoped memory viewer; stacked on P178.
 - P180 / PR #195: clipboard quick actions; stacked on P179.
 - P181 / PR #196: schema-driven Plugin Settings; stacked on P180.
-- P182 / PR #197: remote phone pairing accessibility; stacked on P181. Its invalid test assertion was corrected in commit `88242299fc1d8654fc02f2e2877d19c823429268`; extended P208.47 workflow is queued.
+- P182 / PR #197: remote phone pairing accessibility; stacked on P181. Its invalid test assertion was corrected in commit `88242299fc1d8654fc02f2e2877d19c823429268`; dedicated workflow is queued.
 - P183: lock-screen accessibility; branch `qa/p183-lock-screen-accessibility`, stacked on P182. See `handoff/P183.md`.
 - Preserve dependency order. Retarget each stacked branch only after its prerequisite merges, then validate the exact head.
 
@@ -789,7 +789,7 @@ P200 is not an automatic completion certificate. Do not start the Autonomous Sel
 
 ## Verified baseline — 22 December 2026
 - Main: P163 at `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`.
-- P164 is open as PR #175 at `2a6367a42ae6933a59383825216792b7d88577b5`; its extended P208.47 workflow passed, while several broad compatibility workflows were pending at the audit snapshot.
+- P164 is open as PR #175 at `2a6367a42ae6933a59383825216792b7d88577b5`; its dedicated workflow passed, while several broad compatibility workflows were pending at the audit snapshot.
 - P165 is active on `qa/p165-profile-registry-name-invariant`, based on P164. It adds a registry-level guard against duplicate assistant display names and regression tests.
 - P165 exact-head CI is pending. Preserve the P164 → P165 dependency order.
 - The approved roadmap is 200 patches; no fixed interface-only patch count is documented. User-facing interface acceptance is incomplete; Autonomous Self-Development Engine remains deferred.
