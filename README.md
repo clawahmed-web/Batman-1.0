@@ -1,3 +1,14 @@
+## Latest verified continuation — 22 December 2026
+- Integrated mainline: P173 / PR #188, merge `3897e717cb3512d610367d952af8e246619622f3`. The current main ref also contains a follow-up documentation cleanup commit; it does not integrate the later stacked work.
+- P174–P199 remain an ordered interface/accessibility PR stack; P200–P207 build profile-isolated interactive conversations and lifecycle controls.
+- P208 / PR #228 adds an explicit, opt-in local JSON session store; exact-head Ubuntu/Windows CI is pending.
+- P208.1 is active on `qa/p208-1-session-store-validation`, stacked directly on P208. It hardens schema-version, role, timestamp, session-ID and duplicate-ID validation. Exact-head CI is pending.
+- Do not merge P208.1 before P208 and its prerequisites. See `handoff/P208.md` and `handoff/P208.1.md`.
+- Manual Windows/Linux GUI, screen-reader, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
+---
+
 ## Current development continuation — 22 December 2026
 - Mainline: P173 / PR #188. P174–P199 remain an ordered, unmerged stack.
 - P200 adds isolated session storage; P201 adds session-scoped provider routing.
