@@ -28,7 +28,7 @@ from PyQt6.QtGui import (
     QPen, QPixmap, QRadialGradient, QShortcut,
 )
 from PyQt6.QtWidgets import (
-    QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
+    QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QInputDialog,
     QListWidget, QListWidgetItem, QMessageBox, QMainWindow, QPushButton, QScrollArea, QSizePolicy, QSplitter,
     QGraphicsScene, QGraphicsView, QGraphicsPixmapItem,
     QStackedWidget, QTextEdit, QVBoxLayout, QWidget, QProgressBar, QSlider,
@@ -2539,6 +2539,63 @@ class MemoryOverlay(_HudOverlay):
             cap.setFont(hud_font(7))
             cap.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
             self._lay.addWidget(cap)
+
+        quota_error = ""
+        quota_info = None
+        try:
+            from core.assistant_memory_quota import assistant_memory_quota_snapshot
+            quota_info = assistant_memory_quota_snapshot(profile.id, store)
+        except (OSError, ValueError, RuntimeError) as exc:
+            quota_error = str(exc)
+        if quota_info is not None:
+            used_mb = quota_info["used_bytes"] / (1024 ** 2)
+            quota_mb = quota_info["quota_bytes"] / (1024 ** 2)
+            remaining_mb = quota_info["remaining_bytes"] / (1024 ** 2)
+            state = " · WARNING: near quota" if quota_info["warning"] else ""
+            if quota_info["full"]:
+                state = " · FULL: new memory growth is blocked"
+            quota_label = QLabel(
+                f"MEMORY STORAGE · {used_mb:.2f} MB used / {quota_mb:.2f} MB quota · "
+                f"{remaining_mb:.2f} MB remaining{state}"
+            )
+            quota_label.setAccessibleName("Assistant memory quota usage")
+            quota_label.setAccessibleDescription(
+                "Shows measured storage used, configured quota, remaining capacity, and whether the quota warning or full threshold has been reached."
+            )
+            quota_label.setWordWrap(True)
+            quota_label.setFont(hud_font(7, QFont.Weight.Bold))
+            quota_label.setStyleSheet(
+                f"color: {C.RED if quota_info['full'] else C.ACC2 if quota_info['warning'] else C.TEXT_DIM}; "
+                "background: transparent;"
+            )
+            self._lay.addWidget(quota_label)
+        elif quota_error:
+            quota_label = QLabel("MEMORY QUOTA STATUS UNAVAILABLE — " + html.escape(quota_error))
+            quota_label.setAccessibleName("Assistant memory quota settings unavailable")
+            quota_label.setWordWrap(True)
+            quota_label.setFont(hud_font(7, QFont.Weight.Bold))
+            quota_label.setStyleSheet(f"color: {C.RED}; background: transparent;")
+            self._lay.addWidget(quota_label)
+
+        quota_btn = QPushButton("SET MEMORY QUOTA")
+        quota_btn.setAccessibleName("Set storage quota for this assistant memory")
+        quota_btn.setAccessibleDescription(
+            "Change only this assistant's memory storage ceiling in megabytes. Existing memory is never deleted or trimmed when the quota changes."
+        )
+        quota_btn.setFixedHeight(28)
+        quota_btn.setFont(hud_font(8, QFont.Weight.Bold))
+        quota_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        quota_btn.setStyleSheet(f"""
+            QPushButton {{ background: transparent; color: {C.ACC2};
+                border: 1px solid {C.BORDER}; border-radius: 3px; }}
+            QPushButton:hover {{ color: {C.TEXT}; border-color: {C.BORDER_B}; }}
+        """)
+        quota_btn.clicked.connect(
+            lambda: self._set_memory_quota(profile.id, profile.display_name,
+                                           quota_info["quota_bytes"] if quota_info else None)
+        )
+        self._lay.addWidget(quota_btn)
+
         if review_error:
             pass
         elif not rows and not sessions:
@@ -2684,6 +2741,29 @@ class MemoryOverlay(_HudOverlay):
         # hint is not final until then. Harmless when the first pass already
         # got it right: _settle is idempotent.
         QTimer.singleShot(0, lambda g=before: self._settle(g))
+
+    def _set_memory_quota(self, profile_id: str, display_name: str, current_bytes=None):
+        from core.assistant_memory_quota import set_assistant_memory_quota
+
+        current_mb = max(1, int((current_bytes or 10 * 1024 * 1024) / (1024 ** 2)))
+        value, accepted = QInputDialog.getInt(
+            self, f"{display_name} memory quota",
+            "Maximum memory storage for this assistant (MB):",
+            current_mb, 1, 102400, 1,
+        )
+        if not accepted:
+            return
+        try:
+            set_assistant_memory_quota(profile_id, value * 1024 * 1024)
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Memory quota was not changed", str(exc))
+            return
+        QMessageBox.information(
+            self, "Memory quota updated",
+            f"{display_name} now has a {value:,} MB memory quota. "
+            "Existing memory was not deleted, trimmed, or overwritten."
+        )
+        self._rebuild()
 
     def _export_memory(self, profile_id: str, display_name: str):
         from memory.memory_manager import memory_path_for_profile_readonly
