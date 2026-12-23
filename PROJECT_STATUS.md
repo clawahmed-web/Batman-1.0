@@ -1,3 +1,6 @@
+## P208.87 integration preflight finding
+The next file/folder adapter cannot safely be wired yet: `core.action_loader._CTX_KEYS` currently carries only player/speak/response/session_memory, and the primary Live runtime supplies no trusted assistant profile ID to action handlers. Independent assistant conversation windows are explicitly text-only and have no desktop tools. P208.87 must establish runtime-owned identity propagation (never model-supplied) and concurrency isolation before P208.88 connects file read/folder listing. See NEXT_PATCH.md.
+
 ## P208.86 — Persistent OS-resource grant manager
 - Branch: `qa/p208-86-resource-grant-manager`, stacked on P208.85 / PR #327.
 - Adds a dedicated DEVICE ACCESS panel to inspect persistent exact-resource file/folder read/list grants, showing assistant identity, operation and full canonical target.
