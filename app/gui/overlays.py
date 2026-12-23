@@ -2539,14 +2539,9 @@ class MemoryOverlay(_HudOverlay):
             cap.setFont(hud_font(7))
             cap.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
             self._lay.addWidget(cap)
-        cap.setAccessibleName("Memory storage and privacy summary")
-        cap.setAccessibleDescription("Reports the number of saved facts, their sort order and the local storage location for this assistant profile.")
-        cap.setWordWrap(True)
-        cap.setFont(hud_font(7))
-        cap.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
-        self._lay.addWidget(cap)
-
-        if not rows:
+        if review_error:
+            pass
+        elif not rows and not sessions:
             empty = QLabel("Nothing stored yet.")
             empty.setAccessibleName("No saved memory facts")
             empty.setAccessibleDescription("The active assistant profile has no saved memory facts.")
@@ -2558,7 +2553,7 @@ class MemoryOverlay(_HudOverlay):
             scroll.setAccessibleName("Saved memory facts")
             scroll.setAccessibleDescription("Scroll through saved facts for the active assistant. Each row includes its category, update date and a control to remove that fact.")
             scroll.setWidgetResizable(True)
-            scroll.setFixedHeight(min(420, 34 * len(rows) + 10))
+            scroll.setFixedHeight(min(420, 34 * (len(rows) + len(sessions)) + 30))
             scroll.setStyleSheet(
                 f"QScrollArea {{ border: 1px solid {C.BORDER}; border-radius: 3px; "
                 f"background: transparent; }}"
@@ -2609,8 +2604,6 @@ class MemoryOverlay(_HudOverlay):
                 holder.setLayout(line)
                 ilay.addWidget(holder)
 
-            ilay.addStretch()
-            scroll.setWidget(inner)
             if sessions:
                 session_title = QLabel("SESSION HISTORY")
                 session_title.setAccessibleName("Saved session summaries")
