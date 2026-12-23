@@ -1762,7 +1762,10 @@ class JarvisLive:
                 except MemoryWriteRejected as exc:
                     message = str(exc)
                     print(f"[Memory] Save refused: {message}")
-                    self.ui.write_log(message)
+                    try:
+                        self.ui.write_log(message)
+                    except Exception:
+                        pass
                     if not self.ui.muted:
                         self.ui.set_state("LISTENING")
                     return types.FunctionResponse(
