@@ -148,6 +148,21 @@ class ResourcePermissionBrokerTests(unittest.TestCase):
         self.assertTrue(completed.wait(2))
         self.assertEqual(self.shown, [])
 
+    def test_corrupt_persistent_store_denies_always_and_releases_caller(self):
+        self.manager._store_path.write_text("{broken", encoding="utf-8")
+        cancelled = threading.Event()
+        ran = threading.Event()
+        self.broker.request(
+            "jarvis", "file", "read", self.temp.name + "/corrupt.txt",
+            "Read corrupt-store target", "Persistent store is corrupt.",
+            run=ran.set, on_cancel=cancelled.set,
+        )
+        request_id = self.broker.pending_request_id()
+        self.assertTrue(self.broker.resolve(request_id, "always"))
+        self.assertTrue(cancelled.wait(1))
+        self.assertFalse(ran.is_set())
+        self.assertEqual(self.manager._store_path.read_text(encoding="utf-8"), "{broken")
+
     def test_unknown_or_stale_request_id_cannot_grant_access(self):
         target = self.temp.name + "/stale.txt"
         self.broker.request("jarvis", "file", "read", target, "Read stale",
