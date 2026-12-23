@@ -1724,105 +1724,105 @@ class MainWindow(QMainWindow):
                 f"Review classification: {item['review_status']}"
             )
 
-        retry_button = QPushButton("Retry verified cleanup…", dialog)\r
-        retry_button.setObjectName("profileRemovalRetryButton")\r
-        retry_button.setAccessibleName("Retry verified profile-removal cleanup after confirmation")\r
-        retry_button.setEnabled(False)\r
-\r
-        snapshot_keys = (\r
-            "profile_id", "journal_path", "journal_fingerprint", "journal_state", "quarantine_path",\r
+        retry_button = QPushButton("Retry verified cleanup…", dialog)
+        retry_button.setObjectName("profileRemovalRetryButton")
+        retry_button.setAccessibleName("Retry verified profile-removal cleanup after confirmation")
+        retry_button.setEnabled(False)
+
+        snapshot_keys = (
+            "profile_id", "journal_path", "journal_fingerprint", "journal_state", "quarantine_path",
             "archive_verified_count", "archive_missing_count", "archive_ambiguous_count",
-            "quarantine_status", "archive_evidence_status",\r
-            "archived_conversation_count", "registry_present",\r
-        )\r
-\r
-        def selected_snapshot(item):\r
-            return {key: item.get(key) for key in snapshot_keys}\r
-\r
-        def update_retry_availability(row, _column):\r
-            available = (\r
-                0 <= row < len(items)\r
-                and self._assistant_session_registry is not None\r
-                and self._assistant_session_store is not None\r
-                and recovery_retry_preflight(items[row], selected_snapshot(items[row]))["allowed"]\r
-            )\r
-            retry_button.setEnabled(available)\r
-\r
-        def retry_selected_cleanup():\r
-            row = table.currentRow()\r
-            if not 0 <= row < len(items):\r
-                QMessageBox.information(dialog, "Select a journal", "Select a pending-removal journal first.")\r
-                return\r
-            if self._assistant_session_registry is None or self._assistant_session_store is None:\r
-                QMessageBox.warning(dialog, "Recovery unavailable", "Open Conversations first so BATMAN can load the recovery stores.")\r
-                return\r
-            selected = items[row]\r
-            expected = selected_snapshot(selected)\r
-            initial_gate = recovery_retry_preflight(selected, expected)\r
-            if not initial_gate["allowed"]:\r
-                QMessageBox.information(dialog, "Manual review required", "This journal is not eligible for automatic recovery: " + initial_gate["reason"])\r
-                retry_button.setEnabled(False)\r
-                return\r
-            answer = QMessageBox.question(\r
-                dialog, "Confirm profile-removal recovery",\r
-                f"Retry committed cleanup for {selected['profile_id']}?\n\n"\r
-                "BATMAN will re-scan the journal and archive evidence before acting. " \r
-                "If cleanup fails, the recovery journal will be retained for another review. " \r
-                "This does not restore the removed assistant or delete archived conversations.",\r
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,\r
-                QMessageBox.StandardButton.No,\r
-            )\r
-            if answer != QMessageBox.StandardButton.Yes:\r
-                return\r
-            try:\r
-                fresh_profiles = initialize_profiles()\r
-                fresh_avatar_store = AvatarModelStore(allowed_profiles=fresh_profiles.keys())\r
-                fresh_archive_store = self._get_assistant_archive_store()\r
-                fresh_inventory = list_pending_profile_removals(\r
-                    profiles_path, fresh_avatar_store.root, fresh_profiles.keys(),\r
-                    archive_store=fresh_archive_store,\r
-                )\r
-                if fresh_inventory.get("scan_problem"):\r
-                    raise RuntimeError("The journal directory could not be safely re-scanned.")\r
-                fresh_item = next((\r
-                    value for value in fresh_inventory["items"]\r
-                    if value.get("profile_id") == selected["profile_id"]\r
-                ), None)\r
-                if fresh_item is None:\r
-                    raise RuntimeError("The selected recovery journal no longer exists.")\r
-                fresh_gate = recovery_retry_preflight(fresh_item, expected)\r
-                if not fresh_gate["allowed"]:\r
-                    raise RuntimeError("The review changed or is no longer eligible: " + fresh_gate["reason"])\r
-                lifecycle = AssistantProfileLifecycle(\r
-                    profiles_path=profiles_path,\r
-                    session_registry=self._assistant_session_registry,\r
-                    session_store=self._assistant_session_store,\r
-                    archive_store=fresh_archive_store,\r
-                    avatar_store=fresh_avatar_store,\r
-                )\r
-                if not lifecycle.recover_pending_cleanup(\r
-                    selected["profile_id"],\r
-                    expected_journal_fingerprint=fresh_item["journal_fingerprint"],\r
-                ):\r
-                    raise RuntimeError("The guarded recovery service found no pending cleanup to complete.")\r
-            except Exception as exc:\r
-                QMessageBox.warning(\r
-                    dialog, "Recovery not completed",\r
-                    f"{type(exc).__name__}: {exc}\n\n"\r
-                    "Reopen the review to inspect the current journal and quarantine state. " \r
-                    "BATMAN does not discard the recovery journal on a failed retry.",\r
-                )\r
-                retry_button.setEnabled(False)\r
-                return\r
-            dialog.accept()\r
-            QMessageBox.information(self, "Recovery completed", "The guarded cleanup completed and the recovery journal was finalized.")\r
-            QTimer.singleShot(0, self._open_profile_removal_review)\r
-\r
-        table.cellClicked.connect(update_retry_availability)\r
-        retry_button.clicked.connect(retry_selected_cleanup)\r
-        layout.addWidget(retry_button)\r
+            "quarantine_status", "archive_evidence_status",
+            "archived_conversation_count", "registry_present",
+        )
+
+        def selected_snapshot(item):
+            return {key: item.get(key) for key in snapshot_keys}
+
+        def update_retry_availability(row, _column):
+            available = (
+                0 <= row < len(items)
+                and self._assistant_session_registry is not None
+                and self._assistant_session_store is not None
+                and recovery_retry_preflight(items[row], selected_snapshot(items[row]))["allowed"]
+            )
+            retry_button.setEnabled(available)
+
+        def retry_selected_cleanup():
+            row = table.currentRow()
+            if not 0 <= row < len(items):
+                QMessageBox.information(dialog, "Select a journal", "Select a pending-removal journal first.")
+                return
+            if self._assistant_session_registry is None or self._assistant_session_store is None:
+                QMessageBox.warning(dialog, "Recovery unavailable", "Open Conversations first so BATMAN can load the recovery stores.")
+                return
+            selected = items[row]
+            expected = selected_snapshot(selected)
+            initial_gate = recovery_retry_preflight(selected, expected)
+            if not initial_gate["allowed"]:
+                QMessageBox.information(dialog, "Manual review required", "This journal is not eligible for automatic recovery: " + initial_gate["reason"])
+                retry_button.setEnabled(False)
+                return
+            answer = QMessageBox.question(
+                dialog, "Confirm profile-removal recovery",
+                f"Retry committed cleanup for {selected['profile_id']}?\n\n"
+                "BATMAN will re-scan the journal and archive evidence before acting. " 
+                "If cleanup fails, the recovery journal will be retained for another review. " 
+                "This does not restore the removed assistant or delete archived conversations.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            try:
+                fresh_profiles = initialize_profiles()
+                fresh_avatar_store = AvatarModelStore(allowed_profiles=fresh_profiles.keys())
+                fresh_archive_store = self._get_assistant_archive_store()
+                fresh_inventory = list_pending_profile_removals(
+                    profiles_path, fresh_avatar_store.root, fresh_profiles.keys(),
+                    archive_store=fresh_archive_store,
+                )
+                if fresh_inventory.get("scan_problem"):
+                    raise RuntimeError("The journal directory could not be safely re-scanned.")
+                fresh_item = next((
+                    value for value in fresh_inventory["items"]
+                    if value.get("profile_id") == selected["profile_id"]
+                ), None)
+                if fresh_item is None:
+                    raise RuntimeError("The selected recovery journal no longer exists.")
+                fresh_gate = recovery_retry_preflight(fresh_item, expected)
+                if not fresh_gate["allowed"]:
+                    raise RuntimeError("The review changed or is no longer eligible: " + fresh_gate["reason"])
+                lifecycle = AssistantProfileLifecycle(
+                    profiles_path=profiles_path,
+                    session_registry=self._assistant_session_registry,
+                    session_store=self._assistant_session_store,
+                    archive_store=fresh_archive_store,
+                    avatar_store=fresh_avatar_store,
+                )
+                if not lifecycle.recover_pending_cleanup(
+                    selected["profile_id"],
+                    expected_journal_fingerprint=fresh_item["journal_fingerprint"],
+                ):
+                    raise RuntimeError("The guarded recovery service found no pending cleanup to complete.")
+            except Exception as exc:
+                QMessageBox.warning(
+                    dialog, "Recovery not completed",
+                    f"{type(exc).__name__}: {exc}\n\n"
+                    "Reopen the review to inspect the current journal and quarantine state. " 
+                    "BATMAN does not discard the recovery journal on a failed retry.",
+                )
+                retry_button.setEnabled(False)
+                return
+            dialog.accept()
+            QMessageBox.information(self, "Recovery completed", "The guarded cleanup completed and the recovery journal was finalized.")
+            QTimer.singleShot(0, self._open_profile_removal_review)
+
+        table.cellClicked.connect(update_retry_availability)
+        retry_button.clicked.connect(retry_selected_cleanup)
         table.cellClicked.connect(show_details)
         layout.addWidget(table)
+        layout.addWidget(retry_button)
         layout.addWidget(details)
         if not items and not inventory["scan_problem"]:
             empty = QLabel("No pending assistant profile-removal journals were found.")
