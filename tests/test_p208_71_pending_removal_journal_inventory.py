@@ -36,7 +36,7 @@ class PendingRemovalJournalInventoryTests(unittest.TestCase):
         return list_pending_profile_removals(self.profiles, self.avatars, registered)
 
     def test_committed_journal_and_existing_quarantine_are_reported_read_only(self):
-        quarantine = self.avatars / f".profile-removal-custom-{"a" * 32}.pending"
+        quarantine = self.avatars / ".profile-removal-custom-" + ("a" * 32) + ".pending"
         quarantine.mkdir()
         self.write(quarantine=quarantine)
         before = self.journal.read_bytes()
