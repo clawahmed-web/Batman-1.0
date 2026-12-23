@@ -1,5 +1,15 @@
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
+## P208.61 — Retained VRM archive review UI
+- Branch: `qa/p208-61-vrm-archive-review-ui`, stacked on P208.60 / PR #296. Draft and unmerged.
+- Extends the existing Assistant Asset Review dialog with `REVIEW RETAINED AVATAR BACKUPS`.
+- The picker shows original profile ID, whether the assistant is active or removed, backup ID, byte size, and integrity hash.
+- Removed-assistant backups can be exported as ownership-preserving ZIP packages. The source archive remains unchanged and export requires explicit Yes confirmation (default No).
+- Restore is offered only when the original assistant ID is active. It requires a separate Yes confirmation (default No) and uses the P208.60 same-owner restore API; there is no cross-assistant reassignment.
+- No permanent-delete action is exposed.
+- Adds two source-level UI wiring regressions and extends Ubuntu/Windows CI. Exact-head CI is pending; compileall and P208.58–P208.60 suites will also run. No local execution or owner-device GUI acceptance is claimed.
+- Next: P208.62 should add Qt offscreen interaction tests for selection, cancel paths, export errors, and restore confirmation, then verify the dialog on the owner device. Do not add permanent deletion.
+
 ## P208.60 — Independent retained VRM archive inventory and export
 - Branch: `qa/p208-60-independent-vrm-archive-export`, stacked on P208.59 / PR #295. Draft and unmerged.
 - Adds `core.avatar_backup_archive` to enumerate integrity-checked backups under `.backups/<original_profile_id>/<backup_id>`, including backups whose assistant no longer exists in the active profile registry.
