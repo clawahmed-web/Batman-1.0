@@ -1,4 +1,5 @@
 """P208.77 recovery retry and evidence-retention contract tests."""
+import hashlib
 import json
 import tempfile
 import unittest
@@ -84,6 +85,21 @@ class ProfileRemovalRecoveryRetryContractTests(unittest.TestCase):
 
     def write_record(self):
         self.journal.write_text(json.dumps(self.record), encoding="utf-8")
+
+
+    def test_confirmed_journal_fingerprint_mismatch_blocks_cleanup(self):
+        confirmed = hashlib.sha256(
+            json.dumps(self.record, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        ).hexdigest()
+        self.record["display_name"] = "Changed after confirmation"
+        self.write_record()
+        with self.assertRaisesRegex(RuntimeError, "changed after the review confirmation"):
+            self.service.recover_pending_cleanup(
+                "custom_one", expected_journal_fingerprint=confirmed
+            )
+        self.assertTrue(self.journal.is_file())
+        self.assertTrue(self.quarantine.is_dir())
+        self.assertEqual((self.quarantine / "avatar.vrm").read_bytes(), b"staged-avatar")
 
     def test_unsupported_platform_repeated_attempts_preserve_all_recovery_evidence(self):
         with patch.object(lifecycle.shutil.rmtree, "avoids_symlink_attacks", False, create=True):
