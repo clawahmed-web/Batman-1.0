@@ -120,20 +120,29 @@ class ResourceCapabilityManager:
                 or data.get("version") != STORE_VERSION or not isinstance(data.get("grants"), list)):
             raise ValueError("Resource capability store has an unsupported format")
         grants = []
-        for row in data["grants"]:
+        for index, row in enumerate(data["grants"]):
+            # Never silently discard an invalid row and then rewrite the
+            # remaining subset: that would make a later approval/revocation
+            # destructively overwrite a store whose contents need review.
             if not isinstance(row, dict):
-                continue
+                raise ValueError(f"Resource capability store contains an invalid grant at index {index}")
             try:
                 profile = self._profile(row.get("profile"))
                 resource_type = row.get("resource_type")
                 operation = row.get("operation")
                 if resource_type not in _OPERATIONS or operation not in _OPERATIONS[resource_type]:
-                    continue
+                    raise ValueError("unsupported resource operation")
                 if (resource_type, operation) not in _PERSISTENT:
-                    continue
-                identity = _resource_identity(resource_type, row.get("resource_id"))
-            except (ValueError, TypeError):
-                continue
+                    raise ValueError("non-persistent operation in persistent store")
+                raw_identity = row.get("resource_id")
+                identity = _resource_identity(resource_type, raw_identity)
+                if identity != raw_identity:
+                    raise ValueError("non-canonical resource identity")
+            except (ValueError, TypeError) as exc:
+                raise ValueError(
+                    f"Resource capability store contains an invalid grant at index {index}; "
+                    "persistent access and mutation are disabled"
+                ) from exc
             grants.append({
                 "profile": profile,
                 "resource_type": resource_type,
