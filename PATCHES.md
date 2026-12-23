@@ -1,3 +1,7 @@
+## P208.70 status update — 23 December 2026
+
+P208.70 adds read-only classification of interrupted profile removal and accurate UI messaging for committed removal, retained profile, rollback-incomplete and cleanup-pending states. No automatic journal replay or cleanup is introduced. Branch: `qa/p208-70-profile-removal-ui-status`, stacked on P208.69 / PR #305. Exact-head CI is pending; owner-device GUI acceptance is not claimed.
+
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
 ## P208.69 — Profile removal transition failure integration
