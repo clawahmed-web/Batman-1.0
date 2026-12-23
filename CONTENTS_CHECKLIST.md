@@ -132,3 +132,27 @@ Run 50256907288 built the native ZIP after 38/38 tests three times. The clean ru
 ## A02 additional appearance check
 
 See [the A02 follow-up](handoff/A02.md). Windows will check the existing LOOK and FACE controls in three colours. This only extends the capture harness and adds no avatar code. Local regressions passed 38/38 on three passes. Track A03 launch evidence separately.
+
+
+## 23 December 2026 — P208.81–P208.83 continuation assets
+
+These additions are on the active stacked development branch `qa/p208-83-parallel-assistant-conversations`, not yet merged to `main`. Compare Git blob SHA-1 values against the branch before importing. The P208.81–P208.83 patches modify tests, GitHub Actions workflows and handoff/documentation only; no production runtime files were changed, so no ZIP installer was generated.
+
+| Verified | Path | Git blob SHA-1 |
+|---|---|---|
+| YES | `tests/test_p208_81_recovery_review_qt_harness.py` | `b96f1d3d931ef9f42014595730c0d9846a5c454f` |
+| YES | `tests/test_p208_82_conversations_temp_root_integration.py` | `22aff985753eba0660441a125b1ca4cba672b5ba` |
+| YES | `tests/test_p208_83_parallel_assistant_conversations.py` | `6f29013b67b518fe60b97301252d26a83de08160` |
+| YES | `.github/workflows/p208-81-recovery-review-qt-harness.yml` | `664090995965a6d1b56722357d56ebf750f57fda` |
+| YES | `.github/workflows/p208-82-conversations-temp-root-integration.yml` | `2f37cba01e5b490e33b75af259b869fbe47ba1c0` |
+| YES | `.github/workflows/p208-83-parallel-assistant-conversations.yml` | `d40e291e0dea98e4d81f524a033ccc243d07e3ca` |
+| YES | `handoff/P208.81-recovery-review-qt-harness.md` | `11c4a0e7974912b259ce18a741ef332f0e27bf53` |
+| YES | `handoff/P208.82-conversations-temp-root-integration.md` | `4a0357a02b360e634b4518273b126ccaf6ec9fb7` |
+| YES | `handoff/P208.82-ci-correction.md` | `cfef571722f4b289b82de81828df2b3f0bbd9d0e` |
+| YES | `handoff/P208.83-parallel-assistant-conversations.md` | `40f74d8e8f3c62e2869fef399bd3e1df2f0d4447` |
+
+### Exact CI evidence
+- P208.81: current branch-head run 51364246973 and inherited P208.58–P208.69 run 51364246547 passed Ubuntu and Windows.
+- P208.82: corrected implementation/workflow commit `5a26d5a0fb476bf781fdcae8f6c57bfac3e38094`, run 51365381640, passed Ubuntu and Windows. Missing test-only `psutil` dependency was corrected and documented.
+- P208.83: corrected code/test commit `21126373f4e92bc04ff883b8e365182e1c2a3eca`, run 51366755580, passed Ubuntu and Windows. Initial test assertion error was corrected and documented.
+- CI is automated Qt/store/provider-boundary testing; full MainWindow startup, live external provider, Windows owner-device, screen-reader and end-user acceptance remain separate.
