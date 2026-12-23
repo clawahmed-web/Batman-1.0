@@ -36,11 +36,11 @@
 - Adds explicit export for exactly one saved Persona as versioned `batman.saved-persona.v1` JSON, using the Persona domain API and a strict field allowlist.
 - Adds export for exactly one assistant's VRM model through `AvatarModelStore`; validates VRM bytes, profile ownership, metadata size and SHA-256 before publishing.
 - Both actions require an absolute path in an existing folder, correct extension, no symlink components, destination outside managed config storage, and atomic no-replace publication. Existing files are never overwritten; originals remain in place.
-- Assistant Asset Review exposes two domain-scoped export actions. Generic profile/config/credential/appearance/accessory export, move, delete and import remain unavailable.
+- Assistant Asset Review exposes two domain-scoped export actions. Generic profile/config/credential/appearance/accessory export, move and delete remain unavailable. Persona import is implemented separately in P208.55; VRM import remains deferred.
 - Adds 20 focused tests covering schema, identifiers, owner checks, integrity, malformed VRM, symlinks, no-overwrite, managed-root boundaries and UI wiring.
 - Dedicated Ubuntu/Windows workflow compiles app/tests and runs P208.54 plus P208.53/P208.46/P208.47 regressions. An earlier 16-test P208.54 run passed on both operating systems; expanded 20-test exact-head run is pending.
 - No Windows owner-device GUI or user acceptance is claimed.
-- Next: after exact-head validation, design a separate, reversible import/restore patch with provenance and conflict handling. Do not add generic delete or move actions.
+- Next: design a separate transactional VRM import/restore flow with backup and rollback. Do not add generic delete or move actions.
 
 ## Latest continuation — P208.3 (22 December 2026)
 - P208.3 adds a validated last-known-good backup for each assistant's local conversation snapshot. A damaged primary snapshot can fall back to the previous validated snapshot; the UI explicitly warns that the newest changes may be missing.
