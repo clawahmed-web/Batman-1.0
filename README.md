@@ -1,3 +1,9 @@
+## P208.86 — Resource Permission Manager
+- Branch: `qa/p208-86-resource-permission-manager`, stacked on P208.85 / PR #327.
+- Adds a distinct `RESOURCE ACCESS` entry and a scrollable manager for persistent exact-resource grants, showing assistant, resource type, operation and canonical identity with per-grant revoke controls.
+- One-time approvals remain ephemeral and are not listed. Corrupt or stale-profile grant stores show an error and are not rewritten. Store parsing now fails closed on invalid/stale rows instead of silently discarding them.
+- Real offscreen Qt tests and Ubuntu/Windows CI are pending. No file/folder/link/phone-app adapter is connected yet. See handoff/P208.86-resource-permission-manager.md.
+
 ## P208.85 — OS-resource permission request broker and UI
 - Branch: `qa/p208-85-resource-permission-ui`, stacked on P208.84 / PR #326.
 - Adds a FIFO exact-request broker with one visible prompt, 90-second expiry, 32-request cap, cancellation, stale-ID protection, no-UI default-deny and execution-time re-authorization.
