@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import stat
 import tempfile
 from contextlib import nullcontext
 from pathlib import Path
@@ -134,6 +135,39 @@ def assistant_memory_quota_snapshot(
         memory_path = memory_path_for_profile_readonly(profile_id)
     path = Path(memory_path).expanduser().absolute()
     quota, warning_ratio = _quota_for(profile_id, Path(settings_path) if settings_path is not None else None)
+    # A legacy JARVIS store can still be exposed at memory/long_term.json
+    # until the first write migrates it. Never scan the shared memory parent:
+    # that would charge other assistants and unrelated task data to JARVIS.
+    if path.name == "long_term.json" and path.parent.name != profile_id:
+        absolute = Path(os.path.abspath(path))
+        current = Path(absolute.anchor)
+        for part in absolute.parts[1:]:
+            current = current / part
+            try:
+                info = current.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError as exc:
+                raise AssistantMemoryQuotaError("Legacy assistant memory cannot be inspected safely") from exc
+            if stat.S_ISLNK(info.st_mode):
+                raise AssistantMemoryQuotaError("Legacy assistant memory cannot traverse symbolic links")
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            used = 0
+        except OSError as exc:
+            raise AssistantMemoryQuotaError("Legacy assistant memory cannot be measured safely") from exc
+        else:
+            if not stat.S_ISREG(info.st_mode):
+                raise AssistantMemoryQuotaError("Legacy assistant memory must be a regular file")
+            used = max(0, info.st_size)
+        ratio = used / quota
+        return {
+            "profile_id": profile_id, "used_bytes": used, "quota_bytes": quota,
+            "remaining_bytes": max(0, quota - used), "usage_ratio": ratio,
+            "warning": ratio >= warning_ratio, "full": used >= quota,
+        }
+
     manager = StorageQuotaManager(path.parent, quota, warning_ratio=warning_ratio)
     usage = manager.snapshot()
     return {
