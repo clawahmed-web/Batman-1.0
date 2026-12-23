@@ -146,7 +146,8 @@ class ResourcePermissionBroker:
             )
             self._pending[request_id] = item
         self._present_next()
-        return "approval_pending"
+        return ("approval_pending" if self.request_state(request_id) != "none"
+                else "denied_ui_failure")
 
     def _present_next(self) -> None:
         while True:
