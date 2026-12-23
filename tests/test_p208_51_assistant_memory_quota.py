@@ -42,6 +42,18 @@ class AssistantMemoryQuotaTests(unittest.TestCase):
             quota.DEFAULT_QUOTA_BYTES,
         )
 
+    def test_legacy_jarvis_snapshot_does_not_count_other_profiles(self):
+        legacy = self.root / "memory" / "long_term.json"
+        other = self.root / "memory" / "profiles" / "alfred" / "long_term.json"
+        legacy.parent.mkdir(parents=True)
+        other.parent.mkdir(parents=True)
+        legacy.write_bytes(b"jarvis")
+        other.write_bytes(b"x" * 5000)
+        quota.set_assistant_memory_quota("jarvis", 100)
+        snapshot = quota.assistant_memory_quota_snapshot("jarvis", legacy)
+        self.assertEqual(snapshot["used_bytes"], len(b"jarvis"))
+        self.assertEqual(snapshot["remaining_bytes"], 94)
+
     def test_snapshot_reports_used_remaining_and_warning_threshold(self):
         self.memory.parent.mkdir(parents=True)
         self.memory.write_bytes(b"x" * 86)
