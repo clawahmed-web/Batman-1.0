@@ -22,7 +22,7 @@
 - The interface is not declared complete. The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
 
 ## P208.55 — safe saved Persona import and restore
-- P208.55 is active on `qa/p208-55-persona-import-restore` / PR #291, stacked on P208.54 / PR #290. It restores one versioned Persona export without overwriting existing records, preserving stable identity and source-preset provenance. Exact PR-head `c2d49c9060a0b9e8a2cb0a4100dcbf3a9d6d2b6b` passed P208.55 (51303375095), P208.54 (51303374961) and P208.53 (51303375115) PR workflows; the P208.55 push workflow also passed 18 focused tests plus P089/P208.54/P208.53 regressions on Ubuntu and Windows (51303239236). No owner-device GUI acceptance is claimed.
+- Branch: `qa/p208-55-persona-import-restore`, stacked on P208.54 / PR #290; PR #291 remains draft and unmerged.
 - Adds strict import of the versioned `batman.saved-persona.v1` JSON emitted by P208.54. Preserves the stable Persona ID and source-preset provenance.
 - The domain API rejects duplicate IDs/names and full libraries before writing; no existing Persona is overwritten. Optional ID/name overrides must be explicit.
 - Rejects duplicate JSON keys, unsupported schemas, unknown fields, malformed data, invalid IDs/provenance, oversized files, non-regular files and symlinked paths.
