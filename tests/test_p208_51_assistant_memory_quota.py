@@ -33,6 +33,15 @@ class AssistantMemoryQuotaTests(unittest.TestCase):
         self.assertFalse(self.settings.exists())
         self.assertFalse(self.memory.exists())
 
+    def test_memory_symlink_is_rejected_before_quota_admission(self):
+        target = self.root / "outside-memory.json"
+        target.write_text('{"notes": {}}', encoding="utf-8")
+        self.memory.parent.mkdir(parents=True)
+        self.memory.symlink_to(target)
+        with self.assertRaises(quota.AssistantMemoryQuotaError):
+            quota.reserve_assistant_memory_write("jarvis", self.memory, 100)
+        self.assertEqual(target.read_text(encoding="utf-8"), '{"notes": {}}')
+
     def test_quota_is_independent_per_assistant(self):
         quota.set_assistant_memory_quota("jarvis", 2048)
         self.assertEqual(quota.assistant_memory_quota_snapshot("jarvis", self.memory)["quota_bytes"], 2048)
