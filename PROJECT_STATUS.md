@@ -1,3 +1,6 @@
+## Current continuation — P208.72
+Branch: `qa/p208-72-archive-evidence-review`, stacked on P208.71 / PR #307. Read-only archive evidence cross-check implemented. The review reports schema/identity matches, missing, ambiguous, unreadable and not-initialized states; incomplete evidence blocks a clean committed-review classification. Six focused tests and Ubuntu/Windows CI added; exact-head checks pending. No owner-device GUI acceptance claimed. See `handoff/P208.72-archive-evidence.md`.
+
 ## Current continuation — P208.71
 
 Branch: `qa/p208-71-removal-journal-review`, stacked on P208.70 / PR #306. Read-only pending-removal journal scanner and accessible desktop review dialog implemented. Includes safe journal/quarantine validation and explicit manual-review classification; no automatic recovery or cleanup. Focused Ubuntu/Windows CI pending. Next: P208.72 archive-evidence cross-check.
