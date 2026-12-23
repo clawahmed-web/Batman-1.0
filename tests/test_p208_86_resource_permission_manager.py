@@ -80,7 +80,7 @@ class ResourcePermissionManagerUiTests(unittest.TestCase):
         source = (Path(__file__).resolve().parents[1] / "app/gui/window.py").read_text(
             encoding="utf-8"
         )
-        self.assertIn('QPushButton("RESOURCE ACCESS")', source)
+        self.assertIn('QPushButton("DEVICE ACCESS")', source)
         self.assertIn("resourcePermissionManagerButton", source)
         self.assertIn("def _open_resource_permission_manager", source)
         self.assertIn("ResourcePermissionManagerOverlay(parent=cw)", source)
