@@ -2606,3 +2606,4 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Next: P208.81 adds an offscreen Qt interaction harness and temporary-root application initialization tests.
 - The P208.85 resource request broker is now hardened with cancellable 90-second timers; expiry automatically denies/hides the prompt and advances the queue. See P208.86 handoff.
 - P208.86 validation now includes PyQt6 Persona Library and Avatar Studio UI/archive integration suites, including cases skipped by the earlier no-Qt P208.57 workflow.\n
+- P208.85/P208.86 resource grant storage now rejects stale/malformed rows and non-canonical identities without rewriting original bytes; see P208.85 and P208.86 handoffs.
