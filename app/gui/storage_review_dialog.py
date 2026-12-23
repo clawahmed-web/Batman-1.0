@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import html
 import os
 import stat
 from pathlib import Path
@@ -16,20 +17,6 @@ from core.assistant_session_store import AssistantSessionStore
 from core.conversation_archive import ConversationArchiveStore
 from core.storage_export import build_export_filename
 from core.storage_item_transfer import StorageItemTransferService
-from core.storage_quota import StorageQuotaManager
-from core.task_storage_roots import (
-    build_desktop_task_storage_roots,
-    format_task_storage_inventory,
-)
-from core.profile_storage_roots import (
-    build_profile_persona_avatar_roots,
-    format_profile_storage_inventory,
-)
-from core.assistant_memory_roots import (
-    build_assistant_memory_roots,
-    format_assistant_memory_inventory,
-)
-from core.unified_storage_inventory import UnifiedStorageInventoryService
 
 
 class StorageReviewDialog(QDialog):
@@ -147,71 +134,25 @@ class StorageReviewDialog(QDialog):
         return 2 * len(json.dumps(row, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
     def _refresh_usage(self) -> None:
-        rows = []
-        for label, root, quota in (
-            ("Conversations", self._settings.conversation_root, self._settings.conversation_quota_bytes),
-            ("Archive", self._settings.archive_root, self._settings.archive_quota_bytes),
-            ("Backups", self._settings.backup_root, self._settings.backup_quota_bytes),
-        ):
-            if not root:
-                rows.append(label + ": not configured")
-                continue
-            effective_quota = quota or self._settings.conversation_quota_bytes
-            try:
-                manager = StorageQuotaManager(
-                    root, effective_quota, warning_ratio=self._settings.warning_ratio
-                )
-                # Usage and category details must describe the same filesystem
-                # scan. Two independent scans can disagree while files are being
-                # written, producing a misleading quota breakdown.
-                audit = manager.audit()
-                usage = audit.usage
-                state = " · FULL" if usage.full else " · WARNING" if usage.warning else ""
-                detail = ", ".join(
-                    f"{name} {size / (1024 ** 2):.1f} MB"
-                    for name, size in audit.category_bytes[:4]
-                )
-                reserved = (
-                    f" · {usage.reserved_bytes / (1024 ** 2):.1f} MB reserved"
-                    if usage.reserved_bytes else ""
-                )
-                rows.append(
-                    f"{label}: {usage.used_bytes / (1024 ** 3):.2f} / "
-                    f"{usage.quota_bytes / (1024 ** 3):.2f} GB · "
-                    f"{usage.remaining_bytes / (1024 ** 3):.2f} GB left"
-                    f" · {audit.entry_count} item(s){reserved}{state}"
-                    + (f" · By folder: {detail}" if detail else "")
-                )
-            except (OSError, ValueError, RuntimeError):
-                rows.append(label + ": usage unavailable — scan incomplete or path inaccessible")
-        # Task stores and assistant identity/configuration stores are outside
-        # the three user-configured Library roots. Include them as separate,
-        # usage-only categories; never infer a quota or auto-cleanup policy.
         try:
-            task_inventory = UnifiedStorageInventoryService(
-                build_desktop_task_storage_roots()
-            ).scan()
-            rows.extend(format_task_storage_inventory(task_inventory))
-        except (OSError, ValueError, RuntimeError):
-            rows.append("Task storage: usage unavailable — inventory needs review")
-        try:
-            profile_inventory = UnifiedStorageInventoryService(
-                build_profile_persona_avatar_roots()
-            ).scan()
-            rows.extend(format_profile_storage_inventory(profile_inventory))
-        except (OSError, ValueError, RuntimeError):
-            rows.append(
-                "Assistant profiles, Personas and avatar assets: "
-                "usage unavailable — inventory needs review"
+            from core.storage_review_audit import (
+                format_storage_review_roots,
+                format_storage_review_total,
+                scan_storage_review_inventory,
             )
-        try:
-            memory_inventory = UnifiedStorageInventoryService(
-                build_assistant_memory_roots()
-            ).scan()
-            rows.extend(format_assistant_memory_inventory(memory_inventory))
-        except (OSError, ValueError, RuntimeError):
-            rows.append("Assistant memory: usage unavailable — inventory needs review")
-        self._usage.setText("   |   ".join(rows))
+            inventory = scan_storage_review_inventory(self._settings)
+            rows = [format_storage_review_total(inventory)]
+            rows.extend(format_storage_review_roots(inventory))
+        except (OSError, ValueError, RuntimeError) as exc:
+            # A failed global overlap/safety check must not be presented as a
+            # complete total. Keep the failure visible rather than summing
+            # independently scanned roots that might overlap.
+            rows = [
+                "UNIFIED STORAGE AUDIT UNAVAILABLE — "
+                + html.escape(str(exc))
+                + ". No combined total is being reported."
+            ]
+        self._usage.setText("\n".join(rows))
 
     def refresh(self) -> None:
         self._list.clear()
