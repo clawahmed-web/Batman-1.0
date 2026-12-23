@@ -6,36 +6,8 @@ import os
 import stat
 from pathlib import Path
 
-
-def _directory_chain_snapshot(path: Path):
-    """Return stable identities for every existing directory ancestor.
-
-    None means an unsafe/unreadable component. A tuple is a safe snapshot;
-    an empty suffix means the requested directory or an ancestor is absent.
-    """
-    absolute = Path(os.path.abspath(path))
-    chain = [*reversed(absolute.parents), absolute]
-    snapshot = []
-    for component in chain:
-        try:
-            info = component.lstat()
-        except FileNotFoundError:
-            snapshot.append(("missing", os.path.normcase(str(component))))
-            break
-        except OSError:
-            return None
-        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
-            return None
-        snapshot.append((
-            os.path.normcase(str(component)),
-            info.st_dev,
-            info.st_ino,
-        ))
-    return tuple(snapshot)
-
-
-def _directory_chain_unchanged(path: Path, expected) -> bool:
-    return expected is not None and _directory_chain_snapshot(path) == expected
+from core.path_safety import directory_chain_snapshot as _directory_chain_snapshot
+from core.path_safety import directory_chain_unchanged as _directory_chain_unchanged
 
 
 def inspect_profile_removal(profile_exists: bool, journal_path: Path) -> dict:
