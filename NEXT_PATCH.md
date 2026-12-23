@@ -1,3 +1,7 @@
+# Next patch after P208.71
+
+P208.72: strengthen journal review evidence by cross-checking archived conversation IDs against the actual archive store and reporting verified/missing/ambiguous archive counts without changing archives. Keep this optional when the archive store is not initialized; never claim completeness from journal metadata alone. Add tamper, missing archive, duplicate ID, profile isolation, and unreadable archive tests. No recovery or cleanup actions.
+
 # Next patch after P208.70
 
 Continue with P208.71: add an explicit, read-only operator review surface for retained profile-removal journals. It must show profile ID, registry presence, validated journal state, quarantine path and archived-conversation evidence. No automatic recovery or cleanup; any future resolution action must be separately confirmed and transaction-scoped. First inspect P208.70 exact-head CI and the full unmerged PR stack.
