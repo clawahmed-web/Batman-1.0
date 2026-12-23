@@ -1,6 +1,6 @@
 # Current patch — P208.84
 
-Branch: `qa/p208-84-resource-capability-policy`, stacked on P208.83 / PR #320. Added a separate default-deny OS-resource capability policy core. CI pending; see handoff/P208.84-resource-capability-policy.md.
+Branch: `qa/p208-84-resource-capability-policy`, stacked on P208.83 / PR #320. Added a separate default-deny OS-resource capability policy core. Exact code/test commit `8b2bb44ce8b5a66157a6633ccc35890376db740a` passed Ubuntu and Windows in run 51374861192: compileall and 43 tests per platform (12 P208.84, 15 P030, 6 P031, 4 P178, 6 P197). See handoff/P208.84-resource-capability-policy.md.
 
 # Next patch after P208.84
 
