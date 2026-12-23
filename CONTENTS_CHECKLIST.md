@@ -18,7 +18,7 @@ Branch `qa/p208-87-trusted-action-profile-context`, Draft PR #330, stacked on P2
 | YES | `PROJECT_STATUS.md` | `6d985e3c3ccf08afab2247e4c533b8d462dbcbd6` |
 | YES | `handoff/IMPORT-VERIFICATION.md` | `6215c1b1b1c8bdf02b5ffeec153d91e9b1fe84f9` |
 
-Exact tested code head: `03e3cc18d7d448d55de47c7013f9d6e5edb266a6`. Push run 51389751440 and PR run 51389806497 are queued; no test success is claimed. Owner-device Windows GUI acceptance remains open. See [P208.87 handoff](handoff/P208.87-trusted-action-profile-context.md).
+Exact tested code head: `036a1f351ae8fbe933f70298cb3dd774bef2bd02`. Push run 51389751440 and PR run 51389806497 are queued; no test success is claimed. Owner-device Windows GUI acceptance remains open. See [P208.87 handoff](handoff/P208.87-trusted-action-profile-context.md).
 
 # BATMAN 1.0 — Contents and acceptance checklist
 
