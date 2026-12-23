@@ -1,3 +1,6 @@
+## P208.74 — Deterministic profile-removal path race tests
+Added deterministic injected changes at journal and avatar path-chain checkpoints, including a parent-directory symlink swap between journal lstat and open. Confirms opened-file identity mismatch blocks fdopen/JSON decoding, review classification fails closed, and journal/quarantine data remains unchanged. Ubuntu/Windows regression workflow added; CI pending.
+
 ## P208.73 — Complete profile-removal path-chain validation
 Added portable ancestor-chain snapshots for journal and avatar roots, rejecting symlink/non-directory ancestors and detecting identity changes during read-only inventory. Missing path suffixes are pinned in the snapshot. Six focused regression tests and Ubuntu/Windows CI added; exact-head validation pending. No recovery or data mutation.
 
