@@ -2,7 +2,7 @@
 - Branch: `qa/p208-84-resource-capability-policy`, stacked on P208.83 / PR #320.
 - Added `app/core/resource_capabilities.py` and `tests/test_p208_84_resource_capabilities.py`.
 - Policy is separate from P030 data-sharing consent; default-deny, assistant-scoped exact-resource grants, one-time atomic consumption/90-second expiry, read-only persistent grants, revocation, corruption fail-closed and privacy-minimized audit.
-- UI approval and file/folder/link/phone-app adapters are not connected. No end-to-end OS access is claimed. Ubuntu/Windows CI pending.
+- UI approval and file/folder/link/phone-app adapters are not connected. No end-to-end OS access is claimed. Exact code/test commit `8b2bb44ce8b5a66157a6633ccc35890376db740a` passed Ubuntu/Windows run 51374861192: compileall and 43 tests per platform (12 P208.84, 15 P030, 6 P031, 4 P178, 6 P197).
 - See handoff/P208.84-resource-capability-policy.md.
 
 ## Current continuation — P208.83
