@@ -84,6 +84,23 @@ def memory_path_for_profile(profile_id: str | None = None) -> Path:
     """Return the resolved store path for UI/status display."""
     return _profile_memory_path(profile_id)
 
+def memory_path_for_profile_readonly(profile_id: str | None = None) -> Path:
+    """Resolve the existing profile store without triggering legacy migration."""
+    from core.assistant_profiles import initialize_profiles
+
+    profile_id = _active_profile_id() if profile_id is None else profile_id
+    profiles = initialize_profiles()
+    if not isinstance(profile_id, str) or profile_id not in profiles:
+        raise ValueError("Unknown assistant memory namespace")
+    root = _memory_root()
+    target = root / "profiles" / profile_id / "long_term.json"
+    if target.exists():
+        return target
+    legacy = root / "long_term.json"
+    if profile_id == "jarvis" and legacy.exists():
+        return legacy
+    return target
+
 
 def _write_memory_file(path: Path, memory: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
