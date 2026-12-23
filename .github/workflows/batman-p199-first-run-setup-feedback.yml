@@ -28,11 +28,14 @@ jobs:
       - name: Compile application and tests
         run: python -m compileall -q app tests
       - name: Repeat P199 and first-run regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
         shell: bash
         run: |
           set -e
           for attempt in 1 2 3; do
-            python -m unittest tests.test_p199_first_run_setup_feedback
-            python -m unittest tests.test_p188_first_run_accessibility
-            python -m unittest tests.test_p176_customize_accessibility_keyboard
+            python -m unittest discover -s ../tests -p 'test_p199_first_run_setup_feedback.py' -v
+            python -m unittest discover -s ../tests -p 'test_p188_first_run_accessibility.py' -v
+            python -m unittest discover -s ../tests -p 'test_p176_customize_accessibility_keyboard.py' -v
           done
