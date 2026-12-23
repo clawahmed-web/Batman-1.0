@@ -448,7 +448,7 @@ class AssistantProfileLifecycle:
                 root = Path(self.avatar_store.root).expanduser().absolute()
                 expected_prefix = f".profile-removal-{profile_id}-"
                 if (
-                    quarantine.parent != root
+                    os.path.normcase(str(quarantine.parent)) != os.path.normcase(str(root))
                     or not re.fullmatch(
                         re.escape(expected_prefix) + r"[a-f0-9]{32}\.pending",
                         quarantine.name,
