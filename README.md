@@ -340,3 +340,6 @@ Each assistant now has an independent, configurable memory quota with measured u
 
 ## P208.52 — unified storage audit summary
 Manage Storage now builds one overlap-checked read-only inventory spanning configured Conversations, Archive and Backups, background task workspace/reports/history, assistant configuration/Personas/avatars, and assistant memory/legacy memory. The screen reports a combined measured total only when every configured root is measurable; otherwise it labels the result partial and names unavailable roots. Each root is separately marked as having a configured quota value or as usage-only. This aggregate is informational and does not imply one shared quota or enforcement for usage-only roots.
+
+- Scanner hardening addendum: caps journal size at 1 MiB, opens journal descriptors with `O_NOFOLLOW` where supported, checks the opened file identity/type, rejects unhashable/unsupported states and duplicate archive IDs, and rejects unsafe/symlinked avatar roots.
+- Focused inventory coverage now includes 16 cases; the UI wiring suite contains 5 checks.
