@@ -1,3 +1,6 @@
+## P208.79 handoff — 23 December 2026
+P208.79 adds a No-by-default, explicit recovery confirmation for eligible pending-removal records. The UI rebuilds stores and re-scans inventory after confirmation; a canonical journal fingerprint and archive evidence snapshot prevent stale-row actions. The lifecycle service verifies the fingerprint before cleanup. Failures retain the journal; success refreshes the review. Preflight, lifecycle and GUI regressions plus Ubuntu/Windows CI added; exact-head results pending. See handoff/P208.79-confirmed-recovery-retry.md.
+
 ## P208.78 handoff — 23 December 2026
 P208.78 adds read-only, platform-aware next-step guidance to pending profile-removal review. It distinguishes guarded retry on a capable runtime, retention/retry elsewhere, finalization of an already-missing quarantine, and manual review. Uninspected or incomplete archive evidence blocks retry guidance. The UI performs no mutation. Seven classifier tests, UI regressions and Ubuntu/Windows Python 3.12 CI added; exact-head results pending. See handoff/P208.78-recovery-review-guidance.md.
 
