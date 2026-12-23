@@ -1846,9 +1846,15 @@ class ResourcePermissionBanner(_HudOverlay):
         deny.setFocus()
 
     def _do_close(self):
-        """Closing or replacing the prompt is a denial, never implicit approval."""
+        """Replacing the prompt is a denial, never implicit approval."""
         self.answered.emit(self.request_id, "deny")
         self.hide()
+
+    def closeEvent(self, event):
+        """Escape/window close is also a denial, never an implicit approval."""
+        if self.isVisible():
+            self.answered.emit(self.request_id, "deny")
+        super().closeEvent(event)
 
 
 class PermissionManagerOverlay(_HudOverlay):
