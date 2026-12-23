@@ -1,3 +1,11 @@
+# Current patch — P208.83
+
+Branch: `qa/p208-83-parallel-assistant-conversations`, stacked on P208.82 / PR #318. Exercises the production conversation-window opening method and real Qt dialogs with a real profile-scoped session registry/store. A deterministic fake provider tests concurrent JARVIS/EDITH requests, one lazy shared service, independent transcripts, window reuse and safe behavior after session deletion. Ubuntu/Windows exact-head CI pending. See handoff/P208.83-parallel-assistant-conversations.md.
+
+# Next patch after P208.83
+
+Audit and exercise the remaining user-facing permission boundary end to end: file/folder/link/phone-app scopes, per-assistant grant separation, one-time versus persistent approvals, revocation, and denial/cancellation. Use real permission request/decision services and Qt UI with temporary roots and stubbed external handlers. Preserve the requirement that sensitive actions require explicit user approval. Then audit Persona Library and Avatar Creator end-to-end, including independent selection and persistence. Do not start Autonomous Self-Development Engine until the interface is complete and explicitly accepted.
+
 # Current patch — P208.82
 
 Branch: `qa/p208-82-conversations-temp-root-integration`, stacked on P208.81 / PR #317. Exercises the real `MainWindow._open_assistant_conversations` production entry path with the actual Qt hub, storage settings/quota managers, session store and registry under temporary roots. Covers session creation/persistence/reload, JARVIS/EDITH profile isolation, lazy provider construction, corrupt-settings fail-closed behavior and first-run cancellation without default-root creation. Corrected implementation/workflow head `5a26d5a0fb476bf781fdcae8f6c57bfac3e38094` passed Ubuntu/Windows in run 51365381640: P208.82 (3), P208.81 (5), P208.80 (6), P208.79 (8), P208.3 (29), and P208.10 (16) tests per platform; compileall passed. The first attempt exposed missing CI-only psutil; it was added and the corrected run passed. Full MainWindow constructor and owner-device acceptance remain separate. See handoff/P208.82-conversations-temp-root-integration.md.
