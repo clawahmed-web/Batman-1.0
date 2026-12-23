@@ -1,4 +1,4 @@
-name: P208.58–P208.66 assistant asset review and Persona/avatar interaction safety
+name: P208.58–P208.67 profile and avatar archive lifecycle integration
 on:
   pull_request:
     paths:
@@ -9,6 +9,8 @@ on:
       - "tests/test_p208_64_asset_review_accessibility.py"
       - "tests/test_p208_65_asset_inventory_state.py"
       - "tests/test_p208_66_persona_avatar_ui_flows.py"
+      - "tests/test_p208_67_profile_avatar_archive_integration.py"
+      - "handoff/P208.67-profile-avatar-archive-integration.md"
       - "handoff/P208.66-persona-avatar-ui-flows.md"
       - "handoff/P208.65-asset-inventory-state-tests.md"
       - "handoff/P208.64-asset-review-accessibility.md"
@@ -142,3 +144,8 @@ jobs:
           PYTHONPATH: .
           QT_QPA_PLATFORM: offscreen
         run: python -m unittest discover -s ../tests -p 'test_p208_66_persona_avatar_ui_flows.py' -v
+      - name: Run P208.67 profile removal and retained avatar archive integration regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_67_profile_avatar_archive_integration.py' -v
