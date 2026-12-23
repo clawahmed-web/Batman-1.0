@@ -43,11 +43,15 @@ class ProfileAssetReviewDialog(QDialog):
             "export actions. Profile registries, appearance settings, credentials and unknown "
             "configuration files are never offered for generic export, move or deletion. Persona import is versioned and never overwrites existing entries."
         )
+        intro.setAccessibleName("Assistant asset review instructions")
         intro.setWordWrap(True)
         layout.addWidget(intro)
 
         self._summary = QLabel()
         self._summary.setAccessibleName("Assistant asset inventory status")
+        self._summary.setAccessibleDescription(
+            "Reports whether the assistant asset inventory is available, empty, or requires review."
+        )
         self._summary.setWordWrap(True)
         layout.addWidget(self._summary)
 
