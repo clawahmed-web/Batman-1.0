@@ -161,7 +161,7 @@ class ParallelAssistantConversationTests(unittest.TestCase):
         self.assertTrue(self.provider.done["edith"].wait(5))
         self._pump_until_idle((jarvis_window, edith_window))
 
-        self.assertEqual(self.provider_construction_count, 1)
+        self.assertEqual(self.host.provider_construction_count, 1)
         self.assertIs(jarvis_window._service, self.provider)
         self.assertIs(edith_window._service, self.provider)
         self.assertEqual(self.provider.max_active, 2)
