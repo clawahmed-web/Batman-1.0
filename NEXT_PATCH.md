@@ -1,3 +1,11 @@
+# P208.46 active continuation — profile, Persona and avatar storage inventory
+- Branch: `qa/p208-46-profile-persona-avatar-inventory`, stacked on P208.45 / PR #281.
+- Registers the verified application `config` directory once as a usage-only root. Source-verified contents include assistant profile registry, saved Persona library, per-assistant avatar appearance settings, VRM models and accessory catalogs.
+- Adds a measured/not-created/unavailable summary to Manage Storage; one parent root prevents nested avatar/model files from being counted twice.
+- Adds five focused tests and a dedicated workflow covering P208.46 plus P208.34/P208.33/P208.30 regressions.
+- No quota is assigned to this root and no writers are quota-gated yet. Storage totals remain partial until all other persistent categories and writers are audited.
+- Next: audit remaining persistent roots (memory, voice data, task artifacts, backups and any independent model/cache stores), then design per-writer quota admission with explicit fail-closed behavior.
+
 # P208.45 active continuation — complete streamed result-share audit export
 - Branch: `qa/p208-45-streamed-share-audit-export`, stacked on P208.44 / PR #280.
 - Result-share audit now supports complete JSON/CSV export using bounded SQLite batches. CSV formula-like values are sanitized; output is atomically published only after success, preserving an existing destination on failure.
