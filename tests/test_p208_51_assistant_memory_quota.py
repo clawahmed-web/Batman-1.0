@@ -1,4 +1,7 @@
-"""P208.51: isolated per-assistant memory quota and non-destructive enforcement."""
+"""P208.51: isolated per-assistant memory quota and non-destructive enforcement.
+
+Includes legacy JARVIS single-file admission tests to prevent cross-profile charging.
+"""
 import json
 import sys
 import tempfile
