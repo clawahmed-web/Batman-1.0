@@ -2338,5 +2338,5 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Reviews every saved fact and session summary for the selected assistant profile.
 - Corrupt or malformed memory stores fail closed; review path resolution does not migrate memory or write the profile registry.
 - Manual deletion requires confirmation and verifies the exact reviewed item's fingerprint before writing. Stale entries are rejected.
-- eleven focused regressions and the inherited memory/storage workflow were added. P208.49 parent CI passed; P208.50 exact-head CI is pending.
+- twelve focused regressions and the inherited memory/storage workflow were added. P208.49 parent CI passed; P208.50 exact-head CI is pending.
 - No automatic deletion, silent trimming, or bulk removal is introduced.
