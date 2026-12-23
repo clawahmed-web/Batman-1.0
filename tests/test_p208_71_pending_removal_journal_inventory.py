@@ -107,6 +107,51 @@ class PendingRemovalJournalInventoryTests(unittest.TestCase):
         self.assertEqual(item["quarantine_status"], "present_symlink")
         self.assertTrue(target.is_dir())
 
+    def test_unhashable_state_is_rejected_as_invalid(self):
+        self.write(state=[])
+        item = self.scan()["items"][0]
+        self.assertEqual(item["problem"], "journal_unreadable_or_invalid")
+
+    def test_duplicate_archived_session_ids_are_not_counted_as_verified_inventory(self):
+        record = {
+            "schema_version": 1,
+            "profile_id": "custom",
+            "display_name": "Custom Assistant",
+            "state": "registry_removed_cleanup_pending",
+            "archived_session_ids": ["same", "same"],
+            "avatar_quarantine": None,
+        }
+        self.journal.write_text(json.dumps(record), encoding="utf-8")
+        item = self.scan()["items"][0]
+        self.assertEqual(item["problem"], "journal_unreadable_or_invalid")
+
+    def test_oversized_journal_is_rejected_before_json_parse(self):
+        self.journal.write_text(" " * (1024 * 1024 + 1), encoding="utf-8")
+        item = self.scan()["items"][0]
+        self.assertEqual(item["problem"], "journal_too_large")
+
+    def test_symlinked_avatar_root_blocks_quarantine_path_inspection(self):
+        real_root = self.config / "real-avatar-root"
+        self.avatars.rename(real_root)
+        try:
+            self.avatars.symlink_to(real_root, target_is_directory=True)
+        except OSError as exc:
+            self.skipTest(f"directory symlink unavailable: {exc}")
+        quarantine = self.avatars / f".profile-removal-custom-{'e' * 32}.pending"
+        record = {
+            "schema_version": 1,
+            "profile_id": "custom",
+            "display_name": "Custom Assistant",
+            "state": "registry_removed_cleanup_pending",
+            "archived_session_ids": [],
+            "avatar_quarantine": str(quarantine),
+        }
+        self.journal.write_text(json.dumps(record), encoding="utf-8")
+        item = self.scan()["items"][0]
+        self.assertEqual(item["quarantine_status"], "path_invalid")
+        self.assertEqual(item["problem"], "quarantine_root_or_path_unsafe")
+        self.assertTrue(real_root.is_dir())
+
     def test_hyphenated_profile_id_quarantine_is_recognized(self):
         profile_id = "my-assistant"
         journal = self.config / f".profile-removal-{profile_id}.json"
