@@ -865,3 +865,10 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - See `handoff/P208.32.md`.
 
 - Initial P208.32 exact-head Ubuntu run `51190200843` passed on its implementation head. A subsequent handoff evidence commit requires final-head revalidation; no final-head pass claimed yet.
+
+## P208.49 — assistant memory export (23 December 2026)
+- Added a verified local JSON export service for one selected assistant profile. It validates UTF-8 JSON object content, rejects symlink path components and unsafe source types, refuses existing destinations, atomically publishes the copy, and verifies SHA-256.
+- Added a read-only profile memory path resolver so selecting an export source does not initiate legacy migration.
+- Added an EXPORT MEMORY JSON action to the assistant memory viewer with a destination picker and explicit local-only / source-preserved confirmation.
+- Added six focused service regressions and extended the inherited assistant-memory workflow to compile the app/tests and run P208.49 plus the preceding memory/storage suites.
+- P208.48 exact-head CI remains queued at last inspection; P208.49 exact-head CI is not yet available until its PR is opened. No tests are claimed as passed.
