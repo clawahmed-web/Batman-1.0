@@ -1530,3 +1530,10 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Review the memory viewer's current per-fact deletion behavior against the complete on-disk schema, including session summaries and legacy entries. Make every destructive operation explicit, scoped to the selected assistant profile, and recoverable where practical.
 - Add a review summary before bulk/manual deletion, preserve unrelated categories and sessions, and test malformed files, concurrent updates, and profile isolation.
 - Do not add automatic retention, silent trimming, or silent cleanup. Keep the user's storage policy: no auto-delete or overwrite when full.
+
+# P208.51 — memory quota and storage usage controls
+- Build on the validated P208.50 review/export stack only after ordered dependency integration.
+- Add a user-configurable memory storage quota distinct from the runaway safety guard. Show current usage, configured quota, and remaining space per assistant profile and in aggregate where measurable.
+- Warn before the quota is reached; never auto-delete, silently trim, or overwrite when full.
+- At capacity, present a review workflow that lets the user inspect and manually select specific facts/session summaries for deletion or export. Preserve explicit confirmation and conflict checks.
+- Cover quota persistence, boundary conditions, profile isolation, corrupted registry/storage, and no-data-loss behavior with tests.

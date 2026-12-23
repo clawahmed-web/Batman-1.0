@@ -872,3 +872,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added an EXPORT MEMORY JSON action to the assistant memory viewer with a destination picker and explicit local-only / source-preserved confirmation.
 - Added nine focused service regressions and extended the inherited assistant-memory workflow to compile the app/tests and run P208.49 plus the preceding memory/storage suites.
 - P208.48 exact-head CI remains queued at last inspection; P208.49 exact-head CI is not yet available until its PR is opened. No tests are claimed as passed.
+
+## P208.50 — assistant memory review and manual deletion (23 December 2026)
+- Added a strict review snapshot that reads the selected profile memory without migrating the memory file or writing the profile registry. Corrupt JSON, non-object roots, malformed categories, and malformed session history block edits instead of silently displaying an empty store.
+- Added profile-scoped, fingerprint-checked deletion for one selected fact or one selected session summary. A stale view is rejected; unrelated categories and session entries are preserved.
+- Extended MemoryOverlay to show all session summaries alongside facts, ask for explicit confirmation before each deletion, and refresh safely after the operation.
+- Escaped saved keys and values before rendering rich-text labels to prevent stored content from being interpreted as UI markup.
+- Added twelve focused memory-review regressions and extended the inherited P208.47 workflow to compile app/tests and run P208.50 before P208.49 and the previous storage suites.
+- P208.49 exact-head CI run 51280712399 passed on commit c7d36e5. P208.50 exact-head CI is pending; no P208.50 tests or desktop acceptance are claimed as passed.

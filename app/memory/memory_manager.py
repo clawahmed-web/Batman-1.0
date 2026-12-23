@@ -86,11 +86,12 @@ def memory_path_for_profile(profile_id: str | None = None) -> Path:
 
 
 def memory_path_for_profile_readonly(profile_id: str | None = None) -> Path:
-    """Resolve the existing profile store without triggering legacy migration."""
-    from core.assistant_profiles import initialize_profiles
+    """Resolve the profile store without migrating memory or writing the registry."""
+    from core.assistant_profiles import load_profiles
+    from core.paths import config_dir
 
     profile_id = _active_profile_id() if profile_id is None else profile_id
-    profiles = initialize_profiles()
+    profiles = load_profiles(config_dir() / "batman_profiles.json")
     if not isinstance(profile_id, str) or profile_id not in profiles:
         raise ValueError("Unknown assistant memory namespace")
     root = _memory_root()
@@ -474,6 +475,119 @@ def search_memory(query: str, limit: int = 8, profile_id: str | None = None) -> 
     more  = (f"\n(+{len(rows) - len(lines)} more — search with a narrower keyword)"
              if len(rows) > len(lines) else "")
     return head + "\n" + "\n".join(lines) + more
+
+
+class MemoryReviewError(RuntimeError):
+    """The selected profile memory cannot be safely reviewed or edited."""
+
+
+def memory_review_snapshot(profile_id: str | None = None) -> dict:
+    """Read all facts and session summaries without migrating or mutating storage."""
+    try:
+        path = memory_path_for_profile_readonly(profile_id)
+    except (OSError, UnicodeError, ValueError, TypeError) as exc:
+        raise MemoryReviewError(
+            "The assistant profile registry could not be read safely. "
+            "No memory was changed; repair the profile registry before reviewing memory."
+        ) from exc
+    with _lock:
+        if not path.exists():
+            return {"path": path, "facts": [], "sessions": []}
+        try:
+            raw = path.read_text(encoding="utf-8")
+            memory = json.loads(raw)
+        except (OSError, UnicodeError, ValueError) as exc:
+            raise MemoryReviewError(
+                "This assistant's memory file is unreadable or invalid JSON. "
+                "It was not changed. Export or recover the original file before editing."
+            ) from exc
+        if not isinstance(memory, dict):
+            raise MemoryReviewError(
+                "This assistant's memory file is not a JSON object. It was not changed."
+            )
+        facts = []
+        for category, items in memory.items():
+            if category == "sessions":
+                continue
+            if not isinstance(items, dict):
+                raise MemoryReviewError(
+                    f"The '{category}' memory category is malformed. No edits are allowed."
+                )
+            for key, entry in items.items():
+                value = _entry_value(entry)
+                facts.append({
+                    "category": category,
+                    "key": str(key),
+                    "value": value if value else json.dumps(entry, ensure_ascii=False),
+                    "updated": entry.get("updated", "") if isinstance(entry, dict) else "",
+                    "fingerprint": json.dumps(entry, ensure_ascii=False, sort_keys=True),
+                })
+        sessions = memory.get("sessions", [])
+        if not isinstance(sessions, list):
+            raise MemoryReviewError(
+                "The session-summary history is malformed. No edits are allowed."
+            )
+        session_rows = []
+        for index, entry in enumerate(sessions):
+            session_rows.append({
+                "index": index,
+                "date": entry.get("date", "") if isinstance(entry, dict) else "",
+                "summary": entry.get("summary", "") if isinstance(entry, dict) else str(entry),
+                "fingerprint": json.dumps(entry, ensure_ascii=False, sort_keys=True),
+            })
+        facts.sort(key=lambda row: (row["updated"] or "0000-00-00"), reverse=True)
+        return {"path": path, "facts": facts, "sessions": session_rows}
+
+
+def delete_reviewed_memory_fact(
+    profile_id: str, category: str, key: str, expected_fingerprint: str
+) -> bool:
+    """Delete exactly the reviewed fact, only if it has not changed since review."""
+    with _lock:
+        path = _profile_memory_path(profile_id)
+        if not path.exists():
+            return False
+        try:
+            memory = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, ValueError) as exc:
+            raise MemoryReviewError("Memory could not be read safely; nothing was deleted.") from exc
+        if not isinstance(memory, dict) or not isinstance(memory.get(category), dict):
+            raise MemoryReviewError("The selected memory category is malformed; nothing was deleted.")
+        items = memory[category]
+        if key not in items:
+            return False
+        current = json.dumps(items[key], ensure_ascii=False, sort_keys=True)
+        if current != expected_fingerprint:
+            raise MemoryReviewError("This fact changed after the review opened. Refresh before deleting.")
+        del items[key]
+        save_memory(memory, profile_id)
+        return True
+
+
+def delete_reviewed_session_summary(
+    profile_id: str, index: int, expected_fingerprint: str
+) -> bool:
+    """Delete one reviewed session summary after checking its exact current value."""
+    with _lock:
+        path = _profile_memory_path(profile_id)
+        if not path.exists():
+            return False
+        try:
+            memory = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, ValueError) as exc:
+            raise MemoryReviewError("Memory could not be read safely; nothing was deleted.") from exc
+        if not isinstance(memory, dict) or not isinstance(memory.get("sessions", []), list):
+            raise MemoryReviewError("Session history is malformed; nothing was deleted.")
+        sessions = memory.get("sessions", [])
+        if not isinstance(index, int) or index < 0 or index >= len(sessions):
+            return False
+        current = json.dumps(sessions[index], ensure_ascii=False, sort_keys=True)
+        if current != expected_fingerprint:
+            raise MemoryReviewError("This session changed after the review opened. Refresh before deleting.")
+        sessions.pop(index)
+        memory["sessions"] = sessions
+        save_memory(memory, profile_id)
+        return True
 
 
 def all_entries_for_ui(profile_id: str | None = None) -> list[dict]:

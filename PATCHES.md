@@ -2123,3 +2123,9 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added EXPORT MEMORY JSON to MemoryOverlay, with a native save dialog and clear local-only/source-preserved feedback.
 - Added six focused regression tests and extended the inherited P208.47 workflow to run P208.49 before the prior memory/storage regression suites.
 - Exact-head CI pending; no local or owner-device acceptance claimed.
+
+## P208.50 — assistant memory review and manual deletion
+- Added strict read-only memory review snapshots for the selected profile, including all saved facts and complete session history. Invalid JSON, malformed categories, and malformed sessions fail closed.
+- Added fingerprint-checked manual deletion of one fact or one session summary. The operation verifies the exact item has not changed since review, then preserves all unrelated memory.
+- Updated MemoryOverlay with session-history review, per-item confirmation, safe refresh, and HTML escaping of stored content.
+- Added twelve regression tests and included them in the inherited memory/storage CI workflow. Exact-head CI pending.

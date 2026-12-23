@@ -4,6 +4,7 @@ Split out of ui.py in Mark LVII; behaviour unchanged."""
 from __future__ import annotations
 
 import json
+import html
 import math
 import os
 import platform
@@ -2496,9 +2497,19 @@ class MemoryOverlay(_HudOverlay):
         before = self.geometry()
         self._clear_layout()
 
-        from memory.memory_manager import all_entries_for_ui, memory_path_for_profile_readonly
+        from memory.memory_manager import memory_review_snapshot, MemoryReviewError
         from core.runtime_identity import runtime_profile
         profile = runtime_profile()
+        try:
+            snapshot = memory_review_snapshot(profile.id)
+            rows = snapshot["facts"]
+            sessions = snapshot["sessions"]
+            store = snapshot["path"]
+            review_error = ""
+        except MemoryReviewError as exc:
+            rows, sessions = [], []
+            store = None
+            review_error = str(exc)
 
         hdr = QLabel(f"🧠  WHAT {profile.display_name.upper()} REMEMBERS")
         hdr.setAccessibleName(f"Memory for {profile.display_name}")
@@ -2511,20 +2522,26 @@ class MemoryOverlay(_HudOverlay):
         sep.setStyleSheet(f"color: {C.BORDER}; margin: 2px 0;")
         self._lay.addWidget(sep)
 
-        rows = all_entries_for_ui()
-
-        store = memory_path_for_profile_readonly(profile.id)
-        cap = QLabel(f"{len(rows)} stored facts — newest first. "
-                     f"Nothing here is sent anywhere; it lives in "
-                     f"{store.relative_to(store.parents[2]).as_posix()} on this machine.")
-        cap.setAccessibleName("Memory storage and privacy summary")
-        cap.setAccessibleDescription("Reports the number of saved facts, their sort order and the local storage location for this assistant profile.")
-        cap.setWordWrap(True)
-        cap.setFont(hud_font(7))
-        cap.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
-        self._lay.addWidget(cap)
-
-        if not rows:
+        if review_error:
+            cap = QLabel("MEMORY REVIEW BLOCKED — " + html.escape(review_error))
+            cap.setAccessibleName("Memory review blocked because the stored file is invalid")
+            cap.setWordWrap(True)
+            cap.setFont(hud_font(8, QFont.Weight.Bold))
+            cap.setStyleSheet(f"color: {C.RED}; background: transparent;")
+            self._lay.addWidget(cap)
+        else:
+            location = store.relative_to(store.parents[2]).as_posix()
+            cap = QLabel(f"{len(rows)} stored facts · {len(sessions)} session summaries. "
+                         f"Nothing here is sent anywhere; local file: {html.escape(location)}")
+            cap.setAccessibleName("Memory storage and privacy summary")
+            cap.setAccessibleDescription("Reports the number of saved facts and session summaries and the local storage location for this assistant profile.")
+            cap.setWordWrap(True)
+            cap.setFont(hud_font(7))
+            cap.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+            self._lay.addWidget(cap)
+        if review_error:
+            pass
+        elif not rows and not sessions:
             empty = QLabel("Nothing stored yet.")
             empty.setAccessibleName("No saved memory facts")
             empty.setAccessibleDescription("The active assistant profile has no saved memory facts.")
@@ -2534,9 +2551,9 @@ class MemoryOverlay(_HudOverlay):
         else:
             scroll = QScrollArea()
             scroll.setAccessibleName("Saved memory facts")
-            scroll.setAccessibleDescription("Scroll through saved facts for the active assistant. Each row includes its category, update date and a control to remove that fact.")
+            scroll.setAccessibleDescription("Scroll through saved facts and session summaries for the active assistant. Each row includes a control to remove only that selected item after confirmation.")
             scroll.setWidgetResizable(True)
-            scroll.setFixedHeight(min(420, 34 * len(rows) + 10))
+            scroll.setFixedHeight(min(420, 34 * (len(rows) + len(sessions)) + 30))
             scroll.setStyleSheet(
                 f"QScrollArea {{ border: 1px solid {C.BORDER}; border-radius: 3px; "
                 f"background: transparent; }}"
@@ -2548,8 +2565,10 @@ class MemoryOverlay(_HudOverlay):
 
             for r in rows:
                 line = QHBoxLayout(); line.setSpacing(6)
-                txt = QLabel(f"<b>{r['key'].replace('_', ' ')}</b> "
-                             f"<span style='color:{C.TEXT_MED}'>— {r['value']}</span>")
+                safe_key = html.escape(str(r["key"]).replace("_", " "))
+                safe_value = html.escape(str(r["value"]))
+                txt = QLabel(f"<b>{safe_key}</b> "
+                             f"<span style='color:{C.TEXT_MED}'>— {safe_value}</span>")
                 txt.setAccessibleName(f"Saved fact: {r['key'].replace('_', ' ')}")
                 txt.setAccessibleDescription(f"Saved memory value: {r['value']}")
                 txt.setWordWrap(True)
@@ -2557,7 +2576,7 @@ class MemoryOverlay(_HudOverlay):
                 txt.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
                 line.addWidget(txt, 1)
 
-                meta = QLabel(f"{r['category'][:4]} · {r['updated'] or '—'}")
+                meta = QLabel(f"{html.escape(str(r['category'])[:4])} · {html.escape(str(r['updated'] or '—'))}")
                 meta.setAccessibleName(f"Memory category and update date for {r['key']}")
                 meta.setAccessibleDescription(f"Category: {r['category']}. Last updated: {r['updated'] or 'unknown'}")
                 meta.setFont(hud_font(7))
@@ -2577,13 +2596,55 @@ class MemoryOverlay(_HudOverlay):
                     QPushButton:hover {{ color: {C.RED}; border-color: {C.RED}; }}
                 """)
                 rm.clicked.connect(
-                    lambda _=False, c=r["category"], k=r["key"]: self._forget(c, k))
+                    lambda _=False, c=r["category"], k=r["key"], p=profile.id,
+                           fp=r["fingerprint"]: self._forget(c, k, p, fp))
                 line.addWidget(rm)
 
                 holder = QWidget()
                 holder.setLayout(line)
                 ilay.addWidget(holder)
 
+            if sessions:
+                session_title = QLabel("SESSION HISTORY")
+                session_title.setAccessibleName("Saved session summaries")
+                session_title.setFont(hud_font(8, QFont.Weight.Bold))
+                session_title.setStyleSheet(f"color: {C.ACC2}; background: transparent;")
+                ilay.addWidget(session_title)
+                for session in sessions:
+                    line = QHBoxLayout()
+                    line.setSpacing(6)
+                    date_text = html.escape(str(session["date"] or "Undated"))
+                    summary_text = html.escape(str(session["summary"]))
+                    summary_label = QLabel(
+                        f"<b>{date_text}</b> — "
+                        f"<span style='color:{C.TEXT_MED}'>{summary_text}</span>"
+                    )
+                    summary_label.setAccessibleName(f"Session summary {session['index'] + 1}")
+                    summary_label.setAccessibleDescription(str(session["summary"]))
+                    summary_label.setWordWrap(True)
+                    summary_label.setFont(hud_font(8))
+                    summary_label.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
+                    line.addWidget(summary_label, 1)
+                    remove_session = QPushButton("✕")
+                    remove_session.setAccessibleName(f"Forget session summary {session['index'] + 1}")
+                    remove_session.setAccessibleDescription("Remove only this selected session summary after confirmation.")
+                    remove_session.setFixedSize(20, 20)
+                    remove_session.setFont(hud_font(8, QFont.Weight.Bold))
+                    remove_session.setCursor(Qt.CursorShape.PointingHandCursor)
+                    remove_session.setToolTip("Forget this session summary")
+                    remove_session.setStyleSheet(f"""
+                        QPushButton {{ background: transparent; color: {C.TEXT_DIM};
+                            border: 1px solid {C.BORDER}; border-radius: 3px; }}
+                        QPushButton:hover {{ color: {C.RED}; border-color: {C.RED}; }}
+                    """)
+                    remove_session.clicked.connect(
+                        lambda _=False, p=profile.id, idx=session["index"],
+                               fp=session["fingerprint"]: self._forget_session(p, idx, fp)
+                    )
+                    line.addWidget(remove_session)
+                    holder = QWidget()
+                    holder.setLayout(line)
+                    ilay.addWidget(holder)
             ilay.addStretch()
             scroll.setWidget(inner)
             self._lay.addWidget(scroll)
@@ -2648,13 +2709,46 @@ class MemoryOverlay(_HudOverlay):
             "No data was uploaded. The original memory was not changed."
         )
 
-    def _forget(self, category: str, key: str):
-        from memory.memory_manager import forget
-        forget(key, category)
-        # Rebuild on the NEXT event-loop turn, not inside this click handler.
-        # The rebuild destroys the very ✕ button that emitted this signal, and
-        # Qt is entitled to touch the sender after a slot returns; tearing it
-        # down mid-emission is how a widget ends up half-alive on screen.
+    def _forget(self, category: str, key: str, profile_id: str, fingerprint: str):
+        from memory.memory_manager import delete_reviewed_memory_fact, MemoryReviewError
+        answer = QMessageBox.question(
+            self, "Confirm memory deletion",
+            f"Delete only the saved fact '{html.escape(str(key))}' from {html.escape(str(category))} for this assistant? "
+            "This cannot be undone from the memory viewer.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            deleted = delete_reviewed_memory_fact(profile_id, category, key, fingerprint)
+        except (MemoryReviewError, OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Memory was not deleted", html.escape(str(exc)))
+            QTimer.singleShot(0, self._rebuild)
+            return
+        if not deleted:
+            QMessageBox.information(self, "Memory changed", "That fact is no longer present. The review has been refreshed.")
+        QTimer.singleShot(0, self._rebuild)
+
+    def _forget_session(self, profile_id: str, index: int, fingerprint: str):
+        from memory.memory_manager import delete_reviewed_session_summary, MemoryReviewError
+        answer = QMessageBox.question(
+            self, "Confirm session deletion",
+            "Delete only this session summary for the selected assistant? "
+            "Other session history will be preserved.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            deleted = delete_reviewed_session_summary(profile_id, index, fingerprint)
+        except (MemoryReviewError, OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Session was not deleted", html.escape(str(exc)))
+            QTimer.singleShot(0, self._rebuild)
+            return
+        if not deleted:
+            QMessageBox.information(self, "Session changed", "That session summary is no longer present. The review has been refreshed.")
         QTimer.singleShot(0, self._rebuild)
 
 
