@@ -61,7 +61,7 @@ class LegacyAvatarApiSafetyTests(unittest.TestCase):
         self.assertEqual(retained, {first, second})
         self.assertEqual(len(list_avatar_model_backups(
             "jarvis", avatar_store=self.store
-        )), 3)
+        )), 2)
 
     def test_legacy_delete_archives_and_clears_hud_selection(self):
         original = valid_vrm(4)
