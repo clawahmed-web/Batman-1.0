@@ -1,0 +1,50 @@
+name: P208.54 Safe profile asset export
+on:
+  pull_request:
+    paths:
+      - "app/core/profile_asset_export.py"
+      - "app/gui/profile_asset_review_dialog.py"
+      - "tests/test_p208_53_profile_asset_review.py"
+      - "tests/test_p208_54_profile_asset_export.py"
+      - ".github/workflows/p208-54-safe-profile-asset-export.yml"
+  push:
+    paths:
+      - "app/core/profile_asset_export.py"
+      - "app/gui/profile_asset_review_dialog.py"
+      - "tests/test_p208_53_profile_asset_review.py"
+      - "tests/test_p208_54_profile_asset_export.py"
+      - ".github/workflows/p208-54-safe-profile-asset-export.yml"
+jobs:
+  profile-asset-export:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run safe profile asset export regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_54_profile_asset_export.py' -v
+      - name: Run P208.53 asset review regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_53_profile_asset_review.py' -v
+      - name: Run P208.46 profile and avatar storage regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_46_profile_persona_avatar_storage.py' -v
+      - name: Run P208.47 assistant memory storage regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_47_assistant_memory_storage.py' -v
