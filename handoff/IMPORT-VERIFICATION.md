@@ -34,3 +34,10 @@ Active branch: `qa/p208-83-parallel-assistant-conversations`; current developmen
 - All three patches changed tests, workflows and documentation only. No runtime source was changed and no cumulative ZIP installer was generated. Rollback is by reverting the test/workflow/handoff commits or closing the stacked PR; no user data or app runtime state is touched.
 
 This continuation does not modify the historical 16 Dec 2026 imported-source manifest above; it records additional development assets on the active feature branch.
+
+
+## Current stack integration status — 2026-12-23
+
+- P208 / PR #228: corrected test commit `88b66626457e338b66f9a7653fe2e92a66ef7951`, run 51370461392 passed Ubuntu and Windows (54 tests × 3 repetitions per platform). Current branch head `5fc3a00ddb52b8550400b5782e6f8f368751c53d` includes documentation-only follow-ups.
+- P208.1 / PR #230: corrected test commit `37fa50b6541abe1ed9a50d3c4373c448c5b48a9c`, run 51370642818 passed Ubuntu and Windows (59 tests × 3 repetitions per platform). Current branch head `bbfc9f60dbfb6e8f9e88ee7ffe6e5bd3a4bf911d` includes documentation-only follow-ups. GitHub still reports PR #230 `mergeable=false`, five commits behind P208; do not force-push or merge until ancestry is reconciled.
+- P208.83 / PR #320: expanded workflow commit `5f5c921bff3d8301c9e64614f709813785022d44`, run 51370784002 passed Ubuntu and Windows (95 tests per platform including P202/P206/P208.1 inherited suites). Current branch head `88f4915bde0ca4b7d87ad1782fe0b52ca2ab9a91` includes documentation-only follow-ups.
