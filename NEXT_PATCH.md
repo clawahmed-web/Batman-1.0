@@ -1,6 +1,6 @@
 # Current patch — P208.85
 
-Branch: `qa/p208-85-resource-permission-ui`, stacked on P208.84 / PR #326. Adds a dedicated OS-resource permission broker and accessible UI prompt, separate from P030 data-sharing consent. Exact code/test/workflow commit `f2362d2fb64843ab2af13ab2c7b54fd969a40612` passed Ubuntu and Windows in run 51375929609: compileall and 57 tests per platform (9 broker, 5 UI, 12 P208.84, 15 P030, 6 P031, 4 P178, 6 P197). Dismissing, replacing or closing the prompt denies access. No OS adapters are connected. See handoff/P208.85-resource-permission-ui.md.
+Branch: `qa/p208-85-resource-permission-ui`, stacked on P208.84 / PR #326. Adds a dedicated OS-resource permission broker and accessible UI prompt, separate from P030 data-sharing consent. An earlier implementation head `03f6cbe837ea15bda25098a33c35e89c9076ac8e` passed run 51375929609 (57 tests per platform), but subsequent changes added explicit canonical resource identity display, prompt dismissal-as-denial, corrupt-store handling, and presentation-failure denial. The latest code/test head is `8721b4325fbd5ca7cbc722719e6cf3959ac4c106`; exact-head CI run 51377317979 is pending. Do not count the earlier run as validation of the current head. No OS adapters are connected. See handoff/P208.85-resource-permission-ui.md.
 
 # Next patch after P208.85
 
