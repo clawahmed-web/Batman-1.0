@@ -23,21 +23,16 @@ class ProfileRemovalReviewUiTests(unittest.TestCase):
 
     def test_review_displays_registry_journal_archive_and_quarantine_state(self):
         for text in (
-            "Journal state",
-            "Journal IDs",
-            "Archive evidence",
-            "Quarantine",
-            "Review status",
-            "Profile ID:",
-            "Quarantine path:",
-            "Validation issue:",
+            "Journal state", "Journal IDs", "Archive evidence", "Quarantine",
+            "Review status", "Profile ID:", "Quarantine path:", "Validation issue:",
         ):
             self.assertIn(text, self.window)
 
     def test_review_revalidates_fresh_inventory_before_guarded_recovery(self):
         self.assertIn("list_pending_profile_removals(", self.window)
         self.assertIn('archive_store=getattr(self, "_assistant_archive_store", None)', self.window)
-        self.assertIn("Archive matches confirm decoded schema and identity only", self.window)
+        self.assertIn("Archive matches confirm decoded ", self.window)
+        self.assertIn("schema and identity only, not cryptographic integrity.", self.window)
         start = self.window.index("    def _open_profile_removal_review")
         end = self.window.index("    def _remove_assistant_profile", start)
         method = self.window[start:end]
@@ -49,11 +44,8 @@ class ProfileRemovalReviewUiTests(unittest.TestCase):
 
     def test_review_shows_platform_cleanup_capability_and_advisory_next_step(self):
         for text in (
-            "Recommended next step",
-            "cleanup_capability",
-            "recommended_action_detail",
-            "descriptor-safe cleanup capability",
-            "Guidance:",
+            "Recommended next step", "cleanup_capability", "recommended_action_detail",
+            "descriptor-safe cleanup capability", "Guidance:",
         ):
             self.assertIn(text, self.window)
 
