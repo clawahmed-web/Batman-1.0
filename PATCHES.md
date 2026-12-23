@@ -1,5 +1,26 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
+## Integrated
+- P173 / PR #188 is the latest merged patch on main; merge commit `3897e717cb3512d610367d952af8e246619622f3`.
+- Main ref is `f3d4e08e668efb025b3884c23f9bf7355248a785`.
+
+## Active ordered work
+- P174–P199: interface/accessibility stack.
+- P200–P207: isolated interactive sessions, provider routing, conversation windows and lifecycle controls.
+- P208 / PR #228: explicit local session persistence, stacked on P207; exact-head CI queued.
+- P208.1 / PR #230: strict snapshot validation hardening, stacked on P208; exact-head CI queued.
+- PR #231: documentation-only reconciliation of the post-engine backlog to P209–P230. All proposed backlog items remain gated until the Self-Development Engine is accepted.
+
+## Acceptance boundaries
+- P208/P208.1 storage is opt-in, local and plaintext; no automatic startup restore is enabled.
+- Do not merge children before their parents or report queued workflows as passed.
+- Owner-device Windows/Linux GUI, screen-reader, physical audio, Android and browser/WebGL/VRM acceptance remain separate from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
+---
+
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
 - P170 merged as PR #181; 43/43 exact-head workflows passed.
 - P171 merged as PR #182: `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
 - P172 merged as PR #184: `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.

@@ -1,3 +1,30 @@
+# BATMAN 1.0 — current developer handoff (22 December 2026)
+
+## Integrated baseline
+- Latest merged patch: P173 / PR #188, merge `3897e717cb3512d610367d952af8e246619622f3`.
+- Current main ref: `f3d4e08e668efb025b3884c23f9bf7355248a785`; the latest commit removes an accidentally published unmerged P203 handoff document.
+- P174–P199 are an ordered interface/accessibility stack.
+- P200–P207 are an ordered interactive-conversation stack.
+- P208 / PR #228: `qa/p208-explicit-local-session-store`, head `8278656832d644ba4d6c6c3430e6a787c16a0456`, based on P207.
+- P208.1 / PR #230: `qa/p208-1-session-store-validation`, stacked on P208.
+- P208 and P208.1 exact-head workflows are queued; do not claim success.
+
+## Current technical focus
+- P208 adds explicit opt-in JSON persistence; it is not wired into application startup or the in-memory registry.
+- P208.1 hardens malformed snapshot handling: strict integer schema version, role type validation, overflow-safe timestamps, canonical session IDs and duplicate-ID rejection.
+- Snapshots remain plaintext; filesystem permission hardening is not encryption.
+- Preserve independent assistant profiles, Persona references, Avatars, private memory and session histories. Task history remains separate.
+
+## Required continuation
+1. Verify P174–P199 and P200–P207 exact-head CI in dependency order.
+2. Verify P208 and P208.1 exact-head Ubuntu/Windows checks; repair failures before merge.
+3. Preserve P174–P199 → P200–P207 → P208 → P208.1 order.
+4. Do not claim physical device, screen-reader, audio, Android or VRM acceptance from CI.
+5. Keep Autonomous Self-Development Engine deferred until interface completion and user acceptance.
+6. Use PR #231 for the post-engine P209–P230 backlog; do not start those items early.
+
+---
+
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
 ## Mainline
