@@ -230,16 +230,17 @@ class ResourceCapabilityManager:
         identity = _resource_identity(resource_type, resource_id)
         key = self._key(profile, resource_type, operation, identity)
         with self._lock:
-            self._once.pop(key, None)
+            removed_once = self._once.pop(key, None) is not None
             grants = self._read_store()
             remaining = [
                 row for row in grants
                 if self._key(row["profile"], row["resource_type"], row["operation"],
                              row["resource_id"]) != key
             ]
-            removed = len(remaining) != len(grants)
-            if removed:
+            removed_persistent = len(remaining) != len(grants)
+            if removed_persistent:
                 self._write_store(remaining)
+            removed = removed_once or removed_persistent
         self._audit("revoked" if removed else "revoke_missing", profile,
                     resource_type, operation)
         return removed
