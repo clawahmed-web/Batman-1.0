@@ -3,17 +3,17 @@
 > Current branch-aware status. Older snapshots below are retained as history; use the active stack below for continuation.
 
 ## Integration baseline
-- `main` HEAD: `19418052013f87eefbd8f20e3b82ae92ec49d635` — `Add P208.45 result-share audit export handoff` (documentation handoff commit).
-- The active P208 storage-development stack is not merged into `main`; do not infer its implementation state from the default branch.
-- Preserve the stacked PR dependency order.
+
+- `main` latest merged source patch: **P173 / PR #188**, merge `3897e717cb3512d610367d952af8e246619622f3`.
+- Current `main` HEAD is `19418052013f87eefbd8f20e3b82ae92ec49d635`, a documentation-only P208.45 handoff commit. P208.43–P208.45 handoff files on main do not mean their source implementations have merged.
+- The P208.43–P208.53 storage/conversation development remains an unmerged stacked branch/PR chain. Do not treat main as the newest implementation state.
 
 ## Active development stack
-- P208.45 / PR #281: `qa/p208-45-streamed-share-audit-export`.
-- P208.46 / PR #282: `qa/p208-46-profile-persona-avatar-inventory`, stacked on P208.45.
-- P208.47 / PR #283: `qa/p208-47-profile-memory-inventory`, stacked on P208.46.
-- P208.48 / PR #284: `qa/p208-48-memory-retention-no-silent-trim`, stacked on P208.47.
-- P208.48 removes automatic deletion of oldest memory entries at the 200,000-character guard, prevents silent truncation of saved facts, preserves all session summaries, and refuses over-capacity writes without replacing the existing memory file.
-- P208.48 exact-head CI is pending; no local test or owner-device acceptance is claimed. See `handoff/P208.48-memory-retention-no-silent-trim.md`.
+
+- P208.45 / PR #281 → P208.46 / PR #282 → P208.47 / PR #283 → P208.48 / PR #284 → P208.49 / PR #285 → P208.50 / PR #286 → P208.51 / PR #287 → P208.52 / PR #288 → P208.53 / PR #289.
+- P208.51 adds independent assistant-memory quotas; P208.52 adds the overlap-checked unified storage audit; P208.53 adds read-only item-level review for profile, Persona and avatar assets.
+- P208.51–P208.53 remain draft/unmerged. Recent fixes updated inherited P179 memory-review assertions and installed PyQt6 in the P199 Windows regression workflow; the resulting exact-head regression checks are being rerun.
+- Preserve dependency order and do not merge children before parents.
 
 ## Product scope and acceptance
 - P001–P200 describe the whole product roadmap, not an interface-only roadmap. P208 extends it because source review found additional conversation-storage and recovery gaps.
@@ -133,13 +133,11 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 ## Current development state
 
-- Latest merged patch on `main`: **P173** / PR #188.
-- Active ordered development: **P174–P200**; current top is P200 / [PR #220](https://github.com/clawahmed-web/Batman-1.0/pull/220), stacked on P199 / [PR #219](https://github.com/clawahmed-web/Batman-1.0/pull/219).
-- P190–P200 remain unmerged and stacked. See [PATCHES.md](PATCHES.md) and [HANDOFF.md](HANDOFF.md) for exact branch/PR state.
-- Latest-head CI reruns are pending after identified test/workflow fixes. Earlier results do not certify the current heads.
-- The approved **200-patch roadmap covers the complete BATMAN 1.0 product**, not only the interface.
-- P200 adds the bounded, profile-scoped session registry foundation. Multiple independent desktop conversations are not yet wired to the UI/provider and are not claimed as shipped.
-- Physical Windows GUI/screen-reader, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- Latest merged source patch: **P208.45** on `main`; current main head `19418052013f87eefbd8f20e3b82ae92ec49d635`.
+- P208.52 is active on PR #288, stacked on P208.51; six focused tests and the inherited memory/storage workflow passed on code head `7906fdffa802bb9b61910d323e18741881634c18`. PR remains draft and unmerged.
+- P208.53 is active on `qa/p208-53-profile-asset-review`, stacked on P208.52; read-only item-level review for assistant profiles, Personas and avatar assets is implemented. All seven exact-head PR workflows passed on `1f1ab8e606e876230e44cb7454a5ff3cc19436ff`; no Windows owner-device GUI acceptance is claimed.
+- The approved P001–P200 roadmap covers the complete product; it does not define a fixed interface-only patch count. P201 onward continues conversation and storage work.
+- The interface is not yet accepted as complete. Owner-device Windows GUI, physical microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain separate.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
 
 ## Windows Alpha
