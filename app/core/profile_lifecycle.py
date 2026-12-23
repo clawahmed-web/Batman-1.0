@@ -59,6 +59,16 @@ def _safe_tree_size(path: Path) -> int:
     return total
 
 
+def _avatar_backup_path(avatar_store, profile_id: str) -> Path:
+    """Resolve a profile backup directory while rejecting unsafe backup roots."""
+    backup_root = Path(avatar_store.root) / ".backups"
+    if _entry_exists(backup_root):
+        info = backup_root.lstat()
+        if not stat.S_ISDIR(info.st_mode):
+            raise ValueError("Avatar backup root is not a regular directory")
+    return backup_root / profile_id
+
+
 def _remove_path(path: Path) -> None:
     if path.is_symlink() or path.is_file():
         path.unlink()
@@ -123,7 +133,7 @@ class AssistantProfileLifecycle:
         backup = self.session_store._backup_path(profile_id)
         legacy_backup = self.session_store._legacy_backup_path(profile_id)
         avatar_dir = self.avatar_store.profile_dir(profile_id)
-        avatar_backup_dir = self.avatar_store.root / ".backups" / profile_id
+        avatar_backup_dir = _avatar_backup_path(self.avatar_store, profile_id)
         avatar_backups_present = _entry_exists(avatar_backup_dir)
         avatar_backup_bytes = (
             _safe_tree_size(avatar_backup_dir) if avatar_backups_present else 0
