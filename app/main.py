@@ -92,6 +92,8 @@ from core                      import undo as undo_stack
 from core                      import confirm as confirm_gate
 from core                      import permissions as permission_gate
 from core                      import resource_permission_requests as resource_permission_gate
+import atexit as _atexit
+_atexit.register(resource_permission_gate.unbind)
 from core                      import audio_devices
 from core.action_loader        import discover_actions
 from core.echo                 import EchoGuard
