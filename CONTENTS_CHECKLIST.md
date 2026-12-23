@@ -11,7 +11,7 @@ Branch `qa/p208-87-trusted-action-profile-context`, Draft PR #330, stacked on P2
 | YES | `tests/test_p208_87_trusted_action_profile_context.py` | `eb54a924a95d8b14a8d3bee9327a13f6834cf2d6` |
 | YES | `.github/workflows/p208-87-trusted-action-profile-context.yml` | `37a701f8fd6b1a41f21c4137fecef91137086c51` |
 | YES | `handoff/P208.87-trusted-action-profile-context.md` | `35321c8b4ff5fd42346b92ff778b9bb4ddf73716` |
-| YES | `README.md` | updated below this manifest entry |
+| YES | `README.md` | `d0d7e95af1892e26157638b9c8c9bca48d4af8aa` |
 | YES | `HANDOFF.md` | `2acecbea1b1100667be24610246444ac19f247e5` |
 | YES | `PATCHES.md` | `90e54511ec39272792cf0f8cfad059fc8a073b4f` |
 | YES | `NEXT_PATCH.md` | `f25b4bfef794a8393b5ccc4dc0dfdaa602dc46c4` |
