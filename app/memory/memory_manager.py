@@ -86,11 +86,12 @@ def memory_path_for_profile(profile_id: str | None = None) -> Path:
 
 
 def memory_path_for_profile_readonly(profile_id: str | None = None) -> Path:
-    """Resolve the existing profile store without triggering legacy migration."""
-    from core.assistant_profiles import initialize_profiles
+    """Resolve the profile store without migrating memory or writing the registry."""
+    from core.assistant_profiles import load_profiles
+    from core.paths import config_dir
 
     profile_id = _active_profile_id() if profile_id is None else profile_id
-    profiles = initialize_profiles()
+    profiles = load_profiles(config_dir() / "batman_profiles.json")
     if not isinstance(profile_id, str) or profile_id not in profiles:
         raise ValueError("Unknown assistant memory namespace")
     root = _memory_root()
