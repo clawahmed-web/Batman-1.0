@@ -49,7 +49,9 @@ class MemoryPanelAccessibilityTests(unittest.TestCase):
     def test_rebuild_uses_active_profile_and_forget_is_category_scoped(self):
         source = ast.unparse(method("_rebuild"))
         self.assertIn("profile = runtime_profile()", source)
-        self.assertIn("all_entries_for_ui()", source)
+        self.assertIn("memory_review_snapshot(profile.id)", source)
+        self.assertIn("rows = snapshot['facts']", source)
+        self.assertIn("sessions = snapshot['sessions']", source)
         forget = ast.unparse(method("_forget"))
         self.assertIn("forget(key, category)", forget)
 
