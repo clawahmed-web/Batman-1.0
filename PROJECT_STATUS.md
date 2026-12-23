@@ -2,7 +2,7 @@
 - Branch: `qa/p208-87-trusted-action-profile-context`, stacked on P208.86 / PR #328.
 - Propagates the immutable runtime-owned profile ID through action/plugin dispatch and validates that it is a nonblank string.
 - Model-supplied profile IDs, display names and Persona text are not trusted identity sources. Existing handler signatures remain compatible.
-- Adds eight focused regressions and Ubuntu/Windows CI. Local tests were not run; exact-head CI pending.
+- Adds ten focused regressions and Ubuntu/Windows CI. Local tests were not run; exact-head CI pending.
 - No OS adapters are connected. P208.88 file read/folder listing is gated on P208.87 passing CI.
 - See `handoff/P208.87-trusted-action-profile-context.md`.
 
