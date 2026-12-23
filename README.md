@@ -181,3 +181,7 @@ The assistant memory viewer reviews all saved facts and the full session-summary
 
 ## P208.51 — per-assistant memory quota
 Each assistant now has an independent, configurable memory quota with measured used, total and remaining space, plus a warning threshold in the Memory viewer. Every memory and session-summary save reserves its net growth before writing. Exceeding the quota blocks the write without deleting, trimming or overwriting existing data. Lowering a quota never changes existing memory, and explicit manual reductions remain possible. Focused CI is pending; Windows/owner-device acceptance is not claimed.
+
+
+## P208.52 — unified storage audit summary
+Manage Storage now builds one overlap-checked read-only inventory spanning configured Conversations, Archive and Backups, background task workspace/reports/history, assistant configuration/Personas/avatars, and assistant memory/legacy memory. The screen reports a combined measured total only when every configured root is measurable; otherwise it labels the result partial and names unavailable roots. Each root is separately marked as having a configured quota value or as usage-only. This aggregate is informational and does not imply one shared quota or enforcement for usage-only roots.
