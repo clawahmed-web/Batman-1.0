@@ -137,7 +137,10 @@ class ProfileRemovalPathRaceTests(unittest.TestCase):
         def race_open(path, flags, *args, **kwargs):
             if Path(path) == self.journal:
                 self.config.rename(moved_config)
-                self.config.symlink_to(outside, target_is_directory=True)
+                try:
+                    self.config.symlink_to(outside, target_is_directory=True)
+                except (OSError, NotImplementedError) as exc:
+                    self.skipTest(f"Directory symlink creation unavailable: {exc}")
             return original_open(path, flags, *args, **kwargs)
 
         original_fdopen = removal_status.os.fdopen
