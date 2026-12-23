@@ -124,6 +124,11 @@ def _assert_unchanged(path: Path, expected_kind: str, snapshot: tuple) -> os.sta
 
 
 def _read_file(path: Path, snapshot: tuple) -> str:
+    # Python does not expose a portable Windows OPEN_REPARSE_POINT/no-follow
+    # descriptor contract. Until the native handle backend exists, refuse I/O
+    # rather than claiming that lstat + open closes the Windows race window.
+    if os.name == "nt" and not hasattr(os, "O_NOFOLLOW"):
+        raise ResourceAccessError("Windows no-follow file handles are unavailable; read denied safely")
     before = _assert_unchanged(path, "file", snapshot)
     if before.st_size > MAX_FILE_BYTES:
         raise ResourceAccessError("File exceeds the 1 MiB read limit")
@@ -153,6 +158,10 @@ def _read_file(path: Path, snapshot: tuple) -> str:
 
 
 def _list_folder(path: Path, snapshot: tuple) -> str:
+    # Directory enumeration is path-based on Windows and cannot be pinned to
+    # the validated directory handle with this portable adapter.
+    if os.name == "nt":
+        raise ResourceAccessError("Windows handle-pinned folder listing is unavailable; listing denied safely")
     _assert_unchanged(path, "folder", snapshot)
     rows = []
     try:
