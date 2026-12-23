@@ -143,27 +143,30 @@ These additions are on the active stacked development branch `qa/p208-83-paralle
 | YES | `tests/test_p208_81_recovery_review_qt_harness.py` | `b96f1d3d931ef9f42014595730c0d9846a5c454f` |
 | YES | `tests/test_p208_82_conversations_temp_root_integration.py` | `22aff985753eba0660441a125b1ca4cba672b5ba` |
 | YES | `tests/test_p208_83_parallel_assistant_conversations.py` | `6f29013b67b518fe60b97301252d26a83de08160` |
+| YES | `tests/test_p202_conversation_ui.py` | `31e4e226c5c4c3f852058e4a939e146efd44d49d` |
+| YES | `tests/test_p206_session_capacity.py` | `64a61d779a6586073f9cd24d42379e22d5306fec` |
+| YES | `tests/test_assistant_session_store.py` | `9acfe1bb71f50777123ebc3ca44ae4b6ddab935d` |
 | YES | `.github/workflows/p208-81-recovery-review-qt-harness.yml` | `664090995965a6d1b56722357d56ebf750f57fda` |
 | YES | `.github/workflows/p208-82-conversations-temp-root-integration.yml` | `2f37cba01e5b490e33b75af259b869fbe47ba1c0` |
-| YES | `.github/workflows/p208-83-parallel-assistant-conversations.yml` | `d40e291e0dea98e4d81f524a033ccc243d07e3ca` |
+| YES | `.github/workflows/p208-83-parallel-assistant-conversations.yml` | `c489d6300340ecbd5fbf04aa1cf0c00b05d3b3ff` |
 | YES | `handoff/P208.81-recovery-review-qt-harness.md` | `f4986053eabf3b993b859a5294940f8d4b3f7f20` |
 | YES | `handoff/P208.82-conversations-temp-root-integration.md` | `4a0357a02b360e634b4518273b126ccaf6ec9fb7` |
 | YES | `handoff/P208.82-ci-correction.md` | `cfef571722f4b289b82de81828df2b3f0bbd9d0e` |
-| YES | `handoff/P208.83-parallel-assistant-conversations.md` | `40f74d8e8f3c62e2869fef399bd3e1df2f0d4447` |
+| YES | `handoff/P208.83-parallel-assistant-conversations.md` | `b7f39644c0dfa78f0d51625859a4b04d0579eb5e` |
 
 ### Exact CI evidence
 - P208.81: current branch-head run 51364246973 and inherited P208.58–P208.69 run 51364246547 passed Ubuntu and Windows.
 - P208.82: corrected implementation/workflow commit `5a26d5a0fb476bf781fdcae8f6c57bfac3e38094`, run 51365381640, passed Ubuntu and Windows. Missing test-only `psutil` dependency was corrected and documented.
-- P208.83: corrected code/test commit `21126373f4e92bc04ff883b8e365182e1c2a3eca`, run 51366755580, passed Ubuntu and Windows. Initial test assertion error was corrected and documented.
+- P208.83: conversation-window test commit `21126373f4e92bc04ff883b8e365182e1c2a3eca` plus expanded workflow commit `5f5c921bff3d8301c9e64614f709813785022d44`, run 51370784002, passed Ubuntu and Windows with 95 tests per platform including P202/P206/P208.1 inherited suites.
 - CI is automated Qt/store/provider-boundary testing; full MainWindow startup, live external provider, Windows owner-device, screen-reader and end-user acceptance remain separate.
 
 ### Continuation-updated root and verification documents
 
 | Verified | Path | Git blob SHA-1 |
 |---|---|---|
-| YES | `README.md` | `cd0fa7b224d50cebc166d43ec4225ff44f422618` |
-| YES | `HANDOFF.md` | `028e3186176e23687ed6861ecd771292f5235ca7` |
-| YES | `PATCHES.md` | `631d9354a36b12f2a7dec2ecb8e107293d18ef1e` |
-| YES | `NEXT_PATCH.md` | `d3996a29f6f6175afbcccb3daf61800ca25b0149` |
-| YES | `PROJECT_STATUS.md` | `a2f3253e42a2d904a61d56b30dd102ac5323d7ac` |
-| YES | `handoff/IMPORT-VERIFICATION.md` | `018dd1aa17cc410a13debec7a5a831b258fe37ff` |
+| YES | `README.md` | `00fdc791de043677cfe793cd32954863a75f7bee` |
+| YES | `HANDOFF.md` | `42511fe029d1ed474b6e95fbd41da65bcc0c9df7` |
+| YES | `PATCHES.md` | `a502dd022fad971a3cc77ba4f55914bbe88be517` |
+| YES | `NEXT_PATCH.md` | `9b8cbfe564ca0490b0f947ce4ce92fcd6b9bec7f` |
+| YES | `PROJECT_STATUS.md` | `1e384fbb2ff407aa21672cc643dc2f2388cb8e6e` |
+| YES | `handoff/IMPORT-VERIFICATION.md` | `0cbabff3353f45b8f9c1c928be3ba3c9f2199e66` |
