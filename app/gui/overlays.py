@@ -2576,7 +2576,7 @@ class MemoryOverlay(_HudOverlay):
                 txt.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
                 line.addWidget(txt, 1)
 
-                meta = QLabel(f"{r['category'][:4]} · {r['updated'] or '—'}")
+                meta = QLabel(f"{html.escape(str(r['category'])[:4])} · {html.escape(str(r['updated'] or '—'))}")
                 meta.setAccessibleName(f"Memory category and update date for {r['key']}")
                 meta.setAccessibleDescription(f"Category: {r['category']}. Last updated: {r['updated'] or 'unknown'}")
                 meta.setFont(hud_font(7))
@@ -2713,7 +2713,7 @@ class MemoryOverlay(_HudOverlay):
         from memory.memory_manager import delete_reviewed_memory_fact, MemoryReviewError
         answer = QMessageBox.question(
             self, "Confirm memory deletion",
-            f"Delete only the saved fact '{key}' from {category} for this assistant? "
+            f"Delete only the saved fact '{html.escape(str(key))}' from {html.escape(str(category))} for this assistant? "
             "This cannot be undone from the memory viewer.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
