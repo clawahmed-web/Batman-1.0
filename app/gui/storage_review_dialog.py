@@ -68,6 +68,13 @@ class StorageReviewDialog(QDialog):
         )
         self._review_task_storage.clicked.connect(self._open_task_storage_review)
         audit_actions.addWidget(self._review_task_storage)
+        self._review_profile_assets = QPushButton("REVIEW ASSISTANT ASSETS")
+        self._review_profile_assets.setAccessibleDescription(
+            "Open a read-only item inventory of assistant profiles, saved Personas and avatar assets. "
+            "No generic export, move or delete action is enabled."
+        )
+        self._review_profile_assets.clicked.connect(self._open_profile_asset_review)
+        audit_actions.addWidget(self._review_profile_assets)
         self._audit_scope = QLabel("Measurements include configured active roots only; retained old migration sources are not counted.")
         self._audit_scope.setWordWrap(True)
         audit_actions.addWidget(self._audit_scope, 1)
