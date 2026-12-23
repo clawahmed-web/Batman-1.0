@@ -25,6 +25,10 @@ from core.profile_storage_roots import (
     build_profile_persona_avatar_roots,
     format_profile_storage_inventory,
 )
+from core.assistant_memory_roots import (
+    build_assistant_memory_roots,
+    format_assistant_memory_inventory,
+)
 from core.unified_storage_inventory import UnifiedStorageInventoryService
 
 
@@ -200,6 +204,13 @@ class StorageReviewDialog(QDialog):
                 "Assistant profiles, Personas and avatar assets: "
                 "usage unavailable — inventory needs review"
             )
+        try:
+            memory_inventory = UnifiedStorageInventoryService(
+                build_assistant_memory_roots()
+            ).scan()
+            rows.extend(format_assistant_memory_inventory(memory_inventory))
+        except (OSError, ValueError, RuntimeError):
+            rows.append("Assistant memory: usage unavailable — inventory needs review")
         self._usage.setText("   |   ".join(rows))
 
     def refresh(self) -> None:
