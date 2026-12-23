@@ -9,7 +9,7 @@ on:
       - "app/gui/window.py"
       - "tests/test_p208_70_profile_removal_status.py"
       - "tests/test_p208_69_removal_transition_failures.py"
-      - "tests/test_p208_68_cleanup_journal_hardening.py"
+      - "tests/test_p208_68_cleanup_journal_safety.py"
       - ".github/workflows/p208-70-profile-removal-ui-status.yml"
   pull_request:
     branches:
@@ -19,7 +19,7 @@ on:
       - "app/gui/window.py"
       - "tests/test_p208_70_profile_removal_status.py"
       - "tests/test_p208_69_removal_transition_failures.py"
-      - "tests/test_p208_68_cleanup_journal_hardening.py"
+      - "tests/test_p208_68_cleanup_journal_safety.py"
       - ".github/workflows/p208-70-profile-removal-ui-status.yml"
 
 permissions:
@@ -45,4 +45,4 @@ jobs:
           set -e
           PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_70_profile_removal_status.py"
           PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_69_removal_transition_failures.py"
-          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_68_cleanup_journal_hardening.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_68_cleanup_journal_safety.py"
