@@ -15,7 +15,6 @@ def get_base_dir() -> Path:
 BASE_DIR         = get_base_dir()
 MEMORY_PATH      = BASE_DIR / "memory" / "long_term.json"
 _lock            = RLock()
-MAX_VALUE_LENGTH = 380
 
 # ── Why there are two very different numbers here ────────────────────────────
 #
@@ -155,9 +154,8 @@ def save_memory(memory: dict, profile_id: str | None = None) -> None:
         _write_memory_file(path, memory)
 
 
-def _truncate_value(val: str) -> str:
-    if isinstance(val, str) and len(val) > MAX_VALUE_LENGTH:
-        return val[:MAX_VALUE_LENGTH].rstrip() + "…"
+def _preserve_value(val: str) -> str:
+    """Keep the complete fact; prompt formatting, not persistence, is bounded."""
     return val
 
 
@@ -175,7 +173,7 @@ def _recursive_update(target: dict, updates: dict) -> bool:
             if _recursive_update(target[key], value):
                 changed = True
         else:
-            new_val  = _truncate_value(str(value["value"] if isinstance(value, dict) else value))
+            new_val  = _preserve_value(str(value["value"] if isinstance(value, dict) else value))
             entry    = {"value": new_val, "updated": datetime.now().strftime("%Y-%m-%d")}
             existing = target.get(key, {})
             if not isinstance(existing, dict) or existing.get("value") != new_val:
@@ -453,9 +451,6 @@ forget_memory = forget
 
 # ── Session memory ─────────────────────────────────────────────────────────────
 
-_SESSION_MAX = 3   # safety cap — in practice 0-1 entries after pop
-
-
 def save_session_summary(summary: str, language: str = "", profile_id: str | None = None) -> None:
     """Append a 1-2 sentence session summary to long_term.json['sessions']."""
     summary = (summary or "").strip()
@@ -472,10 +467,10 @@ def save_session_summary(summary: str, language: str = "", profile_id: str | Non
     if language:
         entry["language"] = language
     sessions.append(entry)
-    memory["sessions"] = sessions[-_SESSION_MAX:]
-    path = _profile_memory_path(profile_id)
-    with _lock:
-        _write_memory_file(path, memory)
+    # Session summaries are durable user data. Keep the complete history and
+    # let the shared capacity guard refuse a new write without pruning old rows.
+    memory["sessions"] = sessions
+    save_memory(memory, profile_id)
     print(f"[Memory] Session saved ({entry['date']}): {summary[:60]}…")
 
 
