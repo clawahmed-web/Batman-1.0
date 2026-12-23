@@ -1157,3 +1157,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Corrected the inherited Windows lifecycle regression assertion to match the actual fail-closed descriptor-safe rmtree support error. No cleanup policy was weakened.
 - Added six P208.80 source/wiring regressions and a new Ubuntu/Windows Python 3.12 workflow running P208.74–P208.80 plus the legacy lifecycle suite.
 - Branch: qa/p208-80-recovery-review-readiness, stacked on P208.79 / PR #315. Exact-head CI pending; no interactive Qt or owner-device acceptance claimed.
+
+
+## User-facing interface acceptance snapshot — 23 December 2026
+
+- **Persona Library:** real `PersonaLibraryDialog` plus persistent `persona_library` store, built-in preset catalog, search, create/edit/import/delete, linked-profile references and explicit detach behavior are present. The UI text explicitly separates Persona behavior from avatar, voice, identity and memory. Relevant tests include P067, P072, P089–P098, P175, P194–P196 and P208.55/P208.66.
+- **Avatar Studio:** real `AvatarCreatorDialog`, per-assistant VRM model store, profile selection, import/restore/archive lifecycle, HUD preview and motion state are present. P208.56/P208.57 workflows passed Ubuntu/Windows. However, the P208.57 run skipped nine Avatar Creator Qt dialog tests because PyQt6 was not installed in that workflow. Owner-device/WebEngine/VRM visual acceptance remains unverified.
+- **Assistant conversations:** P208.83 passed Ubuntu/Windows with concurrent JARVIS/EDITH windows and a deterministic fake provider. This is not proof of simultaneous live external-model sessions or full MainWindow startup.
+- **OS permissions:** P208.84–P208.86 establish policy, approval UI and persistent grant management, but no file/folder/browser/phone-app adapter is connected yet.
+- **Patch count:** repository docs do not define a fixed interface-only patch count. P001–P200 are whole-product patches; P200 is not a UI completion certificate. Current overall continuation is P208.86 and the interface is not declared complete or user-accepted. The Autonomous Self-Development Engine remains blocked.
