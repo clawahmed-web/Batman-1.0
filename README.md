@@ -1,5 +1,16 @@
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
+## P208.56 — transactional VRM import and backup restore (active)
+- Branch: `qa/p208-56-safe-vrm-import-restore`, stacked on P208.55 / PR #291. PR #291 remains open, draft and unmerged; this child is also kept separate from `main`.
+- Adds `core.avatar_model_restore`: one-file VRM import with bounded regular-file input, symlink/path checks, GLB/VRM validation, staged writes, metadata/hash verification and per-assistant storage isolation.
+- Replacing an existing avatar requires explicit opt-in. The old model is moved into a unique retained backup; no existing backup is overwritten or deleted. Publication failure attempts to restore the prior directory.
+- Adds verified backup listing and selected-backup restore. A restore preserves the selected backup and retains the current model as another backup. Cross-profile IDs, malformed/tampered metadata, unsafe paths and symlinked backup entries fail closed.
+- Assistant Asset Review adds IMPORT VRM MODEL FOR ASSISTANT and RESTORE AVATAR MODEL BACKUP. Both require explicit confirmation defaulting to No; replacement and restore explain that current data remains recoverable.
+- Adds 12 domain tests and one UI wiring test, plus Ubuntu/Windows CI for P208.56 and P208.53–P208.55/avatar-store regressions. CI results are pending; no local execution or owner-device GUI acceptance is claimed.
+- Known boundary: the existing `AvatarModelStore.save()` still has destructive backup behavior for legacy callers; the new UI import/restore flow does not use it. Existing legacy callers have not been migrated in this patch.
+- Next: run exact-head Ubuntu/Windows CI, fix any failures, then inspect all legacy avatar model save/delete call sites and migrate them only after a separately tested safe lifecycle. Keep Autonomous Self-Development Engine deferred until interface completion and explicit owner acceptance.
+
+
 > Current branch-aware status. Older snapshots below are retained as history; use the active stack below for continuation.
 
 ## Integration baseline
@@ -10,9 +21,9 @@
 
 ## Active development stack
 
-- P208.45 / PR #281 → P208.46 / PR #282 → P208.47 / PR #283 → P208.48 / PR #284 → P208.49 / PR #285 → P208.50 / PR #286 → P208.51 / PR #287 → P208.52 / PR #288 → P208.53 / PR #289 → P208.54 / PR #290 → P208.55 / PR #291 (active draft PR).
+- P208.45 / PR #281 → P208.46 / PR #282 → P208.47 / PR #283 → P208.48 / PR #284 → P208.49 / PR #285 → P208.50 / PR #286 → P208.51 / PR #287 → P208.52 / PR #288 → P208.53 / PR #289 → P208.54 / PR #290 → P208.55 / PR #291 → P208.56 / this active child branch (draft PR pending).
 - P208.51 adds independent assistant-memory quotas; P208.52 adds the overlap-checked unified storage audit; P208.53 adds read-only item-level review for profile, Persona and avatar assets.
-- P208.51–P208.55 remain draft/unmerged. P208.54 adds narrowly scoped Persona/VRM export. PR #290 exact head `1d47f592110973d12b1459617f0e06bd95b240d8` passed P208.54 Ubuntu/Windows and P208.53 Ubuntu workflows. P208.55 adds strict saved-Persona restore; code head `883e5a2124ca4095727a2c8002ec9f31b84a001f` passed its 18-test suite and inherited regressions on Ubuntu and Windows. PR #291's subsequent documentation head `ed95adcd6ea97289904e503275749435959d6947` passed P208.55, P208.54 and P208.53 PR workflows. Both PRs remain draft and unmerged.
+- P208.51–P208.56 remain draft/unmerged; P208.56 CI is pending. P208.54 adds narrowly scoped Persona/VRM export. PR #290 exact head `1d47f592110973d12b1459617f0e06bd95b240d8` passed P208.54 Ubuntu/Windows and P208.53 Ubuntu workflows. P208.55 adds strict saved-Persona restore; code head `883e5a2124ca4095727a2c8002ec9f31b84a001f` passed its 18-test suite and inherited regressions on Ubuntu and Windows. PR #291's subsequent documentation head `ed95adcd6ea97289904e503275749435959d6947` passed P208.55, P208.54 and P208.53 PR workflows. Both PRs remain draft and unmerged.
 - Preserve dependency order and do not merge children before parents.
 
 ## Product scope and acceptance
