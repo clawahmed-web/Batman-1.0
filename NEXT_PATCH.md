@@ -1,3 +1,11 @@
+# P208.47 active continuation — assistant long-term memory inventory
+- Branch: `qa/p208-47-profile-memory-inventory`, stacked on P208.46 / PR #282.
+- Registers only `memory/profiles` and the legacy `memory/long_term.json` file. The full memory parent is deliberately excluded because task workspace and task-history SQLite are separately registered roots.
+- Inventory does not call the memory path helper that can perform legacy migration; scans are read-only and do not create missing roots.
+- Adds six focused tests and a dedicated workflow covering P208.47 plus P208.46/P208.34/P208.33/P208.30 regressions.
+- Source audit found `_trim_to_limit()` still removes oldest memory entries when the 200,000-character guard is exceeded. This is a separate no-silent-deletion lifecycle gap; do not claim it is fixed by inventory.
+- Next: design explicit, reviewable memory retention and manual export/delete controls before any quota admission is attached to memory writers.
+
 # P208.46 active continuation — profile, Persona and avatar storage inventory
 - Branch: `qa/p208-46-profile-persona-avatar-inventory`, stacked on P208.45 / PR #281.
 - Registers the verified application `config` directory once as a usage-only root. Source-verified contents include assistant profile registry, saved Persona library, per-assistant avatar appearance settings, VRM models and accessory catalogs.

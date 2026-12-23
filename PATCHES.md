@@ -2098,3 +2098,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Manage Storage now shows this root separately from configured conversation/archive/backup roots and task storage. It is usage-only; no quota or automatic cleanup is implied.
 - Added five focused tests and `.github/workflows/p208-46-profile-persona-avatar-storage.yml` to run P208.46 plus P208.34/P208.33/P208.30 regressions.
 - This is not universal Library coverage: other persistent stores still require source-level discovery and writer mapping before admission control can be claimed.
+
+
+## P208.47 — assistant long-term memory inventory
+- Added `app/core/assistant_memory_roots.py` for the non-overlapping `memory/profiles` directory and legacy `memory/long_term.json` file.
+- Avoids scanning the entire `memory` parent because task workspace and task-history SQLite have separate inventory ownership. Inventory avoids the migration-capable memory path helper and performs no writes.
+- Manage Storage displays measured / not-created / unavailable memory states without assigning a quota.
+- Added six focused tests and `.github/workflows/p208-47-assistant-memory-storage.yml` covering P208.47 plus P208.46/P208.34/P208.33/P208.30 regressions.
+- Audit finding for follow-up: `app/memory/memory_manager.py::_trim_to_limit()` still drops oldest entries at its 200,000-character guard. Inventory does not resolve this retention behavior.
