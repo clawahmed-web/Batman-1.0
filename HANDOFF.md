@@ -1,3 +1,6 @@
+## P208.73 handoff — 23 December 2026
+P208.73 hardens the read-only profile-removal inventory against symlinked ancestor directories and directory replacement. It snapshots normalized path/device/inode identities for journal and avatar roots, records missing suffixes, and rechecks during inspection. Six regression tests and Ubuntu/Windows CI added; exact-head checks pending. No recovery or data mutation. Intended stack: P208.73 → P208.72 / PR #308 → P208.71 / PR #307. See handoff/P208.73-path-chain-validation.md.
+
 ## P208.72 handoff — 23 December 2026
 P208.72 adds profile-scoped, read-only archive evidence checks to the pending profile-removal review. Journal IDs are compared against decoded archive records; missing, ambiguous, unreadable and not-initialized states are explicit and fail closed. "Verified" means schema/identity match, not cryptographic integrity. No recovery or data mutation. Branch: `qa/p208-72-archive-evidence-review`, stacked on P208.71 / PR #307. Exact-head Ubuntu/Windows CI pending. See `handoff/P208.72-archive-evidence.md`.
 
