@@ -85,10 +85,11 @@ class AssistantMemoryStorageTests(unittest.TestCase):
     def test_storage_review_wires_memory_inventory(self):
         source = (
             Path(__file__).resolve().parents[1]
-            / "app" / "gui" / "storage_review_dialog.py"
+            / "app" / "core" / "storage_review_audit.py"
         ).read_text(encoding="utf-8")
         self.assertIn("build_assistant_memory_roots()", source)
-        self.assertIn("format_assistant_memory_inventory(memory_inventory)", source)
+        self.assertIn("roots.extend(tuple(memory_roots)", source)
+        self.assertIn("UnifiedStorageInventoryService(roots).scan()", source)
 
 
 if __name__ == "__main__":
