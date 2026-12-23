@@ -1,3 +1,11 @@
+## P208.71 — Read-only profile-removal journal review
+- Branch: `qa/p208-71-removal-journal-review`, stacked on P208.70 / PR #306.
+- Adds a header REVIEW action and an accessible, read-only desktop dialog that lists interrupted profile-removal journals even when the affected assistant is no longer registered.
+- Shows profile identity, registry presence, validated journal state, archived-conversation count, quarantine status, validation issue and selected record paths.
+- Journal and quarantine inspection is fail-closed: regular-file/schema/identity/state checks, `lstat` handling, profile-scoped quarantine path validation, and no symlink following.
+- No restore, retry, cleanup, delete or journal mutation is available in this screen.
+- Adds focused service/UI tests and Ubuntu/Windows CI including P208.70–P208.68 regressions. Exact-head CI pending; no device GUI acceptance claimed.
+
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
 ## P208.69 — Profile removal transition failure integration
