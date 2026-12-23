@@ -1,3 +1,6 @@
+## P208.85 continuation — strict resource permission persistence integrity
+The P208.85 branch now also hardens P208.84's persisted grant reader: invalid/stale profile rows and non-canonical identities fail closed rather than being silently skipped and later deleted by a write. Approval/revocation leave the original store untouched. Regression tests cover both cases. Latest commit `c59989b6ace91708e4c5702b6b9dc249c0dfd1c5`; exact-head CI queued (run 51381528485).
+
 ## P208.85 — OS-resource permission request broker and UI
 Adds a separate FIFO human-approval broker and accessible resource permission banner. Exact request IDs, one visible prompt, 90-second expiry, bounded queue, cancellation, stale-ID protection, no-UI default-deny and execution-time re-authorization. ALWAYS ALLOW is offered only for exact-resource read/list capabilities; mutations, links and app launches are once-only. Adds thread-safe MainWindow signals and runtime binding. No OS adapters are wired yet. CI pending. See handoff/P208.85-resource-permission-ui.md.
 
