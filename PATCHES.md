@@ -1,3 +1,6 @@
+## P208.86 — Resource Permission Manager
+Adds a distinct resource access manager overlay and Quick Drawer entry, separate from P030 data-sharing grants. Shows persistent exact-resource assistant/type/operation/identity records with per-grant revocation. One-time approvals are excluded. Invalid/stale grant rows fail closed and are preserved without rewrite. Real Qt and cross-platform CI pending. No resource adapter is connected. See handoff/P208.86-resource-permission-manager.md.
+
 ## P208.85 — OS-resource permission request broker and UI
 Adds a separate FIFO human-approval broker and accessible resource permission banner. Exact request IDs, one visible prompt, 90-second expiry, bounded queue, cancellation, stale-ID protection, no-UI default-deny and execution-time re-authorization. ALWAYS ALLOW is offered only for exact-resource read/list capabilities; mutations, links and app launches are once-only. Adds thread-safe MainWindow signals and runtime binding. No OS adapters are wired yet. CI pending. See handoff/P208.85-resource-permission-ui.md.
 
