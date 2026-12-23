@@ -1,3 +1,10 @@
+## Current continuation — P208.85
+- Branch: `qa/p208-85-resource-permission-ui`, stacked on P208.84 / PR #326.
+- Added `core.resource_permission_requests`, `ResourcePermissionBanner`, thread-safe UI facade signals and MainWindow/runtime binding.
+- Broker supports FIFO request review, exact request IDs, expiry, queue capacity, cancellation, stale-ID denial and no-UI fail-closed behavior.
+- Persistent choices only for exact-resource read/list. No OS adapters are wired; no end-to-end file/device permission is claimed. CI pending.
+- See handoff/P208.85-resource-permission-ui.md.
+
 ## Current continuation — P208.84
 - Branch: `qa/p208-84-resource-capability-policy`, stacked on P208.83 / PR #320.
 - Added `app/core/resource_capabilities.py` and `tests/test_p208_84_resource_capabilities.py`.
