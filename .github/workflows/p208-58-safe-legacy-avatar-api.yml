@@ -1,14 +1,17 @@
-name: P208.58 non-destructive legacy avatar APIs
+name: P208.58–P208.59 avatar and profile backup safety
 on:
   pull_request:
     paths:
       - "app/core/avatar_model_store.py"
+      - "app/core/profile_lifecycle.py"
       - "app/core/avatar_model_restore.py"
       - "tests/test_p208_58_legacy_avatar_api_safety.py"
+      - "tests/test_p208_10_profile_lifecycle.py"
       - "tests/test_p208_57_avatar_model_lifecycle.py"
       - "tests/test_avatar_model_store.py"
       - ".github/workflows/p208-58-safe-legacy-avatar-api.yml"
       - "handoff/P208.58-safe-legacy-avatar-api.md"
+      - "handoff/P208.59-vrm-backup-profile-removal.md"
       - "README.md"
       - "HANDOFF.md"
       - "NEXT_PATCH.md"
@@ -17,13 +20,16 @@ on:
   push:
     paths:
       - "app/core/avatar_model_store.py"
+      - "app/core/profile_lifecycle.py"
       - "app/core/avatar_model_restore.py"
       - "tests/test_p208_58_legacy_avatar_api_safety.py"
+      - "tests/test_p208_10_profile_lifecycle.py"
       - "tests/test_p208_57_avatar_model_lifecycle.py"
       - "tests/test_p208_56_avatar_model_restore*.py"
       - "tests/test_avatar_model_store.py"
       - ".github/workflows/p208-58-safe-legacy-avatar-api.yml"
       - "handoff/P208.58-safe-legacy-avatar-api.md"
+      - "handoff/P208.59-vrm-backup-profile-removal.md"
       - "README.md"
       - "HANDOFF.md"
       - "NEXT_PATCH.md"
@@ -63,3 +69,8 @@ jobs:
         env:
           PYTHONPATH: .
         run: python -m unittest discover -s ../tests -p 'test_avatar_model_store.py' -v
+      - name: Run P208.10 profile lifecycle and P208.59 backup disposition regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_10_profile_lifecycle.py' -v
