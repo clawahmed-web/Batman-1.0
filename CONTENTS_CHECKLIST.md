@@ -1,6 +1,6 @@
 ## 23 December 2026 · P208.87 trusted runtime identity propagation
 
-Branch `qa/p208-87-trusted-action-profile-context`, Draft PR #330, stacked on P208.86 / PR #328. The patch propagates the process-frozen assistant profile ID through action/plugin dispatch; no OS adapters are connected. Eight focused tests and Ubuntu/Windows Python 3.12 CI are committed. Local tests were not run; exact-head CI remains queued. This section records exact Git blob IDs, not Windows/live acceptance.
+Branch `qa/p208-87-trusted-action-profile-context`, Draft PR #330, stacked on P208.86 / PR #328. The patch propagates the process-frozen assistant profile ID through action/plugin dispatch; no OS adapters are connected. Ten focused tests and Ubuntu/Windows Python 3.12 CI are committed. Local tests were not run; exact-head CI remains queued. This section records exact Git blob IDs, not Windows/live acceptance.
 
 | Committed | Path | Git blob SHA-1 |
 |---|---|---|
@@ -8,7 +8,7 @@ Branch `qa/p208-87-trusted-action-profile-context`, Draft PR #330, stacked on P2
 | YES | `app/core/action_loader.py` | `c0f9fe02914c45881a4e18829ae9637cdcd0bb47` |
 | YES | `app/core/plugin_loader.py` | `9c9b754d09c312d00301cf2c7cebf08898bc9c77` |
 | YES | `app/main.py` | `2cda4caa6dcce6688a994026314712b8437ca413` |
-| YES | `tests/test_p208_87_trusted_action_profile_context.py` | `eb54a924a95d8b14a8d3bee9327a13f6834cf2d6` |
+| YES | `tests/test_p208_87_trusted_action_profile_context.py` | `86de3facf577f7ecb0a6cff26bc9e642f4fc0eba` |
 | YES | `.github/workflows/p208-87-trusted-action-profile-context.yml` | `37a701f8fd6b1a41f21c4137fecef91137086c51` |
 | YES | `handoff/P208.87-trusted-action-profile-context.md` | `35321c8b4ff5fd42346b92ff778b9bb4ddf73716` |
 | YES | `README.md` | `d0d7e95af1892e26157638b9c8c9bca48d4af8aa` |
