@@ -1,4 +1,4 @@
-name: P208.58–P208.64 assistant asset review safety and accessibility
+name: P208.58–P208.65 assistant asset review safety and inventory coverage
 on:
   pull_request:
     paths:
@@ -7,6 +7,8 @@ on:
       - "app/core/avatar_backup_archive.py"
       - "app/gui/profile_asset_review_dialog.py"
       - "tests/test_p208_64_asset_review_accessibility.py"
+      - "tests/test_p208_65_asset_inventory_state.py"
+      - "handoff/P208.65-asset-inventory-state-tests.md"
       - "handoff/P208.64-asset-review-accessibility.md"
       - "app/core/avatar_model_restore.py"
       - "tests/test_p208_58_legacy_avatar_api_safety.py"
@@ -126,3 +128,9 @@ jobs:
           PYTHONPATH: .
           QT_QPA_PLATFORM: offscreen
         run: python -m unittest discover -s ../tests -p 'test_p208_64_asset_review_accessibility.py' -v
+      - name: Run P208.65 Assistant Asset Review inventory-state regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_65_asset_inventory_state.py' -v
