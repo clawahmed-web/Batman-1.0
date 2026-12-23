@@ -2496,7 +2496,7 @@ class MemoryOverlay(_HudOverlay):
         before = self.geometry()
         self._clear_layout()
 
-        from memory.memory_manager import all_entries_for_ui, memory_path_for_profile
+        from memory.memory_manager import all_entries_for_ui, memory_path_for_profile_readonly
         from core.runtime_identity import runtime_profile
         profile = runtime_profile()
 
@@ -2513,7 +2513,7 @@ class MemoryOverlay(_HudOverlay):
 
         rows = all_entries_for_ui()
 
-        store = memory_path_for_profile(profile.id)
+        store = memory_path_for_profile_readonly(profile.id)
         cap = QLabel(f"{len(rows)} stored facts — newest first. "
                      f"Nothing here is sent anywhere; it lives in "
                      f"{store.relative_to(store.parents[2]).as_posix()} on this machine.")
@@ -2588,6 +2588,22 @@ class MemoryOverlay(_HudOverlay):
             scroll.setWidget(inner)
             self._lay.addWidget(scroll)
 
+        export_btn = QPushButton("EXPORT MEMORY JSON")
+        export_btn.setAccessibleName("Export this assistant's complete memory as a local JSON file")
+        export_btn.setAccessibleDescription(
+            "Choose a local destination for a verified copy of this assistant profile's complete memory. Existing files are never overwritten and no data is uploaded."
+        )
+        export_btn.setFixedHeight(30)
+        export_btn.setFont(hud_font(9, QFont.Weight.Bold))
+        export_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        export_btn.setStyleSheet(f"""
+            QPushButton {{ background: transparent; color: {C.ACC2};
+                border: 1px solid {C.BORDER}; border-radius: 3px; }}
+            QPushButton:hover {{ color: {C.TEXT}; border-color: {C.BORDER_B}; }}
+        """)
+        export_btn.clicked.connect(lambda: self._export_memory(profile.id, profile.display_name))
+        self._lay.addWidget(export_btn)
+
         close = QPushButton("CLOSE")
         close.setAccessibleName("Close assistant memory viewer")
         close.setAccessibleDescription("Close the memory viewer without changing saved facts.")
@@ -2607,6 +2623,30 @@ class MemoryOverlay(_HudOverlay):
         # hint is not final until then. Harmless when the first pass already
         # got it right: _settle is idempotent.
         QTimer.singleShot(0, lambda g=before: self._settle(g))
+
+    def _export_memory(self, profile_id: str, display_name: str):
+        from memory.memory_manager import memory_path_for_profile_readonly
+        from core.memory_export import export_memory_file, MemoryExportError
+
+        source = memory_path_for_profile_readonly(profile_id)
+        suggested = f"batman-memory-{profile_id}.json"
+        destination, _ = QFileDialog.getSaveFileName(
+            self, f"Export {display_name} memory", str(source.parent / suggested),
+            "JSON files (*.json)"
+        )
+        if not destination:
+            return
+        try:
+            result = export_memory_file(source, destination)
+        except (OSError, ValueError, MemoryExportError) as exc:
+            QMessageBox.warning(self, "Memory export not completed", str(exc))
+            return
+        QMessageBox.information(
+            self, "Memory export verified",
+            f"Complete memory export saved locally.\n"
+            f"Bytes: {result['bytes']:,}\nSHA-256: {result['sha256']}\n"
+            "No data was uploaded. The original memory was not changed."
+        )
 
     def _forget(self, category: str, key: str):
         from memory.memory_manager import forget

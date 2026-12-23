@@ -2322,3 +2322,12 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 
 - AgentTaskBoard.cleanup_stale is now a compatibility no-op, and AgentTaskPanel.refresh no longer invokes it. This closes the previous 24-hour stale-task metadata deletion path that ran on the 500 ms refresh timer.
 - Test coverage expanded to nine checks, including delegated-task stale-cleanup preservation and confirming periodic refresh no longer invokes cleanup.
+
+# BATMAN 1.0 — P208.49 assistant memory export
+
+- Branch: qa/p208-49-assistant-memory-export, stacked on P208.48 / PR #284.
+- Adds a complete local JSON export for the selected assistant profile from the Memory viewer.
+- Export validates UTF-8 JSON object content, rejects symlink path components and unsafe source files, refuses existing destinations, atomically publishes and verifies SHA-256.
+- A read-only profile path resolver avoids initiating legacy migration merely to select the export source.
+- Six focused regressions and the inherited memory/storage workflow were updated. Exact-head CI remains pending; no tests are claimed as passed.
+- Export is copy-only and local-only. It never deletes or overwrites the source or an existing destination.

@@ -1524,3 +1524,9 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Next: validate P208.32, then register only verified task DB/task/report roots in the inventory and ensure no parent-child double counting. See `handoff/P208.32.md`.
 
 - Initial exact-head Ubuntu run `51190200843` passed (compile + focused inventory regressions). The handoff evidence update changed the branch head; rerun and verify the final head before merge.
+
+# P208.50 — assistant memory review and manual deletion
+- Continue on top of qa/p208-49-assistant-memory-export only after P208.48 and P208.49 CI evidence is checked.
+- Review the memory viewer's current per-fact deletion behavior against the complete on-disk schema, including session summaries and legacy entries. Make every destructive operation explicit, scoped to the selected assistant profile, and recoverable where practical.
+- Add a review summary before bulk/manual deletion, preserve unrelated categories and sessions, and test malformed files, concurrent updates, and profile isolation.
+- Do not add automatic retention, silent trimming, or silent cleanup. Keep the user's storage policy: no auto-delete or overwrite when full.

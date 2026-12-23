@@ -827,7 +827,7 @@ Limits: this adds the provider-backed dispatch service and runtime registration 
 - Explicitly excludes task text, prompts, provider responses, conversation content, credentials, and other payloads.
 - Startup recovery marks stale nonterminal records as interrupted; retention can prune terminal records after a selected number of days, and users can clear all saved metadata.
 - Desktop task panel now exposes KEEP HISTORY, APPLY RETENTION, and CLEAR HISTORY controls.
-- Six focused tests cover metadata-only storage, recovery, status updates, retention, capacity bounds, and clearing.
+- Nine focused tests cover metadata-only storage, recovery, status updates, retention, capacity bounds, and clearing.
 - Branch: `qa/p036-private-task-history-main`. Await Linux and Windows CI before merge.
 
 
@@ -2116,3 +2116,10 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Manage Storage displays measured / not-created / unavailable memory states without assigning a quota.
 - Added six focused tests and `.github/workflows/p208-47-assistant-memory-storage.yml` covering P208.47 plus P208.46/P208.34/P208.33/P208.30 regressions.
 - Audit finding for follow-up: `app/memory/memory_manager.py::_trim_to_limit()` still drops oldest entries at its 200,000-character guard. Inventory does not resolve this retention behavior.
+
+## P208.49 — assistant memory export
+- Added app/core/memory_export.py for a complete local JSON copy of the selected assistant profile's memory. It validates the source, rejects symlink paths and non-object/corrupt JSON, refuses overwrite, publishes atomically, and verifies the copied bytes with SHA-256.
+- Added a read-only profile path resolver to avoid triggering legacy migration when choosing an export source.
+- Added EXPORT MEMORY JSON to MemoryOverlay, with a native save dialog and clear local-only/source-preserved feedback.
+- Added six focused regression tests and extended the inherited P208.47 workflow to run P208.49 before the prior memory/storage regression suites.
+- Exact-head CI pending; no local or owner-device acceptance claimed.
