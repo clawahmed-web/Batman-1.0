@@ -2,7 +2,8 @@
 - Branch: `qa/p208-83-parallel-assistant-conversations`, stacked on P208.82 / PR #318.
 - Exercises the production `MainWindow._open_assistant_conversation` path and real Qt conversation windows with a real profile-scoped registry/store.
 - Uses a deterministic fake provider to verify simultaneous JARVIS/EDITH requests, one lazy shared service, isolated windows/transcripts, window reuse and fail-closed behavior after session deletion.
-- Ubuntu/Windows exact-head CI pending. Live provider, full MainWindow startup and owner-device acceptance remain separate.
+- Corrected code/test commit `21126373f4e92bc04ff883b8e365182e1c2a3eca` passed Ubuntu/Windows in run 51366755580. Per platform: P208.83 (1), P208.82 (3), P208.81 (5), P208.80 (6), P208.79 (8), P208.3 (29), and P208.10 (16) tests passed; compileall passed. The initial attempt exposed a test assertion bug; corrected commit passed.
+- Live provider, full MainWindow startup and owner-device acceptance remain separate.
 - See handoff/P208.83-parallel-assistant-conversations.md.
 
 ## Current continuation — P208.82
