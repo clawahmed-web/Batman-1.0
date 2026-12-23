@@ -1,3 +1,6 @@
+## P208.76 — Platform-safe recursive profile cleanup
+Audited `_remove_path` and gated recursive directory deletion on `shutil.rmtree.avoids_symlink_attacks`, the runtime capability indicating descriptor-relative symlink-resistant deletion. Unsupported platforms fail closed and retain recovery evidence. Single-file/symlink unlink remains supported; special entries are rejected. Four tests and Ubuntu/Windows CI added. Exact-head CI pending; see handoff/P208.76-platform-safe-cleanup.md.
+
 ## P208.75 — Recovery journal no-follow reads and quarantine path revalidation
 Added shared filesystem path-safety helpers, refactored the read-only inventory to reuse them, and hardened recover_pending_cleanup with bounded descriptor reads, no-follow/fstat identity checks, parent-chain validation and quarantine-root revalidation. Five regression tests and Ubuntu/Windows CI added. Recursive shutil.rmtree remains path-based and is explicitly not claimed race-proof; see P208.76.
 
