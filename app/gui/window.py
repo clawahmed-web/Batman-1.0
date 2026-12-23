@@ -1628,7 +1628,7 @@ class MainWindow(QMainWindow):
         dialog.setObjectName("profileRemovalReviewDialog")
         dialog.setWindowTitle("Assistant removal review — read only")
         dialog.setAccessibleName("Pending assistant profile removal review")
-        dialog.setMinimumSize(820, 390)
+        dialog.setMinimumSize(1040, 440)
         layout = QVBoxLayout(dialog)
         explanation = QLabel(
             "This screen only inspects recovery journals and quarantine entries. "
