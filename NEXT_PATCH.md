@@ -1,6 +1,6 @@
 # Current patch — P208.87
 
-Branch: `qa/p208-87-trusted-action-profile-context`, stacked on P208.86 / PR #328. Propagates the process-frozen stable assistant profile ID through action and plugin handlers. Model arguments and display names are not identity sources. Legacy handler signatures remain compatible. No OS adapters are connected. Eight focused regressions and Ubuntu/Windows CI added; local tests not run and exact-head CI pending. See `handoff/P208.87-trusted-action-profile-context.md`.
+Branch: `qa/p208-87-trusted-action-profile-context`, stacked on P208.86 / PR #328. Propagates the process-frozen stable assistant profile ID through action and plugin handlers. Model arguments and display names are not identity sources. Legacy handler signatures remain compatible. No OS adapters are connected. Ten focused regressions and Ubuntu/Windows CI added; local tests not run and exact-head CI pending. See `handoff/P208.87-trusted-action-profile-context.md`.
 
 # Next patch after P208.87
 
