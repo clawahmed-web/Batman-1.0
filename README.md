@@ -432,3 +432,4 @@ Manage Storage now builds one overlap-checked read-only inventory spanning confi
 
 - Scanner hardening addendum: caps journal size at 1 MiB, opens journal descriptors with `O_NOFOLLOW` where supported, checks the opened file identity/type, rejects unhashable/unsupported states and duplicate archive IDs, and rejects unsafe/symlinked avatar roots.
 - Focused inventory coverage now includes 16 cases; the UI wiring suite contains 5 checks.
+- Resource permission broker requests now have a real 90-second timer; expiry automatically denies and removes the request, hides the active prompt and advances the queue. Timer handles are cancelled on resolve/cancel/unbind/UI failure. A deterministic injected-timer regression covers the behavior.
