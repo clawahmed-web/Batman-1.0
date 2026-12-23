@@ -183,6 +183,8 @@ def _call_run(run_fn, parameters, player, session_memory, profile_id=None):
         kwargs["player"] = player
     if has_var_kw or "session_memory" in sig.parameters:
         kwargs["session_memory"] = session_memory
+    if has_var_kw or "profile_id" in sig.parameters:
+        kwargs["profile_id"] = profile_id
     return run_fn(parameters, **kwargs)
 
 
