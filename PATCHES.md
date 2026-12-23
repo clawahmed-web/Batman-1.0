@@ -4,7 +4,7 @@
 - Removes silent truncation of saved facts at 380 characters and removes automatic pruning of session summaries to the newest three entries.
 - Session summaries use the same capacity guard; failed shutdown-summary writes restore the captured session log for retry.
 - The save-memory tool now returns an explicit `not_saved` response and user-visible reason on capacity refusal.
-- Adds twelve focused tests and extends the inherited P208.47 workflow for P208.48, P208.47, P208.46 and P179 regressions.
+- Adds thirteen focused tests and extends the inherited P208.47 workflow for P208.48, P208.47, P208.46 and P179 regressions.
 - Exact-head CI pending. Memory export, configurable memory quota and full review/delete controls remain follow-up work.
 
 
@@ -1546,7 +1546,7 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Adds deterministic asyncio regressions for simultaneous reconnect causes, duplicate scheduled Event.set callbacks, a request arriving during old-session unwind, worker-thread delivery, distinct next-session batches and fresh-session precedence.
 - Audits production source ordering: request metadata is stored before call_soon_threadsafe; the watcher consumes then clears without yielding; an empty wake is ignored; session startup preserves a pending batch.
 - No production behavior was changed because the audited ordering is internally consistent. The event harness mirrors the production sequence and source-contract checks tie the assertions to app/main.py; it is not a full live-session integration test.
-- Exact-head workflow [50798797230](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50798797230) passed on Ubuntu and Windows for head `9a556009e9bfcef6170d7b6fdfc7cbdf2db0dd71`. Each platform ran twelve focused suites three times (300 test executions per platform), plus compileall.
+- Exact-head workflow [50798797230](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50798797230) passed on Ubuntu and Windows for head `9a556009e9bfcef6170d7b6fdfc7cbdf2db0dd71`. Each platform ran thirteen focused suites three times (300 test executions per platform), plus compileall.
 - Physical audio, Qt event-loop and provider reconnect acceptance remain manual.
 - Preserve merge order P133 → P134 → P135 → P136 → P137 → P138 → P139 → P140 → P141 → P142 → P143.
 
