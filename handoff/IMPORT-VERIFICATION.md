@@ -49,3 +49,8 @@ This continuation does not modify the historical 16 Dec 2026 imported-source man
 - The 12 main-side commits were inspected. They include P173 accessibility history, P208.12/P203/P208.68 handoff changes and explicit reverts of accidental mainline handoff publication. The net file comparison from P208.82 to main identified three additional handoff records: P208.43 result-share pagination, P208.44 streamed task-history export, and P208.45 share-audit export.
 - Those three handoff documents were copied from main into the active P208.86 branch in separate documentation-only commits. The P208.86 branch therefore preserves their content without merging the unrelated 12-commit mainline ancestry.
 - Open Draft stack remains PR #320 (P208.83) → #326 (P208.84) → #327 (P208.85) → #328 (P208.86). The current P208.86 branch compares ahead of P208.85 by 16 commits with no behind commits; PR #328 remains unmerged and stacked.
+
+### P173 mainline status mismatch
+- Main contains commit `3897e717cb3512d610367d952af8e246619622f3` (P173 provider-panel accessibility) with changes to `providers_panel.py`, its tests, workflow and handoff.
+- Main `PROJECT_STATUS.md` still reports P172 as the latest merged patch, while the P173 commit is already on main. The P173-specific workflow was not triggered for that main push; the associated run lookup returned no P173 workflow result.
+- P208.86 CI now explicitly runs `test_p173_provider_panel_accessibility.py` on Ubuntu and Windows, in addition to the resource permission suites. This validates the source contract in the active stack, but does not substitute for manual keyboard/screen-reader review.
