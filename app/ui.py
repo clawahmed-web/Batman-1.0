@@ -210,7 +210,7 @@ class JarvisUI:
         """Raise a separate OS-resource permission prompt from any worker thread."""
         self._win._resource_permission_sig.emit(
             str(request_id), str(profile_id), str(resource_type), str(operation),
-            str(resource_id)[:1024], str(title)[:120], str(detail)[:500],
+            str(resource_id), str(title)[:120], str(detail)[:500],
             bool(allow_always)
         )
 
