@@ -83,7 +83,8 @@ class ResourceCapabilityTests(unittest.TestCase):
         self.manager.approve_once("jarvis", "file", "delete", str(target))
         self.assertTrue(self.manager.authorize("jarvis", "file", "delete", str(target)))
         self.manager.approve_once("jarvis", "link", "open", "HTTPS://Example.com:443/path#fragment")
-        self.assertTrue(self.manager.authorize("jarvis", "link", "open", "https://example.com/path"))
+        self.assertTrue(self.manager.authorize("jarvis", "link", "open", "https://example.com/path#fragment"))
+        self.assertFalse(self.manager.authorize("jarvis", "link", "open", "https://example.com/path"))
         self.manager.approve_once("jarvis", "phone_app", "launch", "com.example.app")
         self.assertTrue(self.manager.authorize("jarvis", "phone_app", "launch", "com.example.app"))
         self.assertEqual(self.manager.list_grants(), [])
@@ -126,6 +127,49 @@ class ResourceCapabilityTests(unittest.TestCase):
         self.assertFalse(self.manager.authorize("jarvis", "file", "read", "/tmp/secret.txt"))
         with self.assertRaises(ValueError):
             self.manager.approve_always("jarvis", "file", "read", "/tmp/secret.txt")
+        self.assertEqual(self.store.read_bytes(), original)
+
+    def test_invalid_stale_profile_row_fails_closed_without_store_rewrite(self):
+        original = json.dumps({
+            "version": 1,
+            "grants": [{
+                "profile": "removed-assistant",
+                "resource_type": "file",
+                "operation": "read",
+                "resource_id": str(self.store.parent / "old-secret.txt"),
+                "created": "2026-12-23T00:00:00+00:00",
+            }],
+        }).encode("utf-8")
+        self.store.write_bytes(original)
+        self.assertFalse(self.manager.authorize(
+            "jarvis", "file", "read", str(self.store.parent / "old-secret.txt")
+        ))
+        with self.assertRaisesRegex(ValueError, "invalid grant"):
+            self.manager.approve_always(
+                "jarvis", "file", "read", str(self.store.parent / "new.txt")
+            )
+        with self.assertRaisesRegex(ValueError, "invalid grant"):
+            self.manager.revoke(
+                "jarvis", "file", "read", str(self.store.parent / "old-secret.txt")
+            )
+        self.assertEqual(self.store.read_bytes(), original)
+
+    def test_noncanonical_persistent_identity_is_not_silently_normalized(self):
+        target = self.store.parent / "notes.txt"
+        original = json.dumps({
+            "version": 1,
+            "grants": [{
+                "profile": "jarvis",
+                "resource_type": "file",
+                "operation": "read",
+                "resource_id": str(target.parent / "." / target.name),
+                "created": "2026-12-23T00:00:00+00:00",
+            }],
+        }).encode("utf-8")
+        self.store.write_bytes(original)
+        self.assertFalse(self.manager.authorize("jarvis", "file", "read", str(target)))
+        with self.assertRaisesRegex(ValueError, "invalid grant"):
+            self.manager.approve_always("jarvis", "file", "read", str(target))
         self.assertEqual(self.store.read_bytes(), original)
 
     def test_audit_records_decisions_without_resource_paths_or_urls(self):

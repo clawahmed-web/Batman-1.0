@@ -1,3 +1,12 @@
+## P208.85 persistence-integrity hardening
+Strict store validation now rejects stale-profile, malformed and non-canonical persisted grants instead of silently dropping them. Failed authorization is default-deny, and approval/revocation preserve the original invalid store bytes. Tests cover stale profile IDs and non-canonical identities. Latest commit: `c59989b6ace91708e4c5702b6b9dc249c0dfd1c5`; exact-head CI queued (51381528485).
+
+## P208.85 — OS-resource permission request broker and UI
+- Branch: `qa/p208-85-resource-permission-ui`, stacked on P208.84 / PR #326.
+- Adds a FIFO exact-request broker with one visible prompt, 90-second expiry, 32-request cap, cancellation, stale-ID protection, no-UI default-deny and execution-time re-authorization.
+- Adds a separate accessible resource permission banner, thread-safe MainWindow signals and runtime binding. Persistent approval is available only for exact-resource read/list operations; mutations, links and app launches are once-only.
+- No OS adapters are wired yet; this UI is not yet invoked by production file/app actions. CI pending. See [P208.85 handoff](handoff/P208.85-resource-permission-ui.md).
+
 ## P208.84 — OS-resource capability policy
 - Branch: `qa/p208-84-resource-capability-policy`, Draft PR #326 stacked on P208.83 / PR #320.
 - Added `app/core/resource_capabilities.py`: separate default-deny capability policy, exact assistant/resource/operation grants, 90-second atomically consumed one-time decisions, exact-resource read/list persistent grants only, mutation/link/app launch one-time only, revocation, versioned atomic persistence, fail-closed corruption handling and privacy-minimized audit.

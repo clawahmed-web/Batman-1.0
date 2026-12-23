@@ -91,6 +91,9 @@ from core.plugin_loader        import discover_plugins
 from core                      import undo as undo_stack
 from core                      import confirm as confirm_gate
 from core                      import permissions as permission_gate
+from core                      import resource_permission_requests as resource_permission_gate
+import atexit as _atexit
+_atexit.register(resource_permission_gate.unbind)
 from core                      import audio_devices
 from core.action_loader        import discover_actions
 from core.echo                 import EchoGuard
@@ -3000,6 +3003,11 @@ class JarvisLive:
         permission_gate.bind(
             show = self.ui.show_permission,
             hide = self.ui.hide_permission,
+            log  = self.ui.write_log,
+        )
+        resource_permission_gate.bind(
+            show = self.ui.show_resource_permission,
+            hide = self.ui.hide_resource_permission,
             log  = self.ui.write_log,
         )
         # Tell the device picker the exact rates the streams open at, from the

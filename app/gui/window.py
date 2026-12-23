@@ -77,6 +77,7 @@ from gui.overlays import (
     ClipboardPanel,
     ConfirmBanner,
     PermissionBanner,
+    ResourcePermissionBanner,
     PermissionManagerOverlay,
     CustomizeOverlay,
     MemoryOverlay,
@@ -125,6 +126,8 @@ class MainWindow(QMainWindow):
     _confirm_hide_sig = pyqtSignal()
     _permission_sig = pyqtSignal(str, str, str, bool)  # request id, title, detail, persistent option
     _permission_hide_sig = pyqtSignal()
+    _resource_permission_sig = pyqtSignal(str, str, str, str, str, str, str, bool)
+    _resource_permission_hide_sig = pyqtSignal()
     _wake_dl_sig    = pyqtSignal(bool, str)  # wake-word install finished (ok, message)
     _quiz_sig       = pyqtSignal(str, object, object)  # (topic, questions, grader)
     _quiz_hide_sig  = pyqtSignal()
@@ -197,6 +200,7 @@ class MainWindow(QMainWindow):
         self.get_audio_health = None  # callable: () -> thread-safe runtime audio counters
         self._confirm_overlay  = None   # live ConfirmBanner, if one is on screen
         self._permission_overlay = None
+        self._resource_permission_overlay = None
         self._permission_manager_overlay = None
         self.get_plugins       = None   # callable: () -> list[dict], set by JarvisLive
         self.get_plugin_settings = None # callable: () -> list[dict] settings schemas, set by JarvisLive
@@ -488,6 +492,8 @@ class MainWindow(QMainWindow):
         self._confirm_hide_sig.connect(self._hide_confirm_banner)
         self._permission_sig.connect(self._show_permission_banner)
         self._permission_hide_sig.connect(self._hide_permission_banner)
+        self._resource_permission_sig.connect(self._show_resource_permission_banner)
+        self._resource_permission_hide_sig.connect(self._hide_resource_permission_banner)
         self._cam_stream_sig.connect(self._on_cam_stream)
         self._cam_frame_sig.connect(self._on_cam_frame)
         self._wake_btns_sig.connect(self._refresh_wake_btns)
@@ -4220,7 +4226,7 @@ class MainWindow(QMainWindow):
     _POPUP_TYPES = ("SetupOverlay", "CustomizeOverlay", "PluginManagerOverlay",
                     "AudioDeviceOverlay", "MemoryOverlay", "PluginSettingsOverlay",
                     "RemoteKeyOverlay", "ProvidersOverlay", "AppearanceOverlay",
-                    "PermissionManagerOverlay")
+                    "PermissionManagerOverlay", "ResourcePermissionBanner")
 
     def _popups(self) -> list:
         cw = self.centralWidget()
@@ -4396,6 +4402,36 @@ class MainWindow(QMainWindow):
             resolve_request(request_id, choice)
         except Exception as exc:
             self._log.append_log(f"ERR: Permission decision failed — {exc}")
+
+    def _show_resource_permission_banner(self, request_id: str, profile_id: str,
+                                         resource_type: str, operation: str,
+                                         resource_id: str, title: str, detail: str,
+                                         allow_always: bool):
+        self._hide_resource_permission_banner()
+        ov = ResourcePermissionBanner(
+            request_id, profile_id, resource_type, operation, resource_id,
+            title, detail, allow_always, parent=self.centralWidget()
+        )
+        ov.answered.connect(self._on_resource_permission_answered)
+        self._centre_overlay(ov)
+        self._resource_permission_overlay = ov
+
+    def _hide_resource_permission_banner(self):
+        ov = getattr(self, "_resource_permission_overlay", None)
+        if ov is not None:
+            ov.hide()
+            ov.deleteLater()
+            self._resource_permission_overlay = None
+
+    def _on_resource_permission_answered(self, request_id: str, choice: str):
+        self._hide_resource_permission_banner()
+        try:
+            from core.resource_permission_requests import resolve
+            resolve(request_id, choice)
+        except Exception as exc:
+            self._log.append_log(
+                f"ERR: Resource permission decision failed — {type(exc).__name__}"
+            )
 
     def _open_assistant_conversations(self):
         """Open the session switcher; initialize the text provider lazily."""

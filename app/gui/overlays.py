@@ -1738,6 +1738,133 @@ class PermissionBanner(_HudOverlay):
         deny.setFocus()
 
 
+class ResourcePermissionBanner(_HudOverlay):
+    """Human-only approval for one exact operating-system resource operation."""
+    answered = pyqtSignal(str, str)
+    _OW = 520
+
+    def __init__(self, request_id: str, profile_id: str, resource_type: str,
+                 operation: str, resource_id: str, title: str, detail: str,
+                 allow_always: bool, parent=None):
+        super().__init__(parent)
+        self.request_id = request_id
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAccessibleName("Operating system resource permission")
+        self.setAccessibleDescription(
+            f"Review {operation} access to this {resource_type} for assistant {profile_id}. "
+            f"Resource: {resource_id}. {title}. {detail} "
+            + ("Persistent approval is available only for exact-resource read/list access."
+               if allow_always else "This operation can only be approved once.")
+        )
+        self.setFixedWidth(self._OW)
+        self.setStyleSheet(f"""
+            ResourcePermissionBanner {{
+                background: rgba(14, 8, 2, 252);
+                border: 1px solid {C.ACC};
+                border-radius: 0px;
+            }}
+        """)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(18, 14, 18, 14)
+        lay.setSpacing(8)
+        hdr = QLabel("⚠  DEVICE RESOURCE ACCESS")
+        hdr.setAccessibleName("Device resource access request")
+        hdr.setFont(hud_font(10, QFont.Weight.Bold))
+        hdr.setStyleSheet(f"color: {C.ACC}; background: transparent;")
+        lay.addWidget(hdr)
+
+        scope = QLabel(f"{profile_id.upper()}  ·  {resource_type.upper()} / {operation.upper()}")
+        scope.setAccessibleName("Resource permission scope")
+        scope.setWordWrap(True)
+        scope.setFont(hud_font(8, QFont.Weight.Bold))
+        scope.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+        lay.addWidget(scope)
+
+        target = QLabel(resource_id)
+        target.setAccessibleName("Exact resource identity")
+        target.setWordWrap(True)
+        target.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        target.setFont(hud_font(7))
+        target.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        lay.addWidget(target)
+
+        ttl = QLabel(title)
+        ttl.setAccessibleName("Requested resource operation")
+        ttl.setWordWrap(True)
+        ttl.setFont(hud_font(10, QFont.Weight.Bold))
+        ttl.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
+        lay.addWidget(ttl)
+
+        dtl = QLabel(detail)
+        dtl.setAccessibleName("Exact resource details")
+        dtl.setWordWrap(True)
+        dtl.setFont(hud_font(8))
+        dtl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+        lay.addWidget(dtl)
+
+        note_text = (
+            "ALWAYS ALLOW applies only to this exact resource and read/list operation. "
+            "You can revoke it in the resource permissions manager."
+            if allow_always else
+            "This operation is one-time only. No persistent grant can be created."
+        )
+        note = QLabel(note_text)
+        note.setAccessibleName("Resource permission duration and scope notice")
+        note.setAccessibleDescription(note_text)
+        note.setWordWrap(True)
+        note.setFont(hud_font(7))
+        note.setStyleSheet(f"color: {C.AMB}; background: transparent;")
+        lay.addWidget(note)
+
+        row = QHBoxLayout()
+        row.setSpacing(7)
+        once = QPushButton("ALLOW ONCE")
+        once.setAccessibleName("Allow this resource operation once")
+        once.setAccessibleDescription("Approve only this exact operation one time.")
+        once.setObjectName("resourcePermissionAllowOnce")
+        once.setFixedHeight(32)
+        once.setFont(hud_font(8, QFont.Weight.Bold))
+        once.setCursor(Qt.CursorShape.PointingHandCursor)
+        once.setStyleSheet(f"QPushButton {{ color: {C.GREEN}; background: transparent; border: 1px solid {C.GREEN}; border-radius: 3px; }} QPushButton:hover {{ background: rgba(0,255,136,35); }}")
+        once.clicked.connect(lambda: self.answered.emit(self.request_id, "once"))
+        row.addWidget(once)
+        if allow_always:
+            always = QPushButton("ALWAYS ALLOW")
+            always.setAccessibleName("Always allow this exact resource read operation")
+            always.setAccessibleDescription("Create a persistent grant for this exact resource and read/list operation only.")
+            always.setObjectName("resourcePermissionAlwaysAllow")
+            always.setFixedHeight(32)
+            always.setFont(hud_font(8, QFont.Weight.Bold))
+            always.setCursor(Qt.CursorShape.PointingHandCursor)
+            always.setStyleSheet(f"QPushButton {{ color: {C.PRI}; background: transparent; border: 1px solid {C.PRI}; border-radius: 3px; }} QPushButton:hover {{ background: rgba(0,212,255,35); }}")
+            always.clicked.connect(lambda: self.answered.emit(self.request_id, "always"))
+            row.addWidget(always)
+        deny = QPushButton("DENY")
+        deny.setAccessibleName("Deny operating system resource access")
+        deny.setAccessibleDescription("Reject this request. No resource access is granted.")
+        deny.setObjectName("resourcePermissionDeny")
+        deny.setFixedHeight(32)
+        deny.setFont(hud_font(8))
+        deny.setCursor(Qt.CursorShape.PointingHandCursor)
+        deny.setStyleSheet(f"QPushButton {{ color: {C.TEXT_MED}; background: transparent; border: 1px solid {C.BORDER}; border-radius: 3px; }} QPushButton:hover {{ color: {C.TEXT}; border-color: {C.RED}; }}")
+        deny.clicked.connect(lambda: self.answered.emit(self.request_id, "deny"))
+        row.addWidget(deny)
+        lay.addLayout(row)
+        deny.setDefault(True)
+        deny.setFocus()
+
+    def _do_close(self):
+        """Replacing the prompt is a denial, never implicit approval."""
+        self.answered.emit(self.request_id, "deny")
+        self.hide()
+
+    def closeEvent(self, event):
+        """Escape/window close is also a denial, never an implicit approval."""
+        if self.isVisible():
+            self.answered.emit(self.request_id, "deny")
+        super().closeEvent(event)
+
+
 class PermissionManagerOverlay(_HudOverlay):
     """Inspect and revoke assistant-pair-scoped persistent sharing grants."""
     _OW = 500
