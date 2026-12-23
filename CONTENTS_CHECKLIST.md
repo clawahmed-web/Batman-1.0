@@ -170,3 +170,23 @@ These additions are on the active stacked development branch `qa/p208-83-paralle
 | YES | `NEXT_PATCH.md` | `f02918857f39c826f739e74c8304b91963f18c98` |
 | YES | `PROJECT_STATUS.md` | `4c11da5a205ae571c0b2b2d001897e0855be0628` |
 | YES | `handoff/IMPORT-VERIFICATION.md` | `1595fae3603bfaf9bfe43ecc0aecba470f8a0f39` |
+
+
+## P208.84 exact continuation assets — 23 December 2026
+
+Branch: `qa/p208-84-resource-capability-policy`; Draft PR #326, stacked on P208.83 / PR #320. Code/test commit `8b2bb44ce8b5a66157a6633ccc35890376db740a` passed Ubuntu/Windows run 51374861192. Later commits update documentation only.
+
+| Verified | Path | Git blob SHA-1 |
+|---|---|---|
+| YES | `app/core/resource_capabilities.py` | `f38cee8379a5efc6e2fe43e4ec54361d6aa369ff` |
+| YES | `tests/test_p208_84_resource_capabilities.py` | `2bcc95f1eecf0e241383cc26dadaa4f98b97187c` |
+| YES | `.github/workflows/p208-84-resource-capability-policy.yml` | `21918fc2f66d63cbe1a48fefbad2bd907497d3bb` |
+| YES | `handoff/P208.84-resource-capability-policy.md` | `b4f1813c35927c2421e634343061663adda79058` |
+| YES | `README.md` | `09e91d4b906b13e29d5bfdf22b345eeb432c9804` |
+| YES | `AGENTS.md` | `b6eca2e2bfa2cdcc6da563260dd5c7487f2b0301` |
+| YES | `HANDOFF.md` | `1b0e131c56333f381df633a42c8f087e62b1a6ec` |
+| YES | `PATCHES.md` | `8dede5eb9c9cfed4ca4288f800cf7b04c4c39b0a` |
+| YES | `NEXT_PATCH.md` | `c00fe926afc9775511c81b9fd01e3a13c39880c9` |
+| YES | `PROJECT_STATUS.md` | `135a33753bfc54def54797b83d1dec8b4a1cc32f` |
+
+CI evidence: run 51374861192 passed compileall and 43 tests per platform (P208.84 12, P030 15, P031 6, P178 4, P197 6). Acceptance remains policy-only; no UI or OS adapter integration is claimed.
