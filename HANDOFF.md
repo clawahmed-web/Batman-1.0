@@ -5,6 +5,7 @@
 - P208.52 is active on `qa/p208-52-unified-storage-audit-summary` / PR #288, stacked on P208.51 / PR #287. Its six focused tests and inherited memory/storage regression workflow passed on code head `7906fdffa802bb9b61910d323e18741881634c18` (run 51295277199). The PR remains draft and unmerged.
 - P208.53 is active on `qa/p208-53-profile-asset-review` / PR #289, stacked on P208.52. Its read-only item-level review is the base for P208.54; all seven exact-head PR workflows passed on `a019d951ba5a0ec248176ddab23c4ea6fd850987`.
 - P208.54 is active on `qa/p208-54-safe-profile-asset-export` / PR #290, stacked on P208.53 / PR #289. It adds explicit, no-overwrite export for one saved Persona and one validated per-assistant VRM model. Exact PR-head `b66a604289de5fd6e07425ec6bfa9bc27f9661e9` passed P208.54 Ubuntu/Windows (run 51301562519) and P208.53 Ubuntu (run 51301562420). The preceding code-head run passed 20 P208.54 + 5 P208.53 + 5 P208.46 + 6 P208.47 tests and compileall on both operating systems (run 51301302318). Generic profile/config/credential export and all delete/move actions remain disabled. No owner-device GUI acceptance is claimed.
+- P208.55 is active on `qa/p208-55-persona-import-restore` / PR #291, stacked on P208.54 / PR #290. It restores one versioned Persona export without overwriting existing records, preserving stable identity and source-preset provenance. Exact PR-head `c2d49c9060a0b9e8a2cb0a4100dcbf3a9d6d2b6b` passed P208.55 (51303375095), P208.54 (51303374961) and P208.53 (51303375115) PR workflows; the P208.55 push workflow also passed 18 focused tests plus P089/P208.54/P208.53 regressions on Ubuntu and Windows (51303239236). No owner-device GUI acceptance is claimed.
 - Preserve the stack; do not merge children before parents or retarget the stack directly to main.
 
 ## Verified interface boundary
@@ -32,7 +33,7 @@
 
 
 ## P208.55 — safe saved Persona import and restore
-- Branch: `qa/p208-55-persona-import-restore`, stacked on P208.54 / PR #290.
+- P208.55 is active on `qa/p208-55-persona-import-restore` / PR #291, stacked on P208.54 / PR #290. It restores one versioned Persona export without overwriting existing records, preserving stable identity and source-preset provenance. Exact PR-head `c2d49c9060a0b9e8a2cb0a4100dcbf3a9d6d2b6b` passed P208.55 (51303375095), P208.54 (51303374961) and P208.53 (51303375115) PR workflows; the P208.55 push workflow also passed 18 focused tests plus P089/P208.54/P208.53 regressions on Ubuntu and Windows (51303239236). No owner-device GUI acceptance is claimed.
 - Adds strict import of the versioned `batman.saved-persona.v1` JSON emitted by P208.54. Preserves the stable Persona ID and source-preset provenance.
 - The domain API rejects duplicate IDs/names and full libraries before writing; no existing Persona is overwritten. Optional ID/name overrides must be explicit.
 - Rejects duplicate JSON keys, unsupported schemas, unknown fields, malformed data, invalid IDs/provenance, oversized files, non-regular files and symlinked paths.
