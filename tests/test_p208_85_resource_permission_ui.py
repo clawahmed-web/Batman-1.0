@@ -28,6 +28,7 @@ class ResourcePermissionUiTests(unittest.TestCase):
             "Resource permission scope",
             "Requested resource operation",
             "Exact resource details",
+            "Exact resource identity",
             "Resource permission duration and scope notice",
             "Allow this resource operation once",
             "Deny operating system resource access",
@@ -54,7 +55,7 @@ class ResourcePermissionUiTests(unittest.TestCase):
     def test_main_window_marshals_resource_permission_surface_to_qt_thread(self):
         window = source("app/gui/window.py")
         for text in (
-            "_resource_permission_sig = pyqtSignal(str, str, str, str, str, str, bool)",
+            "_resource_permission_sig = pyqtSignal(str, str, str, str, str, str, str, bool)",
             "_resource_permission_hide_sig = pyqtSignal()",
             "_resource_permission_sig.connect(self._show_resource_permission_banner)",
             "_resource_permission_hide_sig.connect(self._hide_resource_permission_banner)",
