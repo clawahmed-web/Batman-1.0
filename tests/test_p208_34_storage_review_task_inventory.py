@@ -45,12 +45,11 @@ class TaskStorageReviewInventoryTests(unittest.TestCase):
     def test_storage_review_refresh_calls_the_read_only_task_inventory(self):
         source = (
             Path(__file__).resolve().parents[1]
-            / "app" / "gui" / "storage_review_dialog.py"
+            / "app" / "core" / "storage_review_audit.py"
         ).read_text(encoding="utf-8")
         self.assertIn("build_desktop_task_storage_roots()", source)
-        self.assertIn("UnifiedStorageInventoryService(", source)
-        self.assertIn("format_task_storage_inventory(task_inventory)", source)
-        self.assertIn("usage-only categories", source)
+        self.assertIn("roots.extend(tuple(task_roots)", source)
+        self.assertIn("UnifiedStorageInventoryService(roots).scan()", source)
 
 
 if __name__ == "__main__":
