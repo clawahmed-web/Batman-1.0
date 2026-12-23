@@ -1651,7 +1651,7 @@ class MainWindow(QMainWindow):
         table = QTableWidget(len(items), 8, dialog)
         table.setObjectName("pendingProfileRemovalJournalTable")
         table.setHorizontalHeaderLabels([
-            "Assistant", "Registry", "Journal state", "Journal IDs", "Archive evidence", "Quarantine", "Review status", "Recommended next step", "Recommended next step"
+            "Assistant", "Registry", "Journal state", "Journal IDs", "Archive evidence", "Quarantine", "Review status", "Recommended next step"
         ])
         table.setAccessibleName("Pending profile removal journal inventory")
         table.setAccessibleDescription(
