@@ -1,3 +1,6 @@
+## P208.86 handoff — 23 December 2026
+P208.86 adds a separate OS-resource permission manager overlay and Quick Drawer entry, not the P030 data-sharing manager. It lists persistent exact-resource grants and provides per-grant revoke. One-time approvals are ephemeral and excluded. Invalid/stale store rows now fail closed and are preserved. No OS adapter is connected. CI pending. See handoff/P208.86-resource-permission-manager.md.
+
 ## P208.85 handoff — 23 December 2026
 P208.85 adds a distinct OS-resource permission request broker and accessible UI banner. It is not P030 cross-assistant consent or core.confirm. The broker uses exact request IDs, FIFO display, expiry, cancellation, stale-ID protection, default-deny without UI and execution-time re-authorization. Persistent approval is restricted to exact-resource read/list. No resource adapters are connected yet. CI pending. See handoff/P208.85-resource-permission-ui.md.
 
