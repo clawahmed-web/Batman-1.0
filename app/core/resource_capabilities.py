@@ -131,7 +131,10 @@ class ResourceCapabilityManager:
                     raise ValueError("Unsupported resource capability scope")
                 if (resource_type, operation) not in _PERSISTENT:
                     raise ValueError("A persistent store contains a non-persistent operation")
-                identity = _resource_identity(resource_type, row.get("resource_id"))
+                raw_identity = row.get("resource_id")
+                identity = _resource_identity(resource_type, raw_identity)
+                if identity != raw_identity:
+                    raise ValueError("A persistent store contains a non-canonical resource identity")
             except (ValueError, TypeError, OSError, RuntimeError) as exc:
                 raise ValueError(
                     f"Resource capability store contains an invalid or stale grant at row {index}; no changes were made"
