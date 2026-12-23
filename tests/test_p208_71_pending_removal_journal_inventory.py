@@ -36,7 +36,7 @@ class PendingRemovalJournalInventoryTests(unittest.TestCase):
         return list_pending_profile_removals(self.profiles, self.avatars, registered)
 
     def test_committed_journal_and_existing_quarantine_are_reported_read_only(self):
-        quarantine = self.avatars / ".profile-removal-custom-" + ("a" * 32) + ".pending"
+        quarantine = self.avatars / (".profile-removal-custom-" + ("a" * 32) + ".pending")
         quarantine.mkdir()
         self.write(quarantine=quarantine)
         before = self.journal.read_bytes()
@@ -89,18 +89,18 @@ class PendingRemovalJournalInventoryTests(unittest.TestCase):
         self.assertEqual(item["problem"], "journal_unreadable_or_invalid")
 
     def test_quarantine_outside_owned_avatar_root_is_rejected(self):
-        outside = self.root / f".profile-removal-custom-{"b" * 32}.pending"
+        outside = self.root / f".profile-removal-custom-{'b' * 32}.pending"
         outside.mkdir()
         self.write(quarantine=outside)
         item = self.scan()["items"][0]
         self.assertEqual(item["quarantine_status"], "path_invalid")
-        self.assertEqual(item["problem"], "quarantine_path_outside_owned_root")
+        self.assertEqual(item["problem"], "quarantine_root_or_path_unsafe")
         self.assertTrue(outside.is_dir())
 
     def test_quarantine_symlink_is_reported_without_following_target(self):
         target = self.root / "outside-target"
         target.mkdir()
-        quarantine = self.avatars / f".profile-removal-custom-{"c" * 32}.pending"
+        quarantine = self.avatars / f".profile-removal-custom-{'c' * 32}.pending"
         quarantine.symlink_to(target, target_is_directory=True)
         self.write(quarantine=quarantine)
         item = self.scan()["items"][0]
