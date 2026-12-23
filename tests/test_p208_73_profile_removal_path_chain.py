@@ -69,16 +69,16 @@ class ProfileRemovalPathChainTests(unittest.TestCase):
         self.assertTrue((real_config / self.journal.name).is_file())
 
     def test_symlinked_ancestor_of_avatar_root_invalidates_quarantine_evidence(self):
-        real_parent = self.root / "real-avatar-parent"
-        real_parent.mkdir()
-        real_avatars = real_parent / "avatars"
-        real_models = real_avatars / "models"
-        real_models.mkdir(parents=True)
+        real_models = self.config / "real-models"
+        real_models.mkdir()
         real_quarantine = real_models / self.quarantine.name
         real_quarantine.mkdir()
-        alias_parent = self.root / "avatar-alias"
-        self.symlink_or_skip(alias_parent, real_parent)
-        alias_models = alias_parent / "avatars" / "models"
+        alias_models_parent = self.config / "models-alias"
+        self.symlink_or_skip(alias_models_parent, self.config)
+        alias_models = alias_models_parent / "real-models"
+        record = json.loads(self.journal.read_text(encoding="utf-8"))
+        record["avatar_quarantine"] = str(alias_models / self.quarantine.name)
+        self.journal.write_text(json.dumps(record), encoding="utf-8")
         result = self.scan(avatars=alias_models)
         item = result["items"][0]
         self.assertEqual(item["quarantine_status"], "path_invalid")
