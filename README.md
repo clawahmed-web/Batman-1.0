@@ -12,7 +12,7 @@
 
 - P208.45 / PR #281 → P208.46 / PR #282 → P208.47 / PR #283 → P208.48 / PR #284 → P208.49 / PR #285 → P208.50 / PR #286 → P208.51 / PR #287 → P208.52 / PR #288 → P208.53 / PR #289 → P208.54 (active draft PR).
 - P208.51 adds independent assistant-memory quotas; P208.52 adds the overlap-checked unified storage audit; P208.53 adds read-only item-level review for profile, Persona and avatar assets.
-- P208.51–P208.54 remain draft/unmerged. P208.54 adds narrowly scoped Persona/VRM export on top of the read-only asset inventory. Its 20 focused tests and P208.53/P208.46/P208.47 regressions passed on Ubuntu and Windows at code head `d6b144eb9dcaac510b18748ba0e9d710e4179b3b`; no PR in this stack has been merged.
+- P208.51–P208.54 remain draft/unmerged. P208.54 adds narrowly scoped Persona/VRM export on top of the read-only asset inventory. Its exact PR-head checks passed on Ubuntu and Windows; all 20 focused tests plus P208.53/P208.46/P208.47 regressions passed on the tested code head. PR #290 remains draft and unmerged.
 - Preserve dependency order and do not merge children before parents.
 
 ## Product scope and acceptance
