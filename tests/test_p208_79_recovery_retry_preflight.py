@@ -7,10 +7,14 @@ def eligible(**changes):
     item = {
         "profile_id": "custom_one",
         "journal_path": "/cfg/.profile-removal-custom_one.json",
+        "journal_fingerprint": "a" * 64,
         "journal_state": "registry_removed_cleanup_pending",
         "quarantine_path": "/avatars/.profile-removal-custom_one-" + "a" * 32 + ".pending",
         "quarantine_status": "present_directory",
         "archive_evidence_status": "verified",
+        "archive_verified_count": 2,
+        "archive_missing_count": 0,
+        "archive_ambiguous_count": 0,
         "archived_conversation_count": 2,
         "registry_present": False,
         "problem": "",
@@ -24,8 +28,9 @@ def eligible(**changes):
 
 def snapshot(item):
     keys = (
-        "profile_id", "journal_path", "journal_state", "quarantine_path",
+        "profile_id", "journal_path", "journal_fingerprint", "journal_state", "quarantine_path",
         "quarantine_status", "archive_evidence_status",
+        "archive_verified_count", "archive_missing_count", "archive_ambiguous_count",
         "archived_conversation_count", "registry_present",
     )
     return {key: item[key] for key in keys}
@@ -71,6 +76,16 @@ class RecoveryRetryPreflightTests(unittest.TestCase):
         self.assertEqual(recovery_retry_preflight(item, snapshot(item))["reason"], "cleanup_capability_unavailable")
         item = eligible(recommended_action="manual_review")
         self.assertFalse(recovery_retry_preflight(item, snapshot(item))["allowed"])
+
+    def test_confirmation_snapshot_must_match_journal_fingerprint_and_archive_counts(self):
+        item = eligible()
+        expected = snapshot(item)
+        item["journal_fingerprint"] = "b" * 64
+        self.assertEqual(recovery_retry_preflight(item, expected)["reason"], "review_state_changed")
+        item = eligible()
+        expected = snapshot(item)
+        item["archive_verified_count"] = 1
+        self.assertEqual(recovery_retry_preflight(item, expected)["reason"], "review_state_changed")
 
     def test_confirmation_snapshot_must_include_same_profile_and_archive_count(self):
         item = eligible()
