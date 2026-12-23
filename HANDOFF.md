@@ -1,3 +1,6 @@
+## P208.77 handoff — 23 December 2026
+P208.77 validates recovery retry semantics after P208.76's platform capability gate. Tests cover repeated unsupported-platform attempts preserving journal/quarantine, transient cleanup errors retaining evidence, missing quarantine allowing committed recovery completion, and idempotent retry on platforms advertising descriptor-safe rmtree. Ubuntu/Windows Python 3.12 CI added; exact-head checks pending. No local or owner-device success claimed. See handoff/P208.77-recovery-retry-contract.md.
+
 ## P208.76 handoff — 23 December 2026
 P208.76 gates recursive `_remove_path` deletion on `shutil.rmtree.avoids_symlink_attacks`; platforms without descriptor-safe recursive deletion fail closed and preserve recovery evidence. Regular-file and symlink entries are unlinked individually; special entries are rejected. Four focused tests and Ubuntu/Windows Python 3.12 CI added. Windows may intentionally leave cleanup pending if its runtime does not advertise the capability. Exact-head CI pending; no owner-device test claimed. See handoff/P208.76-platform-safe-cleanup.md.
 
