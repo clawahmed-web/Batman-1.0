@@ -1,3 +1,10 @@
+## Current continuation — P208.84
+- Branch: `qa/p208-84-resource-capability-policy`, stacked on P208.83 / PR #320.
+- Added `app/core/resource_capabilities.py` and `tests/test_p208_84_resource_capabilities.py`.
+- Policy is separate from P030 data-sharing consent; default-deny, assistant-scoped exact-resource grants, one-time atomic consumption/90-second expiry, read-only persistent grants, revocation, corruption fail-closed and privacy-minimized audit.
+- UI approval and file/folder/link/phone-app adapters are not connected. No end-to-end OS access is claimed. Ubuntu/Windows CI pending.
+- See handoff/P208.84-resource-capability-policy.md.
+
 ## Current continuation — P208.83
 - Branch: `qa/p208-83-parallel-assistant-conversations`, stacked on P208.82 / PR #318.
 - Exercises the production `MainWindow._open_assistant_conversation` path and real Qt conversation windows with a real profile-scoped registry/store.
