@@ -76,7 +76,7 @@ This continuation does not modify the historical 16 Dec 2026 imported-source man
 
 - Active branch: `qa/p208-87-trusted-action-profile-context`; Draft PR #330 stacked on P208.86 / PR #328.
 - Parent head: `6e7ae558e19b8109f70f253e3343e7e02ee59326`. P208.87 branch is 16 commits ahead and zero commits behind its selected parent after documentation updates.
-- Code implementation head: `036a1f351ae8fbe933f70298cb3dd774bef2bd02`; current PR head: `4e423f2e35104732617152e87e2b5acec215b04f`.
+- Code implementation head: `036a1f351ae8fbe933f70298cb3dd774bef2bd02`; current PR head: `52e559b9cdbc565d772ff060760d9e34734f15c6`.
 - Source changes: `runtime_profile_id()` validates the stable ID from the process-cached runtime profile; action and plugin dispatch carry that ID through signature-aware context; legacy handler signatures remain compatible. Model parameters and display names are not identity authorities.
 - Eight focused tests and an Ubuntu/Windows Python 3.12 workflow cover compileall, the P208.87 suite and P208.84 policy regressions.
 - Push run [51389751440](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51389751440) and PR run [51389806497](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51389806497) were queued at last inspection. No test success is claimed. Local tests were not run because repository clone/network access was unavailable in the working environment.
