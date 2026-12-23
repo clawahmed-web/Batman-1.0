@@ -11,6 +11,7 @@ on:
       - "tests/test_p208_10_profile_lifecycle.py"
       - "tests/test_p208_60_avatar_backup_archive.py"
       - "tests/test_p208_61_vrm_archive_review_ui.py"
+      - "tests/test_p208_62_vrm_archive_qt_interactions.py"
       - "tests/test_p208_57_avatar_model_lifecycle.py"
       - "tests/test_avatar_model_store.py"
       - ".github/workflows/p208-58-safe-legacy-avatar-api.yml"
@@ -59,6 +60,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install minimal Qt widget test runtime
+        run: python -m pip install "PyQt6>=6.6,<7"
       - name: Compile application and tests
         run: python -m compileall -q app tests
       - name: Run P208.58 legacy API safety regressions
@@ -96,3 +99,9 @@ jobs:
         env:
           PYTHONPATH: .
         run: python -m unittest discover -s ../tests -p 'test_p208_61_vrm_archive_review_ui.py' -v
+      - name: Run P208.62 offscreen Qt archive interaction regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_62_vrm_archive_qt_interactions.py' -v
