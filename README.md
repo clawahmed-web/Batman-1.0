@@ -1,5 +1,21 @@
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
+## P208.63 — Retained VRM archive integrity and rollback regressions
+- Branch: `qa/p208-63-vrm-archive-integrity-rollback`, stacked on P208.62 / PR #298. PR #299 is Draft and unmerged.
+- Adds four isolated regressions: corrupted VRM bytes block inventory/export/restore without changing the active model; tampered SHA-256 metadata is rejected; successful restore preserves both the selected historical backup and the replaced current model as separately verified backups; simulated atomic export publication failure leaves no destination or temporary file.
+- Extends the Ubuntu/Windows P208.58–P208.63 workflow.
+- Exact code/workflow head `e348702e4809aa64a8b4beaa09d9db0502f2c945` passed GitHub Actions run **51330377769** on Ubuntu and Windows. Both passed compileall and all four P208.63 tests (4/4 per OS), plus inherited avatar backup safety suites.
+- No deletion, overwrite, or cross-assistant restore behavior was added. Corrupt backups remain retained for review. No owner-device GUI acceptance is claimed.
+- Next: review the wider Assistant Asset Review surface for accessibility, keyboard navigation, error consistency, and integration gaps. Autonomous Self-Development Engine remains deferred until interface completion and explicit approval.
+
+## P208.62 — Retained VRM archive Qt interaction tests
+- Branch: `qa/p208-62-vrm-archive-qt-interaction-tests`, stacked on P208.61 / PR #297. Draft and unmerged.
+- Adds offscreen PyQt6 interaction tests for backup-selection cancellation, removed-assistant export destination cancellation, restore confirmation defaulting to No, and export-error reporting.
+- Tests instantiate the actual `ProfileAssetReviewDialog`; archive services are controlled so tests do not modify real retained backups.
+- CI installs PyQt6 and Linux Qt runtime libraries, then runs the suite on Ubuntu and Windows.
+- Final PR head `3de8114d6df1ed85eaf0e3bfcc801c666abfeefb` passed GitHub Actions run **51329891958** on both OS runners. These are offscreen automated interactions, not owner-device GUI acceptance.
+- Next: P208.63 strengthens archive integrity and rollback behavior.
+
 ## P208.61 — Retained VRM archive review UI
 - Branch: `qa/p208-61-vrm-archive-review-ui`, stacked on P208.60 / PR #296. Draft and unmerged.
 - Extends the existing Assistant Asset Review dialog with `REVIEW RETAINED AVATAR BACKUPS`.
@@ -8,7 +24,7 @@
 - Restore is offered only when the original assistant ID is active. It requires a separate Yes confirmation (default No) and uses the P208.60 same-owner restore API; there is no cross-assistant reassignment.
 - No permanent-delete action is exposed.
 - Adds two source-level UI wiring regressions and extends Ubuntu/Windows CI. Exact head `c2b82a6f2405d00cf8f90b489975b645e1e5ad82` passed Ubuntu and Windows in GitHub Actions run 51328580526, including compileall and P208.58–P208.60 suites. No local execution or owner-device GUI acceptance is claimed.
-- Next: P208.62 should add Qt offscreen interaction tests for selection, cancel paths, export errors, and restore confirmation, then verify the dialog on the owner device. Do not add permanent deletion.
+- P208.62 subsequently added offscreen Qt interaction coverage; P208.63 adds archive integrity and rollback regressions. Owner-device GUI acceptance remains outstanding. Do not add permanent deletion.
 
 ## P208.60 — Independent retained VRM archive inventory and export
 - Branch: `qa/p208-60-independent-vrm-archive-export`, stacked on P208.59 / PR #295. Draft and unmerged.
