@@ -146,7 +146,7 @@ These additions are on the active stacked development branch `qa/p208-83-paralle
 | YES | `.github/workflows/p208-81-recovery-review-qt-harness.yml` | `664090995965a6d1b56722357d56ebf750f57fda` |
 | YES | `.github/workflows/p208-82-conversations-temp-root-integration.yml` | `2f37cba01e5b490e33b75af259b869fbe47ba1c0` |
 | YES | `.github/workflows/p208-83-parallel-assistant-conversations.yml` | `d40e291e0dea98e4d81f524a033ccc243d07e3ca` |
-| YES | `handoff/P208.81-recovery-review-qt-harness.md` | `11c4a0e7974912b259ce18a741ef332f0e27bf53` |
+| YES | `handoff/P208.81-recovery-review-qt-harness.md` | `f4986053eabf3b993b859a5294940f8d4b3f7f20` |
 | YES | `handoff/P208.82-conversations-temp-root-integration.md` | `4a0357a02b360e634b4518273b126ccaf6ec9fb7` |
 | YES | `handoff/P208.82-ci-correction.md` | `cfef571722f4b289b82de81828df2b3f0bbd9d0e` |
 | YES | `handoff/P208.83-parallel-assistant-conversations.md` | `40f74d8e8f3c62e2869fef399bd3e1df2f0d4447` |
