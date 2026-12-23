@@ -1,12 +1,29 @@
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
+## P208.65 — Assistant Asset Review inventory-state integration tests
+- Branch: `qa/p208-65-asset-inventory-state-tests`, stacked on P208.64 / PR #300. PR #301 is Draft and unmerged.
+- Adds accessible status-label description and an accessible name for the introductory instructions.
+- Adds six offscreen Qt tests: not-created config root remains uncreated; unavailable inventory clears stale rows while scoped actions remain available; scanner exceptions clear stale rows and explain the action boundary; symlink entries are visible but non-actionable; refresh replaces rather than appends snapshots; and inventory status accessibility metadata is present.
+- Exact final PR code/test head `cccfe9c304da0ebc500fa3ed17045de7e910af90` passed GitHub Actions run **51331658662** on Ubuntu and Windows. Both runners passed compileall and all six P208.65 tests (6/6 per OS), plus inherited avatar backup safety suites.
+- No generic file export, move, or delete behavior was added. Inventory remains read-only. Owner-device and screen-reader acceptance remain outstanding.
+- Next: P208.66 audits Persona/avatar import/export/restore paths and cross-screen consistency; continue to defer Autonomous Self-Development Engine until interface completion and explicit approval.
+
+## P208.64 — Assistant Asset Review accessibility and keyboard navigation
+- Branch: `qa/p208-64-asset-review-accessibility`, stacked on P208.63 / PR #299. PR #300 is Draft and unmerged.
+- Adds accessible names/descriptions to the review dialog, read-only inventory, Persona/avatar/archive controls, refresh and close actions.
+- Defines deterministic keyboard tab order from inventory through asset actions and Close.
+- Adds offscreen Qt tests for accessible names/descriptions and keyboard focus traversal.
+- Exact final PR head `c1cb8e1a473c87eed293bfb1b97c46b86572cfb9` passed GitHub Actions run **51331172121** on Ubuntu and Windows. Both passed compileall and both P208.64 tests (2/2 per OS), alongside inherited safety suites.
+- Owner-device and screen-reader acceptance remain outstanding; automated offscreen tests do not replace them.
+- Next: P208.65 covers inventory state and refresh behavior.
+
 ## P208.63 — Retained VRM archive integrity and rollback regressions
 - Branch: `qa/p208-63-vrm-archive-integrity-rollback`, stacked on P208.62 / PR #298. PR #299 is Draft and unmerged.
 - Adds four isolated regressions: corrupted VRM bytes block inventory/export/restore without changing the active model; tampered SHA-256 metadata is rejected; successful restore preserves both the selected historical backup and the replaced current model as separately verified backups; simulated atomic export publication failure leaves no destination or temporary file.
 - Extends the Ubuntu/Windows P208.58–P208.63 workflow.
 - Exact code/workflow head `e348702e4809aa64a8b4beaa09d9db0502f2c945` passed GitHub Actions run **51330377769** on Ubuntu and Windows. Both passed compileall and all four P208.63 tests (4/4 per OS), plus inherited avatar backup safety suites.
 - No deletion, overwrite, or cross-assistant restore behavior was added. Corrupt backups remain retained for review. No owner-device GUI acceptance is claimed.
-- Next: review the wider Assistant Asset Review surface for accessibility, keyboard navigation, error consistency, and integration gaps. Autonomous Self-Development Engine remains deferred until interface completion and explicit approval.
+- P208.64 and P208.65 completed accessibility, keyboard-navigation and inventory-state coverage. Next: P208.66 audits Persona/avatar import/export/restore paths and cross-screen consistency. Autonomous Self-Development Engine remains deferred until interface completion and explicit approval.
 
 ## P208.62 — Retained VRM archive Qt interaction tests
 - Branch: `qa/p208-62-vrm-archive-qt-interaction-tests`, stacked on P208.61 / PR #297. Draft and unmerged.
