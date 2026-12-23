@@ -2,7 +2,9 @@
 - Branch: `qa/p208-81-recovery-review-qt-harness`, based on P208.80 head `21363b1dd09d020408066cb3db921bb107724cca`; stacked child of PR #316.
 - Adds real PyQt6 offscreen interaction tests for the production profile-removal review method: keyboard selection, missing-store gating, No-default cancellation, confirmed retry with fresh inventory, stale fingerprint rejection, and empty state.
 - All paths use temporary config/avatar roots and controlled lifecycle dependencies. Ubuntu/Windows Python 3.12 workflow added, including P208.80/P208.79/P208.77/P208.71/P208.10 regression suites.
-- Exact-head CI pending. No full application startup, physical desktop or owner-device acceptance is claimed.
+- Exact-head commit `50327503e85eb4d707bbc61b1e5b477bb16cbd29` passed Ubuntu/Windows push run 51363885792 and PR run 51363896326; inherited P208.58–P208.69 workflow passed both platforms in run 51363896957. Five P208.81 Qt tests passed per OS.
+- Windows correctly skipped one P208.77 capability-dependent recursive-cleanup test because descriptor-safe `shutil.rmtree` is unavailable; fail-closed retention tests passed.
+- Full application startup, physical desktop, screen-reader and owner-device acceptance remain separate.
 - Keep Draft and stacked; do not merge or retarget before P208.80 parent validation/review.
 - Next: P208.82 full application boot and Conversations/recovery-store initialization against isolated temporary config/data roots, using real stores/lifecycle where safe.
 
