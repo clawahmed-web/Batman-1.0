@@ -277,6 +277,14 @@ def list_pending_profile_removals(
 
             if item["problem"]:
                 item["review_status"] = "manual_review_required"
+            elif item["archive_evidence_status"] == "unreadable":
+                item["review_status"] = "archive_evidence_unreadable"
+            elif item["archive_evidence_status"] == "ambiguous":
+                item["review_status"] = "archive_evidence_ambiguous"
+            elif item["archive_evidence_status"] == "partial":
+                item["review_status"] = "archive_evidence_incomplete"
+            elif item["archive_evidence_status"] == "not_initialized":
+                item["review_status"] = "archive_evidence_not_inspected"
             elif state == "registry_removed_cleanup_pending" and not item["registry_present"]:
                 item["review_status"] = "committed_cleanup_review"
             elif state == "rollback_incomplete" and item["registry_present"]:
