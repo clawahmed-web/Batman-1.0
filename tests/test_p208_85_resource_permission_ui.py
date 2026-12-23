@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-from PyQt6.QtWidgets import QApplication, QPushButton
+from PyQt6.QtWidgets import QApplication, QLabel, QPushButton
 from gui.overlays import ResourcePermissionBanner
 
 _APP = QApplication.instance() or QApplication([])
@@ -36,7 +36,7 @@ class ResourcePermissionUiTests(unittest.TestCase):
         self.addCleanup(banner.deleteLater)
         self.assertEqual(banner.accessibleName(), "Operating system resource permission")
         target = next(
-            label for label in banner.findChildren(__import__("PyQt6.QtWidgets", fromlist=["QLabel"]).QLabel)
+            label for label in banner.findChildren(QLabel)
             if label.accessibleName() == "Exact resource identity"
         )
         self.assertEqual(target.text(), "/tmp/private-report.txt")
