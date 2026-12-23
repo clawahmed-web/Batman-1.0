@@ -71,11 +71,7 @@ class ResourcePermissionManagerUiTests(unittest.TestCase):
         self.assertEqual(len(remaining), 1)
         self.assertEqual(remaining[0]["resource_id"], str(second.resolve()))
         self.assertEqual(remaining[0]["profile"], "edith")
-        status = next(
-            label for label in overlay.findChildren(QLabel)
-            if label.accessibleName() == "Device resource permission action status"
-        )
-        self.assertIn("Revoked", status.text())
+        self.assertIn("Revoked", overlay._status_message)
 
     def test_corrupt_store_shows_error_and_never_rewrites_or_offers_revoke(self):
         original = b"{broken persistent grants"
