@@ -75,11 +75,49 @@ class MemoryRetentionTests(unittest.TestCase):
 
             self.assertEqual(json.loads(target.read_text(encoding="utf-8")), payload)
 
+    def test_long_memory_fact_is_preserved_without_silent_truncation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "long_term.json"
+            value = "x" * 700
+            memory_manager.MEMORY_MAX_CHARS = 10_000
+
+            with patch.object(memory_manager, "_profile_memory_path", return_value=target):
+                memory_manager.update_memory({"notes": {"long_fact": {"value": value}})
+                loaded = memory_manager.load_memory()
+
+            self.assertEqual(loaded["notes"]["long_fact"]["value"], value)
+
+    def test_session_summaries_are_not_automatically_pruned_to_three(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "long_term.json"
+            memory_manager.MEMORY_MAX_CHARS = 10_000
+
+            with patch.object(memory_manager, "_profile_memory_path", return_value=target):
+                for index in range(4):
+                    memory_manager.save_session_summary(f"summary {index}")
+                loaded = memory_manager.load_memory()
+
+            self.assertEqual([row["summary"] for row in loaded["sessions"]],
+                             [f"summary {index}" for index in range(4)])
+
+    def test_session_summary_capacity_refusal_preserves_existing_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / "long_term.json"
+            original = json.dumps({"sessions": [{"date": "2026-12-22", "summary": "keep"}]}).encode()
+            target.write_bytes(original)
+            memory_manager.MEMORY_MAX_CHARS = 10
+
+            with patch.object(memory_manager, "_profile_memory_path", return_value=target):
+                with self.assertRaises(memory_manager.MemoryCapacityError):
+                    memory_manager.save_session_summary("new summary")
+
+            self.assertEqual(target.read_bytes(), original)
+
     def test_capacity_error_exposes_actionable_non_destructive_message(self):
         error = memory_manager.MemoryCapacityError(250, 100)
         self.assertIn("250", str(error))
         self.assertIn("100", str(error))
-        self.assertIn("Review or export", str(error))
+        self.assertIn("assistant memory viewer", str(error))
 
     def test_main_reports_capacity_refusal_instead_of_acknowledging_success(self):
         source = (APP / "main.py").read_text(encoding="utf-8")
