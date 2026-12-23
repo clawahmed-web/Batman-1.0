@@ -55,7 +55,9 @@ def _resource_identity(resource_type: str, resource_id: str) -> str:
         netloc = host if port is None or (parts.scheme.lower(), port) in {
             ("http", 80), ("https", 443)
         } else f"{host}:{port}"
-        return urlunsplit((parts.scheme.lower(), netloc, parts.path or "/", parts.query, ""))
+        # Fragments can select different client-side routes/content, so they
+        # remain part of the exact approved link identity.
+        return urlunsplit((parts.scheme.lower(), netloc, parts.path or "/", parts.query, parts.fragment))
     if resource_type == "phone_app":
         if not _APP_ID.fullmatch(value):
             raise ValueError("Phone app identifier must be a package/app identifier")
