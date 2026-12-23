@@ -181,7 +181,8 @@ class ResourcePermissionBroker:
                                 raise RuntimeError("Resource permission UI is unavailable")
                             self._show_cb(item.request_id, item.profile_id,
                                           item.resource_type, item.operation,
-                                          item.title, item.detail, item.allow_always)
+                                          item.resource_id, item.title, item.detail,
+                                          item.allow_always)
                             self._displayed_id = item.request_id
                             return
                         except Exception:
