@@ -171,6 +171,26 @@ def _validate_existing_memory_file(path: Path) -> None:
             "a JSON object. It was left unchanged; inspect or recover that file "
             "before retrying."
         )
+    for category in _empty_memory():
+        items = existing.get(category)
+        if items is not None and not isinstance(items, dict):
+            raise MemoryStoreReadError(
+                f"Memory was not saved: the existing '{category}' category is malformed. "
+                "The file was left unchanged; inspect or recover it before retrying."
+            )
+        if isinstance(items, dict):
+            for entry in items.values():
+                if not isinstance(entry, (dict, str)):
+                    raise MemoryStoreReadError(
+                        f"Memory was not saved: the existing '{category}' category "
+                        "contains an unreadable entry. The file was left unchanged."
+                    )
+    sessions = existing.get("sessions")
+    if sessions is not None and not isinstance(sessions, list):
+        raise MemoryStoreReadError(
+            "Memory was not saved: the existing session-summary history is malformed. "
+            "The file was left unchanged; inspect or recover it before retrying."
+        )
 
 
 def save_memory(memory: dict, profile_id: str | None = None) -> None:
