@@ -1559,7 +1559,7 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Manage Storage uses one overlap-checked inventory across conversations, archives, backups, background tasks/reports/history, assistant profiles/Personas/avatars, and assistant memory.
 - Shows a complete aggregate only if all roots are measurable; otherwise reports a partial measurement and names unavailable roots.
 - Labels configured quota values separately from usage-only measurement. This does not create a shared quota or claim enforcement for usage-only roots.
-- Five regression tests and inherited Ubuntu workflow integration added; exact-head CI pending.
+- Six regression tests and inherited Ubuntu workflow integration added; exact-head CI pending.
 
 # P208.53 — unified item-level storage review
 - Extend manual review/export/delete/move affordances to the remaining supported roots only after each item type has a verified owner, safe identity, and reversible/exportable operation.
