@@ -60,6 +60,22 @@ class ProfileRemovalUiIntegrationTests(unittest.TestCase):
         self.assertIn("archived_conversation_bytes", self.window)
         self.assertIn("archived_conversation_bytes", (self.root / "app/core/profile_lifecycle.py").read_text(encoding="utf-8"))
 
+    def test_interrupted_removal_reports_committed_state_and_journal_review(self):
+        self.assertIn("inspect_profile_removal", self.window)
+        self.assertIn("profile_still_exists = profile_id in initialize_profiles()", self.window)
+        self.assertIn("lifecycle._journal_path(profile_id)", self.window)
+        self.assertIn("Removal committed — recovery review required", self.window)
+        self.assertIn("No automatic cleanup was attempted.", self.window)
+
+    def test_committed_removal_without_journal_is_not_reported_as_failure(self):
+        self.assertIn('elif outcome == "removal_committed":', self.window)
+        self.assertIn("Assistant removal committed", self.window)
+        self.assertIn("The assistant remains registered; removal did not commit.", self.window)
+
+    def test_cleanup_pending_message_preserves_operator_review_boundary(self):
+        self.assertIn("Quarantined profile data remains", self.window)
+        self.assertIn("BATMAN has not attempted automatic cleanup.", self.window)
+
     def test_create_profile_copy_explains_reviewed_removal(self):
         self.assertIn('can be removed later from the assistant selector', self.overlays)
 
