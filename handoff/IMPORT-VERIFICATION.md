@@ -78,7 +78,7 @@ This continuation does not modify the historical 16 Dec 2026 imported-source man
 - Parent head: `6e7ae558e19b8109f70f253e3343e7e02ee59326`. P208.87 remains a strict descendant of this selected parent with zero commits behind; see live PR #330 metadata for the current ahead count.
 - Code implementation head: `036a1f351ae8fbe933f70298cb3dd774bef2bd02`; documentation-only commits follow it. See live PR #330 metadata for the current branch head.
 - Source changes: `runtime_profile_id()` validates the stable ID from the process-cached runtime profile; action and plugin dispatch carry that ID through signature-aware context; legacy handler signatures remain compatible. Model parameters and display names are not identity authorities.
-- Eight focused tests and an Ubuntu/Windows Python 3.12 workflow cover compileall, the P208.87 suite and P208.84 policy regressions.
+- Ten focused tests and an Ubuntu/Windows Python 3.12 workflow cover compileall, the P208.87 suite and P208.84 policy regressions.
 - Push run [51389751440](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51389751440) and PR run [51389806497](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51389806497) were queued at last inspection. No test success is claimed. Local tests were not run because repository clone/network access was unavailable in the working environment.
 - No OS adapters are connected. P208.88 remains gated on exact-head CI and will add only brokered file read/folder listing with canonical path revalidation.
 - No merge into `main`; no force-push or history rewrite. Owner-device Windows GUI acceptance remains separate.
