@@ -1,6 +1,6 @@
 # Current patch — P208.74
 
-Branch: qa/p208-73-path-chain-validation, stacked after P208.73 / PR #309 → P208.72 / PR #308 → P208.71 / PR #307. Added deterministic race injection for journal/avatar chain validation and a parent-directory swap between journal lstat and os.open; confirms no outside JSON decoding and no persistent journal/quarantine changes. Ubuntu/Windows CI added; exact-head results pending. See handoff/P208.74-path-race-tests.md.
+Branch: qa/p208-74-path-race-tests, stacked after P208.73 / PR #309 → P208.72 / PR #308 → P208.71 / PR #307. Added deterministic race injection for journal/avatar chain validation and a parent-directory swap between journal lstat and os.open; confirms no outside JSON decoding and no persistent journal/quarantine changes. Ubuntu/Windows CI added; exact-head results pending. See handoff/P208.74-path-race-tests.md.
 
 # Next patch after P208.74
 
