@@ -94,7 +94,7 @@ class AssistantMemoryQuotaTests(unittest.TestCase):
         other = self.root / "memory" / "profiles" / "alfred" / "long_term.json"
         legacy.parent.mkdir(parents=True)
         other.parent.mkdir(parents=True)
-        legacy.write_bytes(b\'{"notes": {}}\')
+        legacy.write_bytes(b'{"notes": {}}')
         other.write_bytes(b"x" * 5000)
         payload = {"notes": {"fact": {"value": "ok"}}}
         expected = len(json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8"))
