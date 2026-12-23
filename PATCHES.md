@@ -1,3 +1,6 @@
+## P208.78 — Platform-aware recovery review guidance
+Added a pure read-only guidance classifier and surfaced runtime cleanup capability, recommended next step, and rationale in the pending-removal review UI. Retry guidance is blocked for unsafe journals/paths, retained registry entries, and uninspected or incomplete archive evidence. The UI remains read-only. Seven classifier tests and Ubuntu/Windows CI added; exact-head validation pending. See handoff/P208.78-recovery-review-guidance.md.
+
 ## P208.77 — Recovery retry and evidence-retention contract
 Added four recovery lifecycle regressions: repeated fail-closed attempts preserve the journal and quarantine, transient filesystem cleanup errors retain all evidence, already-missing quarantine permits committed recovery completion, and successful retry is idempotent where descriptor-safe recursive cleanup exists. Added Ubuntu/Windows CI; exact-head validation pending. See handoff/P208.77-recovery-retry-contract.md.
 
