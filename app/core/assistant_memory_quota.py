@@ -38,7 +38,25 @@ def _validate_profile_id(profile_id: str) -> str:
     return profile_id
 
 
+def _reject_symlink_components(path: Path, *, include_leaf: bool = True) -> None:
+    """Reject symlink traversal in settings paths, including existing parents."""
+    absolute = Path(os.path.abspath(path))
+    checked = absolute.parts if include_leaf else absolute.parts[:-1]
+    current = Path(absolute.anchor)
+    for part in checked[1:]:
+        current = current / part
+        try:
+            info = current.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise AssistantMemoryQuotaError("Assistant memory quota path cannot be inspected safely") from exc
+        if stat.S_ISLNK(info.st_mode):
+            raise AssistantMemoryQuotaError("Assistant memory quota paths cannot traverse symbolic links")
+
+
 def _read_settings(path: Path) -> dict:
+    _reject_symlink_components(path)
     try:
         info = path.lstat()
     except FileNotFoundError:
@@ -74,9 +92,11 @@ def _read_settings(path: Path) -> dict:
 
 def _write_settings(path: Path, value: dict) -> None:
     try:
+        _reject_symlink_components(path, include_leaf=False)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _reject_symlink_components(path, include_leaf=False)
         if path.is_symlink():
             raise AssistantMemoryQuotaError("Quota settings path cannot be a symbolic link")
-        path.parent.mkdir(parents=True, exist_ok=True)
         payload = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
         with tempfile.NamedTemporaryFile(mode="wb", prefix=".assistant-memory-quota-", suffix=".tmp",
                                          dir=path.parent, delete=False) as handle:
