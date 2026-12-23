@@ -1,3 +1,9 @@
+## P208.77 — Recovery retry and evidence-retention contract
+- Added tests proving unsupported-platform cleanup failures can be retried without losing the journal or quarantined avatar data.
+- Added transient cleanup-error retention, missing-quarantine completion, and idempotent second-call coverage.
+- Added Ubuntu/Windows Python 3.12 CI for P208.77 and P208.74–P208.76 regressions. Exact-head CI pending.
+- See handoff/P208.77-recovery-retry-contract.md.
+
 ## P208.76 — Platform-safe recursive profile cleanup
 - Recursive quarantine deletion now requires Python/platform `shutil.rmtree.avoids_symlink_attacks`; unsupported platforms fail closed and preserve recovery evidence instead of using an unsafe fallback.
 - Regular files and final symlinks are unlinked as single entries; special filesystem types are rejected.
