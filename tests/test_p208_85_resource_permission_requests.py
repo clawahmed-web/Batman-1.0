@@ -45,6 +45,7 @@ class ResourcePermissionBrokerTests(unittest.TestCase):
         request_id = self.broker.pending_request_id()
         self.assertEqual(self.broker.request_state(request_id), "active")
         self.assertEqual(self.shown[0][0], request_id)
+        self.assertEqual(self.shown[0][4], str(Path(target).resolve()))
         self.assertTrue(self.broker.resolve(request_id, "once"))
         self.assertTrue(completed.wait(2))
         self.assertEqual(results, ["read complete"])
