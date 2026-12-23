@@ -1098,3 +1098,14 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Branch: `qa/p208-52-unified-storage-audit-summary`, stacked on P208.51 / PR #287.
 
 - Archive and Backups retain the existing fallback to the configured Conversations quota when their own quota setting is absent; the audit labels this inheritance explicitly.
+
+
+## P208.80 — recovery review readiness (23 December 2026)
+- Fixed the review dead-end where the archive store remained lazily uninitialized: after Conversations has initialized its session registry/store, opening the removal review now initializes the configured archive store before building the initial evidence inventory.
+- If archive setup is missing, the review remains read-only and displays an explicit reason instead of exposing an unexplained disabled action.
+- Added a live recovery-availability status label with distinct guidance for missing session stores, unverified archive evidence, eligible retry, and manual-review blocks.
+- Connected both mouse cell clicks and current-cell changes so keyboard row navigation updates the retry action state.
+- The retry action remains disabled by default and can only enable after verified archive evidence and the existing fail-closed preflight; the confirmation still defaults to No and the fresh inventory/fingerprint check remains mandatory.
+- Corrected the inherited Windows lifecycle regression assertion to match the actual fail-closed descriptor-safe rmtree support error. No cleanup policy was weakened.
+- Added six P208.80 source/wiring regressions and a new Ubuntu/Windows Python 3.12 workflow running P208.74–P208.80 plus the legacy lifecycle suite.
+- Branch: qa/p208-80-recovery-review-readiness, stacked on P208.79 / PR #315. Exact-head CI pending; no interactive Qt or owner-device acceptance claimed.
