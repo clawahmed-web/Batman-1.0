@@ -1,5 +1,15 @@
 # BATMAN 1.0 — verified continuation (23 December 2026)
 
+## P208.61 — Retained VRM archive review UI
+- Branch: `qa/p208-61-vrm-archive-review-ui`, stacked on P208.60 / PR #296. Draft and unmerged.
+- Extends the existing Assistant Asset Review dialog with `REVIEW RETAINED AVATAR BACKUPS`.
+- The picker shows original profile ID, whether the assistant is active or removed, backup ID, byte size, and integrity hash.
+- Removed-assistant backups can be exported as ownership-preserving ZIP packages. The source archive remains unchanged and export requires explicit Yes confirmation (default No).
+- Restore is offered only when the original assistant ID is active. It requires a separate Yes confirmation (default No) and uses the P208.60 same-owner restore API; there is no cross-assistant reassignment.
+- No permanent-delete action is exposed.
+- Adds two source-level UI wiring regressions and extends Ubuntu/Windows CI. Exact head `c2b82a6f2405d00cf8f90b489975b645e1e5ad82` passed Ubuntu and Windows in GitHub Actions run 51328580526, including compileall and P208.58–P208.60 suites. No local execution or owner-device GUI acceptance is claimed.
+- Next: P208.62 should add Qt offscreen interaction tests for selection, cancel paths, export errors, and restore confirmation, then verify the dialog on the owner device. Do not add permanent deletion.
+
 ## P208.60 — Independent retained VRM archive inventory and export
 - Branch: `qa/p208-60-independent-vrm-archive-export`, stacked on P208.59 / PR #295. Draft and unmerged.
 - Adds `core.avatar_backup_archive` to enumerate integrity-checked backups under `.backups/<original_profile_id>/<backup_id>`, including backups whose assistant no longer exists in the active profile registry.
@@ -8,7 +18,7 @@
 - Export validates VRM and metadata integrity, rejects symlinked storage/destination paths, uses fixed archive member names, and publishes with no-clobber hard-link semantics. Existing destination files are never overwritten.
 - Adds same-owner restore wrapper: the original assistant identity must be active again before restore. The existing restore service enforces profile allowlisting and metadata ownership; cross-assistant restore is rejected.
 - Adds eight focused tests for orphaned inventory, active status, empty non-mutating inventory, export integrity/ownership, no-overwrite behavior, symlink rejection, same-owner reactivation restore, and symlinked archive owner rejection.
-- Ubuntu/Windows CI now includes P208.60 tests. Exact-head run is pending; no local test execution or owner-device GUI acceptance is claimed. This is a backend capability; no new UI archive browser is claimed.
+- Ubuntu/Windows CI now includes P208.60 tests. Exact head `6d330c079d321509fa46952f6817df3f19821694` passed Ubuntu and Windows in GitHub Actions run 51328210409, including compileall and P208.58–P208.59 regression suites. No local test execution or owner-device GUI acceptance is claimed. This is a backend capability; P208.61 adds the UI.
 - Next: P208.61 adds an archive review/export surface in the app, with explicit original-owner labeling and no permanent-delete action. Keep backups recoverable by default.
 
 ## P208.59 — Safe VRM backup disposition during assistant removal
