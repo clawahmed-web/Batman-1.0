@@ -1,4 +1,4 @@
-"""P208.71 read-only profile-removal review dialog wiring regressions."""
+"""P208.71/P208.79 profile-removal review and confirmed recovery UI regressions."""
 import unittest
 from pathlib import Path
 
@@ -42,7 +42,8 @@ class ProfileRemovalReviewUiTests(unittest.TestCase):
         end = self.window.index("    def _remove_assistant_profile", start)
         method = self.window[start:end]
         self.assertIn("recovery_retry_preflight(fresh_item, expected)", method)
-        self.assertIn("lifecycle.recover_pending_cleanup(selected[\"profile_id\"])", method)
+        self.assertIn("lifecycle.recover_pending_cleanup(", method)
+        self.assertIn('expected_journal_fingerprint=fresh_item["journal_fingerprint"]', method)
         self.assertIn("fresh_inventory = list_pending_profile_removals(", method)
         self.assertIn("QTimer.singleShot(0, self._open_profile_removal_review)", method)
 
