@@ -50,7 +50,6 @@ class ProfileAssetReviewTests(unittest.TestCase):
             inventory = scan_profile_asset_inventory(config_root=root)
             link = next(item for item in inventory.entries if item.relative_path == "linked.json")
             self.assertTrue(link.symbolic_link)
-            self.assertEqual(link.size_bytes, len(os.fsencode(str(outside)))) if False else None
             self.assertEqual(outside.read_bytes(), b"outside-secret")
 
     def test_dialog_is_inventory_only_and_connected_to_manage_storage(self):
