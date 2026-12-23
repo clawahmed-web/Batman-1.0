@@ -19,6 +19,11 @@ from typing import Callable
 
 from core.assistant_profiles import DEFAULTS, load_profiles, save_profiles
 from core.profile_editor import _LOCK
+from core.path_safety import (
+    directory_chain_snapshot,
+    directory_chain_unchanged,
+    read_regular_file_no_follow,
+)
 
 
 _PROFILE_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
@@ -416,13 +421,8 @@ class AssistantProfileLifecycle:
             if not _entry_exists(journal):
                 return False
             try:
-                journal_info = journal.lstat()
-            except OSError as exc:
-                raise RuntimeError("Profile-removal recovery journal is unreadable") from exc
-            if not stat.S_ISREG(journal_info.st_mode):
-                raise ValueError("Profile-removal recovery journal must be a regular file")
-            try:
-                record = json.loads(journal.read_text(encoding="utf-8"))
+                journal_bytes = read_regular_file_no_follow(journal, max_bytes=1024 * 1024)
+                record = json.loads(journal_bytes.decode("utf-8"))
             except (OSError, UnicodeError, json.JSONDecodeError) as exc:
                 raise RuntimeError("Profile-removal recovery journal is unreadable") from exc
             if (
@@ -447,14 +447,18 @@ class AssistantProfileLifecycle:
                 quarantine = Path(quarantine_value).absolute()
                 root = Path(self.avatar_store.root).expanduser().absolute()
                 expected_prefix = f".profile-removal-{profile_id}-"
+                root_chain = directory_chain_snapshot(root)
                 if (
-                    os.path.normcase(str(quarantine.parent)) != os.path.normcase(str(root))
+                    root_chain is None
+                    or not directory_chain_unchanged(root, root_chain)
+                    or os.path.normcase(str(quarantine.parent)) != os.path.normcase(str(root))
                     or not re.fullmatch(
                         re.escape(expected_prefix) + r"[a-f0-9]{32}\.pending",
                         quarantine.name,
                     )
                 ):
                     raise ValueError("Avatar cleanup path is outside its owned quarantine")
+                quarantine_info = None
                 if _entry_exists(quarantine):
                     quarantine_info = quarantine.lstat()
                     if not (
@@ -462,6 +466,18 @@ class AssistantProfileLifecycle:
                         or stat.S_ISLNK(quarantine_info.st_mode)
                     ):
                         raise ValueError("Avatar cleanup quarantine has an unsupported file type")
-                _remove_path(quarantine)
+                if not directory_chain_unchanged(root, root_chain):
+                    raise RuntimeError("Avatar cleanup root changed during recovery")
+                if quarantine_info is not None:
+                    latest_quarantine_info = quarantine.lstat()
+                    if (
+                        latest_quarantine_info.st_dev != quarantine_info.st_dev
+                        or latest_quarantine_info.st_ino != quarantine_info.st_ino
+                        or not directory_chain_unchanged(root, root_chain)
+                    ):
+                        raise RuntimeError("Avatar quarantine changed before cleanup")
+                    _remove_path(quarantine)
+                    if not directory_chain_unchanged(root, root_chain):
+                        raise RuntimeError("Avatar cleanup root changed during deletion")
             journal.unlink()
             return True
