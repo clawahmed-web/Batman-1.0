@@ -61,7 +61,10 @@ def _safe_tree_size(path: Path) -> int:
 
 def _avatar_backup_path(avatar_store, profile_id: str) -> Path:
     """Resolve a profile backup directory while rejecting unsafe backup roots."""
-    backup_root = Path(avatar_store.root) / ".backups"
+    storage_root = Path(avatar_store.root)
+    if _entry_exists(storage_root) and not stat.S_ISDIR(storage_root.lstat().st_mode):
+        raise ValueError("Avatar model storage root is not a regular directory")
+    backup_root = storage_root / ".backups"
     if _entry_exists(backup_root):
         info = backup_root.lstat()
         if not stat.S_ISDIR(info.st_mode):
