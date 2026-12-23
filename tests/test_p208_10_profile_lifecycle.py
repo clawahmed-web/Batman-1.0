@@ -2,6 +2,7 @@
 import json
 import tempfile
 import unittest
+import shutil
 from pathlib import Path
 
 from core.assistant_sessions import AssistantSession, SessionMessage
@@ -278,9 +279,16 @@ class ProfileLifecycleTests(unittest.TestCase):
             "state": "registry_removed_cleanup_pending",
             "avatar_quarantine": str(quarantine),
         }), encoding="utf-8")
-        self.assertTrue(self.service.recover_pending_cleanup("custom_one"))
-        self.assertFalse(quarantine.exists())
-        self.assertFalse(journal.exists())
+        if getattr(shutil.rmtree, "avoids_symlink_attacks", False):
+            self.assertTrue(self.service.recover_pending_cleanup("custom_one"))
+            self.assertFalse(quarantine.exists())
+            self.assertFalse(journal.exists())
+        else:
+            with self.assertRaisesRegex(OSError, "descriptor-safe recursive cleanup"):
+                self.service.recover_pending_cleanup("custom_one")
+            self.assertTrue(quarantine.is_dir())
+            self.assertEqual((quarantine / "avatar.vrm").read_bytes(), b"staged")
+            self.assertTrue(journal.is_file())
 
     def test_pending_cleanup_rejects_paths_outside_avatar_root(self):
         profiles = load_profiles(self.profiles_path)
