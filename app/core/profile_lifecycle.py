@@ -450,7 +450,7 @@ class AssistantProfileLifecycle:
                 if (
                     quarantine.parent != root
                     or not re.fullmatch(
-                        re.escape(expected_prefix) + r"[a-f0-9]{32}\\.pending",
+                        re.escape(expected_prefix) + r"[a-f0-9]{32}\.pending",
                         quarantine.name,
                     )
                 ):
