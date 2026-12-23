@@ -11,6 +11,8 @@ on:
       - "app/core/resource_permission_requests.py"
       - "app/gui/overlays.py"
       - "app/gui/window.py"
+      - "app/gui/providers_panel.py"
+      - "tests/test_p173_provider_panel_accessibility.py"
       - "tests/test_p208_84_resource_capabilities.py"
       - "tests/test_p208_86_resource_permission_manager.py"
       - "tests/test_p208_85_resource_permission_requests.py"
@@ -39,6 +41,11 @@ jobs:
         run: python -m pip install "PyQt6>=6.6,<7" psutil
       - name: Compile application and tests
         run: python -m compileall -q app tests
+      - name: Run P173 provider panel accessibility regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p173_provider_panel_accessibility.py' -v
       - name: Run P208.86 resource permission manager Qt regressions
         working-directory: app
         env:
