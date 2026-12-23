@@ -218,7 +218,7 @@ class ProfileAssetReviewDialog(QDialog):
 
         self._summary.setText(
             f"{len(root.entries)} item(s) · {root.measured_bytes / (1024 ** 2):.2f} MB measured "
-            "· DOMAIN-SCOPED EXPORT ONLY"
+            "· DOMAIN-SCOPED ASSET ACTIONS"
         )
         for entry in root.entries:
             relative = Path(entry.relative_path)
@@ -227,7 +227,7 @@ class ProfileAssetReviewDialog(QDialog):
             item = QListWidgetItem(label)
             item.setToolTip(
                 "Relative path: " + relative.as_posix()
-                + "\nOnly separately validated Persona and VRM export actions are available."
+                + "\nOnly separately validated Persona and VRM export/restore actions are available."
             )
             self._list.addItem(item)
 
