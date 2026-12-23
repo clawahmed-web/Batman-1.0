@@ -118,7 +118,7 @@ class ResourcePermissionManagerUiTests(unittest.TestCase):
         start = text.index("class ResourcePermissionManagerOverlay")
         end = text.index("class AudioDeviceOverlay", start)
         implementation = text[start:end]
-        self.assertIn("ResourceCapabilityManager", implementation)
+        self.assertIn("core.resource_permission_requests import default_broker", implementation)
         self.assertNotIn("core.permissions", implementation)
         self.assertIn("This manager does not show assistant-to-assistant data-sharing permissions", implementation)
 
