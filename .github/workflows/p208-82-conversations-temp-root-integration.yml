@@ -40,7 +40,7 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
       - name: Install offscreen Qt widget runtime
-        run: python -m pip install "PyQt6>=6.6,<7"
+        run: python -m pip install "PyQt6>=6.6,<7" "psutil>=5.9"
       - name: Compile application and tests
         run: python -m compileall -q app tests
       - name: Run P208.82 real Conversations initialization
