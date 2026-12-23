@@ -288,6 +288,15 @@ class ResourcePermissionBroker:
                 return "active"
             return "queued"
 
+    def list_grants(self, profile_id: str | None = None) -> list[dict]:
+        """Return persistent OS-resource grants only; pending one-time approvals are excluded."""
+        return self._manager.list_grants(profile_id)
+
+    def revoke_grant(self, profile_id: str, resource_type: str,
+                     operation: str, resource_id: str) -> bool:
+        """Revoke one exact persistent or pending resource capability."""
+        return self._manager.revoke(profile_id, resource_type, operation, resource_id)
+
 
 _default_broker: ResourcePermissionBroker | None = None
 _default_lock = threading.Lock()
@@ -328,3 +337,11 @@ def cancel(request_id: str) -> bool:
 
 def pending_request_id() -> str:
     return default_broker().pending_request_id()
+
+def list_grants(profile_id: str | None = None) -> list[dict]:
+    return default_broker().list_grants(profile_id)
+
+
+def revoke_grant(profile_id: str, resource_type: str,
+                 operation: str, resource_id: str) -> bool:
+    return default_broker().revoke_grant(profile_id, resource_type, operation, resource_id)
