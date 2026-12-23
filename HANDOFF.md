@@ -2353,3 +2353,16 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - MemoryOverlay displays quota usage and offers a per-assistant MB editor. UI acceptance still requires a Windows/owner-device run.
 - Added `tests/test_p208_51_assistant_memory_quota.py` (17 cases) and extended `.github/workflows/p208-47-assistant-memory-storage.yml` to run P208.51 before P208.50 and prior storage regressions.
 - Exact-head CI pending at handoff. Do not claim tests passed until the run for the final branch head completes successfully.
+
+
+# BATMAN 1.0 — P208.52 unified storage audit handoff
+- Branch: `qa/p208-52-unified-storage-audit-summary`, based on P208.51 / PR #287. Do not merge before the parent.
+- New module: `app/core/storage_review_audit.py`. It combines configured conversation/archive/backup roots with the existing verified task, profile/Persona/avatar, and assistant-memory roots.
+- The unified inventory service validates that all roots are disjoint before scanning. A duplicate or nested root raises a visible audit error; the UI does not calculate a potentially double-counted total.
+- Complete inventories display TOTAL MEASURED STORAGE. Any unavailable root changes the label to PARTIAL STORAGE MEASUREMENT and names the unavailable roots.
+- Root rows distinguish configured quota values from usage-only measurement. This is not one shared quota and does not imply enforcement for usage-only categories.
+- Added `tests/test_p208_52_unified_storage_audit.py` (6 cases) and added the suite to `.github/workflows/p208-47-assistant-memory-storage.yml` before P208.51 regressions.
+- Exact-head CI pending; no Windows/owner-device acceptance claimed.
+- Follow-up test-fixture correction: the P208.51 legacy JARVIS quota-isolation test now starts from valid JSON, preserving the fail-closed rule for malformed existing memory files.
+
+- Archive and Backups retain the existing fallback to the configured Conversations quota when their own quota setting is absent; the audit labels this inheritance explicitly.

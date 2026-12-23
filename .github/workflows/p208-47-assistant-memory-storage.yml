@@ -5,6 +5,9 @@ on:
     paths:
       - "app/main.py"
       - "app/gui/overlays.py"
+      - "app/gui/storage_review_dialog.py"
+      - "app/core/storage_review_audit.py"
+      - "tests/test_p208_52_unified_storage_audit.py"
       - "app/core/assistant_memory_quota.py"
       - "tests/test_p208_51_assistant_memory_quota.py"
       - "tests/test_p208_50_memory_review.py"
@@ -25,6 +28,9 @@ on:
       - "app/core/assistant_memory_quota.py"
       - "app/memory/memory_manager.py"
       - "app/gui/overlays.py"
+      - "app/gui/storage_review_dialog.py"
+      - "app/core/storage_review_audit.py"
+      - "tests/test_p208_52_unified_storage_audit.py"
       - "tests/test_p208_51_assistant_memory_quota.py"
       - "app/core/profile_storage_roots.py"
       - "app/core/task_storage_roots.py"
@@ -48,6 +54,7 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
+          python -m unittest discover -s ../tests -p 'test_p208_52_unified_storage_audit.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_51_assistant_memory_quota.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_50_memory_review.py' -v
           python -m unittest discover -s ../tests -p 'test_p208_49_assistant_memory_export.py' -v

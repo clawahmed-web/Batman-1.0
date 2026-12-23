@@ -890,3 +890,14 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Added seventeen focused tests for default read-only behavior, per-profile and legacy-store isolation for both reads and writes, complete profile-root accounting, memory/settings file and parent-directory symlink rejection, warning/usage reporting, exact boundary, over-quota rejection, quota reduction, manual shrink, corrupt settings and session writes.
 - Extended the inherited Ubuntu workflow to compile the app/tests and run P208.51 before P208.50 and earlier memory/storage regressions. Exact-head CI is pending; no local or Windows acceptance is claimed.
 - Branch: `qa/p208-51-assistant-memory-quota`, stacked on `qa/p208-50-assistant-memory-review` / PR #286.
+
+
+## P208.52 — unified storage audit summary
+- Added `app/core/storage_review_audit.py` to assemble configured Library roots and source-verified task, assistant-config/Persona/avatar, and memory roots into one inventory.
+- The existing `UnifiedStorageInventoryService` performs the global overlap check before scanning. If roots overlap or cannot be resolved, the dialog refuses to show a combined total.
+- Manage Storage now renders a single inventory snapshot: complete total only when every root is measurable; otherwise a clearly labeled partial total with unavailable roots named.
+- Each root distinguishes a configured quota value from usage-only measurement. No usage-only root is presented as quota-enforced, and the aggregate is explicitly not a shared quota.
+- Added six P208.52 regression tests and extended the inherited Ubuntu memory/storage workflow. Exact-head CI pending; no desktop acceptance claimed.
+- Branch: `qa/p208-52-unified-storage-audit-summary`, stacked on P208.51 / PR #287.
+
+- Archive and Backups retain the existing fallback to the configured Conversations quota when their own quota setting is absent; the audit labels this inheritance explicitly.
