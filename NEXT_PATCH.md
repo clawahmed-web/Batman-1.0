@@ -1833,3 +1833,13 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Verify the application boot path and Conversations initialization using temporary config/data roots; never touch a developer's real profile or archive data in tests.
 - Keep cleanup unavailable when archive identity evidence is incomplete or descriptor-safe recursive deletion is unsupported.
 - Do not merge stacked PRs into main without explicit approval.
+
+
+# P208.88 — approval-gated read-only file and folder access
+- Branch: `qa/p208-88-safe-file-read-folder-list`, stacked on P208.87 / PR #330.
+- Added a dedicated read-only adapter for bounded regular-file reads (1 MiB) and folder listings (500 entries). It uses the process-frozen runtime assistant ID, exact-resource broker approvals, home-directory confinement, traversal/symlink/reparse rejection, and pre/post I/O identity checks.
+- No writes, deletes, moves, copies, execution, browser navigation or phone-app launches are exposed.
+- Important platform boundary: the portable Python layer cannot guarantee handle-pinned no-follow file and directory access on Windows. Actual Windows reads/listings therefore fail closed until a native Win32 handle backend is implemented. Do not remove this guard to make tests pass.
+- Ubuntu/Windows CI workflow and focused regression tests added. Exact-head CI pending; no local test run claimed.
+- Next: implement and test the native Windows handle backend; then wire trusted UI/action entry points with end-to-end approve/deny/cancel/timeout/revoke and concurrent-assistant isolation tests. Keep all mutation operations out of scope.
+- See `handoff/P208.88-safe-file-read-folder-list.md`.
