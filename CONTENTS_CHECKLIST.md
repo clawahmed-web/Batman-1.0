@@ -10,13 +10,13 @@ Branch `qa/p208-87-trusted-action-profile-context`, Draft PR #330, stacked on P2
 | YES | `app/main.py` | `2cda4caa6dcce6688a994026314712b8437ca413` |
 | YES | `tests/test_p208_87_trusted_action_profile_context.py` | `86de3facf577f7ecb0a6cff26bc9e642f4fc0eba` |
 | YES | `.github/workflows/p208-87-trusted-action-profile-context.yml` | `37a701f8fd6b1a41f21c4137fecef91137086c51` |
-| YES | `handoff/P208.87-trusted-action-profile-context.md` | `240f83c939aa00239ef045ec1ba560d8c3148592` |
+| YES | `handoff/P208.87-trusted-action-profile-context.md` | `20aab9ebfae6ec7569c1545de6aedc9530514994` |
 | YES | `README.md` | `363d8458a1be1f0f4dbad31fa07e4ace15f4659a` |
 | YES | `HANDOFF.md` | `a7f7fd16cb6384843fa053bbb715a78c03915ca2` |
 | YES | `PATCHES.md` | `d2478cef3bd2f90ea0d633e2ff3464ed7ee247f8` |
-| YES | `NEXT_PATCH.md` | `aad997ffdd382d6e7cb56d9a73e90d8facd51d78` |
+| YES | `NEXT_PATCH.md` | `42211680d16a852ca628fb714d4852edc82d73ee` |
 | YES | `PROJECT_STATUS.md` | `4caedd48ada9f7c8169ad83d5b9729a9b8f69b81` |
-| YES | `handoff/IMPORT-VERIFICATION.md` | `0b024536b0c165bbdc5caf5cf5011138192cc046` |
+| YES | `handoff/IMPORT-VERIFICATION.md` | `f3be4f3696cfeafad43ead34428edfafbceff162` |
 
 Implementation source head: `036a1f351ae8fbe933f70298cb3dd774bef2bd02`. Exact test-code commit `5c83ce7c75b971588026cc19a914504ce928d4ae`: push run [51396311068](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51396311068) and PR run [51396329766](https://github.com/clawahmed-web/Batman-1.0/actions/runs/51396329766) are queued; no test success is claimed. Owner-device Windows GUI acceptance remains open. See [P208.87 handoff](handoff/P208.87-trusted-action-profile-context.md).
 
