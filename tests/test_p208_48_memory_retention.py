@@ -161,6 +161,18 @@ class MemoryRetentionTests(unittest.TestCase):
 
             self.assertEqual(target.read_bytes(), original)
 
+    def test_save_refuses_null_category_and_session_history(self):
+        for original in (b'{"notes": null}', b'{"sessions": null}'):
+            with self.subTest(original=original), tempfile.TemporaryDirectory() as temp:
+                target = Path(temp) / "long_term.json"
+                target.write_bytes(original)
+
+                with patch.object(memory_manager, "_profile_memory_path", return_value=target):
+                    with self.assertRaises(memory_manager.MemoryStoreReadError):
+                        memory_manager.save_memory({"notes": {"new_fact": {"value": "must not replace"}}})
+
+                self.assertEqual(target.read_bytes(), original)
+
     def test_capacity_error_exposes_actionable_non_destructive_message(self):
         error = memory_manager.MemoryCapacityError(250, 100)
         self.assertIn("250", str(error))
