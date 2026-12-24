@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import stat
 import threading
 import tempfile
 import time
@@ -25,6 +26,22 @@ from urllib.parse import urlsplit, urlunsplit
 STORE_VERSION = 1
 ONE_TIME_TTL_SECONDS = 90.0
 MAX_ONE_TIME_GRANTS = 128
+
+# Independent manager objects in this process must serialize read-modify-write
+# cycles for the same store path. This is deliberately not described as a
+# cross-process lock; that requires a separate platform-specific protocol.
+_STORE_LOCKS_GUARD = threading.Lock()
+_STORE_LOCKS: dict[str, threading.RLock] = {}
+
+
+def _store_lock_for(path: Path) -> threading.RLock:
+    key = os.path.normcase(os.path.abspath(os.fspath(path)))
+    with _STORE_LOCKS_GUARD:
+        lock = _STORE_LOCKS.get(key)
+        if lock is None:
+            lock = threading.RLock()
+            _STORE_LOCKS[key] = lock
+        return lock
 
 _OPERATIONS = {
     "file": frozenset({"read", "write", "delete"}),
@@ -76,7 +93,7 @@ class ResourceCapabilityManager:
             "resource_capability_audit.jsonl"
         )
         self._clock = clock
-        self._lock = threading.RLock()
+        self._lock = _store_lock_for(self._store_path)
         self._once: dict[tuple[str, str, str, str], float] = {}
 
     @staticmethod
@@ -111,12 +128,40 @@ class ResourceCapabilityManager:
             pass
 
     def _read_store(self) -> list[dict]:
-        if not self._store_path.exists():
-            return []
+        # Never follow a configured store symlink or accept a directory/device.
+        # Open the validated file descriptor and read from that pinned handle,
+        # rather than checking one pathname and reopening it later.
         try:
-            data = json.loads(self._store_path.read_text(encoding="utf-8"))
+            entry = self._store_path.lstat()
+        except FileNotFoundError:
+            return []
+        except OSError as exc:
+            raise ValueError("Resource capability store is unreadable; persistent access is disabled") from exc
+        reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+        if (stat.S_ISLNK(entry.st_mode)
+                or not stat.S_ISREG(entry.st_mode)
+                or (reparse_flag and getattr(entry, "st_file_attributes", 0) & reparse_flag)):
+            raise ValueError("Resource capability store must be a regular non-link file")
+        fd = None
+        try:
+            flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+            fd = os.open(self._store_path, flags)
+            opened = os.fstat(fd)
+            if not stat.S_ISREG(opened.st_mode):
+                raise ValueError("Resource capability store must be a regular non-link file")
+            if (reparse_flag and getattr(opened, "st_file_attributes", 0) & reparse_flag):
+                raise ValueError("Resource capability store must not be a reparse point")
+            with os.fdopen(fd, "r", encoding="utf-8") as stream:
+                fd = None
+                data = json.load(stream)
         except (OSError, ValueError) as exc:
             raise ValueError("Resource capability store is unreadable; persistent access is disabled") from exc
+        finally:
+            if fd is not None:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
         if (not isinstance(data, dict) or type(data.get("version")) is not int
                 or data.get("version") != STORE_VERSION or not isinstance(data.get("grants"), list)):
             raise ValueError("Resource capability store has an unsupported format")
