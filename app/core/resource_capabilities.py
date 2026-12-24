@@ -124,46 +124,50 @@ class ResourceCapabilityManager:
                 or (reparse_flag and getattr(existing, "st_file_attributes", 0) & reparse_flag)
             ):
                 raise ValueError("Resource capability lock must be a regular non-link file")
-            fd = None
             try:
                 fd = os.open(lock_path, flags, 0o600)
+            except OSError as exc:
+                raise ValueError("Resource capability lock failed; persistent access is disabled") from exc
+
+            try:
                 opened = os.fstat(fd)
                 if not stat.S_ISREG(opened.st_mode) or (
                     reparse_flag and getattr(opened, "st_file_attributes", 0) & reparse_flag
                 ):
                     raise ValueError("Resource capability lock must be a regular non-link file")
-                with os.fdopen(fd, "r+b") as stream:
-                    fd = None
-                    if os.name == "nt":
-                        import msvcrt
-                        stream.seek(0)
-                        if os.fstat(stream.fileno()).st_size == 0:
-                            stream.write(b"\\0")
-                            stream.flush()
-                        stream.seek(0)
-                        msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
-                        try:
-                            yield
-                        finally:
-                            stream.seek(0)
-                            msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
-                    else:
-                        import fcntl
-                        fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
-                        try:
-                            yield
-                        finally:
-                            fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
-            except (OSError, ValueError) as exc:
-                if isinstance(exc, ValueError):
-                    raise
-                raise ValueError("Resource capability lock failed; persistent access is disabled") from exc
+                stream = os.fdopen(fd, "r+b")
+                fd = None
             finally:
                 if fd is not None:
+                    os.close(fd)
+
+            with stream:
+                if os.name == "nt":
+                    import msvcrt
+                    stream.seek(0)
+                    if os.fstat(stream.fileno()).st_size == 0:
+                        stream.write(b"\\0")
+                        stream.flush()
+                    stream.seek(0)
                     try:
-                        os.close(fd)
-                    except OSError:
-                        pass
+                        msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
+                    except OSError as exc:
+                        raise ValueError("Resource capability lock acquisition failed") from exc
+                    try:
+                        yield
+                    finally:
+                        stream.seek(0)
+                        msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+                    try:
+                        fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+                    except OSError as exc:
+                        raise ValueError("Resource capability lock acquisition failed") from exc
+                    try:
+                        yield
+                    finally:
+                        fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
 
     @staticmethod
     def _profile(profile_id: str) -> str:
