@@ -31,6 +31,7 @@ ONE_TIME_TTL_SECONDS = 90.0
 MAX_ONE_TIME_GRANTS = 128
 DEFAULT_STORE_LOCK_TIMEOUT_SECONDS = 5.0
 STORE_LOCK_POLL_INTERVAL_SECONDS = 0.05
+MAX_STORE_LOCK_TIMEOUT_SECONDS = 300.0
 
 # Independent manager objects in this process share an RLock. Persistent store
 # transactions additionally take a platform OS lock in a stable sidecar file.
@@ -97,13 +98,18 @@ class ResourceCapabilityManager:
         self._audit_path = Path(audit_path) if audit_path else self._store_path.with_name(
             "resource_capability_audit.jsonl"
         )
-        if (isinstance(lock_timeout_seconds, bool)
-                or not isinstance(lock_timeout_seconds, (int, float))
-                or not math.isfinite(lock_timeout_seconds)
-                or lock_timeout_seconds < 0):
+        if isinstance(lock_timeout_seconds, bool) or not isinstance(lock_timeout_seconds, (int, float)):
             raise ValueError("Store lock timeout must be a finite non-negative number")
+        try:
+            timeout_value = float(lock_timeout_seconds)
+        except (OverflowError, ValueError):
+            raise ValueError("Store lock timeout must be a finite non-negative number")
+        if not math.isfinite(timeout_value) or not 0 <= timeout_value <= MAX_STORE_LOCK_TIMEOUT_SECONDS:
+            raise ValueError(
+                f"Store lock timeout must be between 0 and {MAX_STORE_LOCK_TIMEOUT_SECONDS:g} seconds"
+            )
         self._clock = clock
-        self._lock_timeout_seconds = float(lock_timeout_seconds)
+        self._lock_timeout_seconds = timeout_value
         self._lock = _store_lock_for(self._store_path)
         self._once: dict[tuple[str, str, str, str], float] = {}
 
