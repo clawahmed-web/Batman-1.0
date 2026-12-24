@@ -8,7 +8,14 @@ from unittest.mock import patch
 
 from core.assistant_profiles import defaults
 from core.resource_capabilities import ResourceCapabilityManager
-from test_p208_95_lock_lifecycle_parent_trust import _hold_store_lock_until_terminated
+def _hold_store_lock_until_terminated(store, audit, ready):
+    manager = ResourceCapabilityManager(Path(store), Path(audit))
+    with manager._store_transaction():
+        ready.set()
+        while True:
+            time.sleep(0.1)
+
+
 
 
 class BoundedStoreLockTests(unittest.TestCase):
