@@ -71,6 +71,24 @@ class BoundedStoreLockTests(unittest.TestCase):
         )
         self.assertEqual(len(manager.list_grants("jarvis")), 1)
 
+    def test_one_time_approval_does_not_wait_for_persistent_store_lock(self):
+        manager = ResourceCapabilityManager(
+            self.store, self.audit, lock_timeout_seconds=0.15
+        )
+        resource = str(self.root / "one-shot.txt")
+        manager.approve_once("jarvis", "file", "read", resource)
+        worker = self._start_holder()
+        started = time.monotonic()
+        self.assertTrue(manager.authorize("jarvis", "file", "read", resource))
+        self.assertLess(time.monotonic() - started, 0.10)
+        # The one-time decision is consumed; a persistent lookup still observes
+        # the held OS lock and fails closed at the configured deadline.
+        with self.assertRaisesRegex(ValueError, "timed out"):
+            manager.authorize(
+                "jarvis", "file", "read", str(self.root / "persistent.txt")
+            )
+        self._stop_worker(worker)
+
     def test_invalid_lock_timeout_values_are_rejected(self):
         for invalid in (-1, float("inf"), float("nan"), True, "1", 10**1000, 301):
             with self.subTest(timeout=invalid):
