@@ -12,7 +12,9 @@ no access.
 """
 from __future__ import annotations
 
+import errno
 import json
+import math
 import os
 import re
 import stat
@@ -27,6 +29,8 @@ from urllib.parse import urlsplit, urlunsplit
 STORE_VERSION = 1
 ONE_TIME_TTL_SECONDS = 90.0
 MAX_ONE_TIME_GRANTS = 128
+DEFAULT_STORE_LOCK_TIMEOUT_SECONDS = 5.0
+STORE_LOCK_POLL_INTERVAL_SECONDS = 0.05
 
 # Independent manager objects in this process share an RLock. Persistent store
 # transactions additionally take a platform OS lock in a stable sidecar file.
@@ -87,12 +91,19 @@ class ResourceCapabilityManager:
     """Thread-safe, per-assistant, exact-resource capability grants."""
 
     def __init__(self, store_path: Path, audit_path: Path | None = None,
-                 *, clock=time.monotonic):
+                 *, clock=time.monotonic,
+                 lock_timeout_seconds: float = DEFAULT_STORE_LOCK_TIMEOUT_SECONDS):
         self._store_path = Path(store_path)
         self._audit_path = Path(audit_path) if audit_path else self._store_path.with_name(
             "resource_capability_audit.jsonl"
         )
+        if (isinstance(lock_timeout_seconds, bool)
+                or not isinstance(lock_timeout_seconds, (int, float))
+                or not math.isfinite(lock_timeout_seconds)
+                or lock_timeout_seconds < 0):
+            raise ValueError("Store lock timeout must be a finite non-negative number")
         self._clock = clock
+        self._lock_timeout_seconds = float(lock_timeout_seconds)
         self._lock = _store_lock_for(self._store_path)
         self._once: dict[tuple[str, str, str, str], float] = {}
 
@@ -134,6 +145,45 @@ class ResourceCapabilityManager:
                 raise ValueError(
                     "Resource capability lock must be user-owned, private, and have one link"
                 )
+
+    @staticmethod
+    def _is_lock_contention(exc: OSError) -> bool:
+        # POSIX flock and Windows byte-range locks use different error codes
+        # for an ordinary busy lock. Other I/O errors must fail immediately.
+        contention_errnos = {
+            errno.EACCES,
+            errno.EAGAIN,
+            getattr(errno, "EWOULDBLOCK", errno.EAGAIN),
+            getattr(errno, "EDEADLK", errno.EAGAIN),
+        }
+        return (exc.errno in contention_errnos
+                or getattr(exc, "winerror", None) in {33, 36})
+
+    def _acquire_store_lock(self, stream) -> None:
+        """Acquire the OS lock without waiting forever; fail closed on timeout."""
+        deadline = time.monotonic() + self._lock_timeout_seconds
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    stream.seek(0)
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return
+            except OSError as exc:
+                if not self._is_lock_contention(exc):
+                    raise ValueError(
+                        "Resource capability lock acquisition failed; persistent access is disabled"
+                    ) from exc
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ValueError(
+                        f"Resource capability lock timed out after {self._lock_timeout_seconds:g} seconds; "
+                        "persistent access is disabled"
+                    ) from exc
+                time.sleep(min(STORE_LOCK_POLL_INTERVAL_SECONDS, remaining))
 
     @contextmanager
     def _store_transaction(self):
@@ -179,10 +229,7 @@ class ResourceCapabilityManager:
                         stream.write(b"\\0")
                         stream.flush()
                     stream.seek(0)
-                    try:
-                        msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
-                    except OSError as exc:
-                        raise ValueError("Resource capability lock acquisition failed") from exc
+                    self._acquire_store_lock(stream)
                     try:
                         yield
                     finally:
@@ -190,10 +237,7 @@ class ResourceCapabilityManager:
                         msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
                 else:
                     import fcntl
-                    try:
-                        fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
-                    except OSError as exc:
-                        raise ValueError("Resource capability lock acquisition failed") from exc
+                    self._acquire_store_lock(stream)
                     try:
                         yield
                     finally:
