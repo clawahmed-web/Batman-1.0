@@ -65,9 +65,9 @@ class BoundedStoreLockTests(unittest.TestCase):
         self.assertEqual(len(manager.list_grants("jarvis")), 1)
 
     def test_invalid_lock_timeout_values_are_rejected(self):
-        for invalid in (-1, float("inf"), float("nan"), True, "1"):
+        for invalid in (-1, float("inf"), float("nan"), True, "1", 10**1000, 301):
             with self.subTest(timeout=invalid):
-                with self.assertRaisesRegex(ValueError, "finite non-negative"):
+                with self.assertRaises(ValueError):
                     ResourceCapabilityManager(
                         self.store, self.audit, lock_timeout_seconds=invalid
                     )
