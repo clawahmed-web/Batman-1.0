@@ -38,13 +38,16 @@ jobs:
         env:
           PYTHONPATH: .
         run: python -m unittest discover -s ../tests -p "test_p208_95_lock_lifecycle_parent_trust.py" -v
-      - name: Run P208.94 and P208.93 locking regressions
+      - name: Run P208.94 cross-process locking regressions
         working-directory: app
         env:
           PYTHONPATH: .
-        run: |
-          python -m unittest discover -s ../tests -p "test_p208_94_cross_process_store_lock.py" -v
-          python -m unittest discover -s ../tests -p "test_p208_93_store_path_trust.py" -v
+        run: python -m unittest discover -s ../tests -p "test_p208_94_cross_process_store_lock.py" -v
+      - name: Run P208.93 store trust regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p "test_p208_93_store_path_trust.py" -v
       - name: Run P208.92 and resource-policy regressions
         working-directory: app
         env:
