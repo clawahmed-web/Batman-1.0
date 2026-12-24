@@ -61,8 +61,39 @@ class StoreLockLifecycleTests(unittest.TestCase):
         finally:
             os.chmod(self.root, 0o700)
 
-    def test_lock_acquisition_error_fails_closed_without_store_write(self):
+    @unittest.skipIf(os.name == "nt", "POSIX lock-file mode contract")
+    def test_existing_lock_file_with_broad_permissions_is_rejected(self):
+        lock_path = self.root / "grants.json.lock"
+        lock_path.write_bytes(b"lock")
+        os.chmod(lock_path, 0o644)
         manager = ResourceCapabilityManager(self.store, self.audit)
+        with self.assertRaisesRegex(ValueError, "user-owned, private"):
+            manager.approve_always(
+                "jarvis", "file", "read", str(self.root / "protected.txt")
+            )
+        self.assertFalse(self.store.exists())
+
+    @unittest.skipIf(os.name == "nt", "POSIX hard-link metadata contract")
+    def test_hardlinked_lock_file_is_rejected(self):
+        lock_path = self.root / "grants.json.lock"
+        lock_path.write_bytes(b"lock")
+        os.chmod(lock_path, 0o600)
+        alias = self.root / "lock-alias"
+        try:
+            os.link(lock_path, alias)
+        except OSError as exc:
+            self.skipTest(f"hard links unavailable: {exc}")
+        manager = ResourceCapabilityManager(self.store, self.audit)
+        with self.assertRaisesRegex(ValueError, "one link"):
+            manager.approve_always(
+                "jarvis", "file", "read", str(self.root / "protected.txt")
+            )
+        self.assertFalse(self.store.exists())
+
+    def test_lock_acquisition_error_fails_closed_for_grant_and_authorize(self):
+        manager = ResourceCapabilityManager(self.store, self.audit)
+        protected = str(self.root / "protected.txt")
+        manager.approve_always("jarvis", "file", "read", protected)
         if os.name == "nt":
             import msvcrt
             lock_target = "msvcrt.locking"
@@ -72,9 +103,11 @@ class StoreLockLifecycleTests(unittest.TestCase):
         with patch(lock_target, side_effect=OSError("simulated lock failure")):
             with self.assertRaisesRegex(ValueError, "lock acquisition failed"):
                 manager.approve_always(
-                    "jarvis", "file", "read", str(self.root / "protected.txt")
+                    "jarvis", "file", "read", str(self.root / "another.txt")
                 )
-        self.assertFalse(self.store.exists())
+            with self.assertRaisesRegex(ValueError, "lock acquisition failed"):
+                manager.authorize("jarvis", "file", "read", protected)
+        self.assertEqual(len(manager.list_grants("jarvis")), 1)
 
     def test_os_releases_lock_after_owner_process_is_terminated(self):
         ctx = multiprocessing.get_context("spawn")
