@@ -24,4 +24,4 @@ Exact-head Push run 51538192089 passed on Ubuntu and Windows for commit `d4ff682
 - Windows ACL validation and native handle-level reparse pinning remain out of scope.
 - No new resource capabilities, mutation rights, or Windows file access are introduced.
 
-Exact-head P208.96 Ubuntu and Windows CI pending.
+Exact-head P208.96 CI passed on Ubuntu and Windows for commit `fd2ea2213003c3b22d120b0b1631fd7a6494bced` (run 51539042922). Each P208.96–P208.91 test group passed; Windows correctly skipped three POSIX-only metadata tests in P208.95.
