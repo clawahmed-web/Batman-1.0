@@ -451,13 +451,23 @@ class ResourceCapabilityManager:
         except (ValueError, TypeError):
             return False
         key = self._key(profile, resource_type, operation, identity)
-        with self._store_transaction():
+        # One-time approvals are process-local by design. Consume them under
+        # the in-process lock without waiting for the persistent cross-process
+        # store lock; otherwise an unrelated process could stall a one-shot
+        # UI-approved action even though no persistent state is consulted.
+        with self._lock:
             now = self._clock()
             self._once = {k: expiry for k, expiry in self._once.items() if expiry > now}
             if key in self._once:
                 self._once.pop(key, None)
-                self._audit("authorized_once", profile, resource_type, operation)
-                return True
+                approved_once = True
+            else:
+                approved_once = False
+        if approved_once:
+            self._audit("authorized_once", profile, resource_type, operation)
+            return True
+
+        with self._store_transaction():
             try:
                 allowed = any(
                     self._key(row["profile"], row["resource_type"], row["operation"],
