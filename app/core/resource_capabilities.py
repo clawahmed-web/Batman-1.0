@@ -19,6 +19,7 @@ import stat
 import threading
 import tempfile
 import time
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -95,6 +96,74 @@ class ResourceCapabilityManager:
         self._clock = clock
         self._lock = _store_lock_for(self._store_path)
         self._once: dict[tuple[str, str, str, str], float] = {}
+
+    @contextmanager
+    def _store_transaction(self):
+        """Serialize persistent store operations across threads and OS processes.
+
+        The sidecar lock file is stable across atomic replacement of the JSON
+        store. Its parent directory must be owned/trusted by the application.
+        """
+        with self._lock:
+            parent = self._store_path.parent
+            parent.mkdir(parents=True, exist_ok=True)
+            lock_path = self._store_path.with_name(self._store_path.name + ".lock")
+            flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_BINARY", 0)
+            if os.name != "nt":
+                flags |= getattr(os, "O_NOFOLLOW", 0)
+            try:
+                existing = lock_path.lstat()
+            except FileNotFoundError:
+                existing = None
+            except OSError as exc:
+                raise ValueError("Resource capability lock is unavailable; persistent access is disabled") from exc
+            reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+            if existing is not None and (
+                stat.S_ISLNK(existing.st_mode)
+                or not stat.S_ISREG(existing.st_mode)
+                or (reparse_flag and getattr(existing, "st_file_attributes", 0) & reparse_flag)
+            ):
+                raise ValueError("Resource capability lock must be a regular non-link file")
+            fd = None
+            try:
+                fd = os.open(lock_path, flags, 0o600)
+                opened = os.fstat(fd)
+                if not stat.S_ISREG(opened.st_mode) or (
+                    reparse_flag and getattr(opened, "st_file_attributes", 0) & reparse_flag
+                ):
+                    raise ValueError("Resource capability lock must be a regular non-link file")
+                with os.fdopen(fd, "r+b") as stream:
+                    fd = None
+                    if os.name == "nt":
+                        import msvcrt
+                        stream.seek(0)
+                        if os.fstat(stream.fileno()).st_size == 0:
+                            stream.write(b"\\0")
+                            stream.flush()
+                        stream.seek(0)
+                        msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
+                        try:
+                            yield
+                        finally:
+                            stream.seek(0)
+                            msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+                    else:
+                        import fcntl
+                        fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+                        try:
+                            yield
+                        finally:
+                            fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+            except (OSError, ValueError) as exc:
+                if isinstance(exc, ValueError):
+                    raise
+                raise ValueError("Resource capability lock failed; persistent access is disabled") from exc
+            finally:
+                if fd is not None:
+                    try:
+                        os.close(fd)
+                    except OSError:
+                        pass
 
     @staticmethod
     def _profile(profile_id: str) -> str:
@@ -255,7 +324,7 @@ class ResourceCapabilityManager:
             raise ValueError("Unsupported resource operation")
         identity = _resource_identity(resource_type, resource_id)
         key = self._key(profile, resource_type, operation, identity)
-        with self._lock:
+        with self._store_transaction():
             now = self._clock()
             self._once = {k: expiry for k, expiry in self._once.items() if expiry > now}
             if key not in self._once and len(self._once) >= MAX_ONE_TIME_GRANTS:
@@ -272,7 +341,7 @@ class ResourceCapabilityManager:
         if (resource_type, operation) not in _PERSISTENT:
             raise ValueError("This resource operation is one-time approval only")
         identity = _resource_identity(resource_type, resource_id)
-        with self._lock:
+        with self._store_transaction():
             grants = self._read_store()
             key = self._key(profile, resource_type, operation, identity)
             if not any(self._key(row["profile"], row["resource_type"], row["operation"],
@@ -298,7 +367,7 @@ class ResourceCapabilityManager:
         except (ValueError, TypeError):
             return False
         key = self._key(profile, resource_type, operation, identity)
-        with self._lock:
+        with self._store_transaction():
             now = self._clock()
             self._once = {k: expiry for k, expiry in self._once.items() if expiry > now}
             if key in self._once:
@@ -324,7 +393,7 @@ class ResourceCapabilityManager:
             raise ValueError("Unsupported resource operation")
         identity = _resource_identity(resource_type, resource_id)
         key = self._key(profile, resource_type, operation, identity)
-        with self._lock:
+        with self._store_transaction():
             removed_once = self._once.pop(key, None) is not None
             grants = self._read_store()
             remaining = [
@@ -341,7 +410,7 @@ class ResourceCapabilityManager:
         return removed
 
     def list_grants(self, profile_id: str | None = None) -> list[dict]:
-        with self._lock:
+        with self._store_transaction():
             grants = self._read_store()
             if profile_id is None:
                 return [dict(row) for row in grants]
