@@ -1,0 +1,47 @@
+name: BATMAN P208.92 atomic resource grant store
+on:
+  push:
+    branches:
+      - qa/p208-92-atomic-grant-store
+  pull_request:
+    branches:
+      - qa/p208-91-broker-lifecycle-revocation
+    paths:
+      - "app/core/resource_capabilities.py"
+      - "tests/test_p208_84_resource_capabilities.py"
+      - "tests/test_p208_86_resource_permission_manager.py"
+      - "tests/test_p208_91_broker_lifecycle_revocation.py"
+      - "tests/test_p208_92_atomic_grant_store.py"
+      - ".github/workflows/p208-92-atomic-grant-store.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  atomic-grant-store:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run P208.92 atomic persistence and concurrency regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p "test_p208_92_atomic_grant_store.py" -v
+      - name: Run existing resource capability and manager regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m unittest discover -s ../tests -p "test_p208_84_resource_capabilities.py" -v
+          python -m unittest discover -s ../tests -p "test_p208_86_resource_permission_manager.py" -v
+          python -m unittest discover -s ../tests -p "test_p208_91_broker_lifecycle_revocation.py" -v
