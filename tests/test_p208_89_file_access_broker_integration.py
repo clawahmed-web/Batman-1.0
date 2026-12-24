@@ -88,6 +88,7 @@ class FileAccessBrokerIntegrationTests(unittest.TestCase):
         self.assertTrue(cancelled.wait(1))
         self.assertEqual(self.manager.list_grants(), [])
 
+    @unittest.skipIf(os.name == "nt", "Windows file I/O remains deliberately fail-closed in P208.88")
     def test_persistent_file_grant_isolated_between_assistant_profiles(self):
         target = self.home / "shared-name.txt"
         target.write_text("profile-scoped", encoding="utf-8")
