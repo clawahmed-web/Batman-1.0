@@ -1,4 +1,4 @@
-name: BATMAN P208.95 resource grant lock lifecycle and parent trust
+name: BATMAN P208.95 resource grant lock lifecycle and parent trust (exact-head)
 on:
   push:
     branches:
