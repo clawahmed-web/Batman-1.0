@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - qa/p208-87-trusted-action-profile-context
+      - qa/p208-88-safe-file-read-folder-list
     paths:
       - "app/core/resource_file_access.py"
       - "app/core/resource_capabilities.py"
