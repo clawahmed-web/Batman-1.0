@@ -1,3 +1,11 @@
+# Current patch — P208.92
+
+Branch: `qa/p208-92-atomic-grant-store`, stacked on P208.91 / PR #334. Hardens persistent OS-resource grant writes with a unique same-directory temp file, POSIX 0600 permissions, file flush + fsync before atomic replacement, best-effort directory fsync, and cleanup on failure. Adds tests for atomic-replace failure preserving the previous store, flush failure, no temp residue, POSIX file mode, and concurrent same-manager grants/revokes. Cross-platform workflow includes P208.84, P208.86 and P208.91 regressions. Exact-head CI pending; no local test run claimed. Cross-process locking is explicitly not claimed. See handoff/P208.92-atomic-resource-grant-store.md.
+
+# Next patch after P208.92
+
+P208.93: review cross-process coordination and store-path trust boundaries, including symlink/non-regular store files and multiple independent manager instances. Only implement platform locking after POSIX and Windows semantics are reviewed and tested. Keep all default-deny behavior and Windows filesystem fail-closed boundary intact.
+
 # Current patch — P208.91
 
 Branch: `qa/p208-91-broker-lifecycle-revocation`, stacked on P208.90 / PR #333. Adds real Qt/broker lifecycle integration for queued-request visibility, timeout cancellation, unbind/teardown cancellation of active and queued requests, and revocation taking effect on the next request. Uses real banner/broker/capability manager with temporary stores and deterministic timers. Dedicated Ubuntu/Windows workflow includes P208.85, P208.89, P208.90, P208.86 and P208.87 regressions. Exact-head CI pending; no local tests claimed. See handoff/P208.91-broker-lifecycle-revocation.md.
