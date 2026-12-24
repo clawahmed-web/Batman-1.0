@@ -1,3 +1,11 @@
+# Current patch — P208.90
+
+Branch: `qa/p208-90-resource-permission-ui-integration`, stacked on P208.89 / PR #332. Adds end-to-end Qt resource-permission integration tests using the actual banner, broker, and capability manager: one-time approval executes exactly once, exact assistant/resource identity is visible, persistent approval is displayed and revoked through the real ResourcePermissionManagerOverlay, prompt close denies, and corrupt grant storage fails closed. Dedicated Ubuntu/Windows workflow also runs inherited P208.85, P208.89, P208.86 and P208.87 regressions. Exact-head CI pending; no local tests claimed. See handoff/P208.90-resource-permission-ui-integration.md.
+
+# Next patch after P208.90
+
+P208.91: queued request visibility, timeout expiry, broker unbind/UI teardown, and revocation during pending authorization. Verify stale/queued request IDs cannot be approved, teardown cancels every pending operation, and a revoked persistent grant is not honored on the next access attempt. Keep Windows filesystem access fail-closed until a separately reviewed native Win32 handle-pinned backend is implemented. Do not add resource mutation, browser, or phone-app operations.
+
 # Current patch — P208.89
 
 Branch: `qa/p208-89-file-access-broker-integration`, stacked on P208.88 / PR #331. Adds real integration tests for the read-only file adapter through the actual OS-resource permission broker and capability manager: exact-file one-time approval and consumption, denial/cancellation without execution, and persistent JARVIS-versus-EDITH grant isolation. Windows keeps the deliberate fail-closed file-I/O boundary; its broker denial/cancellation tests still run. Exact-head CI pending; no local test run claimed. Parent P208.88 head `87b3d7b10f215cfc860e8ea58d04dfbeacee4be5` passed Ubuntu and Windows in PR run 51467182525 and push run 51467178339, including compileall and inherited P208.86/P208.87 regressions. See handoff/P208.89-file-access-broker-integration.md.
