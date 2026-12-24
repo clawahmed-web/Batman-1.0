@@ -16,6 +16,7 @@ import json
 import os
 import re
 import threading
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -149,15 +150,57 @@ class ResourceCapabilityManager:
         return grants
 
     def _write_store(self, grants: list[dict]) -> None:
-        self._store_path.parent.mkdir(parents=True, exist_ok=True)
-        temp = self._store_path.with_name(self._store_path.name + ".tmp")
+        """Durably stage a private store file, then atomically replace the live file."""
+        parent = self._store_path.parent
+        parent.mkdir(parents=True, exist_ok=True)
+        payload = json.dumps(
+            {"version": STORE_VERSION, "grants": grants},
+            indent=2,
+            ensure_ascii=False,
+        ) + "\n"
+        fd = None
+        temp_path = None
         try:
-            temp.write_text(json.dumps({"version": STORE_VERSION, "grants": grants},
-                                       indent=2, ensure_ascii=False), encoding="utf-8")
-            os.replace(temp, self._store_path)
+            fd, temp_name = tempfile.mkstemp(
+                prefix=f".{self._store_path.name}.",
+                suffix=".tmp",
+                dir=str(parent),
+            )
+            temp_path = Path(temp_name)
+            if os.name != "nt":
+                os.fchmod(fd, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+                fd = None
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temp_path, self._store_path)
+            temp_path = None
+            # Flush the containing directory where supported so the rename
+            # itself survives a sudden power loss. Some filesystems reject
+            # directory fsync; the already-committed grant must still succeed.
+            if os.name != "nt":
+                try:
+                    directory_fd = os.open(
+                        str(parent), os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+                    )
+                    try:
+                        os.fsync(directory_fd)
+                    finally:
+                        os.close(directory_fd)
+                except OSError:
+                    pass
         finally:
-            if temp.exists():
-                temp.unlink()
+            if fd is not None:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+            if temp_path is not None:
+                try:
+                    temp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def approve_once(self, profile_id: str, resource_type: str,
                      operation: str, resource_id: str) -> None:
