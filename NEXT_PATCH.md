@@ -1,8 +1,14 @@
-# Current patch — P208.92
+# Current patch — P208.93
 
-Branch: `qa/p208-92-atomic-grant-store`, stacked on P208.91 / PR #334. Hardens persistent OS-resource grant writes with a unique same-directory temp file, POSIX 0600 permissions, file flush + fsync before atomic replacement, best-effort directory fsync, and cleanup on failure. Tests cover atomic-replace failure preserving the prior store, flush failure, temp cleanup, POSIX file mode, and concurrent same-manager grants/revokes. Push run 51518097218 and PR run 51518111208 both passed Ubuntu; Windows exposed a test-only mismatch between short and long canonical temp-path spellings in the concurrency assertion. The test now canonicalizes expected identities using Path.resolve(strict=False), matching the manager contract. Await exact-head Ubuntu/Windows rerun; do not claim P208.92 validated until both pass. Cross-process locking is explicitly not claimed. See handoff/P208.92-atomic-resource-grant-store.md.
+Branch: `qa/p208-93-store-path-trust-coordination`, stacked on P208.92 / PR #335. Rejects symlink/non-regular grant-store entries, reads from a validated file descriptor, and shares a process-local lock between independent manager instances using the same normalized store path. Adds directory/symlink rejection tests, independent-manager concurrency tests, and a Ubuntu/Windows workflow. Exact-head CI pending; do not claim P208.93 validated until both jobs pass.
 
-# Next patch after P208.92
+P208.92 validation is green on corrected exact head `ac8924c8b3415b79dc014128671b4844719962ed`: push run 51519000339 and PR run 51519007290 both passed Ubuntu and Windows. PR #335 remains Draft and stacked on PR #334.
 
-P208.93: review cross-process coordination and store-path trust boundaries. Add focused tests for symlink/non-regular store files and multiple independent manager instances. First determine and document the lost-update risk across independent managers; do not implement platform locking until POSIX and Windows semantics are reviewed. Preserve default-deny behavior and Windows filesystem fail-closed boundary.
+## Explicit limits
+- P208.93 coordinates threads and manager instances in one process only; cross-process races remain unresolved.
+- Windows checks reparse-point attributes but does not yet use native handle-level reparse-point pinning. Do not claim race-proof Windows parity.
+- Keep Windows filesystem read/list adapter fail-closed.
+- Do not merge PRs independently of their parent chain.
 
+## Next patch — P208.94
+Review store parent-directory trust/permissions, native Windows handle-based store opening, and portable cross-process coordination options. Implement only after POSIX and Windows semantics are specified and tested.
