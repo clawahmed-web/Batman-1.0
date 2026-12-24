@@ -2,6 +2,7 @@
 import json
 import multiprocessing
 import tempfile
+import traceback
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -20,7 +21,7 @@ def _grant_from_process(store, audit, process_index, barrier, results):
                 manager.approve_always("jarvis", "file", "read", target)
         results.put(None)
     except BaseException as exc:
-        results.put(repr(exc))
+        results.put(traceback.format_exc())
 
 
 class CrossProcessGrantStoreLockTests(unittest.TestCase):

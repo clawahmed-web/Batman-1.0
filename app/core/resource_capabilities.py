@@ -28,9 +28,8 @@ STORE_VERSION = 1
 ONE_TIME_TTL_SECONDS = 90.0
 MAX_ONE_TIME_GRANTS = 128
 
-# Independent manager objects in this process must serialize read-modify-write
-# cycles for the same store path. This is deliberately not described as a
-# cross-process lock; that requires a separate platform-specific protocol.
+# Independent manager objects in this process share an RLock. Persistent store
+# transactions additionally take a platform OS lock in a stable sidecar file.
 _STORE_LOCKS_GUARD = threading.Lock()
 _STORE_LOCKS: dict[str, threading.RLock] = {}
 
@@ -97,16 +96,55 @@ class ResourceCapabilityManager:
         self._lock = _store_lock_for(self._store_path)
         self._once: dict[tuple[str, str, str, str], float] = {}
 
+    def _validate_store_parent(self) -> Path:
+        """Require a real, private-enough parent directory before touching locks.
+
+        POSIX ownership and write permissions are checked. Windows reparse
+        points are rejected, but ACL ownership is not verified here.
+        """
+        parent = self._store_path.parent
+        try:
+            parent.mkdir(parents=True, exist_ok=True)
+            info = parent.lstat()
+        except OSError as exc:
+            raise ValueError(
+                "Resource capability store directory is unavailable; persistent access is disabled"
+            ) from exc
+        reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+        if (stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode)
+                or (reparse_flag and getattr(info, "st_file_attributes", 0) & reparse_flag)):
+            raise ValueError("Resource capability store directory must be a real non-link directory")
+        if os.name != "nt":
+            if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o022:
+                raise ValueError(
+                    "Resource capability store directory must be owned by this user and not group/world writable"
+                )
+        return parent
+
+    @staticmethod
+    def _validate_lock_metadata(info) -> None:
+        reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+        if (stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode)
+                or (reparse_flag and getattr(info, "st_file_attributes", 0) & reparse_flag)):
+            raise ValueError("Resource capability lock must be a regular non-link file")
+        if os.name != "nt":
+            if (info.st_uid != os.geteuid()
+                    or stat.S_IMODE(info.st_mode) & 0o077
+                    or getattr(info, "st_nlink", 1) != 1):
+                raise ValueError(
+                    "Resource capability lock must be user-owned, private, and have one link"
+                )
+
     @contextmanager
     def _store_transaction(self):
         """Serialize persistent store operations across threads and OS processes.
 
-        The sidecar lock file is stable across atomic replacement of the JSON
-        store. Its parent directory must be owned/trusted by the application.
+        The sidecar lock is stable across atomic JSON-store replacement. The
+        parent directory must be trusted; path-based checks do not pin it
+        against a hostile concurrent directory replacement.
         """
         with self._lock:
-            parent = self._store_path.parent
-            parent.mkdir(parents=True, exist_ok=True)
+            parent = self._validate_store_parent()
             lock_path = self._store_path.with_name(self._store_path.name + ".lock")
             flags = os.O_CREAT | os.O_RDWR | getattr(os, "O_BINARY", 0)
             if os.name != "nt":
@@ -117,13 +155,8 @@ class ResourceCapabilityManager:
                 existing = None
             except OSError as exc:
                 raise ValueError("Resource capability lock is unavailable; persistent access is disabled") from exc
-            reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
-            if existing is not None and (
-                stat.S_ISLNK(existing.st_mode)
-                or not stat.S_ISREG(existing.st_mode)
-                or (reparse_flag and getattr(existing, "st_file_attributes", 0) & reparse_flag)
-            ):
-                raise ValueError("Resource capability lock must be a regular non-link file")
+            if existing is not None:
+                self._validate_lock_metadata(existing)
             try:
                 fd = os.open(lock_path, flags, 0o600)
             except OSError as exc:
@@ -131,10 +164,7 @@ class ResourceCapabilityManager:
 
             try:
                 opened = os.fstat(fd)
-                if not stat.S_ISREG(opened.st_mode) or (
-                    reparse_flag and getattr(opened, "st_file_attributes", 0) & reparse_flag
-                ):
-                    raise ValueError("Resource capability lock must be a regular non-link file")
+                self._validate_lock_metadata(opened)
                 stream = os.fdopen(fd, "r+b")
                 fd = None
             finally:
