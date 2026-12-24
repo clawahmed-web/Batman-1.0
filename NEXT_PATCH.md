@@ -1,14 +1,14 @@
-# Current patch — P208.93
+# Current patch — P208.94
 
-Branch: `qa/p208-93-store-path-trust-coordination`, stacked on P208.92 / PR #335. Rejects symlink/non-regular grant-store entries, reads from a validated file descriptor, and shares a process-local lock between independent manager instances using the same normalized store path. Adds directory/symlink rejection tests, independent-manager concurrency tests, and a Ubuntu/Windows workflow. Exact-head CI pending; do not claim P208.93 validated until both jobs pass.
+Branch: `qa/p208-94-cross-process-store-lock`, stacked on P208.93 / PR #336. Adds a stable `<store>.lock` sidecar. POSIX uses `fcntl.flock`; Windows uses `msvcrt.locking`. Persistent store transactions acquire both the process-local RLock and OS lock. One-time approvals remain process-local. Tests cover concurrent spawned processes and fail-closed symlink lock-file handling. Exact-head Ubuntu/Windows CI pending.
 
-P208.92 validation is green on corrected exact head `ac8924c8b3415b79dc014128671b4844719962ed`: push run 51519000339 and PR run 51519007290 both passed Ubuntu and Windows. PR #335 remains Draft and stacked on PR #334.
+P208.93 is validated: exact-head Push run 51535947481 and PR run 51535964221 passed Ubuntu and Windows. Logs confirm 4 P208.93 tests, 4 P208.92 tests, 15 P208.84 tests, 6 P208.86 UI tests, and 4 P208.91 broker tests on each platform. PR #336 remains Draft and stacked on PR #335.
 
-## Explicit limits
-- P208.93 coordinates threads and manager instances in one process only; cross-process races remain unresolved.
-- Windows checks reparse-point attributes but does not yet use native handle-level reparse-point pinning. Do not claim race-proof Windows parity.
-- Keep Windows filesystem read/list adapter fail-closed.
-- Do not merge PRs independently of their parent chain.
+## P208.94 limitations
+- Lock sidecar and parent directory must be application-owned/trusted.
+- Windows reparse-point checks are not claimed to be race-proof native handle pinning.
+- Network filesystem lock semantics are not guaranteed.
+- Persistent access must fail closed if lock acquisition fails.
 
-## Next patch — P208.94
-Review store parent-directory trust/permissions, native Windows handle-based store opening, and portable cross-process coordination options. Implement only after POSIX and Windows semantics are specified and tested.
+## Next patch — P208.95
+Audit parent-directory trust, lock-file lifecycle/permissions, local versus network filesystem semantics, lock acquisition failure, and interrupted-process release. Do not add resource mutations or enable Windows file access.
