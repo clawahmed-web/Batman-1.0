@@ -1,3 +1,11 @@
+# Current patch — P208.91
+
+Branch: `qa/p208-91-broker-lifecycle-revocation`, stacked on P208.90 / PR #333. Adds real Qt/broker lifecycle integration for queued-request visibility, timeout cancellation, unbind/teardown cancellation of active and queued requests, and revocation taking effect on the next request. Uses real banner/broker/capability manager with temporary stores and deterministic timers. Dedicated Ubuntu/Windows workflow includes P208.85, P208.89, P208.90, P208.86 and P208.87 regressions. Exact-head CI pending; no local tests claimed. See handoff/P208.91-broker-lifecycle-revocation.md.
+
+# Next patch after P208.91
+
+P208.92: inspect and harden permission-store persistence/revocation atomicity. Add concurrent grant/revoke tests, interrupted temporary-write recovery, and fail-closed behavior when store or audit persistence fails. Do not weaken denial defaults or enable Windows filesystem access before a native Win32 handle-pinned backend is reviewed.
+
 # Current patch — P208.90
 
 Branch: `qa/p208-90-resource-permission-ui-integration`, stacked on P208.89 / PR #332. Adds end-to-end Qt resource-permission integration tests using the actual banner, broker, and capability manager: one-time approval executes exactly once, exact assistant/resource identity is visible, persistent approval is displayed and revoked through the real ResourcePermissionManagerOverlay, prompt close denies, and corrupt grant storage fails closed. Dedicated Ubuntu/Windows workflow also runs inherited P208.85, P208.89, P208.86 and P208.87 regressions. Exact-head CI pending; no local tests claimed. See handoff/P208.90-resource-permission-ui-integration.md.
