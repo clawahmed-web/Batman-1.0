@@ -324,7 +324,7 @@ class ResourceCapabilityManager:
             raise ValueError("Unsupported resource operation")
         identity = _resource_identity(resource_type, resource_id)
         key = self._key(profile, resource_type, operation, identity)
-        with self._store_transaction():
+        with self._lock:
             now = self._clock()
             self._once = {k: expiry for k, expiry in self._once.items() if expiry > now}
             if key not in self._once and len(self._once) >= MAX_ONE_TIME_GRANTS:
