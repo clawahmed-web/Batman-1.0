@@ -13,8 +13,9 @@ Exact-head Push run 51538192089 passed on Ubuntu and Windows for commit `d4ff682
 - Default timeout: 5 seconds; configurable per manager, constrained to 0–300 seconds.
 - POSIX uses `flock(LOCK_EX | LOCK_NB)`; Windows uses `msvcrt.LK_NBLCK`.
 - Contention is retried in short intervals; unrelated I/O errors fail immediately.
+- One-time approvals are consumed locally without waiting for the persistent store lock.
 - Timeout fails closed with a clear error; no persistent grant is written.
-- Added spawned-process contention, bounded-time, recovery-after-release, zero-timeout and invalid-configuration tests.
+- Added spawned-process contention, bounded-time, recovery-after-release, zero-timeout, invalid-configuration and one-time-approval isolation tests.
 - Every regression suite has its own CI step so a later successful suite cannot mask an earlier failure.
 
 ## P208.96 limits
