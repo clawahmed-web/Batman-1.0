@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QPushButton
 from core.assistant_profiles import defaults
 from core.resource_capabilities import ResourceCapabilityManager
 from core.resource_permission_requests import ResourcePermissionBroker
@@ -113,8 +113,7 @@ class BrokerLifecycleUiIntegrationTests(unittest.TestCase):
         self.assertEqual(self.broker.pending_request_id(), second_id)
         self.assertEqual(len(self.banners), 2)
         self.banners[-1].findChild(
-            __import__("PyQt6.QtWidgets", fromlist=["QPushButton"]).QPushButton,
-            "resourcePermissionAllowOnce",
+            QPushButton, "resourcePermissionAllowOnce"
         ).click()
         self.assertTrue(second_completed.wait(2))
         self.assertEqual(self.broker.request_state(second_id), "none")
