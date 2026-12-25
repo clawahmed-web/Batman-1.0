@@ -307,9 +307,8 @@ class AvatarCreatorDialog(QDialog):
         layout.addWidget(title)
 
         intro = QLabel(
-            "Install the optional local creator, build a VRM in your browser, "
-            "export it, then import it into one assistant profile. "
-            "No avatar upload or cloud rendering is used."
+            "Build a VRM in the local creator, export it, then import it into one "
+            "assistant profile. No avatar upload or cloud rendering is used."
         )
         intro.setWordWrap(True)
         intro.setFont(px_font(10))
@@ -555,10 +554,15 @@ class AvatarCreatorDialog(QDialog):
         installed = self.installer.is_installed()
         self.install_button.setVisible(not installed)
         self.open_button.setEnabled(installed)
-        self.status.setText(
-            "Creator pack installed locally." if installed
-            else "Creator pack is optional and has not been downloaded."
-        )
+        if installed and self.installer.bundled_available() and not self.installer.installed_copy():
+            self.status.setText(
+                "Avatar Studio is included in this build. Nothing to download or install."
+            )
+        else:
+            self.status.setText(
+                "Creator pack installed locally." if installed
+                else "Creator pack is optional and has not been downloaded."
+            )
         self._refresh_profile()
 
     def _refresh_profile(self):
@@ -606,8 +610,11 @@ class AvatarCreatorDialog(QDialog):
         else:
             self.model_status.setText(f"{profile_id.upper()} · No full-body VRM imported")
             self.delete_button.setEnabled(False)
-            self.preview_button.setEnabled(False)
-            self.use_button.setEnabled(False)
+            # Nothing is locked behind an import: the studio opens with every tool
+            # available. PREVIEW opens the local creator when no VRM exists yet, and
+            # USE AS MAIN AVATAR says what is missing instead of being greyed out.
+            self.preview_button.setEnabled(self.installer.is_installed())
+            self.use_button.setEnabled(self.installer.is_installed() and QWebEngineView is not None)
 
     def _save_appearance(self):
         try:
@@ -652,14 +659,23 @@ class AvatarCreatorDialog(QDialog):
             QMessageBox.warning(self, "Avatar Expression", str(exc))
 
     def _use_as_hud(self):
-        if self.models.has_model(self._profile_id()) and self.installer.is_installed():
-            try:
-                self.models.set_hud_enabled(self._profile_id(), True)
-            except Exception as exc:
-                QMessageBox.warning(self, "Avatar HUD", str(exc))
-                return
-            self.use_as_hud.emit(self._profile_id())
-            self.accept()
+        if not self.installer.is_installed():
+            self.status.setText("Avatar Studio is not available in this build.")
+            return
+        if not self.models.has_model(self._profile_id()):
+            self.status.setText(
+                f"{self._profile_id().upper()} has no VRM yet. The local creator is open: "
+                "export a .vrm from it, then use IMPORT VRM here."
+            )
+            self._open_creator()
+            return
+        try:
+            self.models.set_hud_enabled(self._profile_id(), True)
+        except Exception as exc:
+            QMessageBox.warning(self, "Avatar HUD", str(exc))
+            return
+        self.use_as_hud.emit(self._profile_id())
+        self.accept()
 
     def _install_pack(self):
         if self._worker is not None and self._worker.isRunning():
@@ -725,6 +741,13 @@ class AvatarCreatorDialog(QDialog):
             QMessageBox.warning(self, "Invalid VRM", str(exc))
 
     def _preview_model(self):
+        if not self.models.has_model(self._profile_id()):
+            self.status.setText(
+                f"{self._profile_id().upper()} has no VRM yet, so the local creator is "
+                "open instead: build one there, export a .vrm, then use IMPORT VRM."
+            )
+            self._open_creator()
+            return
         try:
             self.server.start()
             url = self.server.preview_url(self._profile_id())

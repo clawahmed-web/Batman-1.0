@@ -34,7 +34,15 @@ REQUIRED = (
     'runtime/Lib/site-packages/PyQt6/Qt6/resources/qtwebengine_resources.pak',
     'runtime/Lib/site-packages/sounddevice.py', 'runtime/Lib/site-packages/numpy/__init__.py',
     'README.txt', 'dependencies.txt', 'BUILD.json',
+    'vendor/avatar_creator/install.json',
+    'vendor/avatar_creator/LICENSE',
+    'vendor/avatar_creator/web/editor/index.html',
+    'vendor/avatar_creator/web/assets/index.json',
 )
+
+# The pinned avatar creator pack ships inside the package so the Avatar Studio
+# opens with no download and no separate install step.
+VENDOR_AVATAR = ('vendor', 'avatar_creator')
 
 
 def sha(path):
@@ -112,6 +120,18 @@ def archive(root, output):
     print(f'{len(files)} files, {output.stat().st_size} bytes, SHA256 {digest}')
 
 
+def bundle_avatar_pack(root):
+    """Copy the pinned, checksum-verified avatar creator pack into the package."""
+    source = Path('dist/avatar_creator')
+    if not source.is_dir():
+        raise ValueError('Bundled avatar creator pack missing: dist/avatar_creator')
+    marker = source / 'install.json'
+    if not marker.is_file():
+        raise ValueError('Bundled avatar creator pack has no install.json marker')
+    target = root.joinpath(*VENDOR_AVATAR)
+    shutil.copytree(source, target)
+
+
 def build(revision):
     if (sys.platform != 'win32' or sys.version_info[:2] != (3, 12)
             or struct.calcsize('P') != 8 or platform.machine().lower() not in ('amd64', 'x86_64')):
@@ -128,6 +148,7 @@ def build(revision):
         for name in ('BATMAN.exe', 'dependencies.txt'):
             shutil.copyfile(Path('dist') / name, root / name)
         shutil.copyfile(HERE / 'README.txt', root / 'README.txt')
+        bundle_avatar_pack(root)
         info = dict(revision=revision, python=platform.python_version(),
                     source_sha256=sha(source), launcher_sha256=sha(root / 'BATMAN.exe'))
         (root / 'BUILD.json').write_text(json.dumps(info, indent=2), encoding='utf-8')

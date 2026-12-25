@@ -3,8 +3,14 @@
 - P170 merged as PR #181; 43/43 exact-head workflows passed.
 - P171 merged as PR #182: `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
 - P172 merged as PR #184: `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
-- P173 active on `qa/p173-provider-panel-accessibility-clean`: provider mode cards, service selectors, generated fields, actions and status accessibility.
-- P174 active on `qa/p174-audio-device-panel-accessibility-clean`, stacked on P173: device selection, live input/output tests, routing status, volume and apply/close accessibility.
+- P173 merged as PR #188: `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
+- P174 active as PR #189: AudioDeviceOverlay selection, test, routing, volume and apply/close metadata; correct class placement is covered by tests.
+- P175 active as PR #190: Persona Library and assistant-profile creation dialogs.
+- P176 active as PR #191: Customize Assistant labels and keyboard-operated hue wheel.
+- P177 active as PR #192: plugin discovery, built-in/broken states and state-aware enable/disable descriptions.
+- P178 active as PR #193: confirmation, scoped data-sharing approval and persistent grant revocation accessibility.
+- P179 active as PR #194: profile-scoped memory viewer, storage/privacy summary, fact metadata and category-specific removal.
+- P180 active as PR #195: clipboard preview/dismiss controls and Translate/Summarise/Explain/Fix actions.
 - P001–P200 cover the whole BATMAN product, not only the UI.
 - Physical-device acceptance remains deferred and must not block source/test development. Do not claim device acceptance from CI.
 - Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
@@ -1318,3 +1324,17 @@ Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit A
 - P169 makes audio-device/provider reconnect feedback truthful and contains callback failures; it does not prove physical microphone/speaker recovery.
 - Remaining acceptance is on the owner's Windows device and physical audio hardware. CI is not a substitute for that check.
 - Autonomous Self-Development Engine remains deferred until the user-facing interface is completed and accepted.
+
+
+## Bundled Avatar Studio — owner decision (26 December 2026)
+- Owner: the avatar studio must be part of the program, with nothing extra to install.
+- The pinned avatar creator pack (`avatar-creator-pack-v1`) now ships inside the
+  packaged build at `vendor/avatar_creator`; `INSTALL CREATOR` no longer appears there.
+- The installer accepts a bundled copy whose `install.json` marker matches the pinned
+  version, upstream commit and archive checksum, and an explicitly installed copy still
+  takes precedence. Source checkouts keep the existing download path.
+- Packaging copies the pack and fails the build if it is missing; the A03 workflow
+  downloads the release asset and verifies its SHA-256 before expansion.
+- Cost: +136 MB compressed in the portable ZIP (about 473 MB -> about 610 MB).
+- Not a numbered patch: P174 is queued and P175+ are claimed by open PRs.
+- See `handoff/BUNDLED-AVATAR.md`.

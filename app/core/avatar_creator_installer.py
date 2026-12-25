@@ -29,6 +29,17 @@ MAX_UNCOMPRESSED_BYTES = 300 * 1024 * 1024
 MAX_FILES = 8000
 MAX_CHECKSUM_BYTES = 4096
 
+# A packaged BATMAN build ships the pinned pack inside its own folder, so the
+# avatar studio opens with no download and no separate install step. A source
+# checkout has no such folder and keeps the explicit download path.
+BUNDLED_RELATIVE = ("vendor", "avatar_creator")
+
+
+def bundled_root() -> Path:
+    """Where a packaged build keeps its bundled copy of the pinned pack."""
+    from core import paths
+    return paths.app_dir().joinpath(*BUNDLED_RELATIVE)
+
 
 class AvatarCreatorInstallError(RuntimeError):
     """Raised when the optional avatar creator pack cannot be safely installed."""
@@ -45,11 +56,16 @@ class AvatarCreatorInstaller:
         release_base_url: str = RELEASE_BASE_URL,
         expected_sha256: str = PACK_SHA256,
         progress=None,
+        bundled_dir=None,
     ):
         if root is None:
             from core.paths import config_dir
             root = config_dir() / "avatar_creator"
         self.install_dir = Path(os.path.abspath(Path(root).expanduser()))
+        self.bundled_dir = (
+            bundled_root() if bundled_dir is None
+            else Path(os.path.abspath(Path(bundled_dir).expanduser()))
+        )
         self.release_base_url = release_base_url.rstrip("/")
         self.expected_sha256 = str(expected_sha256).lower()
         self._opener = opener or urllib.request.urlopen
@@ -237,26 +253,48 @@ class AvatarCreatorInstaller:
             self._replace_install(stage)
         return self.install_dir
 
-    def is_installed(self) -> bool:
-        marker_path = self.install_dir / "install.json"
+    def _verified(self, root: Path) -> bool:
+        """True when this directory holds the pinned pack with a matching marker."""
+        if root.is_symlink():
+            return False
+        marker_path = root / "install.json"
         try:
             marker = json.loads(marker_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return False
-        if not isinstance(marker, dict) or self.install_dir.is_symlink():
+        if not isinstance(marker, dict):
             return False
         return (
             marker.get("pack_version") == PACK_VERSION
             and marker.get("upstream_sha") == UPSTREAM_SHA
             and marker.get("archive_sha256") == self.expected_sha256
-            and (self.install_dir / "web" / "editor" / "index.html").is_file()
-            and (self.install_dir / "web" / "assets" / "index.json").is_file()
+            and (root / "web" / "editor" / "index.html").is_file()
+            and (root / "web" / "assets" / "index.json").is_file()
         )
 
+    def installed_copy(self) -> bool:
+        """True when a separately installed copy exists (wins over the bundled one)."""
+        return self._verified(self.install_dir)
+
+    def bundled_available(self) -> bool:
+        """True when this build carries the pack inside itself."""
+        return self._verified(self.bundled_dir)
+
+    def is_installed(self) -> bool:
+        return self.installed_copy() or self.bundled_available()
+
+    def active_root(self) -> Path | None:
+        if self.installed_copy():
+            return self.install_dir
+        if self.bundled_available():
+            return self.bundled_dir
+        return None
+
     def editor_entrypoint(self) -> Path | None:
-        if not self.is_installed():
+        root = self.active_root()
+        if root is None:
             return None
-        return self.install_dir / "web" / "editor" / "index.html"
+        return root / "web" / "editor" / "index.html"
 
     def remove(self) -> bool:
         """Remove only this managed pack directory, leaving other BATMAN data intact."""
