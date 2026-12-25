@@ -72,3 +72,22 @@ are already claimed by open PRs, so numbering this would collide.
 
 Revert the commit. Nothing on `main` changes until the PR is merged; no data or
 previous build is touched, and an installed pack copy is still honoured.
+
+## Everything open (owner decision 26 December 01:12)
+
+The studio must open with every tool available: no install gate, no "pick an assistant
+first", no "import a VRM first".
+
+- The assistant selector is already in the dialog, so switching assistants happens in
+  place without leaving it.
+- `PREVIEW VRM` is enabled with no VRM and opens the local creator instead of refusing.
+- `USE AS MAIN AVATAR` is enabled wherever the bundled WebEngine exists; with no VRM it
+  says which assistant has none and opens the creator.
+- `window._show_full_body_avatar` no longer raises "Install Avatar Studio and import a
+  VRM first": it opens the studio for that assistant.
+- The only greyed control left is `REMOVE VRM`, and only when there is no VRM to remove.
+  That is a state, not an install or setup gate.
+
+Evidence: `tests.test_bundled_avatar_studio` 9/9 OK including a real offscreen dialog
+that checks every tool's enabled state with no VRM; the five existing avatar test
+modules plus this one -> 52/52 OK. Screenshot: every button visible, install gone.
