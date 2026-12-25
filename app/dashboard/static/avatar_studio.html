@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BATMAN — Avatar Studio</title>
+<style>
+  :root { --gold: #e8b73a; --gold-dim: #8a6c1f; --bg: #07070a; --panel: rgba(12,12,16,.86); --line: #2a2416; --text: #d8cfae; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
+               font: 13px/1.35 "Segoe UI", system-ui, sans-serif; }
+  #stage { position: absolute; inset: 0; }
+  canvas { display: block; }
+  #hud { position: absolute; left: 18px; top: 14px; pointer-events: none; }
+  #hud h1 { margin: 0; font-size: 15px; letter-spacing: 3px; color: var(--gold); font-weight: 600; }
+  #hud p { margin: 4px 0 0; font-size: 11px; letter-spacing: 1.4px; color: #6d6350; }
+  #name { position: absolute; left: 20px; bottom: 18px; text-align: left; pointer-events: none; }
+  #name b { display: block; font-size: 13px; letter-spacing: 4px; color: var(--gold); }
+  #name span { font-size: 10px; letter-spacing: 2px; color: #6d6350; }
+  #status { position: absolute; right: 18px; bottom: 18px; max-width: 42%; text-align: right; font-size: 10px; color: #6d6350; letter-spacing: 1px; pointer-events: none; }
+  #scan { position: absolute; inset: 0; pointer-events: none; opacity: .16;
+          background: repeating-linear-gradient(0deg, rgba(232,183,58,.14) 0 1px, transparent 1px 3px); }
+  .fail { position: absolute; inset: 0; display: grid; place-items: center; color: #e26a5a; font-size: 13px; padding: 24px; text-align: center; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "../vendor/three-0.183.2/three.module.min.js",
+  "three/addons/": "../vendor/three-0.183.2/addons/"
+} }
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="scan"></div>
+<div id="hud"><h1>AVATAR STUDIO</h1><p>LIVE HOLOGRAM · CC0 MAKEMAN BODY</p></div>
+<div id="name"><b id="who">ALFRED</b><span id="what">NEUTRAL · FULL BODY</span></div>
+<div id="status">idle</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { loadBase, morphBody, loadItem, fitItem } from "../lib/avatar-core.js";
+
+const ASSETS = "../assets/";
+const HAIR = { short: "short02", medium: "short01", long: "long01",
+               curly: "cortu_strawberry_cloud_hair", shaved: null, none: null };
+const OUTFIT = { casual: "male_casualsuit04", business: "male_casualsuit01",
+                 tactical: "matcreator_mc-skinsuit_2022", formal: "male_elegantsuit01",
+                 custom: null };
+// The pack's body macros run 0..1; our four named shapes are points on them.
+const SHAPE = {
+  slim:     { weight: 0.22, muscle: 0.30 },
+  average:  { weight: 0.50, muscle: 0.50 },
+  athletic: { weight: 0.58, muscle: 0.82 },
+  broad:    { weight: 0.80, muscle: 0.66 },
+};
+
+const stage = document.getElementById("stage");
+const statusLine = document.getElementById("status");
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07070a);
+
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 40);
+camera.position.set(0, 1.05, 2.55);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.95, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.9;
+controls.maxDistance = 5;
+controls.maxPolarAngle = Math.PI * 0.92;
+
+// Gold hologram: a dark inner shell so the wireframe reads, plus a glow shell.
+const bodyMat = new THREE.MeshStandardMaterial({
+  color: 0x1a1408, emissive: 0xe8b73a, emissiveIntensity: 0.30,
+  metalness: 0.15, roughness: 0.55, transparent: true, opacity: 0.55,
+  side: THREE.DoubleSide, depthWrite: true,
+});
+const wireMat = new THREE.MeshBasicMaterial({
+  color: 0xe8b73a, wireframe: true, transparent: true, opacity: 0.30,
+});
+const itemMat = new THREE.MeshStandardMaterial({
+  color: 0x241a06, emissive: 0xe8b73a, emissiveIntensity: 0.22,
+  metalness: 0.1, roughness: 0.7, transparent: true, opacity: 0.42,
+  side: THREE.DoubleSide,
+});
+const itemWireMat = new THREE.MeshBasicMaterial({
+  color: 0xffd479, wireframe: true, transparent: true, opacity: 0.20,
+});
+
+scene.add(new THREE.HemisphereLight(0xffe6a8, 0x0a0a0c, 0.55));
+const key = new THREE.DirectionalLight(0xffd479, 1.35); key.position.set(2.2, 3.2, 2.6); scene.add(key);
+const rim = new THREE.DirectionalLight(0xe8b73a, 0.85); rim.position.set(-2.4, 1.6, -2.2); scene.add(rim);
+
+const group = new THREE.Group();
+scene.add(group);
+
+let base = null;
+let current = null;          // Float32Array of morphed positions
+let bodyMesh = null, bodyWire = null;
+let items = [];              // [{ id, category, mesh, wire, data }]
+let pending = null;          // latest requested parameters
+let dirty = false;
+let wantHair = null, wantOutfit = null;
+
+const setStatus = (t) => { statusLine.textContent = t; };
+
+function applyOnce() {
+  if (!base || !pending) return;
+  const p = pending;
+  const shape = SHAPE[p.body_shape] || SHAPE.average;
+  const body = {
+    gender: p.gender === undefined ? 0.5 : p.gender,
+    age: 0.42,
+    muscle: clamp01(shape.muscle * (p.musculature === undefined ? 1 : (0.5 + p.musculature))),
+    weight: clamp01(shape.weight * (p.waist_scale === undefined ? 1 : (0.55 + p.waist_scale * 0.45))),
+    proportions: clamp01(0.5 * (p.shoulder_scale === undefined ? 1 : p.shoulder_scale) * 1.0),
+    height: clamp01(0.5 * (p.height_scale === undefined ? 1 : p.height_scale)),
+  };
+  morphBody(base, body, current, {});
+  // The morphed array is per base vertex; the geometry is per source vertex.
+  const src = base.body.source;
+  const attr = bodyMesh.geometry.getAttribute("position");
+  const pos = attr.array;
+  for (let r = 0; r < src.length; r++) {
+    const v = src[r] * 3;
+    pos[r * 3] = current[v]; pos[r * 3 + 1] = current[v + 1]; pos[r * 3 + 2] = current[v + 2];
+  }
+  attr.needsUpdate = true;
+  bodyMesh.geometry.computeVertexNormals();
+  for (const item of items) {
+    if (!item.data) continue;
+    fitItem(item.data, current, item.fitted);
+    // Items use the same indirection as the body: geometry vertex r -> fitted[source[r]].
+    const isrc = item.data.source;
+    const out = item.mesh.geometry.getAttribute("position").array;
+    for (let r = 0; r < isrc.length; r++) {
+      const v = isrc[r] * 3;
+      out[r * 3] = item.fitted[v]; out[r * 3 + 1] = item.fitted[v + 1]; out[r * 3 + 2] = item.fitted[v + 2];
+    }
+    item.mesh.geometry.getAttribute("position").needsUpdate = true;
+    item.mesh.geometry.computeVertexNormals();
+  }
+  bodyMat.emissive.set(p.skin_color || "#e8b73a");
+  itemMat.emissive.set(p.outfit_color || "#e8b73a");
+  if (wantHair !== p.hair_style) { wantHair = p.hair_style; syncItems(p); }
+  if (wantOutfit !== p.outfit) { wantOutfit = p.outfit; syncItems(p); }
+  dirty = false;
+}
+
+const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.5));
+
+async function addItem(category, id) {
+  if (!id) return null;
+  try {
+    const data = await loadItem(base, id);
+    if (!data) return null;
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute("position", new THREE.BufferAttribute(new Float32Array(data.source.length * 3), 3));
+    geom.setAttribute("uv", new THREE.BufferAttribute(data.uv, 2));
+    geom.setIndex(new THREE.BufferAttribute(data.indices, 1));
+    const mesh = new THREE.Mesh(geom, itemMat);
+    const wire = new THREE.Mesh(geom, itemWireMat);
+    group.add(mesh, wire);
+    return { category, id, mesh, wire, data, fitted: new Float32Array(data.info.vertexCount * 3) };
+  } catch (err) {
+    console.warn("item failed", category, id, err);
+    return null;
+  }
+}
+
+let syncing = Promise.resolve();
+function syncItems(p) {
+  const wanted = { hair: HAIR[p.hair_style] || null, outfit: OUTFIT[p.outfit] || null };
+  syncing = syncing.then(async () => {
+    for (const category of Object.keys(wanted)) {
+      const have = items.filter((i) => i.category === category);
+      if (have.length === 1 && have[0].id === wanted[category]) continue;
+      for (const old of have) {
+        group.remove(old.mesh, old.wire);
+        old.mesh.geometry.dispose();
+        items = items.filter((i) => i !== old);
+      }
+      if (!wanted[category]) continue;
+      if (items.some((i) => i.category === category && i.id === wanted[category])) continue;
+      const added = await addItem(category, wanted[category]);
+      if (added) items.push(added);
+    }
+    dirty = true;
+  }).catch((err) => console.warn("item sync failed", err));
+  return syncing;
+}
+
+function frame() {
+  const box = new THREE.Box3().setFromObject(group);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  const fitDist = (maxDim / 2) / Math.tan((camera.fov * Math.PI / 180) / 2) * 1.35;
+  camera.position.set(center.x, center.y + size.y * 0.04, center.z + fitDist);
+  camera.near = Math.max(maxDim / 500, 0.01);
+  camera.far = maxDim * 30;
+  camera.updateProjectionMatrix();
+  controls.target.copy(center);
+  controls.minDistance = maxDim * 0.45;
+  controls.maxDistance = maxDim * 4;
+  controls.update();
+  scene.fog = new THREE.Fog(0x07070a, maxDim * 1.6, maxDim * 5.5);
+}
+
+function resize() {
+  const w = stage.clientWidth || 1, h = stage.clientHeight || 1;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+
+const clock = new THREE.Clock();
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (dirty) applyOnce();
+  const t = clock.elapsedTime;
+  group.rotation.y += dt * 0.16;                 // idle turn
+  group.position.y = Math.sin(t * 0.9) * 0.008;  // idle breathing
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+async function boot() {
+  try {
+    setStatus("loading body…");
+    base = await loadBase(ASSETS);
+    current = new Float32Array(base.N * 3);
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute("position", new THREE.BufferAttribute(new Float32Array(base.body.source.length * 3), 3));
+    geom.setAttribute("uv", new THREE.BufferAttribute(base.body.uv, 2));
+    geom.setIndex(new THREE.BufferAttribute(base.body.indices, 1));
+    bodyMesh = new THREE.Mesh(geom, bodyMat);
+    bodyWire = new THREE.Mesh(geom, wireMat);
+    group.add(bodyMesh, bodyWire);
+    // The pack's body is authored Y-up already; no axis correction needed.
+    group.rotation.x = 0;
+    resize();
+    window.studio.ready = true;
+    setStatus("ready · drag to orbit, scroll to zoom");
+    if (!pending) window.studio.apply({});
+    applyOnce();
+    frame();
+    loop();
+  } catch (err) {
+    console.error(err);
+    document.body.insertAdjacentHTML("beforeend",
+      '<div class="fail">The bundled avatar assets could not be read: ' + (err && err.message ? err.message : err) + "</div>");
+    setStatus("failed");
+  }
+}
+
+window.studio = {
+  ready: false,
+  apply(params) {
+    pending = Object.assign({}, pending || {}, params || {});
+    dirty = true;
+    const who = document.getElementById("who");
+    const what = document.getElementById("what");
+    if (params && params.profile_id) who.textContent = String(params.profile_id).toUpperCase();
+    if (params) what.textContent = (params.expression || "neutral").toUpperCase() + " · FULL BODY";
+  },
+  snapshot() { return { ready: this.ready, items: items.map((i) => i.category + ":" + i.id) }; },
+};
+
+boot();
+</script>
+</body>
+</html>
