@@ -368,6 +368,18 @@ class AvatarCreatorDialog(QDialog):
         expression_row.addWidget(self.expression, 1)
         layout.addLayout(expression_row)
 
+        view_row = QHBoxLayout()
+        view_label = QLabel("VIEW")
+        view_label.setFont(px_font(9, spacing=1.5))
+        self.view_mode = QComboBox()
+        self.view_mode.setObjectName("avatarViewMode")
+        self.view_mode.setFont(px_font(10))
+        self.view_mode.addItem("REALISTIC", "real")
+        self.view_mode.addItem("HOLOGRAM", "hologram")
+        view_row.addWidget(view_label)
+        view_row.addWidget(self.view_mode, 1)
+        layout.addLayout(view_row)
+
         appearance_group = QGroupBox("APPEARANCE EDITOR · PROFILE-SCOPED")
         appearance_form = QFormLayout(appearance_group)
         self.body_shape = QComboBox()
@@ -596,6 +608,7 @@ class AvatarCreatorDialog(QDialog):
             "eye_color": self.eye_color.text().strip(),
             "skin_color": self.skin_color.text().strip(),
             "outfit_color": self.outfit_color.text().strip(),
+            "view_mode": str(self.view_mode.currentData() or "real"),
         }
 
     def _push_live(self, *_args):
@@ -607,7 +620,7 @@ class AvatarCreatorDialog(QDialog):
 
     def _wire_live(self):
         for combo in (self.profile, self.expression, self.body_shape, self.face_shape,
-                      self.hair_style, self.outfit):
+                      self.hair_style, self.outfit, self.view_mode):
             combo.currentIndexChanged.connect(self._push_live)
         for spin in (self.height_scale, self.shoulder_scale, self.waist_scale, self.musculature):
             spin.valueChanged.connect(self._push_live)
