@@ -1,5 +1,12 @@
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
+## In flight, not a numbered patch
+- `feat/bundled-avatar-studio`: the owner decided the Avatar Studio must be built in,
+  with no separate install. The pinned pack now ships inside the package at
+  `vendor/avatar_creator`, the `INSTALL CREATOR` step disappears from a packaged build,
+  and an explicitly installed copy still wins. No P-number, to avoid colliding with
+  P174 (PR #189) and the claimed P175+. See `handoff/BUNDLED-AVATAR.md`.
+
 ## Mainline
 - P170 / PR #181 merged; 43/43 exact-head workflows passed.
 - P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.

@@ -1324,3 +1324,17 @@ Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit A
 - P169 makes audio-device/provider reconnect feedback truthful and contains callback failures; it does not prove physical microphone/speaker recovery.
 - Remaining acceptance is on the owner's Windows device and physical audio hardware. CI is not a substitute for that check.
 - Autonomous Self-Development Engine remains deferred until the user-facing interface is completed and accepted.
+
+
+## Bundled Avatar Studio — owner decision (26 December 2026)
+- Owner: the avatar studio must be part of the program, with nothing extra to install.
+- The pinned avatar creator pack (`avatar-creator-pack-v1`) now ships inside the
+  packaged build at `vendor/avatar_creator`; `INSTALL CREATOR` no longer appears there.
+- The installer accepts a bundled copy whose `install.json` marker matches the pinned
+  version, upstream commit and archive checksum, and an explicitly installed copy still
+  takes precedence. Source checkouts keep the existing download path.
+- Packaging copies the pack and fails the build if it is missing; the A03 workflow
+  downloads the release asset and verifies its SHA-256 before expansion.
+- Cost: +136 MB compressed in the portable ZIP (about 473 MB -> about 610 MB).
+- Not a numbered patch: P174 is queued and P175+ are claimed by open PRs.
+- See `handoff/BUNDLED-AVATAR.md`.

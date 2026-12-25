@@ -307,9 +307,8 @@ class AvatarCreatorDialog(QDialog):
         layout.addWidget(title)
 
         intro = QLabel(
-            "Install the optional local creator, build a VRM in your browser, "
-            "export it, then import it into one assistant profile. "
-            "No avatar upload or cloud rendering is used."
+            "Build a VRM in the local creator, export it, then import it into one "
+            "assistant profile. No avatar upload or cloud rendering is used."
         )
         intro.setWordWrap(True)
         intro.setFont(px_font(10))
@@ -555,10 +554,15 @@ class AvatarCreatorDialog(QDialog):
         installed = self.installer.is_installed()
         self.install_button.setVisible(not installed)
         self.open_button.setEnabled(installed)
-        self.status.setText(
-            "Creator pack installed locally." if installed
-            else "Creator pack is optional and has not been downloaded."
-        )
+        if installed and self.installer.bundled_available() and not self.installer.installed_copy():
+            self.status.setText(
+                "Avatar Studio is included in this build. Nothing to download or install."
+            )
+        else:
+            self.status.setText(
+                "Creator pack installed locally." if installed
+                else "Creator pack is optional and has not been downloaded."
+            )
         self._refresh_profile()
 
     def _refresh_profile(self):
