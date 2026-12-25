@@ -6,13 +6,25 @@ import json
 from dataclasses import replace
 import threading
 
-from PyQt6.QtCore import QThread, QUrl, Qt, pyqtSignal
+from PyQt6.QtCore import QThread, QTimer, QUrl, Qt, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (
-    QComboBox, QDialog, QFileDialog, QHBoxLayout, QLabel, QMessageBox,
+    QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QMessageBox,
     QDoubleSpinBox, QFormLayout, QGroupBox, QLineEdit, QProgressBar,
-    QPushButton, QVBoxLayout, QWidget,
+    QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
+
+# QtWebEngine refuses to import unless shared GL contexts were requested before
+# the QApplication was created.  This module is opened lazily (after the app
+# exists), so ask for the attribute here for the case where no app exists yet;
+# ui.py also sets it at import time for the normal startup path.
+try:
+    from PyQt6.QtWidgets import QApplication as _QApp
+
+    if _QApp.instance() is None:
+        _QApp.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts, True)
+except Exception:  # pragma: no cover - Qt always present in the GUI build
+    pass
 
 try:
     from PyQt6.QtWebEngineWidgets import QWebEngineView
@@ -285,7 +297,7 @@ class AvatarCreatorDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("BATMAN 1.0 — AVATAR STUDIO")
-        self.setMinimumWidth(560)
+        self.setMinimumSize(1120, 720)
         self.setStyleSheet(
             f"QDialog {{ background: {C.BG}; color: {C.TEXT}; }}"
             f"QLabel {{ color: {C.TEXT_MED}; background: transparent; }}"
@@ -297,11 +309,29 @@ class AvatarCreatorDialog(QDialog):
         self._worker = None
         self._preview_dialog = None
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(22, 20, 22, 20)
-        layout.setSpacing(12)
+        outer = QHBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        self.view = QWebEngineView() if QWebEngineView is not None else None
+        if self.view is not None:
+            self.view.setMinimumSize(600, 640)
+            outer.addWidget(self.view, 1)
+        panel = QWidget()
+        panel.setMinimumWidth(360)
+        scroller = QScrollArea()
+        scroller.setWidget(panel)
+        scroller.setWidgetResizable(True)
+        scroller.setFrameShape(QFrame.Shape.NoFrame)
+        scroller.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroller.setFixedWidth(442)
+        scroller.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        outer.addWidget(scroller, 0)
 
-        title = QLabel("FULL-BODY HUMANOID AVATAR")
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(18, 16, 18, 16)
+        layout.setSpacing(10)
+
+        title = QLabel("AVATAR STUDIO")
         title.setFont(px_font(14, spacing=2.2))
         title.setStyleSheet(f"color: {C.PRI};")
         layout.addWidget(title)
@@ -475,6 +505,8 @@ class AvatarCreatorDialog(QDialog):
         note.setFont(px_font(9))
         note.setStyleSheet(f"color: {C.TEXT_DIM};")
         layout.addWidget(note)
+        self._wire_live()
+        QTimer.singleShot(0, self._start_live)
 
         self.install_button.clicked.connect(self._install_pack)
         self.open_button.clicked.connect(self._open_creator)
@@ -547,6 +579,66 @@ class AvatarCreatorDialog(QDialog):
             "Reports progress while the optional creator pack is being installed."
         )
 
+    def _live_params(self):
+        """The whole figure as the page needs it: every control, no save required."""
+        return {
+            "profile_id": self._profile_id(),
+            "expression": str(self.expression.currentData() or "neutral"),
+            "body_shape": str(self.body_shape.currentData() or "average"),
+            "face_shape": str(self.face_shape.currentData() or "oval"),
+            "hair_style": str(self.hair_style.currentData() or "short"),
+            "outfit": str(self.outfit.currentData() or "casual"),
+            "height_scale": float(self.height_scale.value()),
+            "shoulder_scale": float(self.shoulder_scale.value()),
+            "waist_scale": float(self.waist_scale.value()),
+            "musculature": float(self.musculature.value()),
+            "hair_color": self.hair_color.text().strip(),
+            "eye_color": self.eye_color.text().strip(),
+            "skin_color": self.skin_color.text().strip(),
+            "outfit_color": self.outfit_color.text().strip(),
+        }
+
+    def _push_live(self, *_args):
+        """Send the current controls to the hologram so the change shows as it is made."""
+        if self.view is None:
+            return
+        payload = json.dumps(self._live_params())
+        self.view.page().runJavaScript(f"window.studio && window.studio.apply({payload})")
+
+    def _wire_live(self):
+        for combo in (self.profile, self.expression, self.body_shape, self.face_shape,
+                      self.hair_style, self.outfit):
+            combo.currentIndexChanged.connect(self._push_live)
+        for spin in (self.height_scale, self.shoulder_scale, self.waist_scale, self.musculature):
+            spin.valueChanged.connect(self._push_live)
+        for line in (self.hair_color, self.eye_color, self.skin_color, self.outfit_color):
+            line.textChanged.connect(self._push_live)
+
+    def _start_live(self):
+        """Serve and open the bundled live hologram; no VRM and no download needed."""
+        if self.view is None:
+            self.status.setText(
+                "The live hologram needs PyQt6-WebEngine. This build has no WebEngine."
+            )
+            return
+        try:
+            if not self.server.url:
+                self.server.start()
+            url = self.server.studio_url()
+        except Exception as exc:
+            self.status.setText(f"Live hologram unavailable: {exc}")
+            return
+        self.view.loadFinished.connect(self._on_live_loaded)
+        self.view.setUrl(QUrl(url))
+
+    def _on_live_loaded(self, ok: bool):
+        if not ok:
+            self.status.setText("The live hologram page did not load.")
+            return
+        self._push_live()
+        if not self.status.text() or "hologram" in self.status.text().lower():
+            self.status.setText("Live hologram ready. Drag to orbit, scroll to zoom.")
+
     def _profile_id(self):
         return str(self.profile.currentData())
 
@@ -567,6 +659,7 @@ class AvatarCreatorDialog(QDialog):
 
     def _refresh_profile(self):
         profile_id = self._profile_id()
+        self._push_live()
         try:
             appearance = self.appearances.load(profile_id)
             self.expression.blockSignals(True)
