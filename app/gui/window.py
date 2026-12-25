@@ -2807,8 +2807,12 @@ class MainWindow(QMainWindow):
         try:
             installer = AvatarCreatorInstaller()
             models = AvatarModelStore()
-            if not installer.is_installed() or not models.has_model(profile_id):
-                raise RuntimeError("Install Avatar Studio and import a VRM for this assistant first.")
+            if not models.has_model(profile_id):
+                # Nothing is locked: open the studio for this assistant instead of refusing.
+                self._open_avatar_creator()
+                return
+            if not installer.is_installed():
+                raise RuntimeError("Avatar Studio is not available in this build.")
             server = AvatarCreatorServer(installer, models)
             server.start()
             models.set_hud_enabled(profile_id, True)

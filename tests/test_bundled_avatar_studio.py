@@ -129,3 +129,60 @@ class BundledAvatarStudioTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StudioOpensWithEverythingTests(unittest.TestCase):
+    """The studio opens with every tool available: no install, no assistant first."""
+
+    def setUp(self):
+        import os
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+    def dialog(self, tmp: Path):
+        import json
+        import sys
+        sys.path.insert(0, str(ROOT / "app"))
+        from gui import theme
+        from memory import config_manager
+        theme.BASE_DIR = tmp
+        theme.CONFIG_DIR = tmp / "config"
+        theme.API_FILE = theme.CONFIG_DIR / "api_keys.json"
+        config_manager.BASE_DIR = tmp
+        config_manager.CONFIG_DIR = theme.CONFIG_DIR
+        config_manager.CONFIG_FILE = theme.API_FILE
+        theme.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        theme.API_FILE.write_text(
+            json.dumps({"os_system": "Linux", "local_only": True}), encoding="utf-8"
+        )
+        import core.avatar_creator_installer as inst_mod
+        bundle = tmp / "vendor" / "avatar_creator"
+        fake_pack(bundle)
+        inst_mod.bundled_root = lambda: bundle
+        from PyQt6.QtWidgets import QApplication
+        from gui.avatar_creator import AvatarCreatorDialog
+        app = QApplication.instance() or QApplication([])
+        return app, AvatarCreatorDialog()
+
+    def test_every_tool_is_available_with_no_vrm_and_no_install_step(self):
+        try:
+            from PyQt6.QtWidgets import QApplication  # noqa: F401
+        except Exception:
+            self.skipTest("PyQt6 is not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            app, dialog = self.dialog(Path(tmp))
+            try:
+                self.assertFalse(dialog.install_button.isVisible())
+                self.assertTrue(dialog.open_button.isEnabled())
+                self.assertTrue(dialog.import_button.isEnabled())
+                self.assertTrue(dialog.preview_button.isEnabled())
+                from gui.avatar_creator import QWebEngineView
+                # enabled wherever the bundled WebEngine exists (a packaged build);
+                # a bare source box without PyQt6-WebEngine is the only exception.
+                self.assertEqual(dialog.use_button.isEnabled(), QWebEngineView is not None)
+                self.assertIn("included in this build", dialog.status.text().lower())
+                self.assertGreaterEqual(dialog.profile.count(), 1)
+                dialog.profile.setCurrentIndex(0)
+                app.processEvents()
+                self.assertIn("no full-body vrm", dialog.model_status.text().lower())
+            finally:
+                dialog.close()
