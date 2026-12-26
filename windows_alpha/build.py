@@ -24,6 +24,8 @@ REQUIRED = (
     'app/gui/avatar_creator.py', 'app/dashboard/static/avatar_preview.html',
     'app/dashboard/static/avatar_studio.html',
     'app/dashboard/static/avatar/avatar_real.glb',
+    'app/dashboard/static/avatar/draco/draco_decoder.wasm',
+    'app/dashboard/static/avatar/skins/skin_young_caucasian_male.jpg',
     'app/models/hands/NOTICE.md', 'app/models/face/NOTICE.md',
     'runtime/python312.dll', 'runtime/python3.dll', 'runtime/python.exe',
     'runtime/pythonw.exe', 'runtime/LICENSE.txt', 'runtime/vcruntime140.dll',
