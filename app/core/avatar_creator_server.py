@@ -89,6 +89,15 @@ class _LocalAvatarHandler(SimpleHTTPRequestHandler):
                 return
             self._send_bytes(self.body_file.read_bytes(), "model/gltf-binary")
             return
+        if parsed.path.startswith("/studio/body/skins/") and parsed.path.endswith(".jpg"):
+            # The four bundled MakeHuman skins the studio can put on the body.
+            skins_dir = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "avatar" / "skins"
+            skin_file = skins_dir / unquote(parsed.path[len("/studio/body/skins/"):])
+            if not skin_file.is_file() or skin_file.parent != skins_dir:
+                self.send_error(404)
+                return
+            self._send_bytes(skin_file.read_bytes(), "image/jpeg")
+            return
         if parsed.path in ("/studio/", "/studio/index.html"):
             if self.studio_file is None or not self.studio_file.is_file():
                 self.send_error(404)
