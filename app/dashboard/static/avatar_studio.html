@@ -251,7 +251,11 @@ function applyOnce() {
   twoWay(0.5, "Muscle_High", "Muscle_Low", muscle);
   twoWay(0.5, "Weight_High", "Weight_Low", weight);
   twoWay(0.5, "Shoulders_Wide", "Shoulders_Narrow", clamp01(0.5 * shoulder));
-  twoWay(0.5, "Height_High", "Height_Low", clamp01(0.5 * height));
+  // The height morph exists only on the body mesh, so driving it slides the body up
+  // inside its clothes and leaves the eyes, teeth and hair behind. Scaling the whole
+  // figure keeps every part together.
+  twoWay(0.5, "Height_High", "Height_Low", 0.5);
+  group.scale.setScalar(height);
 
   // one slider per feature: the app sends p.face / p.body as 0..1 per part, and the single
   // face_shape control stays as a coarse fallback for older callers
@@ -281,12 +285,18 @@ function applyOnce() {
   bodyMat.emissive.set(p.skin_color || "#e8b73a");
   const hairTint = new THREE.Color(p.hair_color || "#3a2a1c");
   const outfitTint = new THREE.Color(p.outfit_color || "#3a3f4a");
-  if (parts.HairShort && parts.HairShort.material) parts.HairShort.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.25);
-  if (parts.HairLong && parts.HairLong.material) parts.HairLong.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.25);
+  if (parts.HairShort && parts.HairShort.material) parts.HairShort.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.5);
+  if (parts.HairLong && parts.HairLong.material) parts.HairLong.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.5);
   for (const name of OUTFIT_NODES) {
     if (parts[name] && parts[name].material) {
       parts[name].material.color.copy(new THREE.Color(0xffffff)).lerp(outfitTint, 0.55);
     }
+  }
+  if (parts.Eyes && parts.Eyes.material) {
+    // the eye colour field used to be dead: tint the iris texture instead of ignoring it
+    const eyeTint = new THREE.Color(p.eye_color || "#4b6b88");
+    parts.Eyes.material.color.copy(new THREE.Color(0xffffff)).lerp(eyeTint, 0.45);
+    parts.Eyes.material.needsUpdate = true;
   }
   if (skinMat) {
     const rough = p.skin_roughness === undefined ? 0.55 : clamp01(p.skin_roughness);
@@ -397,17 +407,9 @@ function contentBox() {
   return box;
 }
 
-// The shipped GLB renders about 1.74 world units tall while its skinned bounding
-// box measures 3.31, so the box is only used for proportion: the camera and the
-// ground are calibrated to the rendered height, which keeps the figure filling the
-// viewport and standing on its shadow instead of floating above it.
-const RENDERED_HEIGHT = 1.74;
-const MEASURED_BOX_HEIGHT = 3.31;
-
 function frame() {
   const box = contentBox();
-  const rawHeight = box.getSize(new THREE.Vector3()).y || MEASURED_BOX_HEIGHT;
-  const height = rawHeight * (RENDERED_HEIGHT / MEASURED_BOX_HEIGHT);
+  const height = (box.getSize(new THREE.Vector3()).y || 1.8) * (group.scale.y || 1);
   const halfFov = (camera.fov * Math.PI / 180) / 2;
   const aspect = camera.aspect || 1;
   const fitHeight = (height / 2) / Math.tan(halfFov);
@@ -428,7 +430,8 @@ function frame() {
   shadowCam.near = 0.1; shadowCam.far = height * 6;
   shadowCam.updateProjectionMatrix();
   ground.position.y = 0;
-  if (mode === "hologram") scene.fog = new THREE.Fog(0x07070a, maxDim * 1.6, maxDim * 5.5);
+  if (mode === "hologram") scene.fog = new THREE.Fog(0x07070a, height * 1.6, height * 5.5);
+  else scene.fog = null;
 }
 
 function resize() {
@@ -475,10 +478,29 @@ async function boot() {
       obj.castShadow = true;
       obj.receiveShadow = true;
       if (obj.material) {
-        obj.material.envMapIntensity = name.startsWith("Hair") ? 0.7 : 0.5;
+        obj.material.envMapIntensity = name.startsWith("Hair") ? 0.9 : 0.5;
         if (name.startsWith("Hair") || name === "Eyebrows" || name === "Eyelashes") {
-          obj.material.alphaTest = Math.max(obj.material.alphaTest || 0, 0.35);
+          // A hard alpha cutout leaves a jagged silhouette, and tinting the strand
+          // texture dark makes it worse. Softer cutoff plus alpha-to-coverage (the
+          // renderer is antialiased) blends the hairline into the skin.
+          obj.material.alphaTest = 0.18;
           obj.material.transparent = false;
+          obj.material.alphaToCoverage = true;
+          // The hair cap sits a hair's breadth off the scalp, so the two surfaces
+          // z-fight and the hairline comes out as a sawtooth. Pull the cutout layers
+          // a touch toward the camera to settle it.
+          obj.material.polygonOffset = true;
+          obj.material.polygonOffsetFactor = -2;
+          obj.material.polygonOffsetUnits = -2;
+          obj.material.needsUpdate = true;
+        }
+        if (name === "Eyes") {
+          // The eyeball texture already carries the iris; a tight, wet highlight is
+          // what stops it reading as a flat drawing.
+          obj.material.roughness = 0.12;
+          obj.material.metalness = 0;
+          obj.material.envMapIntensity = 1.4;
+          obj.material.needsUpdate = true;
         }
       }
       // three keeps the morph names on the mesh; geometry only has the targets
@@ -509,6 +531,7 @@ async function boot() {
     setStatus("ready · drag to orbit, scroll to zoom");
     if (!pending) window.studio.apply({});
     applyOnce();
+    poseIdle();
     frame();
     setMode("real");
     loop();
@@ -518,6 +541,71 @@ async function boot() {
       '<div class="fail">The avatar could not be loaded: ' + (err && err.message ? err.message : err) + "</div>");
     setStatus("failed");
   }
+}
+
+// The GLB ships in an A-pose with the arms held out, which reads as a mannequin.
+// Every mesh is skinned to the one rig, so aiming the arm bones gives a relaxed
+// standing pose and the clothes follow. Applied per skeleton, once per bone object.
+function poseIdle() {
+  const ARMS = [
+    ["upperarm_l", "lowerarm_l", [0.14, -1, 0.03]],
+    ["upperarm_r", "lowerarm_r", [-0.14, -1, 0.03]],
+    ["lowerarm_l", "hand_l", [0.06, -1, 0.16]],
+    ["lowerarm_r", "hand_r", [-0.06, -1, 0.16]],
+  ];
+  const done = new Set();
+  const worldPos = (bone) => bone.getWorldPosition(new THREE.Vector3());
+  for (const mesh of Object.values(parts)) {
+    if (!mesh || !mesh.isMesh || !mesh.isSkinnedMesh || !mesh.skeleton) continue;
+    const byName = {};
+    for (const bone of mesh.skeleton.bones) byName[bone.name] = bone;
+    for (const [name, childName, target] of ARMS) {
+      const bone = byName[name], child = byName[childName];
+      if (!bone || !child || done.has(bone.uuid)) continue;
+      done.add(bone.uuid);
+      const from = worldPos(child).sub(worldPos(bone)).normalize();
+      const to = new THREE.Vector3(target[0], target[1], target[2]).normalize();
+      if (!from.lengthSq() || !to.lengthSq()) continue;
+      const delta = new THREE.Quaternion().setFromUnitVectors(from, to);
+      const boneWorld = bone.getWorldQuaternion(new THREE.Quaternion());
+      const parentWorld = bone.parent ? bone.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
+      bone.quaternion.copy(parentWorld.invert().multiply(delta).multiply(boneWorld));
+      group.updateMatrixWorld(true);
+    }
+    if (mesh.skeleton.update) mesh.skeleton.update();
+  }
+}
+
+// Camera presets so the face and the torso can be edited close up without hunting
+// with the mouse wheel. Positions come from the rig, not from guessed heights.
+function boneByName(name) {
+  for (const mesh of Object.values(parts)) {
+    if (!mesh || !mesh.isSkinnedMesh || !mesh.skeleton) continue;
+    for (const bone of mesh.skeleton.bones) {
+      if (bone.name === name) return bone;
+    }
+  }
+  return null;
+}
+
+function focus(where) {
+  const box = contentBox();
+  const height = (box.getSize(new THREE.Vector3()).y || 1.8) * (group.scale.y || 1);
+  if (where === "full") { frame(); return "full"; }
+  const anchor = where === "face"
+    ? boneByName("head") || boneByName("neck_01")
+    : boneByName("spine_03") || boneByName("spine_02");
+  const fallback = where === "face" ? height * 0.92 : height * 0.70;
+  let y = anchor ? anchor.getWorldPosition(new THREE.Vector3()).y : fallback;
+  if (where !== "face") y = height * 0.70;
+  const dist = where === "face" ? height * 0.42 : height * 1.05;
+  camera.position.set(0, y, dist);
+  camera.near = Math.max(height / 400, 0.005);
+  camera.far = height * 40;
+  camera.updateProjectionMatrix();
+  controls.target.set(0, y, 0);
+  controls.update();
+  return where;
 }
 
 window.studio = {
@@ -549,6 +637,7 @@ window.studio = {
     if (params) what.textContent = (params.expression || "neutral").toUpperCase() + " · FULL BODY";
   },
   setMode(next) { return setMode(next); },
+  view(where) { return focus(where); },
   mode() { return mode; },
   snapshot() {
     const shown = Object.keys(parts).filter((n) => parts[n].visible);

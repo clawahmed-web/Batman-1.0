@@ -390,6 +390,24 @@ class AvatarCreatorDialog(QDialog):
         view_row.addWidget(self.view_mode, 1)
         layout.addLayout(view_row)
 
+        camera_row = QHBoxLayout()
+        camera_label = QLabel("CAMERA")
+        camera_label.setFont(px_font(9, spacing=1.5))
+        self.view_face_button = QPushButton("FACE")
+        self.view_face_button.setObjectName("avatarViewFace")
+        self.view_upper_button = QPushButton("UPPER BODY")
+        self.view_upper_button.setObjectName("avatarViewUpper")
+        self.view_full_button = QPushButton("FULL BODY")
+        self.view_full_button.setObjectName("avatarViewFull")
+        for button in (self.view_face_button, self.view_upper_button, self.view_full_button):
+            button.setFont(px_font(9, spacing=1))
+            button.clicked.connect(lambda _=False, target=button: self._focus_camera(target))
+        camera_row.addWidget(camera_label)
+        camera_row.addWidget(self.view_face_button, 1)
+        camera_row.addWidget(self.view_upper_button, 1)
+        camera_row.addWidget(self.view_full_button, 1)
+        layout.addLayout(camera_row)
+
         appearance_group = QGroupBox("APPEARANCE EDITOR · PROFILE-SCOPED")
         appearance_form = QFormLayout(appearance_group)
         self.body_shape = QComboBox()
@@ -456,7 +474,32 @@ class AvatarCreatorDialog(QDialog):
         self.save_appearance_button = QPushButton("SAVE APPEARANCE")
         self.save_appearance_button.setObjectName("saveAvatarAppearance")
         self.save_appearance_button.clicked.connect(self._save_appearance)
-        appearance_form.addRow(self.save_appearance_button)
+        self.reset_appearance_button = QPushButton("RESET")
+        self.reset_appearance_button.setObjectName("resetAvatarAppearance")
+        self.reset_appearance_button.setToolTip("Throw away this assistant's saved look and start from the defaults")
+        self.reset_appearance_button.clicked.connect(self._reset_appearance)
+        self.profile_state = QLabel("")
+        self.profile_state.setObjectName("avatarProfileState")
+        self.profile_state.setFont(px_font(9, spacing=1))
+        self.profile_state.setStyleSheet(f"color: {C.TEXT_DIM};")
+        save_row = QHBoxLayout()
+        save_row.addWidget(self.save_appearance_button, 2)
+        save_row.addWidget(self.reset_appearance_button, 1)
+        save_row.addWidget(self.profile_state, 1)
+        appearance_form.addRow(save_row)
+
+        self.copy_target = QComboBox()
+        self.copy_target.setObjectName("avatarCopyTarget")
+        self.copy_target.setFont(px_font(10))
+        self.copy_appearance_button = QPushButton("COPY LOOK")
+        self.copy_appearance_button.setObjectName("copyAvatarAppearance")
+        self.copy_appearance_button.setToolTip("Give another assistant exactly this look")
+        self.copy_appearance_button.clicked.connect(self._copy_appearance)
+        copy_row = QHBoxLayout()
+        copy_row.addWidget(QLabel("COPY TO"))
+        copy_row.addWidget(self.copy_target, 2)
+        copy_row.addWidget(self.copy_appearance_button, 1)
+        appearance_form.addRow(copy_row)
         layout.addWidget(appearance_group)
 
         detail_group = QGroupBox("FACE & BODY DETAIL · LIVE MORPH TARGETS")
@@ -521,6 +564,11 @@ class AvatarCreatorDialog(QDialog):
             model_actions.addWidget(button)
         layout.addLayout(model_actions)
 
+        self._dirty = False
+        self._suppress_dirty = False
+        self._watch_appearance()
+        self._fill_copy_targets()
+
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
@@ -552,6 +600,15 @@ class AvatarCreatorDialog(QDialog):
         self.use_button.clicked.connect(self._use_as_hud)
         self._apply_accessibility_metadata()
         self._refresh()
+
+    def _focus_camera(self, button) -> None:
+        target = {
+            "avatarViewFace": "face",
+            "avatarViewUpper": "upper",
+            "avatarViewFull": "full",
+        }.get(button.objectName(), "full")
+        if getattr(self, "view", None) is not None:
+            self.view.page().runJavaScript(f"window.studio && window.studio.view('{target}')")
 
     def _apply_accessibility_metadata(self):
         """Expose clear spoken labels for Avatar Studio's interactive controls."""
@@ -707,6 +764,15 @@ class AvatarCreatorDialog(QDialog):
         self._refresh_profile()
 
     def _refresh_profile(self):
+        self._suppress_dirty = True
+        try:
+            self._load_profile_into_widgets()
+        finally:
+            self._suppress_dirty = False
+            self._mark_clean("")
+            self._fill_copy_targets()
+
+    def _load_profile_into_widgets(self):
         profile_id = self._profile_id()
         self._push_live()
         try:
@@ -766,6 +832,97 @@ class AvatarCreatorDialog(QDialog):
             self.preview_button.setEnabled(self.installer.is_installed())
             self.use_button.setEnabled(self.installer.is_installed() and QWebEngineView is not None)
 
+    def _suppress(self) -> bool:
+        return bool(getattr(self, "_suppress_dirty", False))
+
+    def _mark_dirty(self, *_args) -> None:
+        if self._suppress():
+            return
+        self._dirty = True
+        if getattr(self, "profile_state", None) is not None:
+            self.profile_state.setText("UNSAVED")
+            self.profile_state.setStyleSheet(f"color: {C.PRI};")
+
+    def _mark_clean(self, text: str = "") -> None:
+        self._dirty = False
+        if getattr(self, "profile_state", None) is not None:
+            self.profile_state.setText(text)
+            self.profile_state.setStyleSheet(f"color: {C.TEXT_DIM};")
+
+    def _watch_appearance(self) -> None:
+        for widget in (self.body_shape, self.face_shape, self.hair_style, self.outfit, self.expression):
+            widget.currentIndexChanged.connect(self._mark_dirty)
+        for spin in getattr(self, "detail_sliders", {}).values():
+            spin.valueChanged.connect(self._mark_dirty)
+        for field in (self.hair_color, self.eye_color, self.skin_color, self.outfit_color):
+            field.textChanged.connect(self._mark_dirty)
+        for spin in (self.height_scale, self.shoulder_scale, self.waist_scale, self.musculature):
+            spin.valueChanged.connect(self._mark_dirty)
+
+    def _fill_copy_targets(self) -> None:
+        if getattr(self, "copy_target", None) is None:
+            return
+        current = self._profile_id()
+        self.copy_target.clear()
+        for label, profile_id in assistant_profile_options():
+            if profile_id != current:
+                self.copy_target.addItem(label, profile_id)
+        self.copy_target.setEnabled(self.copy_target.count() > 0)
+        self.copy_appearance_button.setEnabled(self.copy_target.count() > 0)
+
+    def _reset_appearance(self) -> None:
+        profile_id = self._profile_id()
+        confirm = QMessageBox.question(
+            self,
+            "Reset appearance",
+            f"Throw away the saved look for {profile_id.upper()} and go back to the defaults?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if confirm != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self.appearances.reset(profile_id)
+        except Exception as exc:
+            self.status.setText(f"Could not reset this profile: {exc}")
+            return
+        self._refresh_profile()
+        self._mark_clean("RESET")
+        self.status.setText(f"{profile_id.upper()} is back to the default look.")
+
+    def _copy_appearance(self) -> None:
+        target = self.copy_target.currentData() if getattr(self, "copy_target", None) else None
+        if not target:
+            return
+        try:
+            source = self.appearances.load(self._profile_id())
+            updated = replace(
+                source,
+                profile_id=str(target),
+                body_shape=str(self.body_shape.currentData()),
+                face_shape=str(self.face_shape.currentData()),
+                hair_style=str(self.hair_style.currentData()),
+                outfit=str(self.outfit.currentData()),
+                height_scale=float(self.height_scale.value()),
+                shoulder_scale=float(self.shoulder_scale.value()),
+                waist_scale=float(self.waist_scale.value()),
+                musculature=float(self.musculature.value()),
+                hair_color=str(self.hair_color.text()),
+                eye_color=str(self.eye_color.text()),
+                skin_color=str(self.skin_color.text()),
+                outfit_color=str(self.outfit_color.text()),
+                expression=str(self.expression.currentData()),
+                face_details={key: float(spin.value())
+                              for (group, key), spin in getattr(self, "detail_sliders", {}).items() if group == "face"},
+                body_details={key: float(spin.value())
+                              for (group, key), spin in getattr(self, "detail_sliders", {}).items() if group == "body"},
+            )
+            self.appearances.save(updated)
+        except Exception as exc:
+            self.status.setText(f"Could not copy the look: {exc}")
+            return
+        self.status.setText(f"Look copied to {str(target).upper()}.")
+
     def _save_appearance(self):
         try:
             profile_id = self._profile_id()
@@ -794,6 +951,7 @@ class AvatarCreatorDialog(QDialog):
             self.appearances.save(updated)
             if self._preview_dialog is not None and self._preview_dialog.isVisible():
                 self._preview_dialog.reload_model()
+            self._mark_clean("SAVED")
             self.status.setText(
                 f"{profile_id.upper()} appearance saved. Reopen or reload the preview to apply compatible VRM mappings."
             )
