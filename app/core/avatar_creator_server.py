@@ -15,9 +15,10 @@ from core.paths import config_dir
 
 
 class _LocalAvatarHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, preview_file=None, studio_file=None, model_store=None, appearance_store=None, asset_catalog=None, **kwargs):
+    def __init__(self, *args, preview_file=None, studio_file=None, body_file=None, model_store=None, appearance_store=None, asset_catalog=None, **kwargs):
         self.preview_file = Path(preview_file)
         self.studio_file = Path(studio_file) if studio_file else None
+        self.body_file = Path(body_file) if body_file else None
         self.model_store = model_store
         self.appearance_store = appearance_store
         self.asset_catalog = asset_catalog
@@ -79,6 +80,14 @@ class _LocalAvatarHandler(SimpleHTTPRequestHandler):
                 self.send_error(404)
                 return
             self._send_bytes(payload, "model/gltf-binary")
+            return
+        if parsed.path == "/studio/body/avatar_real.glb":
+            # The realistic body the studio page loads: one bundled GLB, served
+            # from the app itself so the studio needs no pack and no network.
+            if self.body_file is None or not self.body_file.is_file():
+                self.send_error(404)
+                return
+            self._send_bytes(self.body_file.read_bytes(), "model/gltf-binary")
             return
         if parsed.path in ("/studio/", "/studio/index.html"):
             if self.studio_file is None or not self.studio_file.is_file():
@@ -150,11 +159,15 @@ class AvatarCreatorServer:
         studio_file = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "avatar_studio.html"
         if not studio_file.is_file():
             raise RuntimeError("The live avatar studio page is missing.")
+        body_file = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "avatar" / "avatar_real.glb"
+        if not body_file.is_file():
+            raise RuntimeError("The realistic avatar body is missing from this build.")
         handler = partial(
             _LocalAvatarHandler,
             directory=str(web_root),
             preview_file=preview_file,
             studio_file=studio_file,
+            body_file=body_file,
             model_store=self.model_store,
             appearance_store=self.appearance_store,
             asset_catalog=self.asset_catalog,
