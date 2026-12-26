@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BATMAN — Avatar Studio</title>
+<style>
+  :root { --gold: #e8b73a; --gold-dim: #8a6c1f; --bg: #07070a; --panel: rgba(12,12,16,.86); --line: #2a2416; --text: #d8cfae; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
+               font: 13px/1.35 "Segoe UI", system-ui, sans-serif; }
+  #stage { position: absolute; inset: 0; }
+  canvas { display: block; }
+  #hud { position: absolute; left: 18px; top: 14px; pointer-events: none; }
+  #hud h1 { margin: 0; font-size: 15px; letter-spacing: 3px; color: var(--gold); font-weight: 600; }
+  #hud p { margin: 4px 0 0; font-size: 11px; letter-spacing: 1.4px; color: #6d6350; }
+  #name { position: absolute; left: 20px; bottom: 18px; text-align: left; pointer-events: none; }
+  #name b { display: block; font-size: 13px; letter-spacing: 4px; color: var(--gold); }
+  #name span { font-size: 10px; letter-spacing: 2px; color: #6d6350; }
+  #status { position: absolute; right: 18px; bottom: 18px; max-width: 42%; text-align: right; font-size: 10px; color: #6d6350; letter-spacing: 1px; pointer-events: none; }
+  #scan { position: absolute; inset: 0; pointer-events: none; opacity: .16;
+          background: repeating-linear-gradient(0deg, rgba(232,183,58,.14) 0 1px, transparent 1px 3px); }
+  #modes { position: absolute; right: 16px; top: 14px; display: flex; gap: 6px; }
+  #modes button { font: 11px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 1.6px; padding: 7px 12px;
+                  color: #b8a884; background: rgba(14,14,18,.8); border: 1px solid #3a3220; border-radius: 3px; cursor: pointer; }
+  #modes button.on { color: #0b0b0d; background: var(--gold); border-color: var(--gold); }
+  body.real #scan { display: none; }
+  body.real #hud h1 { color: #efe7d6; }
+  body.real #hud p, body.real #name span, body.real #status { color: #9a9a9e; }
+  body.real #name b { color: #efe7d6; }
+  body.real #modes button { color: #cfcfd4; background: rgba(24,24,28,.78); border-color: #3a3a40; }
+  body.real #modes button.on { color: #14141a; background: #efe7d6; border-color: #efe7d6; }
+  .fail { position: absolute; inset: 0; display: grid; place-items: center; color: #e26a5a; font-size: 13px; padding: 24px; text-align: center; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "../vendor/three-0.183.2/three.module.min.js",
+  "three/addons/": "../vendor/three-0.183.2/addons/",
+  "three/addons/loaders/DRACOLoader.js": "/studio/body/draco/DRACOLoader.js"
+} }
+</script>
+</head>
+<body class="real">
+<div id="stage"></div>
+<div id="scan"></div>
+<div id="hud"><h1>AVATAR STUDIO</h1><p id="mode-line">PHOTOREAL · CC0 MAKEMAN BODY</p></div>
+<div id="name"><b id="who">ALFRED</b><span id="what">NEUTRAL · FULL BODY</span></div>
+<div id="status">idle</div>
+<div id="modes"><button id="m-real" class="on">REALISTIC</button><button id="m-holo">HOLOGRAM</button></div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+
+// The body is a single CC0 MakeHuman (MPFB2) character baked into one GLB: body with
+// morph targets, eyes, eyebrows, lashes, teeth and tongue, two hair styles, two outfits
+// and shoes. It is served by the loopback avatar server from the app itself, so the
+// studio works with no pack installed and no network access.
+const BODY_URL = "/studio/body/avatar_real.glb";
+const PACK_ASSETS = "../assets/";          // optional: real MakeHuman skin maps from the pack
+
+const HAIR = { short: "HairShort", medium: "HairShort", long: "HairLong",
+               curly: "HairLong", shaved: null, none: null };
+const OUTFIT = { casual: "OutfitCasual", business: "OutfitFormal", formal: "OutfitFormal",
+                 work: "OutfitWork", tactical: "OutfitWork", light: "OutfitLight",
+                 sport: "OutfitLight", none: null, custom: "OutfitCasual" };
+const OUTFIT_NODES = ["OutfitCasual", "OutfitFormal", "OutfitWork", "OutfitLight"];
+// The body morphs run 0..1; the four named shapes are points on them.
+const SHAPE = {
+  slim:     { weight: 0.22, muscle: 0.30 },
+  average:  { weight: 0.50, muscle: 0.50 },
+  athletic: { weight: 0.58, muscle: 0.82 },
+  broad:    { weight: 0.80, muscle: 0.66 },
+};
+// Skin materials: the same MakeHuman UV layout as the body, so each one drops straight onto the
+// mesh. These four ship with the app; the pack's 18 photographed skins are tried as a fallback.
+const SKINS = [
+  { id: "skin_young_caucasian_male.jpg", tone: "#e4ae8e", label: "light" },
+  { id: "skin_young_african_male.jpg", tone: "#5a3929", label: "deep" },
+  { id: "skin_middleage_caucasian_male.jpg", tone: "#d7ab8e", label: "mature" },
+  { id: "skin_old_african_male.jpg", tone: "#6f3f27", label: "aged deep" },
+];
+const BODY_SKINS = "/studio/body/skins/";
+const DRACO_DECODER = "/studio/body/draco/";
+
+const stage = document.getElementById("stage");
+const statusLine = document.getElementById("status");
+const modeLine = document.getElementById("mode-line");
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 40);
+camera.position.set(0, 1.05, 2.55);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.95, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.9;
+controls.maxDistance = 5;
+controls.maxPolarAngle = Math.PI * 0.92;
+
+const group = new THREE.Group();
+scene.add(group);
+
+// ---- materials ------------------------------------------------------------------------------
+const bodyMat = new THREE.MeshStandardMaterial({
+  color: 0x1a1408, emissive: 0xe8b73a, emissiveIntensity: 0.30,
+  metalness: 0.15, roughness: 0.55, transparent: true, opacity: 0.55,
+  side: THREE.DoubleSide, depthWrite: true,
+});
+const wireMat = new THREE.MeshBasicMaterial({ color: 0xe8b73a, wireframe: true, transparent: true, opacity: 0.30 });
+const itemWireMat = new THREE.MeshBasicMaterial({ color: 0xffd479, wireframe: true, transparent: true, opacity: 0.20 });
+
+// ---- studio environment ---------------------------------------------------------------------
+function studioEnvironment() {
+  const env = new THREE.Scene();
+  env.background = new THREE.Color(0x0c0c10);
+  const box = (w, h, x, y, z, ry, intensity, tint) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).multiplyScalar(intensity), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.rotation.y = ry; env.add(m);
+  };
+  box(3.2, 4.0, 0, 1.6, 4.2, 0, 3.4, 0xfff3e2);
+  box(2.4, 3.4, -3.6, 1.4, 1.6, Math.PI / 3, 1.5, 0xdfe8ff);
+  box(2.2, 3.0, 2.8, 1.9, -2.6, -Math.PI / 3, 1.9, 0xfff0d8);
+  box(6.0, 6.0, 0, 5.2, 0, 0, 0.55, 0xffffff);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const tex = pmrem.fromScene(env, 0.035).texture;
+  pmrem.dispose();
+  return tex;
+}
+
+function gradientTexture() {
+  const c = document.createElement("canvas"); c.width = 8; c.height = 256;
+  const g = c.getContext("2d").createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, "#3b3b41"); g.addColorStop(0.55, "#26262b"); g.addColorStop(1, "#111114");
+  const ctx = c.getContext("2d"); ctx.fillStyle = g; ctx.fillRect(0, 0, 8, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const hemi = new THREE.HemisphereLight(0xffe6d5, 0x1a1a20, 0.35);
+scene.add(hemi);
+const key = new THREE.DirectionalLight(0xfff1e0, 2.6);
+key.position.set(2.0, 3.4, 2.8);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.bias = -0.0008;
+key.shadow.radius = 3;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xd9e4ff, 0.75); fill.position.set(-2.8, 1.8, 1.6); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffe0b0, 1.5); rim.position.set(-1.6, 2.4, -3.0); scene.add(rim);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({ opacity: 0.34 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+let envMap = null;
+
+// ---- state ----------------------------------------------------------------------------------
+let bodyMesh = null, bodyWire = null;
+let skinMat = null;                  // the GLB's own PBR skin material
+let morphIndex = {};                 // morph target name -> index
+let parts = {};                      // node name -> object (hair, outfits, shoes, eyes...)
+let pending = null;
+let wantHair = undefined, wantOutfit = undefined;
+let lastHeight = 0;
+let mode = "real";
+let lastSkin = null;
+const setStatus = (t) => { statusLine.textContent = t; };
+const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.5));
+
+function nearestSkin(hex) {
+  const want = new THREE.Color(hex || "#c58f70");
+  let best = SKINS[0], bestD = Infinity;
+  for (const entry of SKINS) {
+    const c = new THREE.Color(entry.tone);
+    const d = (c.r - want.r) ** 2 * 0.4 + (c.g - want.g) ** 2 * 0.45 + (c.b - want.b) ** 2 * 0.15;
+    if (d < bestD) { bestD = d; best = entry; }
+  }
+  return best;
+}
+
+// Skin: the bundled photographed MakeHuman maps first, the pack's set second, a tone shift last.
+const skinCache = new Map();
+async function applySkin(hex) {
+  const entry = nearestSkin(hex);
+  if (!entry || entry.id === lastSkin || !skinMat) return;
+  lastSkin = entry.id;
+  const candidates = [BODY_SKINS + entry.id, PACK_ASSETS + "textures/" + entry.id];
+  for (const url of candidates) {
+    try {
+      let tex = skinCache.get(url);
+      if (!tex) {
+        tex = await new THREE.TextureLoader().loadAsync(url);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.flipY = false;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        skinCache.set(url, tex);
+      }
+      skinMat.map = tex;
+      skinMat.color.set(0xffffff);
+      skinMat.needsUpdate = true;
+      return;
+    } catch (err) {
+      /* try the next source */
+    }
+  }
+  const tint = new THREE.Color(hex || "#c58f70");
+  skinMat.color.copy(tint).lerp(new THREE.Color(0xffffff), 0.45);
+  skinMat.needsUpdate = true;
+}
+
+// ---- morph driving --------------------------------------------------------------------------
+// Every part that carries a morph of that name moves with it: the body, the clothes over it and
+// the hair, so a slider never pushes the body out of what it is wearing.
+let morphTargets = [];   // [{ mesh, dictionary, influences }]
+function setMorph(name, value) {
+  const amount = clamp01(value);
+  for (const entry of morphTargets) {
+    const index = entry.dictionary[name];
+    if (index === undefined) continue;
+    entry.influences[index] = amount;
+  }
+}
+
+function twoWay(base, up, down, value, centre = 0.5) {
+  setMorph(up, Math.max(0, value - centre) * 2);
+  setMorph(down, Math.max(0, centre - value) * 2);
+}
+
+function applyOnce() {
+  if (!bodyMesh) return;
+  const p = pending || {};
+  const shape = SHAPE[p.body_shape] || SHAPE.average;
+  const musculature = p.musculature === undefined ? 1 : p.musculature;
+  const waist = p.waist_scale === undefined ? 1 : p.waist_scale;
+  const shoulder = p.shoulder_scale === undefined ? 1 : p.shoulder_scale;
+  const height = p.height_scale === undefined ? 1 : p.height_scale;
+
+  const muscle = clamp01(shape.muscle * (0.5 + musculature));
+  const weight = clamp01(shape.weight * (0.55 + waist * 0.45));
+  twoWay(0.5, "Muscle_High", "Muscle_Low", muscle);
+  twoWay(0.5, "Weight_High", "Weight_Low", weight);
+  twoWay(0.5, "Shoulders_Wide", "Shoulders_Narrow", clamp01(0.5 * shoulder));
+  twoWay(0.5, "Height_High", "Height_Low", clamp01(0.5 * height));
+
+  // one slider per feature: the app sends p.face / p.body as 0..1 per part, and the single
+  // face_shape control stays as a coarse fallback for older callers
+  const face = p.face || {};
+  const body = p.body || {};
+  const coarse = clamp01(p.face_shape === undefined ? 0.5 : Number(p.face_shape)) - 0.5;
+  const pick = (obj, key, fallback) => (obj[key] === undefined ? fallback : clamp01(obj[key]));
+  setMorph("Eye_Size", pick(face, "eye", 0));
+  setMorph("Nose_Size", pick(face, "nose", 0));
+  setMorph("Mouth_Size", pick(face, "mouth", 0));
+  setMorph("Lips_Volume", pick(face, "lips", 0));
+  setMorph("Chin_Width", pick(face, "chin", 0));
+  setMorph("Forehead_Height", pick(face, "forehead", 0));
+  setMorph("Cheeks", pick(face, "cheeks", 0));
+  setMorph("Ears", pick(face, "ears", 0));
+  setMorph("Head_Width", clamp01(pick(face, "head", 0.5) + coarse * 0.5));
+  setMorph("Chest_Size", pick(body, "chest", 0));
+  setMorph("Waist_Size", pick(body, "waist", 0));
+  setMorph("Hip_Size", pick(body, "hip", 0));
+  setMorph("Buttocks_Size", pick(body, "buttocks", 0));
+  setMorph("Shoulder_Width", clamp01(pick(body, "shoulder", 0.5)));
+  setMorph("Arm_Size", pick(body, "arm", 0));
+  setMorph("Thigh_Size", pick(body, "thigh", 0));
+  setMorph("Calf_Size", pick(body, "calf", 0));
+  setMorph("Neck_Size", pick(body, "neck", 0));
+
+  bodyMat.emissive.set(p.skin_color || "#e8b73a");
+  const hairTint = new THREE.Color(p.hair_color || "#3a2a1c");
+  const outfitTint = new THREE.Color(p.outfit_color || "#3a3f4a");
+  if (parts.HairShort && parts.HairShort.material) parts.HairShort.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.25);
+  if (parts.HairLong && parts.HairLong.material) parts.HairLong.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.25);
+  for (const name of OUTFIT_NODES) {
+    if (parts[name] && parts[name].material) {
+      parts[name].material.color.copy(new THREE.Color(0xffffff)).lerp(outfitTint, 0.55);
+    }
+  }
+  if (skinMat) {
+    const rough = p.skin_roughness === undefined ? 0.55 : clamp01(p.skin_roughness);
+    skinMat.roughness = 0.25 + rough * 0.55;
+    skinMat.needsUpdate = true;
+  }
+  applySkin(p.skin_color);
+  wantHair = p.hair_style;
+  wantOutfit = p.outfit;
+  syncParts();
+  const heightNow = contentBox().getSize(new THREE.Vector3()).y;
+  if (!lastHeight || Math.abs(heightNow - lastHeight) / lastHeight > 0.08) {
+    lastHeight = heightNow;
+    frame();
+  }
+  if (p.view_mode && p.view_mode !== mode) setMode(p.view_mode);
+}
+
+// ---- hair / outfit switching ----------------------------------------------------------------
+function syncParts() {
+  const wantedHair = wantHair === undefined ? "HairShort" : (HAIR[wantHair] || null);
+  const wantedOutfit = wantOutfit === undefined ? "OutfitCasual" : (OUTFIT[wantOutfit] || null);
+  for (const name of ["HairShort", "HairLong"]) {
+    if (parts[name]) parts[name].visible = (name === wantedHair);
+  }
+  for (const name of OUTFIT_NODES) {
+    if (parts[name]) parts[name].visible = (name === wantedOutfit);
+  }
+  // shoes go with any outfit; with none the body is shown barefoot
+  if (parts.Shoes) parts.Shoes.visible = !!wantedOutfit;
+}
+
+// ---- view modes -----------------------------------------------------------------------------
+function setMode(next) {
+  mode = next === "hologram" ? "hologram" : "real";
+  const real = mode === "real";
+  document.body.classList.toggle("real", real);
+  document.getElementById("m-real").classList.toggle("on", real);
+  document.getElementById("m-holo").classList.toggle("on", !real);
+  modeLine.textContent = real ? "PHOTOREAL · CC0 MAKEMAN BODY" : "LIVE HOLOGRAM · CC0 MAKEMAN BODY";
+
+  if (bodyMesh) bodyMesh.material = real ? skinMat : bodyMat;
+  if (bodyWire) bodyWire.visible = !real;
+  bodyMat.transparent = !real;
+  for (const name of Object.keys(parts)) {
+    const obj = parts[name];
+    if (!obj.material) continue;
+    obj.material.transparent = !real;
+    obj.material.opacity = real ? 1 : 0.42;
+    obj.material.needsUpdate = true;
+  }
+  if (real) {
+    if (!envMap) envMap = studioEnvironment();
+    scene.environment = envMap;
+    scene.background = gradientTexture();
+    ground.visible = true;
+    scene.fog = null;
+    hemi.intensity = 0.35; key.intensity = 2.6; fill.intensity = 0.75; rim.intensity = 1.5;
+    renderer.toneMappingExposure = 1.02;
+  } else {
+    scene.environment = null;
+    scene.background = new THREE.Color(0x07070a);
+    ground.visible = false;
+    hemi.intensity = 0.55; key.intensity = 1.35; fill.intensity = 0; rim.intensity = 0.85;
+    renderer.toneMappingExposure = 1.0;
+    frame();
+  }
+  if (real) { key.color.set(0xfff1e0); rim.color.set(0xffe0b0); frame(); }
+  return mode;
+}
+document.getElementById("m-real").addEventListener("click", () => { setMode("real"); if (pending) pending.view_mode = "real"; });
+document.getElementById("m-holo").addEventListener("click", () => { setMode("hologram"); if (pending) pending.view_mode = "hologram"; });
+
+// Bounds of what is actually drawn. A skinned mesh keeps its bind-pose geometry box
+// in model space, so unioning those boxes gives a volume far larger than the posed
+// figure (arms out, garments laid flat) and the avatar ends up small and floating.
+// For skinned meshes we use the live bone positions instead; plain meshes use their
+// own world box. Padding covers what bones cannot: the top of the head and the soles.
+function contentBox() {
+  // The Body is the figure: its skinned bounding box is computed from the posed
+  // vertices, so it follows the avatar. Garment and hair meshes are skinned too, but
+  // their boxes come back spanning the whole model, so they are not used for framing.
+  const box = new THREE.Box3();
+  group.updateWorldMatrix(true, true);
+  const body = parts.Body;
+  if (body && body.isMesh && body.geometry) {
+    if (body.isSkinnedMesh && typeof body.computeBoundingBox === "function") {
+      body.computeBoundingBox();
+      if (body.boundingBox && !body.boundingBox.isEmpty()) {
+        box.union(body.boundingBox);
+      }
+    }
+    if (box.isEmpty()) {
+      body.geometry.computeBoundingBox();
+      box.union(body.geometry.boundingBox);
+    }
+  }
+  for (const [name, mesh] of Object.entries(parts)) {
+    if (!mesh || !mesh.isMesh || !mesh.geometry || mesh === body) continue;
+    if (!mesh.visible || mesh.isSkinnedMesh) continue;
+    mesh.geometry.computeBoundingBox();
+    box.union(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld));
+  }
+  if (box.isEmpty()) box.setFromObject(group);
+  const h = box.getSize(new THREE.Vector3()).y || 1;
+  box.max.y += h * 0.075;   // crown and hair
+  box.min.y -= h * 0.03;    // soles
+  return box;
+}
+
+// The shipped GLB renders about 1.74 world units tall while its skinned bounding
+// box measures 3.31, so the box is only used for proportion: the camera and the
+// ground are calibrated to the rendered height, which keeps the figure filling the
+// viewport and standing on its shadow instead of floating above it.
+const RENDERED_HEIGHT = 1.74;
+const MEASURED_BOX_HEIGHT = 3.31;
+
+function frame() {
+  const box = contentBox();
+  const rawHeight = box.getSize(new THREE.Vector3()).y || MEASURED_BOX_HEIGHT;
+  const height = rawHeight * (RENDERED_HEIGHT / MEASURED_BOX_HEIGHT);
+  const halfFov = (camera.fov * Math.PI / 180) / 2;
+  const aspect = camera.aspect || 1;
+  const fitHeight = (height / 2) / Math.tan(halfFov);
+  const fitWidth = (height * 0.62 / 2) / (Math.tan(halfFov) * aspect);
+  const fitDist = Math.max(fitHeight, fitWidth) * 1.12;
+  camera.position.set(0, height * 0.5, fitDist);
+  camera.near = Math.max(height / 200, 0.01);
+  camera.far = height * 40;
+  camera.updateProjectionMatrix();
+  controls.target.set(0, height * 0.5, 0);
+  controls.minDistance = height * 0.4;
+  controls.maxDistance = height * 4;
+  controls.update();
+  const shadowCam = key.shadow.camera;
+  const span = height * 0.8;
+  shadowCam.left = -span; shadowCam.right = span;
+  shadowCam.top = span * 1.2; shadowCam.bottom = -span * 1.2;
+  shadowCam.near = 0.1; shadowCam.far = height * 6;
+  shadowCam.updateProjectionMatrix();
+  ground.position.y = 0;
+  if (mode === "hologram") scene.fog = new THREE.Fog(0x07070a, maxDim * 1.6, maxDim * 5.5);
+}
+
+function resize() {
+  const w = stage.clientWidth || 1, h = stage.clientHeight || 1;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+
+let last = performance.now() / 1000, elapsed = 0;
+function loop() {
+  const now = performance.now() / 1000;
+  const dt = Math.min(now - last, 0.05);
+  last = now; elapsed += dt;
+  if (pending) applyOnce();
+  const t = elapsed;
+  if (mode === "hologram") {
+    group.rotation.y += dt * 0.16;
+    group.position.y = Math.sin(t * 0.9) * 0.008;
+  } else {
+    group.rotation.y += dt * 0.045;
+    group.position.y = 0;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+async function boot() {
+  try {
+    setStatus("loading body…");
+    const draco = new DRACOLoader();
+    draco.setDecoderPath(DRACO_DECODER);
+    const loader = new GLTFLoader();
+    loader.setDRACOLoader(draco);
+    const gltf = await loader.loadAsync(BODY_URL);
+    const root = gltf.scene;
+
+    root.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const name = obj.name;
+      parts[name] = obj;
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+      if (obj.material) {
+        obj.material.envMapIntensity = name.startsWith("Hair") ? 0.7 : 0.5;
+        if (name.startsWith("Hair") || name === "Eyebrows" || name === "Eyelashes") {
+          obj.material.alphaTest = Math.max(obj.material.alphaTest || 0, 0.35);
+          obj.material.transparent = false;
+        }
+      }
+      // three keeps the morph names on the mesh; geometry only has the targets
+      const morphDict = obj.morphTargetDictionary || obj.geometry.morphTargetDictionary;
+      if (morphDict && obj.morphTargetInfluences) {
+        obj.morphTargetInfluences.fill(0);
+        morphTargets.push({ mesh: obj, dictionary: morphDict, influences: obj.morphTargetInfluences });
+      }
+      if (name === "Body") {
+        bodyMesh = obj;
+        skinMat = obj.material;
+        obj.frustumCulled = false;
+        const dict = obj.morphTargetDictionary || obj.geometry.morphTargetDictionary || {};
+        morphIndex = dict;
+        if (obj.morphTargetInfluences) obj.morphTargetInfluences.fill(0);
+        bodyWire = new THREE.Mesh(obj.geometry, wireMat);
+        bodyWire.visible = false;
+        bodyWire.frustumCulled = false;
+        group.add(bodyWire);
+      }
+    });
+    if (!bodyMesh) throw new Error("The body mesh is missing from the avatar file.");
+    group.add(root);
+
+    envMap = studioEnvironment();
+    resize();
+    window.studio.ready = true;
+    setStatus("ready · drag to orbit, scroll to zoom");
+    if (!pending) window.studio.apply({});
+    applyOnce();
+    frame();
+    setMode("real");
+    loop();
+  } catch (err) {
+    console.error(err);
+    document.body.insertAdjacentHTML("beforeend",
+      '<div class="fail">The avatar could not be loaded: ' + (err && err.message ? err.message : err) + "</div>");
+    setStatus("failed");
+  }
+}
+
+window.studio = {
+  bounds() {
+    const box = contentBox();
+    const size = box.getSize(new THREE.Vector3());
+    const per = {};
+    for (const [name, mesh] of Object.entries(parts)) {
+      if (!mesh || !mesh.isMesh || !mesh.geometry) continue;
+      mesh.geometry.computeBoundingBox();
+      const b = mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+      per[name] = [+b.min.y.toFixed(2), +b.max.y.toFixed(2), +b.min.x.toFixed(2), +b.max.x.toFixed(2)];
+    }
+    return { min: [+box.min.x.toFixed(2), +box.min.y.toFixed(2), +box.min.z.toFixed(2)],
+             max: [+box.max.x.toFixed(2), +box.max.y.toFixed(2), +box.max.z.toFixed(2)],
+             size: [+size.x.toFixed(2), +size.y.toFixed(2), +size.z.toFixed(2)], per,
+             cam: { pos: camera.position.toArray().map(v => +v.toFixed(2)),
+                    target: controls.target.toArray().map(v => +v.toFixed(2)),
+                    fov: camera.fov, aspect: +camera.aspect.toFixed(2),
+                    dist: +camera.position.distanceTo(controls.target).toFixed(2),
+                    ground: +ground.position.y.toFixed(3) } };
+  },
+  ready: false,
+  apply(params) {
+    pending = Object.assign({}, pending || {}, params || {});
+    const who = document.getElementById("who");
+    const what = document.getElementById("what");
+    if (params && params.profile_id) who.textContent = String(params.profile_id).toUpperCase();
+    if (params) what.textContent = (params.expression || "neutral").toUpperCase() + " · FULL BODY";
+  },
+  setMode(next) { return setMode(next); },
+  mode() { return mode; },
+  snapshot() {
+    const shown = Object.keys(parts).filter((n) => parts[n].visible);
+    return {
+      ready: this.ready, mode, skin: lastSkin, morphs: Object.keys(morphIndex).length,
+      morphedMeshes: morphTargets.map((entry) => entry.mesh.name), items: shown,
+    };
+  },
+};
+
+boot();
+</script>
+</body>
+</html>

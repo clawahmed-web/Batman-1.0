@@ -25,6 +25,11 @@ os.environ.setdefault("QT_LOGGING_RULES", "qt.multimedia.*=false")
 
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtWidgets import QApplication
+# QtWebEngine (the live avatar studio view) only imports when shared GL contexts
+# were requested before the QApplication exists; do it here, at import time,
+# because gui.avatar_creator is imported lazily once the app is already running.
+if QApplication.instance() is None:
+    QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts, True)
 
 from gui import hud as _gui_hud
 from gui import metrics as _gui_metrics
