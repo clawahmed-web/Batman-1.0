@@ -251,7 +251,11 @@ function applyOnce() {
   twoWay(0.5, "Muscle_High", "Muscle_Low", muscle);
   twoWay(0.5, "Weight_High", "Weight_Low", weight);
   twoWay(0.5, "Shoulders_Wide", "Shoulders_Narrow", clamp01(0.5 * shoulder));
-  twoWay(0.5, "Height_High", "Height_Low", clamp01(0.5 * height));
+  // The height morph exists only on the body mesh, so driving it slides the body up
+  // inside its clothes and leaves the eyes, teeth and hair behind. Scaling the whole
+  // figure keeps every part together.
+  twoWay(0.5, "Height_High", "Height_Low", 0.5);
+  group.scale.setScalar(height);
 
   // one slider per feature: the app sends p.face / p.body as 0..1 per part, and the single
   // face_shape control stays as a coarse fallback for older callers
@@ -413,7 +417,7 @@ const MEASURED_BOX_HEIGHT = 3.31;
 function frame() {
   const box = contentBox();
   const rawHeight = box.getSize(new THREE.Vector3()).y || MEASURED_BOX_HEIGHT;
-  const height = rawHeight * (RENDERED_HEIGHT / MEASURED_BOX_HEIGHT);
+  const height = rawHeight * (RENDERED_HEIGHT / MEASURED_BOX_HEIGHT) * (group.scale.y || 1);
   const halfFov = (camera.fov * Math.PI / 180) / 2;
   const aspect = camera.aspect || 1;
   const fitHeight = (height / 2) / Math.tan(halfFov);
@@ -561,7 +565,7 @@ function boneByName(name) {
 function focus(where) {
   const box = contentBox();
   const rawHeight = box.getSize(new THREE.Vector3()).y || MEASURED_BOX_HEIGHT;
-  const height = rawHeight * (RENDERED_HEIGHT / MEASURED_BOX_HEIGHT);
+  const height = rawHeight * (RENDERED_HEIGHT / MEASURED_BOX_HEIGHT) * (group.scale.y || 1);
   if (where === "full") { frame(); return "full"; }
   const anchor = where === "face"
     ? boneByName("head") || boneByName("neck_01")
