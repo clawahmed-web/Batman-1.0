@@ -48,24 +48,28 @@
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { loadBase, morphBody, loadItem, fitItem, visibleBodyIndices } from "../lib/avatar-core.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-const ASSETS = "../assets/";
-const HAIR = { short: "short02", medium: "short01", long: "long01",
-               curly: "cortu_strawberry_cloud_hair", shaved: null, none: null };
-const OUTFIT = { casual: "male_casualsuit04", business: "male_casualsuit01",
-                 tactical: "matcreator_mc-skinsuit_2022", formal: "male_elegantsuit01",
-                 custom: null };
-// The pack's body macros run 0..1; our four named shapes are points on them.
+// The body is a single CC0 MakeHuman (MPFB2) character baked into one GLB: body with
+// morph targets, eyes, eyebrows, lashes, teeth and tongue, two hair styles, two outfits
+// and shoes. It is served by the loopback avatar server from the app itself, so the
+// studio works with no pack installed and no network access.
+const BODY_URL = "/studio/body/avatar_real.glb";
+const PACK_ASSETS = "../assets/";          // optional: real MakeHuman skin maps from the pack
+
+const HAIR = { short: "HairShort", medium: "HairShort", long: "HairLong",
+               curly: "HairLong", shaved: null, none: null };
+const OUTFIT = { casual: "OutfitCasual", business: "OutfitFormal", tactical: "OutfitCasual",
+                 formal: "OutfitFormal", custom: "OutfitCasual" };
+// The body morphs run 0..1; the four named shapes are points on them.
 const SHAPE = {
   slim:     { weight: 0.22, muscle: 0.30 },
   average:  { weight: 0.50, muscle: 0.50 },
   athletic: { weight: 0.58, muscle: 0.82 },
   broad:    { weight: 0.80, muscle: 0.66 },
 };
-// The pack ships 18 photographed MakeHuman skin textures. The studio's SKIN COLOR
-// control picks the closest one by its median tone, so "realistic" means a real
-// skin map rather than a flat colour multiplied over one texture.
+// MakeHuman skin maps keep the same UV layout as the body, so the pack's photographed
+// skins (when the pack is installed) drop straight onto this mesh.
 const SKIN_TEX = {
   "skin_young_caucasian_male.jpg": "#e4ae8e",
   "skin_young_caucasian_female.jpg": "#cea083",
@@ -114,13 +118,6 @@ const group = new THREE.Group();
 scene.add(group);
 
 // ---- materials ------------------------------------------------------------------------------
-// Photoreal set: real skin / cloth / hair maps from the CC0 pack, lit by a studio rig.
-const skinMat = new THREE.MeshPhysicalMaterial({
-  color: 0xffffff, roughness: 0.64, metalness: 0.0,
-  clearcoat: 0.03, clearcoatRoughness: 0.6,
-  sheen: 0.22, sheenRoughness: 0.9, sheenColor: new THREE.Color(0xffb9a0),
-  envMapIntensity: 0.85, side: THREE.FrontSide,
-});
 const bodyMat = new THREE.MeshStandardMaterial({
   color: 0x1a1408, emissive: 0xe8b73a, emissiveIntensity: 0.30,
   metalness: 0.15, roughness: 0.55, transparent: true, opacity: 0.55,
@@ -129,24 +126,7 @@ const bodyMat = new THREE.MeshStandardMaterial({
 const wireMat = new THREE.MeshBasicMaterial({ color: 0xe8b73a, wireframe: true, transparent: true, opacity: 0.30 });
 const itemWireMat = new THREE.MeshBasicMaterial({ color: 0xffd479, wireframe: true, transparent: true, opacity: 0.20 });
 
-const texLoader = new THREE.TextureLoader();
-const texCache = new Map();
-function loadTex(file, srgb = true) {
-  if (!texCache.has(file)) {
-    const t = texLoader.loadAsync(ASSETS + "textures/" + file).then((tex) => {
-      if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      return tex;
-    });
-    texCache.set(file, t);
-  }
-  return texCache.get(file);
-}
-
 // ---- studio environment ---------------------------------------------------------------------
-// A softbox rig baked into an environment map: this is what gives the skin its
-// highlight roll-off and the cloth its soft sheen. Built from plain emissive
-// planes, so no extra asset is needed.
 function studioEnvironment() {
   const env = new THREE.Scene();
   env.background = new THREE.Color(0x0c0c10);
@@ -155,17 +135,16 @@ function studioEnvironment() {
       new THREE.MeshBasicMaterial({ color: new THREE.Color(tint).multiplyScalar(intensity), side: THREE.DoubleSide }));
     m.position.set(x, y, z); m.rotation.y = ry; env.add(m);
   };
-  box(3.2, 4.0, 0, 1.6, 4.2, 0, 3.4, 0xfff3e2);            // key softbox, front right
-  box(2.4, 3.4, -3.6, 1.4, 1.6, Math.PI / 3, 1.5, 0xdfe8ff); // fill, front left, cool
-  box(2.2, 3.0, 2.8, 1.9, -2.6, -Math.PI / 3, 1.9, 0xfff0d8); // rim, behind right
-  box(6.0, 6.0, 0, 5.2, 0, 0, 0.55, 0xffffff);              // ceiling bounce
+  box(3.2, 4.0, 0, 1.6, 4.2, 0, 3.4, 0xfff3e2);
+  box(2.4, 3.4, -3.6, 1.4, 1.6, Math.PI / 3, 1.5, 0xdfe8ff);
+  box(2.2, 3.0, 2.8, 1.9, -2.6, -Math.PI / 3, 1.9, 0xfff0d8);
+  box(6.0, 6.0, 0, 5.2, 0, 0, 0.55, 0xffffff);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const tex = pmrem.fromScene(env, 0.035).texture;
   pmrem.dispose();
   return tex;
 }
 
-// ---- backdrop ------------------------------------------------------------------------------
 function gradientTexture() {
   const c = document.createElement("canvas"); c.width = 8; c.height = 256;
   const g = c.getContext("2d").createLinearGradient(0, 0, 0, 256);
@@ -195,22 +174,20 @@ scene.add(ground);
 let envMap = null;
 
 // ---- state ----------------------------------------------------------------------------------
-let base = null;
-let current = null;          // Float32Array of morphed positions
 let bodyMesh = null, bodyWire = null;
-let items = [];              // [{ id, category, mesh, wire, data }]
-let pending = null;          // latest requested parameters
-let dirty = false;
-let wantHair = null, wantOutfit = null;
-let mode = "real";           // "real" | "hologram"
-let lastSkin = null, lastHairTint = null, lastOutfitTint = null;
-
+let skinMat = null;                  // the GLB's own PBR skin material
+let morphIndex = {};                 // morph target name -> index
+let parts = {};                      // node name -> object (hair, outfits, shoes, eyes...)
+let pending = null;
+let wantHair = undefined, wantOutfit = undefined;
+let mode = "real";
+let lastSkin = null;
 const setStatus = (t) => { statusLine.textContent = t; };
 const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.5));
 
 function nearestSkin(hex) {
   const want = new THREE.Color(hex || "#c58f70");
-  let best = "skin_young_caucasian_male.jpg", bestD = Infinity;
+  let best = null, bestD = Infinity;
   for (const [file, tone] of Object.entries(SKIN_TEX)) {
     const c = new THREE.Color(tone);
     const d = (c.r - want.r) ** 2 * 0.4 + (c.g - want.g) ** 2 * 0.45 + (c.b - want.b) ** 2 * 0.15;
@@ -219,217 +196,218 @@ function nearestSkin(hex) {
   return best;
 }
 
-// The MakeHuman skin maps leave the eye islands flat red: the pack expects
-// separate eyeball meshes for them. We have no eye mesh, so the islands are
-// painted into real eyes (sclera, iris in the chosen EYE COLOR, pupil, catchlight)
-// on a canvas copy of the map. Everything else in the map is left untouched.
-const eyeCache = new Map();
-
-function paintEyes(image, eyeHex) {
-  const key = image.src + "|" + eyeHex;
-  if (eyeCache.has(key)) return eyeCache.get(key);
-  const w = image.naturalWidth || image.width, h = image.naturalHeight || image.height;
-  const cv = document.createElement("canvas");
-  cv.width = w; cv.height = h;
-  const ctx = cv.getContext("2d", { willReadFrequently: true });
-  ctx.drawImage(image, 0, 0);
-  const data = ctx.getImageData(0, 0, w, h);
-  const px = data.data;
-  const red = new Uint8Array(w * h);
-  for (let i = 0, p = 0; i < px.length; i += 4, p++) {
-    const r = px[i], g = px[i + 1], b = px[i + 2];
-    if (r > 90 && r > g * 1.7 && r > b * 1.7) red[p] = 1;
+// Skin: prefer the pack's photographed MakeHuman maps (same UVs); fall back to the skin
+// texture baked into the GLB, tinted toward the requested tone.
+const skinCache = new Map();
+async function applySkin(hex) {
+  const file = nearestSkin(hex);
+  if (file === lastSkin || !skinMat) return;
+  lastSkin = file;
+  try {
+    let tex = skinCache.get(file);
+    if (!tex) {
+      tex = await new THREE.TextureLoader().loadAsync(PACK_ASSETS + "textures/" + file);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.flipY = false;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      skinCache.set(file, tex);
+    }
+    skinMat.map = tex;
+    skinMat.color.set(0xffffff);
+    skinMat.needsUpdate = true;
+  } catch (err) {
+    // No pack: keep the baked map and only shift its tone.
+    const tint = new THREE.Color(hex || "#c58f70");
+    skinMat.color.copy(tint).lerp(new THREE.Color(0xffffff), 0.45);
+    skinMat.needsUpdate = true;
   }
-  // connected components of the red islands
-  const seen = new Uint8Array(w * h), comps = [];
-  const stack = new Int32Array(w * h);
-  for (let p0 = 0; p0 < w * h; p0++) {
-    if (!red[p0] || seen[p0]) continue;
-    let top = 0; stack[top++] = p0; seen[p0] = 1;
-    let area = 0, minX = w, maxX = 0, minY = h, maxY = 0;
-    while (top) {
-      const p = stack[--top], x = p % w, y = (p - x) / w;
-      area++;
-      if (x < minX) minX = x; if (x > maxX) maxX = x;
-      if (y < minY) minY = y; if (y > maxY) maxY = y;
-      for (const q of [p - 1, p + 1, p - w, p + w]) {
-        if (q < 0 || q >= w * h || seen[q] || !red[q]) continue;
-        const qx = q % w;
-        if (Math.abs(qx - x) > 1) continue;  // no wrap across rows
-        seen[q] = 1; stack[top++] = q;
+}
+
+// ---- morph transfer ---------------------------------------------------------------------
+// Only the Body carries the 17 morph targets; the clothes, hair, eyes and teeth are
+// separate meshes in the same space, so a slider would move the skin straight through
+// the fabric. Every other mesh vertex is bound to its nearest body vertex once, and then
+// follows that vertex's morph displacement.
+const morphTransfer = [];
+let bodyBind = null, bodyMorphs = null;
+
+function buildMorphTransfer() {
+  bodyBind = bodyMesh.geometry.attributes.position.array;
+  bodyMorphs = (bodyMesh.geometry.morphAttributes.position || []).map((a) => a.array);
+  if (!bodyMorphs.length) return;
+  const n = bodyBind.length / 3;
+  let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const x = bodyBind[i * 3], y = bodyBind[i * 3 + 1], z = bodyBind[i * 3 + 2];
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  }
+  const cell = Math.max(maxX - minX, maxY - minY, maxZ - minZ) / 128 || 0.01;
+  const cx = (x) => Math.floor((x - minX) / cell);
+  const cy = (y) => Math.floor((y - minY) / cell);
+  const cz = (z) => Math.floor((z - minZ) / cell);
+  const key = (x, y, z) => x + "," + y + "," + z;
+  const grid = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = key(cx(bodyBind[i * 3]), cy(bodyBind[i * 3 + 1]), cz(bodyBind[i * 3 + 2]));
+    let arr = grid.get(k);
+    if (!arr) { arr = []; grid.set(k, arr); }
+    arr.push(i);
+  }
+  // three nearest body vertices with inverse-distance weights: one neighbour
+  // alone makes a garment vertex jump when the closest match is a seam vertex.
+  const nearest3 = (x, y, z) => {
+    const gx = cx(x), gy = cy(y), gz = cz(z);
+    const best = [];
+    const push = (i, d) => {
+      if (best.length < 3) { best.push([i, d]); best.sort((a, b) => a[1] - b[1]); }
+      else if (d < best[2][1]) { best[2] = [i, d]; best.sort((a, b) => a[1] - b[1]); }
+    };
+    for (let r = 0; r <= 5; r++) {
+      for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) !== r) continue;
+        const arr = grid.get(key(gx + dx, gy + dy, gz + dz));
+        if (!arr) continue;
+        for (const i of arr) {
+          const ddx = bodyBind[i * 3] - x, ddy = bodyBind[i * 3 + 1] - y, ddz = bodyBind[i * 3 + 2] - z;
+          push(i, ddx * ddx + ddy * ddy + ddz * ddz);
+        }
+      }
+      if (best.length === 3 && Math.sqrt(best[2][1]) < cell * 1.5) break;
+    }
+    if (!best.length) {
+      for (let i = 0; i < n; i += 2) {
+        const ddx = bodyBind[i * 3] - x, ddy = bodyBind[i * 3 + 1] - y, ddz = bodyBind[i * 3 + 2] - z;
+        push(i, ddx * ddx + ddy * ddy + ddz * ddz);
       }
     }
-    comps.push({ area, minX, maxX, minY, maxY });
-  }
-  // The eyeball islands are the two solid, roughly round red patches (each about
-  // a third of a percent of the map); the rest of the red is skin, lips and ears.
-  const eyes = comps.filter((c) => {
-    const cw = c.maxX - c.minX + 1, ch = c.maxY - c.minY + 1;
-    const fill = c.area / (cw * ch), aspect = cw / ch;
-    return fill > 0.72 && aspect > 0.55 && aspect < 1.8 && c.area > 8000 && c.area < 45000;
-  }).sort((a, b) => b.area - a.area).slice(0, 2);
-  const iris = new THREE.Color(eyeHex || "#4b6b88");
-  for (const c of eyes) {
-    const cw = c.maxX - c.minX + 1, ch = c.maxY - c.minY + 1;
-    const cx = (c.minX + c.maxX) / 2, cy = (c.minY + c.maxY) / 2;
-    const rx = cw / 2, ry = ch / 2;
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-    ctx.clip();
-    // sclera, slightly warm white with a soft shadow at the top lid
-    const sclera = ctx.createLinearGradient(0, cy - ry, 0, cy + ry);
-    sclera.addColorStop(0, "#e7e0d6"); sclera.addColorStop(0.45, "#fdfaf5"); sclera.addColorStop(1, "#efe8de");
-    ctx.fillStyle = sclera; ctx.fillRect(cx - rx, cy - ry, cw, ch);
-    // iris
-    const ir = Math.min(rx, ry) * 0.46;
-    const g = ctx.createRadialGradient(cx, cy, ir * 0.15, cx, cy, ir);
-    g.addColorStop(0, "#" + iris.clone().multiplyScalar(1.35).getHexString());
-    g.addColorStop(0.7, "#" + iris.clone().multiplyScalar(1.05).getHexString());
-    g.addColorStop(1, "#" + iris.clone().multiplyScalar(0.62).getHexString());
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(cx, cy, ir, 0, Math.PI * 2); ctx.fill();
-    // pupil
-    ctx.fillStyle = "#0a0a0c";
-    ctx.beginPath(); ctx.arc(cx, cy, ir * 0.34, 0, Math.PI * 2); ctx.fill();
-    // catchlight
-    ctx.fillStyle = "rgba(255,255,255,.85)";
-    ctx.beginPath(); ctx.arc(cx - ir * 0.32, cy - ir * 0.34, ir * 0.17, 0, Math.PI * 2); ctx.fill();
-    // lid shadow
-    ctx.fillStyle = "rgba(60,40,30,.14)";
-    ctx.beginPath(); ctx.ellipse(cx, cy - ry * 0.96, rx, ry * 0.26, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  tex.needsUpdate = true;
-  eyeCache.set(key, tex);
-  return tex;
-}
-
-async function applySkin(hex, eyeHex) {
-  const file = nearestSkin(hex);
-  const key = file + "|" + (eyeHex || "");
-  if (key === lastSkin) return;
-  lastSkin = key;
-  const img = await loadTex(file);
-  skinMat.map = paintEyes(img.image, eyeHex);
-  skinMat.needsUpdate = true;
-}
-
-// ---- body / items ---------------------------------------------------------------------------
-function applyOnce() {
-  if (!base || !pending) return;
-  const p = pending;
-  const shape = SHAPE[p.body_shape] || SHAPE.average;
-  const body = {
-    gender: p.gender === undefined ? 0.5 : p.gender,
-    age: 0.42,
-    muscle: clamp01(shape.muscle * (p.musculature === undefined ? 1 : (0.5 + p.musculature))),
-    weight: clamp01(shape.weight * (p.waist_scale === undefined ? 1 : (0.55 + p.waist_scale * 0.45))),
-    proportions: clamp01(0.5 * (p.shoulder_scale === undefined ? 1 : p.shoulder_scale) * 1.0),
-    height: clamp01(0.5 * (p.height_scale === undefined ? 1 : p.height_scale)),
-  };
-  morphBody(base, body, current, {});
-  const src = base.body.source;
-  const attr = bodyMesh.geometry.getAttribute("position");
-  const pos = attr.array;
-  for (let r = 0; r < src.length; r++) {
-    const v = src[r] * 3;
-    pos[r * 3] = current[v]; pos[r * 3 + 1] = current[v + 1]; pos[r * 3 + 2] = current[v + 2];
-  }
-  attr.needsUpdate = true;
-  bodyMesh.geometry.computeVertexNormals();
-  for (const item of items) {
-    if (!item.data) continue;
-    fitItem(item.data, current, item.fitted);
-    const isrc = item.data.source;
-    const out = item.mesh.geometry.getAttribute("position").array;
-    for (let r = 0; r < isrc.length; r++) {
-      const v = isrc[r] * 3;
-      out[r * 3] = item.fitted[v]; out[r * 3 + 1] = item.fitted[v + 1]; out[r * 3 + 2] = item.fitted[v + 2];
+    const out = [0, 0, 0, 1, 0, 0];
+    if (!best.length) return out;
+    let sum = 0;
+    for (const [, d] of best) sum += 1 / (d + 1e-6);
+    for (let k = 0; k < best.length; k++) {
+      out[k * 2] = best[k][0];
+      out[k * 2 + 1] = (1 / (best[k][1] + 1e-6)) / sum;
     }
-    item.mesh.geometry.getAttribute("position").needsUpdate = true;
-    item.mesh.geometry.computeVertexNormals();
+    return out;
+  };
+  for (const [name, mesh] of Object.entries(parts)) {
+    if (!mesh || mesh === bodyMesh || !mesh.geometry || !mesh.geometry.attributes.position) continue;
+    const pos = mesh.geometry.attributes.position.array;
+    const count = pos.length / 3;
+    const idx = new Int32Array(count * 3), wgt = new Float32Array(count * 3), near = new Float32Array(count);
+    for (let v = 0; v < count; v++) {
+      const hit = nearest3(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
+      for (let k = 0; k < 3; k++) { idx[v * 3 + k] = hit[k * 2]; wgt[v * 3 + k] = hit[k * 2 + 1]; }
+      const b = hit[0] * 3;
+      near[v] = Math.hypot(bodyBind[b] - pos[v * 3], bodyBind[b + 1] - pos[v * 3 + 1], bodyBind[b + 2] - pos[v * 3 + 2]);
+    }
+    morphTransfer.push({ name, mesh, bind: Float32Array.from(pos), idx, wgt, near });
   }
-  // appearance colours: the hologram glows in them, the realistic set uses them as tints
+}
+
+function applyMorphTransfer() {
+  if (!bodyMorphs || !bodyMorphs.length) return;
+  const infl = bodyMesh.morphTargetInfluences || [];
+  const active = [];
+  for (let t = 0; t < infl.length && t < bodyMorphs.length; t++) {
+    if (infl[t] > 0.0002) active.push([bodyMorphs[t], infl[t]]);
+  }
+  // A vertex further than 3 cm from any body vertex (a cuff edge, a sole, a hair tip)
+  // has no trustworthy neighbour, so it keeps its shape instead of snapping to one.
+  const MAX_GAP = 0.03;
+  for (const { mesh, bind, idx, wgt, near } of morphTransfer) {
+    if (!mesh.visible) continue;
+    const pos = mesh.geometry.attributes.position.array;
+    const count = idx.length / 3;
+    for (let v = 0; v < count; v++) {
+      if (near[v] > MAX_GAP) { pos[v * 3] = bind[v * 3]; pos[v * 3 + 1] = bind[v * 3 + 1]; pos[v * 3 + 2] = bind[v * 3 + 2]; continue; }
+      let dx = 0, dy = 0, dz = 0;
+      for (let k = 0; k < 3; k++) {
+        const w = wgt[v * 3 + k];
+        if (w <= 0) continue;
+        const b = idx[v * 3 + k] * 3;
+        for (let a = 0; a < active.length; a++) {
+          const arr = active[a][0], inf = active[a][1] * w;
+          dx += arr[b] * inf; dy += arr[b + 1] * inf; dz += arr[b + 2] * inf;
+        }
+      }
+      pos[v * 3] = bind[v * 3] + dx;
+      pos[v * 3 + 1] = bind[v * 3 + 1] + dy;
+      pos[v * 3 + 2] = bind[v * 3 + 2] + dz;
+    }
+    mesh.geometry.attributes.position.needsUpdate = true;
+    mesh.geometry.computeVertexNormals();
+  }
+}
+
+// ---- morph driving --------------------------------------------------------------------------
+function setMorph(name, value) {
+  const i = morphIndex[name];
+  if (i === undefined) return;
+  bodyMesh.morphTargetInfluences[i] = clamp01(value);
+}
+
+function twoWay(base, up, down, value, centre = 0.5) {
+  setMorph(up, Math.max(0, value - centre) * 2);
+  setMorph(down, Math.max(0, centre - value) * 2);
+}
+
+function applyOnce() {
+  if (!bodyMesh) return;
+  const p = pending || {};
+  const shape = SHAPE[p.body_shape] || SHAPE.average;
+  const musculature = p.musculature === undefined ? 1 : p.musculature;
+  const waist = p.waist_scale === undefined ? 1 : p.waist_scale;
+  const shoulder = p.shoulder_scale === undefined ? 1 : p.shoulder_scale;
+  const height = p.height_scale === undefined ? 1 : p.height_scale;
+  const face = clamp01(p.face_shape === undefined ? 0.5 : Number(p.face_shape));
+
+  const muscle = clamp01(shape.muscle * (0.5 + musculature));
+  const weight = clamp01(shape.weight * (0.55 + waist * 0.45));
+  twoWay(0.5, "Muscle_High", "Muscle_Low", muscle);
+  twoWay(0.5, "Weight_High", "Weight_Low", weight);
+  twoWay(0.5, "Shoulders_Wide", "Shoulders_Narrow", clamp01(0.5 * shoulder));
+  twoWay(0.5, "Height_High", "Height_Low", clamp01(0.5 * height));
+
+  // face sliders: one 0..1 "face shape" control spreads over the facial targets
+  setMorph("nose_volume_incr", face * 0.75);
+  setMorph("nose_scale_horiz_incr", face * 0.55);
+  setMorph("chin_width_incr", face * 0.5);
+  setMorph("forehead_scale_vert_incr", face * 0.45);
+  setMorph("mouth_scale_horiz_incr", face * 0.4);
+  setMorph("head_scale_horiz_incr", face * 0.35);
+  setMorph("l_eye_scale_incr", face * 0.3);
+
   bodyMat.emissive.set(p.skin_color || "#e8b73a");
   const hairTint = new THREE.Color(p.hair_color || "#3a2a1c");
   const outfitTint = new THREE.Color(p.outfit_color || "#3a3f4a");
-  for (const item of items) {
-    if (item.category === "hair") {
-      item.mesh.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.25);
-    } else {
-      item.mesh.material.color.copy(new THREE.Color(0xffffff)).lerp(outfitTint, 0.55);
+  if (parts.HairShort && parts.HairShort.material) parts.HairShort.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.25);
+  if (parts.HairLong && parts.HairLong.material) parts.HairLong.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.25);
+  for (const name of ["OutfitCasual", "OutfitFormal"]) {
+    if (parts[name] && parts[name].material) {
+      parts[name].material.color.copy(new THREE.Color(0xffffff)).lerp(outfitTint, 0.55);
     }
   }
-  lastHairTint = hairTint; lastOutfitTint = outfitTint;
-  applySkin(p.skin_color, p.eye_color);
-  if (wantHair !== p.hair_style) { wantHair = p.hair_style; syncItems(p); }
-  if (wantOutfit !== p.outfit) { wantOutfit = p.outfit; syncItems(p); }
+  applySkin(p.skin_color);
+  wantHair = p.hair_style;
+  wantOutfit = p.outfit;
+  syncParts();
+  applyMorphTransfer();
   if (p.view_mode && p.view_mode !== mode) setMode(p.view_mode);
-  dirty = false;
 }
 
-async function addItem(category, id) {
-  if (!id) return null;
-  try {
-    const data = await loadItem(base, id);
-    if (!data) return null;
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute("position", new THREE.BufferAttribute(new Float32Array(data.source.length * 3), 3));
-    geom.setAttribute("uv", new THREE.BufferAttribute(data.uv, 2));
-    geom.setIndex(new THREE.BufferAttribute(data.indices, 1));
-    const mat = new THREE.MeshStandardMaterial(
-      category === "hair"
-        ? { color: 0xffffff, roughness: 0.62, metalness: 0.0, side: THREE.DoubleSide,
-            alphaTest: 0.42, transparent: false }
-        : { color: 0xffffff, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide });
-    mat.envMapIntensity = category === "hair" ? 0.7 : 0.45;
-    if (data.info.texture) {
-      try {
-        mat.map = await loadTex(data.info.texture);
-        mat.alphaTest = category === "hair" ? 0.42 : (data.info.cutout ? 0.5 : 0);
-      } catch (err) { console.warn("texture failed", data.info.texture, err); }
-    }
-    const mesh = new THREE.Mesh(geom, mat);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    const wire = new THREE.Mesh(geom, itemWireMat);
-    wire.visible = mode === "hologram";
-    group.add(mesh, wire);
-    return { category, id, mesh, wire, data, fitted: new Float32Array(data.info.vertexCount * 3) };
-  } catch (err) {
-    console.warn("item failed", category, id, err);
-    return null;
+// ---- hair / outfit switching ----------------------------------------------------------------
+function syncParts() {
+  const wantedHair = wantHair === undefined ? "HairShort" : (HAIR[wantHair] || null);
+  const wantedOutfit = OUTFIT[wantOutfit] || "OutfitCasual";
+  for (const name of ["HairShort", "HairLong"]) {
+    if (parts[name]) parts[name].visible = (name === wantedHair);
   }
-}
-
-let syncing = Promise.resolve();
-function syncItems(p) {
-  const wanted = { hair: HAIR[p.hair_style] || null, outfit: OUTFIT[p.outfit] || null };
-  syncing = syncing.then(async () => {
-    for (const category of Object.keys(wanted)) {
-      const have = items.filter((i) => i.category === category);
-      if (have.length === 1 && have[0].id === wanted[category]) continue;
-      for (const old of have) {
-        group.remove(old.mesh, old.wire);
-        old.mesh.geometry.dispose();
-        items = items.filter((i) => i !== old);
-      }
-      if (!wanted[category]) continue;
-      if (items.some((i) => i.category === category && i.id === wanted[category])) continue;
-      const added = await addItem(category, wanted[category]);
-      if (added) items.push(added);
-    }
-    // Clothes hide the body underneath them (the pack's .mhclo delete_verts).
-    const visible = visibleBodyIndices(base, items.map((i) => i.data));
-    bodyMesh.geometry.setIndex(new THREE.BufferAttribute(visible, 1));
-    bodyMesh.geometry.computeVertexNormals();
-    dirty = true;
-  }).catch((err) => console.warn("item sync failed", err));
-  return syncing;
+  for (const name of ["OutfitCasual", "OutfitFormal"]) {
+    if (parts[name]) parts[name].visible = (name === wantedOutfit);
+  }
 }
 
 // ---- view modes -----------------------------------------------------------------------------
@@ -441,14 +419,15 @@ function setMode(next) {
   document.getElementById("m-holo").classList.toggle("on", !real);
   modeLine.textContent = real ? "PHOTOREAL · CC0 MAKEMAN BODY" : "LIVE HOLOGRAM · CC0 MAKEMAN BODY";
 
-  bodyMesh.material = real ? skinMat : bodyMat;
-  bodyWire.visible = !real;
+  if (bodyMesh) bodyMesh.material = real ? skinMat : bodyMat;
+  if (bodyWire) bodyWire.visible = !real;
   bodyMat.transparent = !real;
-  for (const item of items) {
-    item.wire.visible = !real;
-    item.mesh.material.transparent = !real;
-    item.mesh.material.opacity = real ? 1 : 0.42;
-    item.mesh.material.needsUpdate = true;
+  for (const name of Object.keys(parts)) {
+    const obj = parts[name];
+    if (!obj.material) continue;
+    obj.material.transparent = !real;
+    obj.material.opacity = real ? 1 : 0.42;
+    obj.material.needsUpdate = true;
   }
   if (real) {
     if (!envMap) envMap = studioEnvironment();
@@ -464,7 +443,6 @@ function setMode(next) {
     ground.visible = false;
     hemi.intensity = 0.55; key.intensity = 1.35; fill.intensity = 0; rim.intensity = 0.85;
     renderer.toneMappingExposure = 1.0;
-    key.color.set(0xffd479); rim.color.set(0xe8b73a);
     frame();
   }
   if (real) { key.color.set(0xfff1e0); rim.color.set(0xffe0b0); frame(); }
@@ -474,7 +452,7 @@ document.getElementById("m-real").addEventListener("click", () => { setMode("rea
 document.getElementById("m-holo").addEventListener("click", () => { setMode("hologram"); if (pending) pending.view_mode = "hologram"; });
 
 function frame() {
-  const box = new THREE.Box3().setFromObject(group);
+  const box = new THREE.Box3().setFromObject(bodyMesh || group);
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
   const maxDim = Math.max(size.x, size.y, size.z) || 1;
@@ -509,13 +487,12 @@ function loop() {
   const now = performance.now() / 1000;
   const dt = Math.min(now - last, 0.05);
   last = now; elapsed += dt;
-  if (dirty) applyOnce();
+  if (pending) applyOnce();
   const t = elapsed;
   if (mode === "hologram") {
-    group.rotation.y += dt * 0.16;                 // idle turn
-    group.position.y = Math.sin(t * 0.9) * 0.008;  // idle breathing
+    group.rotation.y += dt * 0.16;
+    group.position.y = Math.sin(t * 0.9) * 0.008;
   } else {
-    // A real body holds still: only a very slow turntable, no float.
     group.rotation.y += dt * 0.045;
     group.position.y = 0;
   }
@@ -527,33 +504,53 @@ function loop() {
 async function boot() {
   try {
     setStatus("loading body…");
-    base = await loadBase(ASSETS);
-    current = new Float32Array(base.N * 3);
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute("position", new THREE.BufferAttribute(new Float32Array(base.body.source.length * 3), 3));
-    geom.setAttribute("uv", new THREE.BufferAttribute(base.body.uv, 2));
-    geom.setIndex(new THREE.BufferAttribute(base.body.indices, 1));
-    bodyMesh = new THREE.Mesh(geom, skinMat);
-    bodyMesh.castShadow = true;
-    bodyMesh.receiveShadow = true;
-    bodyWire = new THREE.Mesh(geom, wireMat);
-    bodyWire.visible = false;
-    group.add(bodyMesh, bodyWire);
-    group.rotation.x = 0;
+    const gltf = await new GLTFLoader().loadAsync(BODY_URL);
+    const root = gltf.scene;
+
+    root.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const name = obj.name;
+      parts[name] = obj;
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+      if (obj.material) {
+        obj.material.envMapIntensity = name.startsWith("Hair") ? 0.7 : 0.5;
+        if (name.startsWith("Hair") || name === "Eyebrows" || name === "Eyelashes") {
+          obj.material.alphaTest = Math.max(obj.material.alphaTest || 0, 0.35);
+          obj.material.transparent = false;
+        }
+      }
+      if (name === "Body") {
+        bodyMesh = obj;
+        skinMat = obj.material;
+        obj.frustumCulled = false;
+        // three keeps the morph names on the mesh; geometry only has the targets
+        const dict = obj.morphTargetDictionary || obj.geometry.morphTargetDictionary || {};
+        morphIndex = dict;
+        if (obj.morphTargetInfluences) obj.morphTargetInfluences.fill(0);
+        bodyWire = new THREE.Mesh(obj.geometry, wireMat);
+        bodyWire.visible = false;
+        bodyWire.frustumCulled = false;
+        group.add(bodyWire);
+      }
+    });
+    if (!bodyMesh) throw new Error("The body mesh is missing from the avatar file.");
+    group.add(root);
+    buildMorphTransfer();
+
     envMap = studioEnvironment();
     resize();
     window.studio.ready = true;
     setStatus("ready · drag to orbit, scroll to zoom");
     if (!pending) window.studio.apply({});
     applyOnce();
-    await applySkin((pending && pending.skin_color) || "#c58f70", (pending && pending.eye_color) || "#4b6b88");
     frame();
     setMode("real");
     loop();
   } catch (err) {
     console.error(err);
     document.body.insertAdjacentHTML("beforeend",
-      '<div class="fail">The bundled avatar assets could not be read: ' + (err && err.message ? err.message : err) + "</div>");
+      '<div class="fail">The avatar could not be loaded: ' + (err && err.message ? err.message : err) + "</div>");
     setStatus("failed");
   }
 }
@@ -562,7 +559,6 @@ window.studio = {
   ready: false,
   apply(params) {
     pending = Object.assign({}, pending || {}, params || {});
-    dirty = true;
     const who = document.getElementById("who");
     const what = document.getElementById("what");
     if (params && params.profile_id) who.textContent = String(params.profile_id).toUpperCase();
@@ -571,8 +567,8 @@ window.studio = {
   setMode(next) { return setMode(next); },
   mode() { return mode; },
   snapshot() {
-    return { ready: this.ready, mode, skin: lastSkin,
-             items: items.map((i) => i.category + ":" + i.id) };
+    const shown = Object.keys(parts).filter((n) => parts[n].visible);
+    return { ready: this.ready, mode, skin: lastSkin, morphs: Object.keys(morphIndex).length, items: shown };
   },
 };
 
