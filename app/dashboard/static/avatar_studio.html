@@ -59,8 +59,10 @@ const PACK_ASSETS = "../assets/";          // optional: real MakeHuman skin maps
 
 const HAIR = { short: "HairShort", medium: "HairShort", long: "HairLong",
                curly: "HairLong", shaved: null, none: null };
-const OUTFIT = { casual: "OutfitCasual", business: "OutfitFormal", tactical: "OutfitCasual",
-                 formal: "OutfitFormal", custom: "OutfitCasual" };
+const OUTFIT = { casual: "OutfitCasual", business: "OutfitFormal", formal: "OutfitFormal",
+                 work: "OutfitWork", tactical: "OutfitWork", light: "OutfitLight",
+                 sport: "OutfitLight", none: null, custom: "OutfitCasual" };
+const OUTFIT_NODES = ["OutfitCasual", "OutfitFormal", "OutfitWork", "OutfitLight"];
 // The body morphs run 0..1; the four named shapes are points on them.
 const SHAPE = {
   slim:     { weight: 0.22, muscle: 0.30 },
@@ -68,28 +70,15 @@ const SHAPE = {
   athletic: { weight: 0.58, muscle: 0.82 },
   broad:    { weight: 0.80, muscle: 0.66 },
 };
-// MakeHuman skin maps keep the same UV layout as the body, so the pack's photographed
-// skins (when the pack is installed) drop straight onto this mesh.
-const SKIN_TEX = {
-  "skin_young_caucasian_male.jpg": "#e4ae8e",
-  "skin_young_caucasian_female.jpg": "#cea083",
-  "skin_young_asian_male.jpg": "#d0a68c",
-  "skin_young_asian_female.jpg": "#cd9f7d",
-  "skin_young_african_male.jpg": "#5a3929",
-  "skin_young_african_female.jpg": "#693b2b",
-  "skin_middleage_caucasian_male.jpg": "#d7ab8e",
-  "skin_middleage_caucasian_female.jpg": "#d2a78a",
-  "skin_middleage_asian_male.jpg": "#d9ae90",
-  "skin_middleage_asian_female.jpg": "#d8ae8e",
-  "skin_middleage_african_male.jpg": "#67402c",
-  "skin_middleage_african_female.jpg": "#6a3b2a",
-  "skin_old_caucasian_male.jpg": "#ebbd99",
-  "skin_old_caucasian_female.jpg": "#dcb79e",
-  "skin_old_asian_male.jpg": "#c88964",
-  "skin_old_asian_female.jpg": "#ca9470",
-  "skin_old_african_male.jpg": "#6f3f27",
-  "skin_old_african_female.jpg": "#672c1a",
-};
+// Skin materials: the same MakeHuman UV layout as the body, so each one drops straight onto the
+// mesh. These four ship with the app; the pack's 18 photographed skins are tried as a fallback.
+const SKINS = [
+  { id: "skin_young_caucasian_male.jpg", tone: "#e4ae8e", label: "light" },
+  { id: "skin_young_african_male.jpg", tone: "#5a3929", label: "deep" },
+  { id: "skin_middleage_caucasian_male.jpg", tone: "#d7ab8e", label: "mature" },
+  { id: "skin_old_african_male.jpg", tone: "#6f3f27", label: "aged deep" },
+];
+const BODY_SKINS = "/studio/body/skins/";
 
 const stage = document.getElementById("stage");
 const statusLine = document.getElementById("status");
@@ -187,160 +176,53 @@ const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.5));
 
 function nearestSkin(hex) {
   const want = new THREE.Color(hex || "#c58f70");
-  let best = null, bestD = Infinity;
-  for (const [file, tone] of Object.entries(SKIN_TEX)) {
-    const c = new THREE.Color(tone);
+  let best = SKINS[0], bestD = Infinity;
+  for (const entry of SKINS) {
+    const c = new THREE.Color(entry.tone);
     const d = (c.r - want.r) ** 2 * 0.4 + (c.g - want.g) ** 2 * 0.45 + (c.b - want.b) ** 2 * 0.15;
-    if (d < bestD) { bestD = d; best = file; }
+    if (d < bestD) { bestD = d; best = entry; }
   }
   return best;
 }
 
-// Skin: prefer the pack's photographed MakeHuman maps (same UVs); fall back to the skin
-// texture baked into the GLB, tinted toward the requested tone.
+// Skin: the bundled photographed MakeHuman maps first, the pack's set second, a tone shift last.
 const skinCache = new Map();
 async function applySkin(hex) {
-  const file = nearestSkin(hex);
-  if (file === lastSkin || !skinMat) return;
-  lastSkin = file;
-  try {
-    let tex = skinCache.get(file);
-    if (!tex) {
-      tex = await new THREE.TextureLoader().loadAsync(PACK_ASSETS + "textures/" + file);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.flipY = false;
-      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      skinCache.set(file, tex);
+  const entry = nearestSkin(hex);
+  if (!entry || entry.id === lastSkin || !skinMat) return;
+  lastSkin = entry.id;
+  const candidates = [BODY_SKINS + entry.id, PACK_ASSETS + "textures/" + entry.id];
+  for (const url of candidates) {
+    try {
+      let tex = skinCache.get(url);
+      if (!tex) {
+        tex = await new THREE.TextureLoader().loadAsync(url);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.flipY = false;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        skinCache.set(url, tex);
+      }
+      skinMat.map = tex;
+      skinMat.color.set(0xffffff);
+      skinMat.needsUpdate = true;
+      return;
+    } catch (err) {
+      /* try the next source */
     }
-    skinMat.map = tex;
-    skinMat.color.set(0xffffff);
-    skinMat.needsUpdate = true;
-  } catch (err) {
-    // No pack: keep the baked map and only shift its tone.
-    const tint = new THREE.Color(hex || "#c58f70");
-    skinMat.color.copy(tint).lerp(new THREE.Color(0xffffff), 0.45);
-    skinMat.needsUpdate = true;
   }
+  const tint = new THREE.Color(hex || "#c58f70");
+  skinMat.color.copy(tint).lerp(new THREE.Color(0xffffff), 0.45);
+  skinMat.needsUpdate = true;
 }
 
-// ---- morph transfer ---------------------------------------------------------------------
-// Only the Body carries the 17 morph targets; the clothes, hair, eyes and teeth are
-// separate meshes in the same space, so a slider would move the skin straight through
-// the fabric. Every other mesh vertex is bound to its nearest body vertex once, and then
-// follows that vertex's morph displacement.
-const morphTransfer = [];
-let bodyBind = null, bodyMorphs = null;
-
-function buildMorphTransfer() {
-  bodyBind = bodyMesh.geometry.attributes.position.array;
-  bodyMorphs = (bodyMesh.geometry.morphAttributes.position || []).map((a) => a.array);
-  if (!bodyMorphs.length) return;
-  const n = bodyBind.length / 3;
-  let minX = Infinity, minY = Infinity, minZ = Infinity, maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
-  for (let i = 0; i < n; i++) {
-    const x = bodyBind[i * 3], y = bodyBind[i * 3 + 1], z = bodyBind[i * 3 + 2];
-    if (x < minX) minX = x; if (x > maxX) maxX = x;
-    if (y < minY) minY = y; if (y > maxY) maxY = y;
-    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
-  }
-  const cell = Math.max(maxX - minX, maxY - minY, maxZ - minZ) / 128 || 0.01;
-  const cx = (x) => Math.floor((x - minX) / cell);
-  const cy = (y) => Math.floor((y - minY) / cell);
-  const cz = (z) => Math.floor((z - minZ) / cell);
-  const key = (x, y, z) => x + "," + y + "," + z;
-  const grid = new Map();
-  for (let i = 0; i < n; i++) {
-    const k = key(cx(bodyBind[i * 3]), cy(bodyBind[i * 3 + 1]), cz(bodyBind[i * 3 + 2]));
-    let arr = grid.get(k);
-    if (!arr) { arr = []; grid.set(k, arr); }
-    arr.push(i);
-  }
-  // three nearest body vertices with inverse-distance weights: one neighbour
-  // alone makes a garment vertex jump when the closest match is a seam vertex.
-  const nearest3 = (x, y, z) => {
-    const gx = cx(x), gy = cy(y), gz = cz(z);
-    const best = [];
-    const push = (i, d) => {
-      if (best.length < 3) { best.push([i, d]); best.sort((a, b) => a[1] - b[1]); }
-      else if (d < best[2][1]) { best[2] = [i, d]; best.sort((a, b) => a[1] - b[1]); }
-    };
-    for (let r = 0; r <= 5; r++) {
-      for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) !== r) continue;
-        const arr = grid.get(key(gx + dx, gy + dy, gz + dz));
-        if (!arr) continue;
-        for (const i of arr) {
-          const ddx = bodyBind[i * 3] - x, ddy = bodyBind[i * 3 + 1] - y, ddz = bodyBind[i * 3 + 2] - z;
-          push(i, ddx * ddx + ddy * ddy + ddz * ddz);
-        }
-      }
-      if (best.length === 3 && Math.sqrt(best[2][1]) < cell * 1.5) break;
-    }
-    if (!best.length) {
-      for (let i = 0; i < n; i += 2) {
-        const ddx = bodyBind[i * 3] - x, ddy = bodyBind[i * 3 + 1] - y, ddz = bodyBind[i * 3 + 2] - z;
-        push(i, ddx * ddx + ddy * ddy + ddz * ddz);
-      }
-    }
-    const out = [0, 0, 0, 1, 0, 0];
-    if (!best.length) return out;
-    let sum = 0;
-    for (const [, d] of best) sum += 1 / (d + 1e-6);
-    for (let k = 0; k < best.length; k++) {
-      out[k * 2] = best[k][0];
-      out[k * 2 + 1] = (1 / (best[k][1] + 1e-6)) / sum;
-    }
-    return out;
-  };
-  for (const [name, mesh] of Object.entries(parts)) {
-    if (!mesh || mesh === bodyMesh || !mesh.geometry || !mesh.geometry.attributes.position) continue;
-    const pos = mesh.geometry.attributes.position.array;
-    const count = pos.length / 3;
-    const idx = new Int32Array(count * 3), wgt = new Float32Array(count * 3), near = new Float32Array(count);
-    for (let v = 0; v < count; v++) {
-      const hit = nearest3(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
-      for (let k = 0; k < 3; k++) { idx[v * 3 + k] = hit[k * 2]; wgt[v * 3 + k] = hit[k * 2 + 1]; }
-      const b = hit[0] * 3;
-      near[v] = Math.hypot(bodyBind[b] - pos[v * 3], bodyBind[b + 1] - pos[v * 3 + 1], bodyBind[b + 2] - pos[v * 3 + 2]);
-    }
-    morphTransfer.push({ name, mesh, bind: Float32Array.from(pos), idx, wgt, near });
-  }
-}
-
-function applyMorphTransfer() {
-  if (!bodyMorphs || !bodyMorphs.length) return;
-  const infl = bodyMesh.morphTargetInfluences || [];
-  const active = [];
-  for (let t = 0; t < infl.length && t < bodyMorphs.length; t++) {
-    if (infl[t] > 0.0002) active.push([bodyMorphs[t], infl[t]]);
-  }
-  // A vertex further than 3 cm from any body vertex (a cuff edge, a sole, a hair tip)
-  // has no trustworthy neighbour, so it keeps its shape instead of snapping to one.
-  const MAX_GAP = 0.03;
-  for (const { mesh, bind, idx, wgt, near } of morphTransfer) {
-    if (!mesh.visible) continue;
-    const pos = mesh.geometry.attributes.position.array;
-    const count = idx.length / 3;
-    for (let v = 0; v < count; v++) {
-      if (near[v] > MAX_GAP) { pos[v * 3] = bind[v * 3]; pos[v * 3 + 1] = bind[v * 3 + 1]; pos[v * 3 + 2] = bind[v * 3 + 2]; continue; }
-      let dx = 0, dy = 0, dz = 0;
-      for (let k = 0; k < 3; k++) {
-        const w = wgt[v * 3 + k];
-        if (w <= 0) continue;
-        const b = idx[v * 3 + k] * 3;
-        for (let a = 0; a < active.length; a++) {
-          const arr = active[a][0], inf = active[a][1] * w;
-          dx += arr[b] * inf; dy += arr[b + 1] * inf; dz += arr[b + 2] * inf;
-        }
-      }
-      pos[v * 3] = bind[v * 3] + dx;
-      pos[v * 3 + 1] = bind[v * 3 + 1] + dy;
-      pos[v * 3 + 2] = bind[v * 3 + 2] + dz;
-    }
-    mesh.geometry.attributes.position.needsUpdate = true;
-    mesh.geometry.computeVertexNormals();
-  }
-}
+// Everything the Body morphs that is not a face feature: these move the skin the
+// outfits sit on, so they are the ones damped while a garment is visible.
+const BODY_MORPHS = [
+  "Muscle_Low", "Muscle_High", "Weight_Low", "Weight_High", "Height_Low", "Height_High",
+  "Shoulders_Wide", "Shoulders_Narrow", "Age_Young", "Age_Old",
+  "Chest_Size", "Waist_Size", "Hip_Size", "Buttocks_Size", "Shoulder_Width",
+  "Arm_Size", "Thigh_Size", "Calf_Size", "Neck_Size",
+];
 
 // ---- morph driving --------------------------------------------------------------------------
 function setMorph(name, value) {
@@ -362,7 +244,6 @@ function applyOnce() {
   const waist = p.waist_scale === undefined ? 1 : p.waist_scale;
   const shoulder = p.shoulder_scale === undefined ? 1 : p.shoulder_scale;
   const height = p.height_scale === undefined ? 1 : p.height_scale;
-  const face = clamp01(p.face_shape === undefined ? 0.5 : Number(p.face_shape));
 
   const muscle = clamp01(shape.muscle * (0.5 + musculature));
   const weight = clamp01(shape.weight * (0.55 + waist * 0.45));
@@ -371,43 +252,75 @@ function applyOnce() {
   twoWay(0.5, "Shoulders_Wide", "Shoulders_Narrow", clamp01(0.5 * shoulder));
   twoWay(0.5, "Height_High", "Height_Low", clamp01(0.5 * height));
 
-  // face sliders: one 0..1 "face shape" control spreads over the facial targets
-  setMorph("nose_volume_incr", face * 0.75);
-  setMorph("nose_scale_horiz_incr", face * 0.55);
-  setMorph("chin_width_incr", face * 0.5);
-  setMorph("forehead_scale_vert_incr", face * 0.45);
-  setMorph("mouth_scale_horiz_incr", face * 0.4);
-  setMorph("head_scale_horiz_incr", face * 0.35);
-  setMorph("l_eye_scale_incr", face * 0.3);
+  // one slider per feature: the app sends p.face / p.body as 0..1 per part, and the single
+  // face_shape control stays as a coarse fallback for older callers
+  const face = p.face || {};
+  const body = p.body || {};
+  const coarse = clamp01(p.face_shape === undefined ? 0.5 : Number(p.face_shape)) - 0.5;
+  const pick = (obj, key, fallback) => (obj[key] === undefined ? fallback : clamp01(obj[key]));
+  setMorph("Eye_Size", pick(face, "eye", 0));
+  setMorph("Nose_Size", pick(face, "nose", 0));
+  setMorph("Mouth_Size", pick(face, "mouth", 0));
+  setMorph("Lips_Volume", pick(face, "lips", 0));
+  setMorph("Chin_Width", pick(face, "chin", 0));
+  setMorph("Forehead_Height", pick(face, "forehead", 0));
+  setMorph("Cheeks", pick(face, "cheeks", 0));
+  setMorph("Ears", pick(face, "ears", 0));
+  setMorph("Head_Width", clamp01(pick(face, "head", 0.5) + coarse * 0.5));
+  setMorph("Chest_Size", pick(body, "chest", 0));
+  setMorph("Waist_Size", pick(body, "waist", 0));
+  setMorph("Hip_Size", pick(body, "hip", 0));
+  setMorph("Buttocks_Size", pick(body, "buttocks", 0));
+  setMorph("Shoulder_Width", clamp01(pick(body, "shoulder", 0.5)));
+  setMorph("Arm_Size", pick(body, "arm", 0));
+  setMorph("Thigh_Size", pick(body, "thigh", 0));
+  setMorph("Calf_Size", pick(body, "calf", 0));
+  setMorph("Neck_Size", pick(body, "neck", 0));
 
   bodyMat.emissive.set(p.skin_color || "#e8b73a");
   const hairTint = new THREE.Color(p.hair_color || "#3a2a1c");
   const outfitTint = new THREE.Color(p.outfit_color || "#3a3f4a");
   if (parts.HairShort && parts.HairShort.material) parts.HairShort.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.25);
   if (parts.HairLong && parts.HairLong.material) parts.HairLong.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.25);
-  for (const name of ["OutfitCasual", "OutfitFormal"]) {
+  for (const name of OUTFIT_NODES) {
     if (parts[name] && parts[name].material) {
       parts[name].material.color.copy(new THREE.Color(0xffffff)).lerp(outfitTint, 0.55);
     }
   }
+  if (skinMat) {
+    const rough = p.skin_roughness === undefined ? 0.55 : clamp01(p.skin_roughness);
+    skinMat.roughness = 0.25 + rough * 0.55;
+    skinMat.needsUpdate = true;
+  }
   applySkin(p.skin_color);
   wantHair = p.hair_style;
   wantOutfit = p.outfit;
+  // The outfits do not carry the body's morph targets yet, so a body slider at full
+  // strength pushes the skin through the fabric. Damp the body morphs while a garment is
+  // worn (the face stays exact); the proper fix is shape keys baked onto the garments.
+  const garmentOn = OUTFIT_NODES.some((n) => parts[n] && parts[n].visible);
+  if (garmentOn && bodyMesh.morphTargetInfluences) {
+    for (const name of BODY_MORPHS) {
+      const i = morphIndex[name];
+      if (i !== undefined) bodyMesh.morphTargetInfluences[i] *= 0.3;
+    }
+  }
   syncParts();
-  applyMorphTransfer();
   if (p.view_mode && p.view_mode !== mode) setMode(p.view_mode);
 }
 
 // ---- hair / outfit switching ----------------------------------------------------------------
 function syncParts() {
   const wantedHair = wantHair === undefined ? "HairShort" : (HAIR[wantHair] || null);
-  const wantedOutfit = OUTFIT[wantOutfit] || "OutfitCasual";
+  const wantedOutfit = wantOutfit === undefined ? "OutfitCasual" : (OUTFIT[wantOutfit] || null);
   for (const name of ["HairShort", "HairLong"]) {
     if (parts[name]) parts[name].visible = (name === wantedHair);
   }
-  for (const name of ["OutfitCasual", "OutfitFormal"]) {
+  for (const name of OUTFIT_NODES) {
     if (parts[name]) parts[name].visible = (name === wantedOutfit);
   }
+  // shoes go with any outfit; with none the body is shown barefoot
+  if (parts.Shoes) parts.Shoes.visible = !!wantedOutfit;
 }
 
 // ---- view modes -----------------------------------------------------------------------------
@@ -536,7 +449,6 @@ async function boot() {
     });
     if (!bodyMesh) throw new Error("The body mesh is missing from the avatar file.");
     group.add(root);
-    buildMorphTransfer();
 
     envMap = studioEnvironment();
     resize();
