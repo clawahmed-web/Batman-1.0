@@ -22,6 +22,7 @@ REQUIRED = (
     'app/core/avatar_creator_installer.py',
     'app/core/avatar_model_store.py', 'app/core/avatar_creator_server.py',
     'app/gui/avatar_creator.py', 'app/dashboard/static/avatar_preview.html',
+    'app/dashboard/static/avatar_studio.html',
     'app/models/hands/NOTICE.md', 'app/models/face/NOTICE.md',
     'runtime/python312.dll', 'runtime/python3.dll', 'runtime/python.exe',
     'runtime/pythonw.exe', 'runtime/LICENSE.txt', 'runtime/vcruntime140.dll',
