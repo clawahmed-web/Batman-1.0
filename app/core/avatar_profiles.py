@@ -8,7 +8,7 @@ import json
 import os
 import re
 import tempfile
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 
@@ -18,8 +18,17 @@ HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 BODY_SHAPES = frozenset({"slim", "average", "athletic", "broad"})
 FACE_SHAPES = frozenset({"oval", "square", "round", "heart"})
 HAIR_STYLES = frozenset({"short", "medium", "long", "curly", "shaved", "none"})
-OUTFITS = frozenset({"casual", "business", "tactical", "formal", "custom"})
+OUTFITS = frozenset({"casual", "business", "tactical", "formal", "work", "light", "none", "custom"})
 EXPRESSIONS = frozenset({"neutral", "happy", "thinking", "concerned", "focused"})
+# Per-feature sliders of the bundled body; each is a morph target in the GLB.
+FACE_DETAILS = frozenset({"eye", "nose", "mouth", "lips", "chin", "forehead", "cheeks", "ears", "head"})
+BODY_DETAILS = frozenset({"chest", "waist", "hip", "buttocks", "shoulder", "arm", "thigh", "calf", "neck"})
+# Files written before the per-feature sliders existed carry exactly these keys.
+LEGACY_FIELDS = frozenset({
+    "profile_id", "body_shape", "height_scale", "shoulder_scale", "waist_scale", "musculature",
+    "face_shape", "hair_style", "hair_color", "eye_color", "skin_color", "outfit", "outfit_color",
+    "expression", "pose",
+})
 POSES = frozenset({"idle", "standing", "arms_crossed", "seated"})
 
 
@@ -40,6 +49,8 @@ class AvatarAppearance:
     outfit_color: str = "#202a3a"
     expression: str = "neutral"
     pose: str = "idle"
+    face_details: dict = field(default_factory=dict)
+    body_details: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -66,6 +77,18 @@ def _color(value, name: str) -> str:
     return value.lower()
 
 
+def _details(value, allowed: frozenset[str], name: str) -> dict:
+    """A sparse map of slider name -> 0..1 value; unknown keys fail closed."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError(f"{name} must be a mapping")
+    unknown = set(value) - set(allowed)
+    if unknown:
+        raise ValueError(f"Unknown {name}: {sorted(unknown)}")
+    return {key: _bounded_number(amount, f"{name} {key}", 0.0, 1.0) for key, amount in value.items()}
+
+
 def validate_appearance(value: AvatarAppearance, allowed_profiles=None) -> AvatarAppearance:
     if not isinstance(value, AvatarAppearance):
         raise ValueError("Expected AvatarAppearance")
@@ -90,6 +113,8 @@ def validate_appearance(value: AvatarAppearance, allowed_profiles=None) -> Avata
         outfit_color=_color(value.outfit_color, "outfit color"),
         expression=_choice(value.expression, EXPRESSIONS, "expression"),
         pose=_choice(value.pose, POSES, "pose"),
+        face_details=_details(value.face_details, FACE_DETAILS, "face detail"),
+        body_details=_details(value.body_details, BODY_DETAILS, "body detail"),
     )
 
 
@@ -120,7 +145,16 @@ class AvatarProfileStore:
         if not path.exists():
             return AvatarAppearance(profile_id=profile_id)
         raw = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(raw, dict) or set(raw) != set(AvatarAppearance.__dataclass_fields__):
+        fields = set(AvatarAppearance.__dataclass_fields__)
+        if not isinstance(raw, dict):
+            raise ValueError("Invalid avatar profile document")
+        if set(raw) == LEGACY_FIELDS:
+            # A file from before the per-feature sliders: keep every stored value and start the
+            # new sliders at neutral rather than failing the profile.
+            raw = dict(raw)
+            raw.setdefault("face_details", {})
+            raw.setdefault("body_details", {})
+        if set(raw) != fields:
             raise ValueError("Invalid avatar profile document")
         appearance = validate_appearance(AvatarAppearance(**raw), self.allowed_profiles)
         if appearance.profile_id != profile_id:

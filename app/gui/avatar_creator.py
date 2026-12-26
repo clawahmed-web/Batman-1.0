@@ -44,7 +44,17 @@ from gui.theme import C
 BODY_SHAPE_OPTIONS = (("SLIM", "slim"), ("AVERAGE", "average"), ("ATHLETIC", "athletic"), ("BROAD", "broad"))
 FACE_SHAPE_OPTIONS = (("OVAL", "oval"), ("SQUARE", "square"), ("ROUND", "round"), ("HEART", "heart"))
 HAIR_STYLE_OPTIONS = (("SHORT", "short"), ("MEDIUM", "medium"), ("LONG", "long"), ("CURLY", "curly"), ("SHAVED", "shaved"), ("NONE", "none"))
-OUTFIT_OPTIONS = (("CASUAL", "casual"), ("BUSINESS", "business"), ("TACTICAL", "tactical"), ("FORMAL", "formal"), ("CUSTOM", "custom"))
+OUTFIT_OPTIONS = (("CASUAL", "casual"), ("BUSINESS", "business"), ("TACTICAL", "tactical"), ("FORMAL", "formal"),
+                  ("WORK", "work"), ("LIGHT", "light"), ("NONE", "none"), ("CUSTOM", "custom"))
+# One slider per feature of the live body. Each is a morph target in the bundled GLB.
+DETAIL_SLIDERS = (
+    ("face", "eye", "EYE SIZE"), ("face", "nose", "NOSE SIZE"), ("face", "mouth", "MOUTH SIZE"),
+    ("face", "lips", "LIP VOLUME"), ("face", "chin", "CHIN WIDTH"), ("face", "forehead", "FOREHEAD"),
+    ("face", "cheeks", "CHEEKS"), ("face", "ears", "EARS"), ("face", "head", "HEAD WIDTH"),
+    ("body", "chest", "CHEST"), ("body", "waist", "WAIST"), ("body", "hip", "HIPS"),
+    ("body", "buttocks", "BUTTOCKS"), ("body", "shoulder", "SHOULDER WIDTH"), ("body", "arm", "ARMS"),
+    ("body", "thigh", "THIGHS"), ("body", "calf", "CALVES"), ("body", "neck", "NECK"),
+)
 
 EXPRESSION_OPTIONS = (
     ("NEUTRAL", "neutral"),
@@ -449,6 +459,20 @@ class AvatarCreatorDialog(QDialog):
         appearance_form.addRow(self.save_appearance_button)
         layout.addWidget(appearance_group)
 
+        detail_group = QGroupBox("FACE & BODY DETAIL · LIVE MORPH TARGETS")
+        detail_form = QFormLayout(detail_group)
+        self.detail_sliders = {}
+        for group_name, key, label in DETAIL_SLIDERS:
+            spin = QDoubleSpinBox()
+            spin.setObjectName(f"avatarDetail{group_name.title()}{key.title()}")
+            spin.setRange(0.0, 1.0)
+            spin.setSingleStep(0.05)
+            spin.setDecimals(2)
+            spin.setValue(0.0)
+            self.detail_sliders[(group_name, key)] = spin
+            detail_form.addRow(label, spin)
+        layout.addWidget(detail_group)
+
         self.appearance_note = QLabel(
             "Body proportions and named material colors are applied when the imported VRM exposes compatible bones/material names. "
             "The avatar keeps its own live animation and motion; this editor does not force a static pose. Face, hair and outfit style selections remain profile preferences until compatible mesh assets are available."
@@ -591,6 +615,12 @@ class AvatarCreatorDialog(QDialog):
             "Reports progress while the optional creator pack is being installed."
         )
 
+        for (group_name, key), spin in getattr(self, "detail_sliders", {}).items():
+            spin.setAccessibleName(f"Avatar {group_name} {key}")
+            spin.setAccessibleDescription(
+                f"Adjust the {key} morph target on the live body; 0 is neutral and 1 is full."
+            )
+
     def _live_params(self):
         """The whole figure as the page needs it: every control, no save required."""
         return {
@@ -609,6 +639,10 @@ class AvatarCreatorDialog(QDialog):
             "skin_color": self.skin_color.text().strip(),
             "outfit_color": self.outfit_color.text().strip(),
             "view_mode": str(self.view_mode.currentData() or "real"),
+            "face": {key: float(spin.value())
+                     for (group, key), spin in getattr(self, "detail_sliders", {}).items() if group == "face"},
+            "body": {key: float(spin.value())
+                     for (group, key), spin in getattr(self, "detail_sliders", {}).items() if group == "body"},
         }
 
     def _push_live(self, *_args):
@@ -623,6 +657,8 @@ class AvatarCreatorDialog(QDialog):
                       self.hair_style, self.outfit, self.view_mode):
             combo.currentIndexChanged.connect(self._push_live)
         for spin in (self.height_scale, self.shoulder_scale, self.waist_scale, self.musculature):
+            spin.valueChanged.connect(self._push_live)
+        for spin in getattr(self, "detail_sliders", {}).values():
             spin.valueChanged.connect(self._push_live)
         for line in (self.hair_color, self.eye_color, self.skin_color, self.outfit_color):
             line.textChanged.connect(self._push_live)
@@ -696,6 +732,14 @@ class AvatarCreatorDialog(QDialog):
             self.eye_color.setText(appearance.eye_color)
             self.skin_color.setText(appearance.skin_color)
             self.outfit_color.setText(appearance.outfit_color)
+            saved_details = {
+                "face": getattr(appearance, "face_details", {}) or {},
+                "body": getattr(appearance, "body_details", {}) or {},
+            }
+            for (group, key), spin in getattr(self, "detail_sliders", {}).items():
+                spin.blockSignals(True)
+                spin.setValue(float(saved_details.get(group, {}).get(key, 0.0)))
+                spin.blockSignals(False)
         except Exception as exc:
             self.expression.blockSignals(False)
             self.status.setText(f"Could not read this profile's appearance: {exc}")
@@ -740,6 +784,12 @@ class AvatarCreatorDialog(QDialog):
                 eye_color=self.eye_color.text().strip(),
                 skin_color=self.skin_color.text().strip(),
                 outfit_color=self.outfit_color.text().strip(),
+                face_details={key: float(spin.value())
+                              for (group, key), spin in getattr(self, "detail_sliders", {}).items()
+                              if group == "face" and spin.value() > 0.0},
+                body_details={key: float(spin.value())
+                              for (group, key), spin in getattr(self, "detail_sliders", {}).items()
+                              if group == "body" and spin.value() > 0.0},
             )
             self.appearances.save(updated)
             if self._preview_dialog is not None and self._preview_dialog.isVisible():
