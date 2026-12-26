@@ -28,6 +28,7 @@ EXTRA = (
     'app/core/avatar_creator_server.py',
     'app/gui/avatar_creator.py',
     'app/dashboard/static/avatar_preview.html',
+    'app/dashboard/static/avatar_studio.html',
     'app/core/permissions.py',
     'app/core/profile_editor.py',
     'app/core/profile_voice_store.py',
