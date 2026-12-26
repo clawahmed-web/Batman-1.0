@@ -407,17 +407,9 @@ function contentBox() {
   return box;
 }
 
-// The shipped GLB renders about 1.74 world units tall while its skinned bounding
-// box measures 3.31, so the box is only used for proportion: the camera and the
-// ground are calibrated to the rendered height, which keeps the figure filling the
-// viewport and standing on its shadow instead of floating above it.
-const RENDERED_HEIGHT = 1.74;
-const MEASURED_BOX_HEIGHT = 3.31;
-
 function frame() {
   const box = contentBox();
-  const rawHeight = box.getSize(new THREE.Vector3()).y || MEASURED_BOX_HEIGHT;
-  const height = rawHeight * (RENDERED_HEIGHT / MEASURED_BOX_HEIGHT) * (group.scale.y || 1);
+  const height = (box.getSize(new THREE.Vector3()).y || 1.8) * (group.scale.y || 1);
   const halfFov = (camera.fov * Math.PI / 180) / 2;
   const aspect = camera.aspect || 1;
   const fitHeight = (height / 2) / Math.tan(halfFov);
@@ -539,6 +531,7 @@ async function boot() {
     setStatus("ready · drag to orbit, scroll to zoom");
     if (!pending) window.studio.apply({});
     applyOnce();
+    poseIdle();
     frame();
     setMode("real");
     loop();
@@ -547,6 +540,39 @@ async function boot() {
     document.body.insertAdjacentHTML("beforeend",
       '<div class="fail">The avatar could not be loaded: ' + (err && err.message ? err.message : err) + "</div>");
     setStatus("failed");
+  }
+}
+
+// The GLB ships in an A-pose with the arms held out, which reads as a mannequin.
+// Every mesh is skinned to the one rig, so aiming the arm bones gives a relaxed
+// standing pose and the clothes follow. Applied per skeleton, once per bone object.
+function poseIdle() {
+  const ARMS = [
+    ["upperarm_l", "lowerarm_l", [0.14, -1, 0.03]],
+    ["upperarm_r", "lowerarm_r", [-0.14, -1, 0.03]],
+    ["lowerarm_l", "hand_l", [0.06, -1, 0.16]],
+    ["lowerarm_r", "hand_r", [-0.06, -1, 0.16]],
+  ];
+  const done = new Set();
+  const worldPos = (bone) => bone.getWorldPosition(new THREE.Vector3());
+  for (const mesh of Object.values(parts)) {
+    if (!mesh || !mesh.isMesh || !mesh.isSkinnedMesh || !mesh.skeleton) continue;
+    const byName = {};
+    for (const bone of mesh.skeleton.bones) byName[bone.name] = bone;
+    for (const [name, childName, target] of ARMS) {
+      const bone = byName[name], child = byName[childName];
+      if (!bone || !child || done.has(bone.uuid)) continue;
+      done.add(bone.uuid);
+      const from = worldPos(child).sub(worldPos(bone)).normalize();
+      const to = new THREE.Vector3(target[0], target[1], target[2]).normalize();
+      if (!from.lengthSq() || !to.lengthSq()) continue;
+      const delta = new THREE.Quaternion().setFromUnitVectors(from, to);
+      const boneWorld = bone.getWorldQuaternion(new THREE.Quaternion());
+      const parentWorld = bone.parent ? bone.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
+      bone.quaternion.copy(parentWorld.invert().multiply(delta).multiply(boneWorld));
+      group.updateMatrixWorld(true);
+    }
+    if (mesh.skeleton.update) mesh.skeleton.update();
   }
 }
 
@@ -564,8 +590,7 @@ function boneByName(name) {
 
 function focus(where) {
   const box = contentBox();
-  const rawHeight = box.getSize(new THREE.Vector3()).y || MEASURED_BOX_HEIGHT;
-  const height = rawHeight * (RENDERED_HEIGHT / MEASURED_BOX_HEIGHT) * (group.scale.y || 1);
+  const height = (box.getSize(new THREE.Vector3()).y || 1.8) * (group.scale.y || 1);
   if (where === "full") { frame(); return "full"; }
   const anchor = where === "face"
     ? boneByName("head") || boneByName("neck_01")
