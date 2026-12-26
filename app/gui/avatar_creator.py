@@ -390,6 +390,24 @@ class AvatarCreatorDialog(QDialog):
         view_row.addWidget(self.view_mode, 1)
         layout.addLayout(view_row)
 
+        camera_row = QHBoxLayout()
+        camera_label = QLabel("CAMERA")
+        camera_label.setFont(px_font(9, spacing=1.5))
+        self.view_face_button = QPushButton("FACE")
+        self.view_face_button.setObjectName("avatarViewFace")
+        self.view_upper_button = QPushButton("UPPER BODY")
+        self.view_upper_button.setObjectName("avatarViewUpper")
+        self.view_full_button = QPushButton("FULL BODY")
+        self.view_full_button.setObjectName("avatarViewFull")
+        for button in (self.view_face_button, self.view_upper_button, self.view_full_button):
+            button.setFont(px_font(9, spacing=1))
+            button.clicked.connect(lambda _=False, target=button: self._focus_camera(target))
+        camera_row.addWidget(camera_label)
+        camera_row.addWidget(self.view_face_button, 1)
+        camera_row.addWidget(self.view_upper_button, 1)
+        camera_row.addWidget(self.view_full_button, 1)
+        layout.addLayout(camera_row)
+
         appearance_group = QGroupBox("APPEARANCE EDITOR · PROFILE-SCOPED")
         appearance_form = QFormLayout(appearance_group)
         self.body_shape = QComboBox()
@@ -552,6 +570,15 @@ class AvatarCreatorDialog(QDialog):
         self.use_button.clicked.connect(self._use_as_hud)
         self._apply_accessibility_metadata()
         self._refresh()
+
+    def _focus_camera(self, button) -> None:
+        target = {
+            "avatarViewFace": "face",
+            "avatarViewUpper": "upper",
+            "avatarViewFull": "full",
+        }.get(button.objectName(), "full")
+        if getattr(self, "view", None) is not None:
+            self.view.page().runJavaScript(f"window.studio && window.studio.view('{target}')")
 
     def _apply_accessibility_metadata(self):
         """Expose clear spoken labels for Avatar Studio's interactive controls."""

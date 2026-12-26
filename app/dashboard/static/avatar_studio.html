@@ -428,7 +428,8 @@ function frame() {
   shadowCam.near = 0.1; shadowCam.far = height * 6;
   shadowCam.updateProjectionMatrix();
   ground.position.y = 0;
-  if (mode === "hologram") scene.fog = new THREE.Fog(0x07070a, maxDim * 1.6, maxDim * 5.5);
+  if (mode === "hologram") scene.fog = new THREE.Fog(0x07070a, height * 1.6, height * 5.5);
+  else scene.fog = null;
 }
 
 function resize() {
@@ -520,6 +521,39 @@ async function boot() {
   }
 }
 
+// Camera presets so the face and the torso can be edited close up without hunting
+// with the mouse wheel. Positions come from the rig, not from guessed heights.
+function boneByName(name) {
+  for (const mesh of Object.values(parts)) {
+    if (!mesh || !mesh.isSkinnedMesh || !mesh.skeleton) continue;
+    for (const bone of mesh.skeleton.bones) {
+      if (bone.name === name) return bone;
+    }
+  }
+  return null;
+}
+
+function focus(where) {
+  const box = contentBox();
+  const rawHeight = box.getSize(new THREE.Vector3()).y || MEASURED_BOX_HEIGHT;
+  const height = rawHeight * (RENDERED_HEIGHT / MEASURED_BOX_HEIGHT);
+  if (where === "full") { frame(); return "full"; }
+  const anchor = where === "face"
+    ? boneByName("head") || boneByName("neck_01")
+    : boneByName("spine_03") || boneByName("spine_02");
+  const fallback = where === "face" ? height * 0.92 : height * 0.70;
+  let y = anchor ? anchor.getWorldPosition(new THREE.Vector3()).y : fallback;
+  if (where !== "face") y = height * 0.70;
+  const dist = where === "face" ? height * 0.42 : height * 1.05;
+  camera.position.set(0, y, dist);
+  camera.near = Math.max(height / 400, 0.005);
+  camera.far = height * 40;
+  camera.updateProjectionMatrix();
+  controls.target.set(0, y, 0);
+  controls.update();
+  return where;
+}
+
 window.studio = {
   bounds() {
     const box = contentBox();
@@ -549,6 +583,7 @@ window.studio = {
     if (params) what.textContent = (params.expression || "neutral").toUpperCase() + " · FULL BODY";
   },
   setMode(next) { return setMode(next); },
+  view(where) { return focus(where); },
   mode() { return mode; },
   snapshot() {
     const shown = Object.keys(parts).filter((n) => parts[n].visible);
