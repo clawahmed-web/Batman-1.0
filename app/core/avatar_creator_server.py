@@ -15,10 +15,9 @@ from core.paths import config_dir
 
 
 class _LocalAvatarHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, preview_file=None, studio_file=None, body_file=None, model_store=None, appearance_store=None, asset_catalog=None, **kwargs):
+    def __init__(self, *args, preview_file=None, studio_file=None, model_store=None, appearance_store=None, asset_catalog=None, **kwargs):
         self.preview_file = Path(preview_file)
         self.studio_file = Path(studio_file) if studio_file else None
-        self.body_file = Path(body_file) if body_file else None
         self.model_store = model_store
         self.appearance_store = appearance_store
         self.asset_catalog = asset_catalog
@@ -82,21 +81,28 @@ class _LocalAvatarHandler(SimpleHTTPRequestHandler):
             self._send_bytes(payload, "model/gltf-binary")
             return
         if parsed.path == "/studio/body/avatar_real.glb":
-            # The realistic body the studio page loads: one bundled GLB, served
-            # from the app itself so the studio needs no pack and no network.
-            if self.body_file is None or not self.body_file.is_file():
+            body_file = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "avatar" / "avatar_real.glb"
+            if not body_file.is_file():
                 self.send_error(404)
                 return
-            self._send_bytes(self.body_file.read_bytes(), "model/gltf-binary")
+            self._send_bytes(body_file.read_bytes(), "model/gltf-binary")
             return
         if parsed.path.startswith("/studio/body/skins/") and parsed.path.endswith(".jpg"):
-            # The four bundled MakeHuman skins the studio can put on the body.
             skins_dir = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "avatar" / "skins"
             skin_file = skins_dir / unquote(parsed.path[len("/studio/body/skins/"):])
             if not skin_file.is_file() or skin_file.parent != skins_dir:
                 self.send_error(404)
                 return
             self._send_bytes(skin_file.read_bytes(), "image/jpeg")
+            return
+        if parsed.path.startswith("/studio/body/draco/"):
+            draco_dir = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "avatar" / "draco"
+            draco_file = draco_dir / unquote(parsed.path[len("/studio/body/draco/"):])
+            if not draco_file.is_file() or draco_file.parent != draco_dir:
+                self.send_error(404)
+                return
+            content_type = "application/wasm" if draco_file.suffix == ".wasm" else "text/javascript; charset=utf-8"
+            self._send_bytes(draco_file.read_bytes(), content_type)
             return
         if parsed.path in ("/studio/", "/studio/index.html"):
             if self.studio_file is None or not self.studio_file.is_file():
@@ -168,15 +174,11 @@ class AvatarCreatorServer:
         studio_file = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "avatar_studio.html"
         if not studio_file.is_file():
             raise RuntimeError("The live avatar studio page is missing.")
-        body_file = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "avatar" / "avatar_real.glb"
-        if not body_file.is_file():
-            raise RuntimeError("The realistic avatar body is missing from this build.")
         handler = partial(
             _LocalAvatarHandler,
             directory=str(web_root),
             preview_file=preview_file,
             studio_file=studio_file,
-            body_file=body_file,
             model_store=self.model_store,
             appearance_store=self.appearance_store,
             asset_catalog=self.asset_catalog,
