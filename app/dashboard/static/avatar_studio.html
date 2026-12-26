@@ -281,12 +281,18 @@ function applyOnce() {
   bodyMat.emissive.set(p.skin_color || "#e8b73a");
   const hairTint = new THREE.Color(p.hair_color || "#3a2a1c");
   const outfitTint = new THREE.Color(p.outfit_color || "#3a3f4a");
-  if (parts.HairShort && parts.HairShort.material) parts.HairShort.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.25);
-  if (parts.HairLong && parts.HairLong.material) parts.HairLong.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.25);
+  if (parts.HairShort && parts.HairShort.material) parts.HairShort.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.5);
+  if (parts.HairLong && parts.HairLong.material) parts.HairLong.material.color.copy(hairTint).lerp(new THREE.Color(0xffffff), 0.5);
   for (const name of OUTFIT_NODES) {
     if (parts[name] && parts[name].material) {
       parts[name].material.color.copy(new THREE.Color(0xffffff)).lerp(outfitTint, 0.55);
     }
+  }
+  if (parts.Eyes && parts.Eyes.material) {
+    // the eye colour field used to be dead: tint the iris texture instead of ignoring it
+    const eyeTint = new THREE.Color(p.eye_color || "#4b6b88");
+    parts.Eyes.material.color.copy(new THREE.Color(0xffffff)).lerp(eyeTint, 0.45);
+    parts.Eyes.material.needsUpdate = true;
   }
   if (skinMat) {
     const rough = p.skin_roughness === undefined ? 0.55 : clamp01(p.skin_roughness);
@@ -476,10 +482,29 @@ async function boot() {
       obj.castShadow = true;
       obj.receiveShadow = true;
       if (obj.material) {
-        obj.material.envMapIntensity = name.startsWith("Hair") ? 0.7 : 0.5;
+        obj.material.envMapIntensity = name.startsWith("Hair") ? 0.9 : 0.5;
         if (name.startsWith("Hair") || name === "Eyebrows" || name === "Eyelashes") {
-          obj.material.alphaTest = Math.max(obj.material.alphaTest || 0, 0.35);
+          // A hard alpha cutout leaves a jagged silhouette, and tinting the strand
+          // texture dark makes it worse. Softer cutoff plus alpha-to-coverage (the
+          // renderer is antialiased) blends the hairline into the skin.
+          obj.material.alphaTest = 0.18;
           obj.material.transparent = false;
+          obj.material.alphaToCoverage = true;
+          // The hair cap sits a hair's breadth off the scalp, so the two surfaces
+          // z-fight and the hairline comes out as a sawtooth. Pull the cutout layers
+          // a touch toward the camera to settle it.
+          obj.material.polygonOffset = true;
+          obj.material.polygonOffsetFactor = -2;
+          obj.material.polygonOffsetUnits = -2;
+          obj.material.needsUpdate = true;
+        }
+        if (name === "Eyes") {
+          // The eyeball texture already carries the iris; a tight, wet highlight is
+          // what stops it reading as a flat drawing.
+          obj.material.roughness = 0.12;
+          obj.material.metalness = 0;
+          obj.material.envMapIntensity = 1.4;
+          obj.material.needsUpdate = true;
         }
       }
       // three keeps the morph names on the mesh; geometry only has the targets
