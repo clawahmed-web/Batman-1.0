@@ -14,6 +14,7 @@ class StorageExportCollisionSafetyTests(unittest.TestCase):
         self.assertIn("result.sha256", dialog)
         self.assertIn('operation="copy"', dialog)
         move = dialog.index("def _move_selected_files")
+        export = dialog.index("def _export_selected_files")
         self.assertIn('operation="copy"', dialog[export:move])
         self.assertIn('operation="move"', dialog[move:])
 

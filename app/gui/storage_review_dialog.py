@@ -157,21 +157,15 @@ class StorageReviewDialog(QDialog):
             inventory = scan_storage_review_inventory(self._settings)
             rows = [format_storage_review_total(inventory)]
             rows.extend(format_storage_review_roots(inventory))
-            try:
-                quota = StorageQuotaManager(
-                    self._settings.conversation_root,
-                    self._settings.conversation_quota_bytes,
-                    warning_ratio=self._settings.warning_ratio,
-                )
-                usage = quota.snapshot()
+            for usage in inventory.roots:
+                if not usage.quota_bytes:
+                    continue
                 state = "full" if usage.full else ("warning" if usage.warning else "ok")
                 rows.append(
-                    "CONVERSATIONS QUOTA: {} bytes remaining of {} (state: {})".format(
-                        usage.remaining_bytes, usage.quota_bytes, state
+                    "{} QUOTA: {} bytes remaining of {} (state: {})".format(
+                        usage.label, usage.remaining_bytes, usage.quota_bytes, state
                     )
                 )
-            except (OSError, ValueError):
-                rows.append("CONVERSATIONS QUOTA: not measured on this run")
         except (OSError, ValueError, RuntimeError) as exc:
             # A failed global overlap/safety check must not be presented as a
             # complete total. Keep the failure visible rather than summing

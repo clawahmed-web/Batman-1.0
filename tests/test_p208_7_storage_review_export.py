@@ -29,17 +29,18 @@ class StorageReviewExportUiTests(unittest.TestCase):
         self.assertIn('entry[0] in ("backup", "legacy_backup", "archive")', self.dialog)
 
     def test_storage_usage_includes_measured_folder_breakdown(self):
-        self.assertIn("audit = manager.audit()", self.dialog)
-        self.assertIn("audit.category_bytes[:4]", self.dialog)
-        self.assertIn("By folder:", self.dialog)
-        self.assertIn("audit.entry_count", self.dialog)
+        # P208.52 moved the usage figures onto the unified, overlap-checked audit.
+        # This test keeps its intent (a measured per-folder breakdown) against that
+        # design instead of the superseded per-manager audit.
+        self.assertIn("scan_storage_review_inventory(self._settings)", self.dialog)
+        self.assertIn("format_storage_review_total(inventory)", self.dialog)
+        self.assertIn("format_storage_review_roots(inventory)", self.dialog)
 
     def test_storage_usage_and_folder_breakdown_share_one_audit_scan(self):
-        self.assertIn("effective_quota = quota or self._settings.conversation_quota_bytes", self.dialog)
-        self.assertIn("usage = audit.usage", self.dialog)
+        self.assertIn("inventory = scan_storage_review_inventory(self._settings)", self.dialog)
+        self.assertEqual(self.dialog.count("scan_storage_review_inventory("), 1)
         self.assertNotIn("manager.usage_by_category()", self.dialog)
-        self.assertIn("usage.reserved_bytes", self.dialog)
-        self.assertIn("scan incomplete or path inaccessible", self.dialog)
+        self.assertNotIn("StorageQuotaManager(", self.dialog.split("def _refresh_usage")[1].split("def refresh(")[0])
 
     def test_user_can_refresh_all_configured_root_audits_and_inventory(self):
         self.assertIn('QPushButton("REFRESH STORAGE AUDIT")', self.dialog)

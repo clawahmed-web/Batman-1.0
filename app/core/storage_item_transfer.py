@@ -132,7 +132,7 @@ class StorageItemTransferService:
         if target == raw_source or target.exists() or target.is_symlink():
             raise StorageItemTransferError("Destination already exists or matches the source")
         if self._within(raw_source.parent, target) or self._within(target.parent, raw_source):
-            raise StorageItemTransferError("Source and destination paths overlap")
+            raise StorageItemTransferError("Source and destination paths overlap, or the destination is outside the managed roots")
         if self._quota_manager is not None:
             quota_root = Path(self._quota_manager.root).expanduser().absolute()
             if not self._within(quota_root, target):

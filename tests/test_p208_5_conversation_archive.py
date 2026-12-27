@@ -66,10 +66,13 @@ class ConversationArchiveTests(unittest.TestCase):
         self.assertEqual(stored.session, self.session)
 
     def test_archive_duplicate_never_overwrites_existing_copy(self):
+        # An identical copy is an idempotent retry on purpose: a previous archive may
+        # have succeeded before the live deletion failed. What must never happen is an
+        # overwrite, so the bytes and the archive identity are what this checks.
         first = self.archive.archive(self.session)
         original = first.path.read_bytes()
-        with self.assertRaises(FileExistsError):
-            self.archive.archive(self.session)
+        again = self.archive.archive(self.session)
+        self.assertEqual(again.path, first.path)
         self.assertEqual(first.path.read_bytes(), original)
 
     def test_archive_search_is_profile_scoped_and_searches_transcript(self):
