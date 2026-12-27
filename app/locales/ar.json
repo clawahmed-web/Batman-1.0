@@ -39,5 +39,22 @@
   "adult_mode.models_none": "مافيش نموذج مسجل لسه.",
   "adult_mode.models_need_file": "حدد ملف النموذج على الجهاز الأول.",
   "adult_mode.models_refused": "ما اتستخدمش",
-  "adult_mode.models_agreed": "تمت الموافقة. النموذج ده يقدر يشتغل الآن."
+  "adult_mode.models_agreed": "تمت الموافقة. النموذج ده يقدر يشتغل الآن.",
+  "adult_mode.reader_title": "قصة وضع الخيال للبالغين",
+  "adult_mode.reader_locked": "وضع الخيال للبالغين مقفل. افتحه لقراءة القصة.",
+  "adult_mode.reader_sessions": "الجلسات",
+  "adult_mode.reader_empty": "الجلسة دي لسه فاضية.",
+  "adult_mode.reader_you": "أنت",
+  "adult_mode.reader_narrator": "الراوي",
+  "adult_mode.reader_character": "الشخصية",
+  "adult_mode.reader_checkpoint": "اسم الـcheckpoint",
+  "adult_mode.reader_mark": "علّم المكان ده",
+  "adult_mode.reader_branch": "معرّف الفرع الجديد",
+  "adult_mode.reader_branch_button": "افرع من الـcheckpoint",
+  "adult_mode.reader_export": "صدّر الجلسة دي",
+  "adult_mode.reader_need_label": "اكتب اسم للـcheckpoint الأول.",
+  "adult_mode.reader_marked": "اتعلّم.",
+  "adult_mode.reader_need_branch": "الفرع محتاج اسم الـcheckpoint ومعرّف جديد.",
+  "adult_mode.reader_branched": "اتفرّع. الأصل ما اتلمسش.",
+  "adult_mode.reader_refused": "ما اتعملش"
 }
