@@ -39,6 +39,9 @@ class AvatarStudioAccessibilityTests(unittest.TestCase):
             "outfit_color", "save_appearance_button", "install_button",
             "open_button", "import_button", "delete_button", "preview_button",
             "use_button", "model_status", "status", "progress",
+            "view_face_button", "view_upper_button", "view_full_button",
+            "reset_appearance_button", "copy_target", "copy_appearance_button",
+            "profile_state",
         )
         dialog = SimpleNamespace(**{name: AccessibleStub() for name in names})
         NAMESPACE["_apply_accessibility_metadata"](dialog)
