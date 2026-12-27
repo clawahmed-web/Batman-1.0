@@ -1,7 +1,11 @@
 """P176: Customize controls are named and HueWheel supports keyboard operation."""
 import ast
+import importlib.util
 from pathlib import Path
 import unittest
+
+if importlib.util.find_spec("PyQt6") is None:
+    raise unittest.SkipTest("PyQt6 is not installed in this test environment")
 
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QKeyEvent
