@@ -79,6 +79,7 @@ EXTRA = (
     'app/core/adult_mode_modes.py',
     'app/core/adult_mode_crypto.py',
     'app/core/adult_mode_export.py',
+    'app/core/adult_mode_repair.py',
     'app/core/adult_mode_storage.py',
     'app/gui/adult_mode_dialog.py',
     'app/gui/adult_mode_lock.py',
