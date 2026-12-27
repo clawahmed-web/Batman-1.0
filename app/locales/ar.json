@@ -17,5 +17,16 @@
   "adult_mode.key_not_stored_body": "مفتاح الاسترجاع يظهر مرة واحدة فقط. احفظه قبل إغلاق هذه النافذة.",
   "adult_mode.recovery_key": "احفظ مفتاح الاسترجاع الآن. يظهر مرة واحدة ولا يظهر ثانية.\n\n{key}\n\nيستطيع إعادة تعيين كلمة المرور دون فتح الوضع ودون مسح بياناتك. إذا فقدت كلمة المرور وهذا المفتاح معًا، فالطريق الوحيد للرجوع هو مسح بيانات الوضع.",
   "adult_mode.cover_title": "وضع الخيال للبالغين مقفل",
-  "adult_mode.cover_password": "كلمة مرور الوضع"
+  "adult_mode.cover_password": "كلمة مرور الوضع",
+  "adult_mode.studio_title": "استوديو وضع الخيال للبالغين",
+  "adult_mode.studio_locked": "وضع الخيال للبالغين مقفل. افتحه لتدخل الاستوديو.",
+  "adult_mode.studio_world": "العالم",
+  "adult_mode.studio_cast": "الشخصيات",
+  "adult_mode.studio_mode": "طريقة اللعب",
+  "adult_mode.studio_turn": "هتعمل إيه؟",
+  "adult_mode.studio_send": "ابعت الدور",
+  "adult_mode.studio_export": "صدّر القصة",
+  "adult_mode.studio_need_character": "اختار شخصية من الطاقم الأول.",
+  "adult_mode.studio_failed": "الدور ما حصلش",
+  "adult_mode.studio_exported": "اتصدّرت في"
 }

@@ -30,6 +30,17 @@ MODE_KEYS = (
     "adult_mode.recovery_key",
     "adult_mode.cover_title",
     "adult_mode.cover_password",
+    "adult_mode.studio_title",
+    "adult_mode.studio_locked",
+    "adult_mode.studio_world",
+    "adult_mode.studio_cast",
+    "adult_mode.studio_mode",
+    "adult_mode.studio_turn",
+    "adult_mode.studio_send",
+    "adult_mode.studio_export",
+    "adult_mode.studio_need_character",
+    "adult_mode.studio_failed",
+    "adult_mode.studio_exported",
 )
 
 ARABIC = re.compile(r"[\u0600-\u06FF]")

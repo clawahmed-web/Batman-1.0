@@ -32,5 +32,16 @@
   "adult_mode.key_not_stored_body": "The recovery key is shown only once. Store it before closing this window.",
   "adult_mode.recovery_key": "Store this recovery key now. It is shown once and never again.\n\n{key}\n\nIt can reset the password without opening the mode and without erasing your data. If you lose both the password and this key, the only way back is to erase the mode's data.",
   "adult_mode.cover_title": "Adult Fantasy Mode is locked",
-  "adult_mode.cover_password": "Mode password"
+  "adult_mode.cover_password": "Mode password",
+  "adult_mode.studio_title": "Adult Fantasy Mode studio",
+  "adult_mode.studio_locked": "Adult Fantasy Mode is locked. Unlock it to open the studio.",
+  "adult_mode.studio_world": "World",
+  "adult_mode.studio_cast": "Cast",
+  "adult_mode.studio_mode": "How the story is played",
+  "adult_mode.studio_turn": "What do you do?",
+  "adult_mode.studio_send": "Send the turn",
+  "adult_mode.studio_export": "Export the story",
+  "adult_mode.studio_need_character": "Pick a character from the cast first.",
+  "adult_mode.studio_failed": "The turn did not happen",
+  "adult_mode.studio_exported": "Exported to"
 }
