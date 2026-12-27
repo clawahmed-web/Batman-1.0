@@ -6,6 +6,16 @@
   `vendor/avatar_creator`, the `INSTALL CREATOR` step disappears from a packaged build,
   and an explicitly installed copy still wins. No P-number, to avoid colliding with
   P174 (PR #189) and the claimed P175+. See `handoff/BUNDLED-AVATAR.md`.
+- `feat/avatar-studio-live` (PR #343) and `feat/studio-camera-views` (PR #344): four
+  studio rounds on top of the bundle. A live three.js preview inside the dialog with
+  orbit and zoom, a photoreal CC0 MakeHuman/MPFB2 body with the hologram as a toggle,
+  28 morphs, four outfits, per-part sliders, the pack's photographed skin maps,
+  three-point lighting with ACES tone mapping and shadows, a Draco-compressed 24.8 MB
+  body, face/upper-body/full-body camera views, profile save/reset/copy with an
+  unsaved marker, and a height control that scales the whole figure. #344 contains
+  #343 contains #342, so #344 is the head of the stack. Also no P-number, for the same
+  collision reason. See `handoff/AVATAR-STUDIO-ROUNDS.md` and
+  `AVATAR_CREATOR_LICENSES.md` for the committed assets.
 
 ## Mainline
 - P170 / PR #181 merged; 43/43 exact-head workflows passed.
