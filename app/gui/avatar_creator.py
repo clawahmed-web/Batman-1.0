@@ -655,6 +655,18 @@ class AvatarCreatorDialog(QDialog):
              "Open a preview of the selected assistant's saved full-body avatar."),
             (self.use_button, "Use avatar in main HUD",
              "Display the selected assistant's saved full-body avatar in the main HUD."),
+            (self.view_face_button, "Camera: face",
+             "Move the studio camera to the avatar's face."),
+            (self.view_upper_button, "Camera: upper body",
+             "Move the studio camera to the avatar's upper body."),
+            (self.view_full_button, "Camera: full body",
+             "Move the studio camera back until the whole avatar is in frame."),
+            (self.reset_appearance_button, "Reset avatar appearance",
+             "Throw away the selected assistant's saved look and start from the defaults."),
+            (self.copy_target, "Copy the look to",
+             "Choose the assistant that should receive this look."),
+            (self.copy_appearance_button, "Copy avatar appearance",
+             "Give the chosen assistant exactly the look currently on screen."),
         )
         for widget, name, description in controls:
             widget.setAccessibleName(name)
@@ -666,6 +678,10 @@ class AvatarCreatorDialog(QDialog):
         self.status.setAccessibleName("Avatar Studio operation status")
         self.status.setAccessibleDescription(
             "Reports creator installation, import, preview and save outcomes."
+        )
+        self.profile_state.setAccessibleName("Avatar appearance state")
+        self.profile_state.setAccessibleDescription(
+            "Says whether the appearance on screen has been saved for the selected assistant."
         )
         self.progress.setAccessibleName("Avatar creator installation progress")
         self.progress.setAccessibleDescription(
