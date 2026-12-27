@@ -66,6 +66,7 @@ EXTRA = (
     'app/core/adult_mode_appearance.py',
     'app/core/adult_mode_provider.py',
     'app/core/adult_mode_engine.py',
+    'app/core/adult_mode_models.py',
     'app/core/adult_mode_storage.py',
     'app/gui/adult_mode_dialog.py',
     'app/gui/adult_mode_lock.py',
