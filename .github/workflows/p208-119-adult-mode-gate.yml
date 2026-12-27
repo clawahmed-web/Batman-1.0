@@ -36,7 +36,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: python -m pip install "argon2-cffi==25.1.0" "argon2-cffi-bindings==26.2.0" "PyQt6>=6.6,<7" "psutil>=5.9,<8"
+        run: python -m pip install "argon2-cffi==25.1.0" "argon2-cffi-bindings==26.2.0" "cryptography>=42,<50" "PyQt6>=6.6,<7" "psutil>=5.9,<8"
       - name: Install Qt system libraries (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
