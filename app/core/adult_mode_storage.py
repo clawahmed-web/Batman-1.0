@@ -51,7 +51,7 @@ def exports_root() -> Path:
 
 
 def _resolved(path: Path) -> Path:
-    return Path(os.path.abspath(path))
+    return Path(os.path.realpath(path))
 
 
 def is_explicit_path(path: Path) -> bool:

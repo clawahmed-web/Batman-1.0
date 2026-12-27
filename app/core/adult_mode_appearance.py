@@ -20,7 +20,7 @@ class AdultModeAppearanceError(storage.AdultModeStorageError):
 
 
 def _resolved(path) -> Path:
-    return Path(os.path.abspath(Path(path).expanduser()))
+    return Path(os.path.realpath(Path(path).expanduser()))
 
 
 def _overlaps(first: Path, second: Path) -> bool:

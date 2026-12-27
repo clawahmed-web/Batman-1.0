@@ -6,6 +6,8 @@ on:
     paths:
       - "app/core/adult_mode_appearance.py"
       - "app/core/avatar_profiles.py"
+      - "app/core/adult_mode_storage.py"
+      - "app/core/adult_mode_sessions.py"
       - "tests/test_p208_105_adult_mode_appearance.py"
       - ".github/workflows/p208-105-adult-mode-appearance.yml"
   pull_request:
@@ -14,6 +16,8 @@ on:
     paths:
       - "app/core/adult_mode_appearance.py"
       - "app/core/avatar_profiles.py"
+      - "app/core/adult_mode_storage.py"
+      - "app/core/adult_mode_sessions.py"
       - "tests/test_p208_105_adult_mode_appearance.py"
       - ".github/workflows/p208-105-adult-mode-appearance.yml"
   workflow_dispatch:
