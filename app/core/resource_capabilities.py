@@ -232,7 +232,9 @@ class ResourceCapabilityManager:
             try:
                 opened = os.fstat(fd)
                 self._validate_lock_metadata(opened)
-                stream = os.fdopen(fd, "r+b")
+                # Unbuffered: a buffered stream flushes on seek, and that flush is
+                # what raised EACCES on Windows while another writer held byte 0.
+                stream = os.fdopen(fd, "r+b", buffering=0)
                 fd = None
             finally:
                 if fd is not None:
@@ -241,23 +243,14 @@ class ResourceCapabilityManager:
             with stream:
                 if os.name == "nt":
                     import msvcrt
-                    if os.fstat(stream.fileno()).st_size == 0:
-                        # Another process may be initialising the same lock file and
-                        # already hold byte 0, so this write can fail with EACCES.
-                        # Acquire the lock first, then initialise inside it.
-                        try:
-                            stream.seek(0)
-                            stream.write(b"\x00")
-                            stream.flush()
-                        except OSError:
-                            pass
                     stream.seek(0)
                     self._acquire_store_lock(stream)
                     try:
                         if os.fstat(stream.fileno()).st_size == 0:
+                            # Initialise the lock file only while holding the lock, so
+                            # two writers cannot collide on byte 0.
                             stream.seek(0)
                             stream.write(b"\x00")
-                            stream.flush()
                         yield
                     finally:
                         stream.seek(0)
