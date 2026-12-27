@@ -43,5 +43,16 @@
   "adult_mode.studio_export": "Export the story",
   "adult_mode.studio_need_character": "Pick a character from the cast first.",
   "adult_mode.studio_failed": "The turn did not happen",
-  "adult_mode.studio_exported": "Exported to"
+  "adult_mode.studio_exported": "Exported to",
+  "adult_mode.models_title": "Adult Fantasy Mode models",
+  "adult_mode.models_locked": "Adult Fantasy Mode is locked. Unlock it to choose a model.",
+  "adult_mode.models_registered": "Registered models",
+  "adult_mode.models_machine": "What this machine can run",
+  "adult_mode.models_file": "The model file on this machine",
+  "adult_mode.models_file_hint": "Full path to the file you already downloaded",
+  "adult_mode.models_agree": "Agree and use this model",
+  "adult_mode.models_none": "There is no model registered yet.",
+  "adult_mode.models_need_file": "Point at the model file on this machine first.",
+  "adult_mode.models_refused": "Not used",
+  "adult_mode.models_agreed": "Agreed. This model can run now."
 }

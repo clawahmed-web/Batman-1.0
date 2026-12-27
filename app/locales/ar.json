@@ -28,5 +28,16 @@
   "adult_mode.studio_export": "صدّر القصة",
   "adult_mode.studio_need_character": "اختار شخصية من الطاقم الأول.",
   "adult_mode.studio_failed": "الدور ما حصلش",
-  "adult_mode.studio_exported": "اتصدّرت في"
+  "adult_mode.studio_exported": "اتصدّرت في",
+  "adult_mode.models_title": "نماذج وضع الخيال للبالغين",
+  "adult_mode.models_locked": "وضع الخيال للبالغين مقفل. افتحه لاختيار نموذج.",
+  "adult_mode.models_registered": "النماذج المسجلة",
+  "adult_mode.models_machine": "اللي الجهاز ده يقدر يشغّله",
+  "adult_mode.models_file": "ملف النموذج على الجهاز",
+  "adult_mode.models_file_hint": "المسار الكامل للملف اللي نزّلته بالفعل",
+  "adult_mode.models_agree": "أوافق وأستخدم النموذج ده",
+  "adult_mode.models_none": "مافيش نموذج مسجل لسه.",
+  "adult_mode.models_need_file": "حدد ملف النموذج على الجهاز الأول.",
+  "adult_mode.models_refused": "ما اتستخدمش",
+  "adult_mode.models_agreed": "تمت الموافقة. النموذج ده يقدر يشتغل الآن."
 }

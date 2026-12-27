@@ -41,6 +41,17 @@ MODE_KEYS = (
     "adult_mode.studio_need_character",
     "adult_mode.studio_failed",
     "adult_mode.studio_exported",
+    "adult_mode.models_title",
+    "adult_mode.models_locked",
+    "adult_mode.models_registered",
+    "adult_mode.models_machine",
+    "adult_mode.models_file",
+    "adult_mode.models_file_hint",
+    "adult_mode.models_agree",
+    "adult_mode.models_none",
+    "adult_mode.models_need_file",
+    "adult_mode.models_refused",
+    "adult_mode.models_agreed",
 )
 
 ARABIC = re.compile(r"[\u0600-\u06FF]")
