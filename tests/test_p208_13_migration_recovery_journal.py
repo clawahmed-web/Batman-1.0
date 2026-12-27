@@ -121,7 +121,8 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         source.write_text("recovery collision", encoding="utf-8")
         target = self.destination_parent / "recovery-collision-target"
         service = StorageMigrationService(self.settings_store, safety_margin_bytes=0)
-        recovery_id = service._write_recovery_record("conversations", source, source)
+        target.mkdir()
+        recovery_id = service._write_recovery_record("conversations", source, target)
         journal_path = service._recovery_directory / (recovery_id + ".json")
         original_journal = journal_path.read_bytes()
         with mock.patch(
@@ -129,7 +130,7 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
             return_value=mock.Mock(hex=recovery_id),
         ):
             with self.assertRaisesRegex(StorageMigrationError, "recovery record ID already exists"):
-                service._write_recovery_record("conversations", source, source)
+                service._write_recovery_record("conversations", source, target)
         self.assertEqual(journal_path.read_bytes(), original_journal)
         self.assertEqual(
             list(service._recovery_directory.glob(".pending-*.tmp")), []
@@ -421,7 +422,7 @@ class StorageMigrationRuntimeTests(unittest.TestCase):
         self.assertTrue(moved.is_dir())
         self.assertTrue(nested.is_dir())
         self.assertTrue(source.exists())
-        self.assertTrue((moved.parent / target.name / source.name).exists())
+        self.assertTrue((target / source.name).exists())
         self.assertEqual(Path(self.settings_store.load().conversation_root), source.parent)
         self.assertEqual(len(service.list_pending_recoveries()), 1)
 

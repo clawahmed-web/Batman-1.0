@@ -92,7 +92,9 @@ class ProfileRemovalReviewQtHarnessTests(unittest.TestCase):
         self.host._assistant_session_store = object()
         self.host._assistant_archive_store = object()
         self.host._get_assistant_archive_store = MagicMock(return_value=self.host._assistant_archive_store)
-        self.host._open_profile_removal_review = self.review_method.__get__(self.host, QMainWindow)
+        # Bind from the class attribute: reading it off the instance would already
+        # bind it to this TestCase, and a bound method returns itself from __get__.
+        self.host._open_profile_removal_review = type(self).review_method.__get__(self.host, QMainWindow)
         self.profiles = {"custom_one": object()}
         self.avatar_store = MagicMock()
         self.avatar_store.root = self.root / "avatars"
