@@ -761,6 +761,7 @@ class AvatarCreatorDialog(QDialog):
         if not self.status.text() or "hologram" in self.status.text().lower():
             self._set_accessible_status(self.status, "Live hologram ready. Drag to orbit, scroll to zoom.")
 
+    @staticmethod
     def _set_accessible_status(widget, text: str, description: str | None = None) -> None:
         """Keep Avatar Studio's visible result and spoken status in sync."""
         widget.setText(text)
@@ -774,11 +775,17 @@ class AvatarCreatorDialog(QDialog):
         self.install_button.setVisible(not installed)
         self.open_button.setEnabled(installed)
         if not self.status.text():
-            self._set_accessible_status(
-                self.status,
-                "Creator pack installed locally." if installed
-                else "Creator pack is optional and has not been downloaded."
-            )
+            if installed and self.installer.bundled_available() and not self.installer.installed_copy():
+                self._set_accessible_status(
+                    self.status,
+                    "Avatar Studio is included in this build. Nothing to download or install."
+                )
+            else:
+                self._set_accessible_status(
+                    self.status,
+                    "Creator pack installed locally." if installed
+                    else "Creator pack is optional and has not been downloaded."
+                )
         self._refresh_profile()
 
     def _refresh_profile(self):
@@ -980,10 +987,17 @@ class AvatarCreatorDialog(QDialog):
                 eye_color=self.eye_color.text().strip(),
                 skin_color=self.skin_color.text().strip(),
                 outfit_color=self.outfit_color.text().strip(),
+                face_details={key: float(spin.value())
+                              for (group, key), spin in getattr(self, "detail_sliders", {}).items()
+                              if group == "face" and spin.value() > 0.0},
+                body_details={key: float(spin.value())
+                              for (group, key), spin in getattr(self, "detail_sliders", {}).items()
+                              if group == "body" and spin.value() > 0.0},
             )
             self.appearances.save(updated)
             if self._preview_dialog is not None and self._preview_dialog.isVisible():
                 self._preview_dialog.reload_model()
+            self._mark_clean("SAVED")
             self._set_accessible_status(self.status, 
                 f"{profile_id.upper()} appearance saved. Reopen or reload the preview to apply compatible VRM mappings."
             )
