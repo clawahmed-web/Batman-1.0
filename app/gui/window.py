@@ -523,6 +523,14 @@ class MainWindow(QMainWindow):
         from gui.lock_screen import LockScreen
         self._lock_screen = LockScreen(self.centralWidget())
 
+        # Adult Fantasy Mode: a neutral cover and a guard that lock the mode when
+        # this window leaves the foreground or closes. Both stay inert until the
+        # mode is activated, so Normal Mode is untouched.
+        from gui.adult_mode_lock import AdultModeCover, AdultModeLockGuard
+        self._adult_mode_cover = AdultModeCover(self.centralWidget())
+        self._adult_mode_guard = AdultModeLockGuard(self, self._adult_mode_cover)
+        self._adult_mode_guard.attach()
+
         self._overlay: SetupOverlay | None = None
         self._ready = self._check_config()
         if not self._ready:
@@ -1422,6 +1430,19 @@ class MainWindow(QMainWindow):
         self._sessions_button.setStyleSheet(btn_css("off"))
         self._sessions_button.clicked.connect(self._open_assistant_conversations)
         lay.addWidget(self._sessions_button)
+        self._adult_mode_button = QPushButton("ADULT MODE")
+        self._adult_mode_button.setObjectName("adultModeStudioButton")
+        self._adult_mode_button.setAccessibleName("Open Adult Fantasy Mode")
+        self._adult_mode_button.setAccessibleDescription(
+            "Open the adult mode's own studio. The button appears only after the mode is turned on."
+        )
+        self._adult_mode_button.setFixedHeight(28)
+        self._adult_mode_button.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
+        self._adult_mode_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._adult_mode_button.setStyleSheet(btn_css("off"))
+        self._adult_mode_button.clicked.connect(self._open_adult_mode_studio)
+        self._adult_mode_button.setVisible(self._adult_mode_is_on())
+        lay.addWidget(self._adult_mode_button)
         lay.addStretch()
 
         self._state_chip = StateChip()
@@ -4525,6 +4546,10 @@ class MainWindow(QMainWindow):
                 self._assistant_backup_quota_manager = None
 
             if self._assistant_session_registry is None:
+                from core import adult_mode_sessions
+                adult_mode_sessions.assert_separate(storage_settings.conversation_root)
+                if storage_settings.backup_root:
+                    adult_mode_sessions.assert_separate(storage_settings.backup_root)
                 from core.assistant_session_store import AssistantSessionStore
                 session_store = AssistantSessionStore(
                     storage_settings.conversation_root,
@@ -4997,6 +5022,24 @@ class MainWindow(QMainWindow):
             self._log.append_log(
                 "ERR: Close is waiting because the runtime controller is unavailable."
             )
+
+    def _adult_mode_is_on(self) -> bool:
+        """The mode's button exists only once the mode has been turned on."""
+        try:
+            from core import adult_mode
+            return bool(adult_mode.status()["activated"])
+        except Exception:
+            return False
+
+    def _open_adult_mode_studio(self) -> None:
+        """Unlock first, then open the mode's own screen."""
+        from core import adult_mode
+        from gui.adult_mode_dialog import unlock_for_use
+        from gui.adult_mode_studio import AdultModeStudio
+
+        if not adult_mode.is_unlocked() and not unlock_for_use(self):
+            return
+        AdultModeStudio(parent=self).exec()
 
     def _open_permission_manager(self):
         cw = self.centralWidget()

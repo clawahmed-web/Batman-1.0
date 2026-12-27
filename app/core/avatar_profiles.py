@@ -121,8 +121,12 @@ def validate_appearance(value: AvatarAppearance, allowed_profiles=None) -> Avata
 class AvatarProfileStore:
     """Atomic JSON store; each assistant has an independent appearance file."""
 
-    def __init__(self, root, allowed_profiles=None):
+    def __init__(self, root, allowed_profiles=None, mode_owned=False):
         self.root = Path(root).expanduser().resolve()
+        if not mode_owned:
+            from core import adult_mode_appearance
+
+            adult_mode_appearance.assert_separate(self.root / "avatars")
         if allowed_profiles is None:
             from core.assistant_profiles import initialize_profiles
             allowed_profiles = initialize_profiles().keys()
