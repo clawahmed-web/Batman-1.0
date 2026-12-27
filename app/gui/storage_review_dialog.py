@@ -192,11 +192,23 @@ class StorageReviewDialog(QDialog):
                 assistant_name = str(getattr(profile, "display_name", session.profile_id))
                 decorated.append((size, assistant_name, session))
         decorated.sort(key=lambda row: (-row[0], row[2].created_at))
+        backup_store = AssistantSessionStore(
+            self._settings.conversation_root,
+            backup_directory=self._settings.backup_root or None,
+        )
         for size, assistant_name, session in decorated:
             pinned = " · PINNED" if session.pinned else ""
+            has_conversation = True
+            try:
+                has_backup = backup_store._backup_path(session.profile_id).exists()
+            except (OSError, ValueError):
+                has_backup = False
+            # Say plainly when a conversation has no recovery copy: deleting it then
+            # leaves nothing behind to restore from.
+            missing_backup = " · NO RECOVERY BACKUP" if has_conversation and not has_backup else ""
             item = QListWidgetItem(
                 f"CONVERSATION · {session.title} · {assistant_name} · "
-                f"{size / (1024 ** 2):.2f} MB estimated{pinned}"
+                f"{size / (1024 ** 2):.2f} MB estimated{pinned}{missing_backup}"
             )
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Unchecked)
