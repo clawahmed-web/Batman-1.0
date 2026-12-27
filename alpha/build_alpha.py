@@ -69,6 +69,7 @@ EXTRA = (
     'app/core/adult_mode_models.py',
     'app/core/adult_mode_hardware.py',
     'app/core/adult_mode_consent.py',
+    'app/core/adult_mode_metrics.py',
     'app/core/adult_mode_storage.py',
     'app/gui/adult_mode_dialog.py',
     'app/gui/adult_mode_lock.py',
