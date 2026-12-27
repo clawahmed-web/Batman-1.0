@@ -523,6 +523,14 @@ class MainWindow(QMainWindow):
         from gui.lock_screen import LockScreen
         self._lock_screen = LockScreen(self.centralWidget())
 
+        # Adult Fantasy Mode: a neutral cover and a guard that lock the mode when
+        # this window leaves the foreground or closes. Both stay inert until the
+        # mode is activated, so Normal Mode is untouched.
+        from gui.adult_mode_lock import AdultModeCover, AdultModeLockGuard
+        self._adult_mode_cover = AdultModeCover(self.centralWidget())
+        self._adult_mode_guard = AdultModeLockGuard(self, self._adult_mode_cover)
+        self._adult_mode_guard.attach()
+
         self._overlay: SetupOverlay | None = None
         self._ready = self._check_config()
         if not self._ready:
