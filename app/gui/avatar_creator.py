@@ -809,14 +809,8 @@ class AvatarCreatorDialog(QDialog):
                 f"{profile_id.upper()} \u00b7 VRM saved ({size_mb:.1f} MB) \u00b7 "
                 f"{metadata.get('mesh_count', 0)} meshes"
             )
-            self.delete_button.setEnabled(True)
-            self.preview_button.setEnabled(self.installer.is_installed())
-            self.use_button.setEnabled(self.installer.is_installed() and QWebEngineView is not None)
         else:
             self._set_accessible_status(self.model_status, f"{profile_id.upper()} \u00b7 No full-body VRM imported")
-            self.delete_button.setEnabled(False)
-            self.preview_button.setEnabled(False)
-            self.use_button.setEnabled(False)
 
     def _load_profile_into_widgets(self):
         profile_id = self._profile_id()
