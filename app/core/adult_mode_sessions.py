@@ -8,12 +8,14 @@ misconfigured, moved or crafted root cannot make the two share a folder.
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 from core import adult_mode_storage as storage
 
 MODE_PROFILE_PREFIX = "explicit-"
-_MAX_PROFILE_NAME = 48
+# The application's profile-id rule, so a mode profile can own its appearance too.
+_PROFILE_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 
 
 class AdultModeSessionError(storage.AdultModeStorageError):
@@ -62,7 +64,9 @@ def profile_id(base: str) -> str:
     """A profile name inside the mode's own namespace."""
     if not isinstance(base, str) or not base.strip():
         raise AdultModeSessionError("A profile name is required")
-    name = MODE_PROFILE_PREFIX + base.strip()
-    if len(name) > _MAX_PROFILE_NAME:
-        raise AdultModeSessionError("That profile name is too long for the mode")
+    name = MODE_PROFILE_PREFIX + base.strip().lower().replace(" ", "-")
+    if not _PROFILE_ID.fullmatch(name):
+        raise AdultModeSessionError(
+            "That profile name does not fit the mode's profile namespace"
+        )
     return name

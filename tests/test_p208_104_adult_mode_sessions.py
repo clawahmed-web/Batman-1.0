@@ -64,7 +64,10 @@ class AdultModeSessionTests(unittest.TestCase):
         self.assertFalse(storage.is_explicit_path(normal._directory))
 
     def test_mode_profile_names_live_in_their_own_namespace(self):
-        self.assertEqual(sessions.profile_id("Jarvis"), "explicit-Jarvis")
+        self.assertEqual(sessions.profile_id("Jarvis"), "explicit-jarvis")
+        self.assertEqual(sessions.profile_id("Story Mode"), "explicit-story-mode")
+        with self.assertRaises(sessions.AdultModeSessionError):
+            sessions.profile_id("!!")
         with self.assertRaises(sessions.AdultModeSessionError):
             sessions.profile_id("   ")
         with self.assertRaises(sessions.AdultModeSessionError):
