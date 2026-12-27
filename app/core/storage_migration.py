@@ -949,7 +949,9 @@ class StorageMigrationService:
                     raise StorageMigrationError("A source file changed during migration")
                 if destination_file.stat().st_size != original_size:
                     raise StorageMigrationError("A copied file failed its size check")
-                with destination_file.open("rb") as copied_file:
+                # FlushFileBuffers needs a handle with write access: on Windows an
+                # fsync on a read-only handle fails with EBADF and aborts the copy.
+                with destination_file.open("rb+") as copied_file:
                     os.fsync(copied_file.fileno())
                 source_digest = self._digest(source_file)
                 destination_digest = self._digest(destination_file)
