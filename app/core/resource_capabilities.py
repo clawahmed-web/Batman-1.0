@@ -241,13 +241,23 @@ class ResourceCapabilityManager:
             with stream:
                 if os.name == "nt":
                     import msvcrt
-                    stream.seek(0)
                     if os.fstat(stream.fileno()).st_size == 0:
-                        stream.write(b"\\0")
-                        stream.flush()
+                        # Another process may be initialising the same lock file and
+                        # already hold byte 0, so this write can fail with EACCES.
+                        # Acquire the lock first, then initialise inside it.
+                        try:
+                            stream.seek(0)
+                            stream.write(b"\x00")
+                            stream.flush()
+                        except OSError:
+                            pass
                     stream.seek(0)
                     self._acquire_store_lock(stream)
                     try:
+                        if os.fstat(stream.fileno()).st_size == 0:
+                            stream.seek(0)
+                            stream.write(b"\x00")
+                            stream.flush()
                         yield
                     finally:
                         stream.seek(0)
