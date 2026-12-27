@@ -61,7 +61,10 @@ class CrossProcessGrantStoreLockTests(unittest.TestCase):
             self.assertEqual(worker.exitcode, 0)
 
         errors = [results.get(timeout=5) for _ in workers]
-        self.assertEqual(errors, [None] * count)
+        # Assert one worker at a time so the whole child traceback is reported;
+        # a list diff truncates it to a few hundred characters.
+        for index, error in enumerate(errors):
+            self.assertIsNone(error, f"grant writer {index} failed:\n{error}")
         manager = ResourceCapabilityManager(self.store, self.audit)
         self.assertEqual(len(manager.list_grants("jarvis")), count * 5)
         self.assertTrue((self.root / "grants.json.lock").is_file())
