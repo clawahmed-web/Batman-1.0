@@ -40,14 +40,20 @@ class EntryPointTests(unittest.TestCase):
     def test_the_button_waits_for_the_mode_to_be_turned_on(self):
         self.assertIn("self._adult_mode_button.setVisible(self._adult_mode_is_on())", self._source())
 
-    def test_the_button_is_hidden_while_the_mode_is_off(self):
-        from gui.window import MainWindow
+    def _main_window(self):
+        """The window needs the whole app's dependencies; skip where they are absent."""
+        try:
+            from gui.window import MainWindow
+        except ImportError as exc:  # pragma: no cover - depends on the installation
+            self.skipTest(f"the window needs {getattr(exc, 'name', 'a dependency')}")
+        return MainWindow
 
+    def test_the_button_is_hidden_while_the_mode_is_off(self):
+        MainWindow = self._main_window()
         self.assertFalse(MainWindow._adult_mode_is_on(object()))
 
     def test_the_button_appears_once_the_mode_is_on(self):
-        from gui.window import MainWindow
-
+        MainWindow = self._main_window()
         adult_mode.activate("correct horse battery", confirm_adult=True)
         self.assertTrue(MainWindow._adult_mode_is_on(object()))
 
