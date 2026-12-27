@@ -589,6 +589,9 @@ function boneByName(name) {
 }
 
 function focus(where) {
+  // The dialog sends "face", "upper" or "full". Anything else used to fall into
+  // the upper-body branch by accident; name the contract instead.
+  where = (where === "face" || where === "full") ? where : "upper";
   const box = contentBox();
   const height = (box.getSize(new THREE.Vector3()).y || 1.8) * (group.scale.y || 1);
   if (where === "full") { frame(); return "full"; }
