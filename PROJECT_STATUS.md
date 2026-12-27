@@ -412,3 +412,17 @@ Date: 22 December 2026
 1. Complete exact-head P164 Ubuntu/Windows tests and compatibility regressions.
 2. Merge P164 only after all required checks pass.
 3. Continue source/test-based interface work; keep owner-device acceptance distinct from CI.
+
+## Correction log — 2026-12-27
+
+- An earlier working note claimed P191-P208 were "empty" (nothing to merge). That was
+  wrong. The claim came from a damaged local clone (a shallow fetch plus a corrupt pack)
+  that made the patch comparison under-count. Verified against the GitHub API and a
+  fresh full clone: `tests/test_p190_task_history_accessibility.py` was the last P19x
+  test on main, and every P191-P208 test file was genuinely absent.
+- P191-P208 are real work and are now on main through the integration merge `db8e1ac`:
+  the interface, accessibility and session line plus the storage, lock and permission
+  line, with the Avatar Studio live hologram and detail sliders preserved.
+- Method rule that follows from it: never judge a branch by a clone that has been
+  shallow-fetched or repacked under memory pressure. Re-clone fully and compare with
+  `git cherry` before reporting that a branch carries no work.
