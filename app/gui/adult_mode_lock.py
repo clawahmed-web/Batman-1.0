@@ -14,6 +14,7 @@ from PyQt6.QtCore import QEvent, QObject, Qt
 from PyQt6.QtWidgets import QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from core import adult_mode
+from core.i18n import t
 
 
 class AdultModeCover(QWidget):
@@ -27,14 +28,14 @@ class AdultModeCover(QWidget):
 
         layout = QVBoxLayout(self)
         layout.addStretch(1)
-        title = QLabel("Adult Fantasy Mode is locked")
+        title = QLabel(t("adult_mode.cover_title"))
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.setAccessibleName("Adult Fantasy Mode locked")
         layout.addWidget(title)
 
         self._password = QLineEdit()
         self._password.setEchoMode(QLineEdit.EchoMode.Password)
-        self._password.setPlaceholderText("Mode password")
+        self._password.setPlaceholderText(t("adult_mode.cover_password"))
         self._password.setAccessibleName("Adult Fantasy Mode password")
         self._password.returnPressed.connect(self.try_unlock)
         layout.addWidget(self._password)
@@ -44,7 +45,7 @@ class AdultModeCover(QWidget):
         self._message.setWordWrap(True)
         layout.addWidget(self._message)
 
-        self._button = QPushButton("Unlock")
+        self._button = QPushButton(t("adult_mode.unlock"))
         self._button.setAccessibleName("Unlock Adult Fantasy Mode")
         self._button.clicked.connect(self.try_unlock)
         layout.addWidget(self._button)

@@ -1,0 +1,21 @@
+{
+  "_comment": "Arabic sentences for the same keys as locales/en.json.",
+  "adult_mode.title": "وضع الخيال للبالغين",
+  "adult_mode.intro_activate": "وضع الخيال للبالغين وضع منفصل واختياري للعب الأدوار الخيالي بين شخصيات بالغة. يظل مغلقًا حتى تؤكد أنك 18 عامًا أو أكبر وتضع كلمة مرور. لا يبدأ من تلقاء نفسه أبدًا.",
+  "adult_mode.intro_unlock": "وضع الخيال للبالغين مقفل. أدخل كلمة مروره للمتابعة. يظل محتواه مخفيًا حتى تفعل ذلك.",
+  "adult_mode.age_confirm": "أؤكد أن عمري 18 عامًا أو أكثر.",
+  "adult_mode.password": "كلمة المرور",
+  "adult_mode.password_repeat": "أعد كتابة كلمة المرور",
+  "adult_mode.activate": "تشغيل الوضع وضبط كلمة المرور",
+  "adult_mode.unlock": "فتح",
+  "adult_mode.cancel": "إلغاء",
+  "adult_mode.key_stored": "حفظت مفتاح الاسترجاع في مكان آمن.",
+  "adult_mode.key_needs_storing": "أكد أنك حفظت مفتاح الاسترجاع أولًا.",
+  "adult_mode.passwords_differ": "كلمتا المرور غير متطابقتين.",
+  "adult_mode.key_continue": "حفظته، تابع",
+  "adult_mode.key_not_stored_title": "مفتاح الاسترجاع غير محفوظ",
+  "adult_mode.key_not_stored_body": "مفتاح الاسترجاع يظهر مرة واحدة فقط. احفظه قبل إغلاق هذه النافذة.",
+  "adult_mode.recovery_key": "احفظ مفتاح الاسترجاع الآن. يظهر مرة واحدة ولا يظهر ثانية.\n\n{key}\n\nيستطيع إعادة تعيين كلمة المرور دون فتح الوضع ودون مسح بياناتك. إذا فقدت كلمة المرور وهذا المفتاح معًا، فالطريق الوحيد للرجوع هو مسح بيانات الوضع.",
+  "adult_mode.cover_title": "وضع الخيال للبالغين مقفل",
+  "adult_mode.cover_password": "كلمة مرور الوضع"
+}

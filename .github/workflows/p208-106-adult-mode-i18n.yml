@@ -1,0 +1,52 @@
+name: BATMAN P208.106 Adult Fantasy Mode sentences
+on:
+  push:
+    branches:
+      - feat/explicit-mode-gate
+    paths:
+      - "app/locales/en.json"
+      - "app/locales/ar.json"
+      - "app/gui/adult_mode_dialog.py"
+      - "app/gui/adult_mode_lock.py"
+      - "tests/test_p208_106_adult_mode_i18n.py"
+      - ".github/workflows/p208-106-adult-mode-i18n.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/locales/en.json"
+      - "app/locales/ar.json"
+      - "app/gui/adult_mode_dialog.py"
+      - "app/gui/adult_mode_lock.py"
+      - "tests/test_p208_106_adult_mode_i18n.py"
+      - ".github/workflows/p208-106-adult-mode-i18n.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adult-mode-sentences:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run the sentence tests three times
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        shell: bash
+        run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s ../tests -p "test_p208_106_adult_mode_i18n.py" -v
+          done
