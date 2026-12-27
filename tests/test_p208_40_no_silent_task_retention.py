@@ -85,8 +85,12 @@ class TaskHistoryStoreNoSilentRetentionTests(unittest.TestCase):
 
     def test_explicit_manual_prune_remains_available(self):
         self.store.record("old-task", "assistant-a", "assistant-b", "completed")
-        with sqlite3.connect(self.db_path) as db:
+        db = sqlite3.connect(self.db_path)
+        try:
             db.execute("UPDATE task_history SET updated_at=1 WHERE task_id='old-task'")
+            db.commit()
+        finally:
+            db.close()
         removed = self.store.prune(retention_days=1)
         self.assertEqual(removed, 1)
         self.assertEqual(self._counts()[0], 0)

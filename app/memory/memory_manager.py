@@ -108,7 +108,9 @@ def _write_memory_file(path: Path, memory: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     try:
-        tmp.write_text(json.dumps(memory, indent=2, ensure_ascii=False), encoding="utf-8")
+        # Write the exact bytes that were accounted for. Text mode translates "\n" to
+        # "\r\n" on Windows, which made the stored file larger than the reserved size.
+        tmp.write_bytes(json.dumps(memory, indent=2, ensure_ascii=False).encode("utf-8"))
         os.replace(tmp, path)
     finally:
         if tmp.exists():

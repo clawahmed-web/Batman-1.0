@@ -1,6 +1,7 @@
 """P208.5: library quota accounting and non-destructive inventory."""
 import json
 import tempfile
+import os
 import unittest
 from pathlib import Path
 
@@ -553,7 +554,10 @@ class StorageQuotaTests(unittest.TestCase):
         entries = self.manager.inventory()
         self.assertEqual(len(entries), 1)
         self.assertTrue(entries[0].symbolic_link)
-        self.assertEqual(entries[0].size_bytes, len(str(target).encode()))
+        # A symbolic link's own size is the target path length on POSIX and 0 on
+        # Windows; either way it must be the link's size, never the target's content.
+        self.assertEqual(entries[0].size_bytes, os.lstat(link).st_size)
+        self.assertNotEqual(entries[0].size_bytes, target.stat().st_size)
         self.assertEqual(self.manager.snapshot().used_bytes, entries[0].size_bytes)
         self.assertEqual(target.read_bytes(), b"x" * 37)
 
