@@ -90,11 +90,11 @@ def _peak_memory_mb() -> float | None:
         return None
 
 
-def measure(backend, item, *, model_id: str, clock=time.monotonic) -> Measurement:
-    """Run one request through a backend and record what it cost."""
+def measure_call(call, item, *, model_id: str, clock=time.monotonic):
+    """Time one call and record it, returning both the measurement and the answer."""
     storage.require_unlocked("measure a run")
     started = clock()
-    result = backend.complete(item)
+    result = call(item)
     finished = clock()
     measurement = Measurement(
         model_id=model_id,
@@ -110,7 +110,12 @@ def measure(backend, item, *, model_id: str, clock=time.monotonic) -> Measuremen
     rows = _read()
     rows.append(asdict(measurement))
     _write(rows)
-    return measurement
+    return measurement, result
+
+
+def measure(backend, item, *, model_id: str, clock=time.monotonic) -> Measurement:
+    """Run one request through a backend and record what it cost."""
+    return measure_call(backend.complete, item, model_id=model_id, clock=clock)[0]
 
 
 def rows() -> list[Measurement]:
