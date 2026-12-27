@@ -6,6 +6,11 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+try:  # PyQt6 is a desktop-only dependency; skip cleanly on headless CI images
+    import PyQt6  # noqa: F401
+except ImportError as exc:  # pragma: no cover
+    raise unittest.SkipTest(f"PyQt6 is required for this module: {exc}")
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
