@@ -426,3 +426,22 @@ Date: 22 December 2026
 - Method rule that follows from it: never judge a branch by a clone that has been
   shallow-fetched or repacked under memory pressure. Re-clone fully and compare with
   `git cherry` before reporting that a branch carries no work.
+
+## Correction log — 2026-12-27 (patch-number reuse)
+
+- `HANDOFF.md` reserves P127-P129 for "camera hand tracking and air gestures": P127
+  opt-in webcam hand landmarks with local processing and a camera-active indicator,
+  P128 a bounded air-gesture vocabulary with debounce and visible feedback, P129
+  per-assistant response profiles over one shared tracker.
+- The P127, P128 and P129 commits that actually landed on main are viseme and
+  speech-state work (`P127: rebase viseme interruption reset`, `P128: rebase late
+  viseme frame guard`, `P129: rebase speech-state viseme cleanup`). No hand-tracking
+  or gesture-classification code exists in `app/`; the MediaPipe usage in
+  `app/core/avatar.py` and `app/core/avatar_mesh.py` builds avatar landmark rings, not
+  hand tracking.
+- So the air-gesture plan was written, its numbers were reused for a different feature,
+  and the gesture work was never implemented or renumbered. Air gestures need their own
+  patch numbers and their own handoff before any claim of progress.
+- Camera support itself is real and separate: `app/core/cameras.py` lists cameras by
+  name, keeps the user's choice, opens the device through both Windows camera APIs and
+  detects whether a camera is actually filming.
