@@ -58,9 +58,14 @@ class TaskHistoryStoreNoSilentRetentionTests(unittest.TestCase):
         self.temp.cleanup()
 
     def _counts(self):
-        with sqlite3.connect(self.db_path) as db:
+        # A plain sqlite3 context manager commits but does not close, which keeps the
+        # file locked on Windows and makes the temporary directory cleanup fail.
+        db = sqlite3.connect(self.db_path)
+        try:
             tasks = db.execute("SELECT COUNT(*) FROM task_history").fetchone()[0]
             shares = db.execute("SELECT COUNT(*) FROM task_result_shares").fetchone()[0]
+        finally:
+            db.close()
         return tasks, shares
 
     def test_task_history_records_are_not_pruned_on_write(self):

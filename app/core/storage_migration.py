@@ -884,7 +884,13 @@ class StorageMigrationService:
         if target == Path(target.anchor):
             raise ValueError("Destination must be a non-root absolute directory")
         target_parent = target.parent
-        if source == target or self._is_within(source, target) or self._is_within(target, source):
+        source_resolved = source.resolve(strict=False)
+        target_resolved = target.resolve(strict=False)
+        if (
+            source_resolved == target_resolved
+            or self._is_within(source_resolved, target_resolved)
+            or self._is_within(target_resolved, source_resolved)
+        ):
             raise StorageMigrationError("Source and destination must be separate, non-overlapping paths")
         for other_field in self._FIELDS.values():
             if other_field == field:
@@ -893,7 +899,15 @@ class StorageMigrationService:
             if other_value is None:
                 continue
             other = Path(other_value).expanduser().resolve(strict=False)
-            if target == other or self._is_within(target, other) or self._is_within(other, target):
+            # Compare resolved forms on both sides: on Windows the raw destination can
+            # carry an 8.3 short name while the configured root resolves to the long
+            # name, which made the overlap check miss and the settings validation fail
+            # later with a different error.
+            if (
+                target_resolved == other
+                or self._is_within(target_resolved, other)
+                or self._is_within(other, target_resolved)
+            ):
                 raise StorageMigrationError("Destination overlaps another managed storage category")
         if settings_override is not None:
             if type(settings_override) is not type(settings):
