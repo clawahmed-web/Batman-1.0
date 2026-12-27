@@ -62,6 +62,7 @@ EXTRA = (
     'app/core/profile_removal_status.py',
     'app/core/profile_storage_roots.py',
     'app/core/adult_mode.py',
+    'app/core/adult_mode_sessions.py',
     'app/core/adult_mode_storage.py',
     'app/gui/adult_mode_dialog.py',
     'app/gui/adult_mode_lock.py',

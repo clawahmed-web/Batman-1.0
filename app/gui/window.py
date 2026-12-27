@@ -4533,6 +4533,10 @@ class MainWindow(QMainWindow):
                 self._assistant_backup_quota_manager = None
 
             if self._assistant_session_registry is None:
+                from core import adult_mode_sessions
+                adult_mode_sessions.assert_separate(storage_settings.conversation_root)
+                if storage_settings.backup_root:
+                    adult_mode_sessions.assert_separate(storage_settings.backup_root)
                 from core.assistant_session_store import AssistantSessionStore
                 session_store = AssistantSessionStore(
                     storage_settings.conversation_root,
