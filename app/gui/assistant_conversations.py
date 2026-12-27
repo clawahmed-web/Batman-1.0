@@ -469,9 +469,7 @@ class AssistantConversationHub(QDialog):
             QMessageBox.StandardButton.No,
         )
         if answer == QMessageBox.StandardButton.Yes:
-            deleted = self._registry.delete(
-                session.session_id, profile_id=session.profile_id
-            )
+            deleted = self._registry.delete(session.session_id, profile_id=session.profile_id)
             if deleted:
                 self._on_delete(session.session_id)
             self.refresh()
