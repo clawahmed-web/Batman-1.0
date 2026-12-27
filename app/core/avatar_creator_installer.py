@@ -18,7 +18,7 @@ from pathlib import Path, PurePosixPath
 
 PACK_VERSION = "avatar-creator-pack-v1"
 UPSTREAM_SHA = "1435345c66da752e0e7a3b6cbae2c09bb1766c98"
-PACK_SHA256 = "05c2ddf57566fb59ccdc72e8d8820615e477857e0a7a4b550414b42232d85f83"
+PACK_SHA256 = "8e1c91932814277feed7f800d5b793b4d6f2e13bd3d27f3eeb89863f8bba06e5"
 RELEASE_BASE_URL = (
     "https://github.com/clawahmed-web/Batman-1.0/releases/download/"
     + PACK_VERSION
