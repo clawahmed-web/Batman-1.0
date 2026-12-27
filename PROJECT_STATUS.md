@@ -1184,3 +1184,43 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - `main.py` action dispatch passes only `{"player": self.ui}`; plugin dispatch passes only `player` and `session_memory=None`. No trusted assistant `profile_id` reaches handlers.
 - Trusted process identity is available from cached `core.runtime_identity.runtime_profile().id`.
 - Therefore P208.87 must propagate runtime-owned profile identity through action and plugin dispatch before P208.88 can connect file read/folder list. Never use model-supplied profile IDs. Independent assistant conversation windows remain text-only and do not inherit desktop tools.
+
+- An earlier working note claimed P191-P208 were "empty" (nothing to merge). That was
+  wrong. The claim came from a damaged local clone (a shallow fetch plus a corrupt pack)
+  that made the patch comparison under-count. Verified against the GitHub API and a
+  fresh full clone: `tests/test_p190_task_history_accessibility.py` was the last P19x
+  test on main, and every P191-P208 test file was genuinely absent.
+- P191-P208 are real work and are now on main through the integration merge `db8e1ac`:
+  the interface, accessibility and session line plus the storage, lock and permission
+  line, with the Avatar Studio live hologram and detail sliders preserved.
+- Method rule that follows from it: never judge a branch by a clone that has been
+  shallow-fetched or repacked under memory pressure. Re-clone fully and compare with
+  `git cherry` before reporting that a branch carries no work.
+
+## Correction log — 2026-12-27 (patch-number reuse)
+
+- `HANDOFF.md` reserves P127-P129 for "camera hand tracking and air gestures": P127
+  opt-in webcam hand landmarks with local processing and a camera-active indicator,
+  P128 a bounded air-gesture vocabulary with debounce and visible feedback, P129
+  per-assistant response profiles over one shared tracker.
+- The P127, P128 and P129 commits that actually landed on main are viseme and
+  speech-state work (`P127: rebase viseme interruption reset`, `P128: rebase late
+  viseme frame guard`, `P129: rebase speech-state viseme cleanup`). No hand-tracking
+  or gesture-classification code exists in `app/`; the MediaPipe usage in
+  `app/core/avatar.py` and `app/core/avatar_mesh.py` builds avatar landmark rings, not
+  hand tracking.
+- So the air-gesture plan was written, its numbers were reused for a different feature,
+  and the gesture work was never implemented or renumbered. Air gestures need their own
+  patch numbers and their own handoff before any claim of progress.
+- Camera support itself is real and separate: `app/core/cameras.py` lists cameras by
+  name, keeps the user's choice, opens the device through both Windows camera APIs and
+  detects whether a camera is actually filming.
+
+## Reference document — owner specification (2026-12-27)
+
+- The owner supplied the full Arabic specification and avatar guide. It is now the
+  reference for progress, not the 208-patch list: `docs/BATMAN-1.0-Specification-AR-2026-12-27.pdf`.
+- Every requirement in it is mapped to the code in `docs/REQUIREMENTS-MATRIX.md`:
+  194 requirement rows — 38 implemented, 82 partial, 64 not started, 10 governance.
+- Where the specification and the patch list disagree, the specification decides. A
+  requirement that exists only in the patch list still counts.
