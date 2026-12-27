@@ -27,8 +27,9 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from argon2.low_level import Type, hash_secret, verify_secret
-from argon2.exceptions import VerificationError, VerifyMismatchError
+# argon2 is imported lazily so that a checkout without the dependency can still
+# import this module: the mode then reports unavailable instead of crashing the
+# whole application at import time.
 
 STATE_OFF = "off"
 STATE_LOCKED = "locked"
@@ -130,9 +131,30 @@ def _audit(event: str) -> None:
         pass
 
 
+def _argon2():
+    try:
+        from argon2.low_level import Type, hash_secret, verify_secret
+        from argon2.exceptions import VerificationError, VerifyMismatchError
+    except ImportError as exc:  # pragma: no cover - depends on the installation
+        raise AdultModeError(
+            "Argon2id is not available in this installation; Adult Fantasy Mode stays off"
+        ) from exc
+    return Type, hash_secret, verify_secret, VerificationError, VerifyMismatchError
+
+
+def available() -> bool:
+    """True when the password hashing dependency is installed."""
+    try:
+        _argon2()
+    except AdultModeError:
+        return False
+    return True
+
+
 def _hash(secret: str) -> str:
     if not isinstance(secret, str) or not secret:
         raise AdultModeError("A password is required")
+    Type, hash_secret, _verify_secret, _verification_error, _mismatch = _argon2()
     # The low-level API returns bytes; the encoded form is what we store, and it
     # carries the parameters, so a later parameter change is visible per hash.
     return hash_secret(
@@ -147,6 +169,7 @@ def _hash(secret: str) -> str:
 
 
 def _matches(stored: str, secret: str) -> bool:
+    Type, _hash_secret, verify_secret, VerificationError, VerifyMismatchError = _argon2()
     try:
         return verify_secret(stored.encode("utf-8"), secret.encode("utf-8"), Type.ID)
     except VerifyMismatchError:

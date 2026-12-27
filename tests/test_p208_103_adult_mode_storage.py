@@ -9,6 +9,7 @@ from unittest.mock import patch
 from core import adult_mode, adult_mode_storage as storage
 
 
+@unittest.skipUnless(adult_mode.available(), "argon2-cffi is not installed")
 class AdultModeStorageTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

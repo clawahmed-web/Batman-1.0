@@ -52,4 +52,4 @@ jobs:
         working-directory: app
         env:
           PYTHONPATH: .
-        run: python -m unittest discover -s ../tests -p "test_p208_100_adult_mode_gate.py" -v -k "plaintext or private or audit"
+        run: python -m unittest discover -s ../tests -p "test_p208_100_adult_mode_gate.py" -v -k plaintext -k private -k audit

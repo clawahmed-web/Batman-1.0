@@ -17,6 +17,7 @@ from core import adult_mode
 from gui.adult_mode_dialog import AdultModeDialog
 
 
+@unittest.skipUnless(adult_mode.available(), "argon2-cffi is not installed")
 class AdultModeDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -10,6 +10,7 @@ from unittest.mock import patch
 from core import adult_mode
 
 
+@unittest.skipUnless(adult_mode.available(), "argon2-cffi is not installed")
 class AdultModeGateTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -80,8 +81,11 @@ class AdultModeGateTests(unittest.TestCase):
     def test_files_are_private(self):
         adult_mode.activate("correct horse battery", confirm_adult=True)
         for name in ("adult_mode.json", "adult_mode_verifier.json", "adult_mode_recovery.json"):
-            mode = stat.S_IMODE((self.root / name).stat().st_mode)
-            self.assertEqual(mode, 0o600, name)
+            self.assertTrue((self.root / name).is_file(), name)
+            # POSIX carries the mode; Windows keeps the profile ACL that the rest of
+            # the application's files already inherit (no 0o600 equivalent there).
+            if os.name != "nt":
+                self.assertEqual(stat.S_IMODE((self.root / name).stat().st_mode), 0o600, name)
 
     def test_verifier_stores_the_argon2_parameters_with_the_hash(self):
         adult_mode.activate("correct horse battery", confirm_adult=True)

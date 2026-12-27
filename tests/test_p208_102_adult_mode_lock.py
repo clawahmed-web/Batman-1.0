@@ -16,6 +16,7 @@ from core import adult_mode
 from gui.adult_mode_lock import AdultModeCover, AdultModeLockGuard
 
 
+@unittest.skipUnless(adult_mode.available(), "argon2-cffi is not installed")
 class AdultModeLockTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
