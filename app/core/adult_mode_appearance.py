@@ -67,6 +67,28 @@ def mode_store(allowed_profiles):
     return AvatarModelStore(root=directory, allowed_profiles=profiles)
 
 
+def profile_store(allowed_profiles):
+    """The mode's own appearance registry; Normal Mode never reads it."""
+    storage.require_unlocked("open the mode's appearance")
+    profiles = tuple(allowed_profiles or ())
+    if not profiles or any(
+        not isinstance(value, str) or not value.startswith(sessions.MODE_PROFILE_PREFIX)
+        for value in profiles
+    ):
+        raise AdultModeAppearanceError(
+            "The mode's appearance belongs to the mode's own profiles only"
+        )
+    directory = root()
+    directory.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(directory, 0o700)
+    except OSError:
+        pass
+    from core.avatar_profiles import AvatarProfileStore
+
+    return AvatarProfileStore(directory, allowed_profiles=profiles, mode_owned=True)
+
+
 def visible(items, key=lambda item: item) -> list:
     """Drop any row that belongs to the mode's appearance folder."""
     return storage.filter_visible(items, key=key)

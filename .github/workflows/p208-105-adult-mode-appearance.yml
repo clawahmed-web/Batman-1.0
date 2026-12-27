@@ -5,6 +5,7 @@ on:
       - feat/explicit-mode-gate
     paths:
       - "app/core/adult_mode_appearance.py"
+      - "app/core/avatar_profiles.py"
       - "tests/test_p208_105_adult_mode_appearance.py"
       - ".github/workflows/p208-105-adult-mode-appearance.yml"
   pull_request:
@@ -12,6 +13,7 @@ on:
       - main
     paths:
       - "app/core/adult_mode_appearance.py"
+      - "app/core/avatar_profiles.py"
       - "tests/test_p208_105_adult_mode_appearance.py"
       - ".github/workflows/p208-105-adult-mode-appearance.yml"
   workflow_dispatch:

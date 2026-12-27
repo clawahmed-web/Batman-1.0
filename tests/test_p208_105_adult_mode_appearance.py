@@ -65,6 +65,29 @@ class AdultModeAppearanceTests(unittest.TestCase):
         with self.assertRaises(appearance.AdultModeAppearanceError):
             appearance.mode_store(())
 
+    def test_a_normal_appearance_store_cannot_write_inside_the_mode_root(self):
+        with self.assertRaises(appearance.AdultModeAppearanceError):
+            from core.avatar_profiles import AvatarProfileStore
+
+            AvatarProfileStore(storage.root(), allowed_profiles=("jarvis",))
+
+    def test_a_normal_appearance_store_elsewhere_is_allowed(self):
+        from core.avatar_profiles import AvatarProfileStore
+
+        store = AvatarProfileStore(self.normal, allowed_profiles=("jarvis",))
+        self.assertFalse(storage.is_explicit_path(store.path_for("jarvis")))
+
+    def test_the_mode_owns_its_own_appearance_registry(self):
+        adult_mode.activate("correct horse battery", confirm_adult=True)
+        store = appearance.profile_store(("explicit-jarvis",))
+        self.assertTrue(storage.is_explicit_path(store.path_for("explicit-jarvis")))
+        with self.assertRaises(ValueError):
+            store.path_for("jarvis")
+
+    def test_the_mode_registry_needs_the_mode_unlocked(self):
+        with self.assertRaises(storage.AdultModeStorageError):
+            appearance.profile_store(("explicit-jarvis",))
+
     def test_normal_lists_drop_mode_rows(self):
         rows = [{"path": self.normal / "jarvis.vrm"}, {"path": appearance.root() / "jarvis.vrm"}]
         visible = appearance.visible(rows, key=lambda row: row["path"])
