@@ -54,5 +54,20 @@
   "adult_mode.models_none": "There is no model registered yet.",
   "adult_mode.models_need_file": "Point at the model file on this machine first.",
   "adult_mode.models_refused": "Not used",
-  "adult_mode.models_agreed": "Agreed. This model can run now."
+  "adult_mode.models_agreed": "Agreed. This model can run now.",
+  "adult_mode.world_title": "Adult Fantasy Mode world builder",
+  "adult_mode.world_locked": "Adult Fantasy Mode is locked. Unlock it to build a world.",
+  "adult_mode.world_existing": "Worlds",
+  "adult_mode.world_id": "Short id",
+  "adult_mode.world_name": "Name",
+  "adult_mode.world_locations": "Places (one per line)",
+  "adult_mode.world_factions": "Factions (one per line)",
+  "adult_mode.world_laws": "Laws (one per line)",
+  "adult_mode.world_timeline": "Timeline",
+  "adult_mode.world_timeline_hint": "One per line: when | what happened",
+  "adult_mode.world_save": "Save the world",
+  "adult_mode.world_archive": "Archive this world",
+  "adult_mode.world_saved": "Saved.",
+  "adult_mode.world_archived": "Archived. The record is kept.",
+  "adult_mode.world_refused": "Not saved"
 }
