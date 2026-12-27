@@ -1,0 +1,53 @@
+name: BATMAN P208.13 interrupted storage migration recovery
+
+on:
+  push:
+    branches:
+      - qa/p208-13-migration-recovery-journal
+    paths:
+      - "app/core/storage_migration.py"
+      - "app/gui/storage_settings_dialog.py"
+      - "tests/test_p208_13_migration_recovery_journal.py"
+      - ".github/workflows/p208-13-migration-recovery-journal.yml"
+  pull_request:
+    branches:
+      - qa/p208-12-storage-migration-runtime
+    paths:
+      - "app/core/storage_migration.py"
+      - "app/gui/storage_settings_dialog.py"
+      - "tests/test_p208_13_migration_recovery_journal.py"
+      - ".github/workflows/p208-13-migration-recovery-journal.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  migration-recovery:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run migration recovery and predecessor regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_13_migration_recovery_journal.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_12_storage_migration_runtime.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_11_profile_task_disposition.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_11_profile_runtime_cleanup.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_11_profile_removal_ui.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_10_profile_lifecycle.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_9_archive_delete_management.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_8_export_collision_safety.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_7_storage_review_export.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_6_storage_item_transfer.py"
+          done

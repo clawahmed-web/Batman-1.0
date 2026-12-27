@@ -20,8 +20,6 @@ on:
       - "tests/test_p127_viseme_interruption_reset.py"
       - ".github/workflows/batman-p145-supervisor-cancellation.yml"
       - "handoff/P145.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p145-supervisor-cancellation-boundary"]
 permissions:

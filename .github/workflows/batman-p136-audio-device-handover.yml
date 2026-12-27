@@ -11,8 +11,6 @@ on:
       - "tests/test_p127_viseme_interruption_reset.py"
       - ".github/workflows/batman-p136-audio-device-handover.yml"
       - "handoff/P136.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p136-audio-device-handover"]
 permissions:

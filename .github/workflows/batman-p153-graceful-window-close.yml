@@ -17,8 +17,6 @@ on:
       - "tests/test_p148_safe_runtime_restart.py"
       - ".github/workflows/batman-p153-graceful-window-close.yml"
       - "handoff/P153.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p153-graceful-window-close"]
 permissions:

@@ -1,0 +1,49 @@
+name: BATMAN P208.4 transactional profile deletion
+on:
+  pull_request:
+    paths:
+      - "app/core/assistant_session_store.py"
+      - "tests/test_p208_3_session_backup_recovery.py"
+      - ".github/workflows/batman-p208-4-transactional-profile-delete.yml"
+  push:
+    branches: ["qa/p208-4-transactional-profile-delete-v2"]
+permissions:
+  contents: read
+jobs:
+  transactional-profile-delete:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run persistence and deletion regressions three times
+        shell: bash
+        run: |
+          set -e
+          test_files=(
+            test_assistant_sessions.py
+            test_assistant_session_store.py
+            test_p208_2_automatic_persistence.py
+            test_p208_3_session_backup_recovery.py
+            test_assistant_conversations.py
+            test_p202_conversation_ui.py
+            test_p203_session_search_rename.py
+            test_p204_pinned_conversations.py
+            test_p205_conversation_export.py
+            test_p206_session_capacity.py
+            test_p207_clear_history.py
+          )
+          for attempt in 1 2 3; do
+            for test_file in "${test_files[@]}"; do
+              PYTHONPATH=app python -m unittest discover -s tests -p "$test_file"
+            done
+          done

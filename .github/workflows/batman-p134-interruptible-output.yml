@@ -6,8 +6,6 @@ on:
       - "app/core/playback_output.py"
       - "tests/test_p134_interruptible_output.py"
       - "tests/test_p133_viseme_interrupt_epoch.py"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
       - "handoff/P134.md"
       - ".github/workflows/batman-p134-interruptible-output.yml"
   push:

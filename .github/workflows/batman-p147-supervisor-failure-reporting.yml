@@ -22,8 +22,6 @@ on:
       - "tests/test_p127_viseme_interruption_reset.py"
       - ".github/workflows/batman-p147-supervisor-failure-reporting.yml"
       - "handoff/P147.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p147-supervisor-failure-reporting"]
 permissions:

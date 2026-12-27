@@ -26,8 +26,6 @@ on:
       - "tests/test_p127_viseme_interruption_reset.py"
       - ".github/workflows/batman-p151-shutdown-coordinator.yml"
       - "handoff/P151.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p151-testable-shutdown-coordinator"]
 permissions:

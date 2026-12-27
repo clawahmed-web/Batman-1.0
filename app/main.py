@@ -54,9 +54,8 @@ from google import genai
 from google.genai import types
 from ui import JarvisUI
 from memory.memory_manager import (
-    load_memory, update_memory, format_memory_for_prompt,
-    save_session_summary, pop_last_session,
-    search_memory, set_trim_notifier,
+    MemoryWriteRejected, load_memory, update_memory, format_memory_for_prompt,
+    save_session_summary, pop_last_session, search_memory,
 )
 
 # The file-backed tools (open_app, web_search, browser_control, …) are no longer
@@ -92,6 +91,9 @@ from core.plugin_loader        import discover_plugins
 from core                      import undo as undo_stack
 from core                      import confirm as confirm_gate
 from core                      import permissions as permission_gate
+from core                      import resource_permission_requests as resource_permission_gate
+import atexit as _atexit
+_atexit.register(resource_permission_gate.unbind)
 from core                      import audio_devices
 from core.action_loader        import discover_actions
 from core.echo                 import EchoGuard
@@ -121,6 +123,12 @@ PROMPT_PATH     = BASE_DIR / "core" / "prompt.txt"
 # stepped over and the assistant keeps talking instead of failing to start.
 LIVE_MODEL          = "models/gemini-3.1-flash-live-preview"
 CHANNELS            = 1
+def _trusted_profile_id():
+    """Read only the immutable assistant identity selected for this process."""
+    from core.runtime_identity import runtime_profile_id
+    return runtime_profile_id()
+
+
 SEND_SAMPLE_RATE    = 16000 
 RECEIVE_SAMPLE_RATE = 24000
 CHUNK_SIZE          = 1024
@@ -938,13 +946,15 @@ class JarvisLive:
         from core import outcome
         parameters = parameters or {}
         try:
+            profile_id = _trusted_profile_id()
             if self._action_registry.has(name):
                 return self._action_registry.run(name, parameters,
-                                                 {"player": self.ui})
+                                                 {"player": self.ui, "profile_id": profile_id})
             if self._plugin_registry.has(name):
                 return self._plugin_registry.run(name, parameters,
                                                  player=self.ui,
-                                                 session_memory=None)
+                                                 session_memory=None,
+                                                 profile_id=profile_id)
         except Exception as e:
             return outcome.failed(name, f"the tool raised an error: {e}")
         return outcome.failed(name, "no tool with this name is available")
@@ -1758,7 +1768,21 @@ class JarvisLive:
             key      = args.get("key", "")
             value    = args.get("value", "")
             if key and value:
-                update_memory({category: {key: {"value": value}}})
+                try:
+                    update_memory({category: {key: {"value": value}}})
+                except MemoryWriteRejected as exc:
+                    message = str(exc)
+                    print(f"[Memory] Save refused: {message}")
+                    try:
+                        self.ui.write_log(message)
+                    except Exception:
+                        pass
+                    if not self.ui.muted:
+                        self.ui.set_state("LISTENING")
+                    return types.FunctionResponse(
+                        id=fc.id, name=name,
+                        response={"result": "not_saved", "reason": message, "silent": True}
+                    )
                 print(f"[Memory] 💾 save_memory: {category}/{key} = {value}")
             if not self.ui.muted:
                 self.ui.set_state("LISTENING")
@@ -1869,7 +1893,8 @@ class JarvisLive:
                     args["folder"] = self.ui.current_file
                     args["mode"] = "improve"
                 _ctx = {"player": self.ui, "speak": self.speak,
-                        "response": None, "session_memory": None}
+                        "response": None, "session_memory": None,
+                        "profile_id": _trusted_profile_id()}
                 r = await loop.run_in_executor(None, lambda: self._action_registry.run(name, args, _ctx))
                 result = r or "Done."
                 # web_search: mirror results to the on-screen content panel
@@ -1888,7 +1913,8 @@ class JarvisLive:
                 if self._plugin_registry.has(name):
                     r = await loop.run_in_executor(
                         None,
-                        lambda: self._plugin_registry.run(name, args, player=self.ui, session_memory=None)
+                        lambda: self._plugin_registry.run(name, args, player=self.ui, session_memory=None,
+                                                          profile_id=_trusted_profile_id())
                     )
                     result = r or "Done."
                 else:
@@ -2643,10 +2669,10 @@ class JarvisLive:
 
     async def _save_session_summary(self) -> None:
         """Summarise the current session in 1-2 sentences and save to long_term.json."""
-        log = self._session_log
+        log = list(self._session_log)
         if len(log) < 3:          # need at least one exchange to be worth saving
             return
-        self._session_log = []    # reset immediately so the next session starts clean
+        self._session_log = []    # isolate this snapshot while the summary is written
 
         memory = load_memory()
         lang_entry = memory.get("identity", {}).get("language", {})
@@ -2666,7 +2692,18 @@ class JarvisLive:
             )
             if summary:
                 save_session_summary(summary, lang)
+            else:
+                self._session_log = log + self._session_log
+        except MemoryWriteRejected as e:
+            self._session_log = log + self._session_log
+            message = f"Session summary was not saved: {e}"
+            print(f"[Memory] ⚠️ {message}")
+            try:
+                self.ui.write_log(message)
+            except Exception:
+                pass
         except Exception as e:
+            self._session_log = log + self._session_log
             print(f"[Memory] ⚠️ Session summary failed: {e}")
 
     # ── System monitor ──────────────────────────────────────────────────────────
@@ -2978,8 +3015,11 @@ class JarvisLive:
             hide = self.ui.hide_permission,
             log  = self.ui.write_log,
         )
-        set_trim_notifier(self.ui.write_log)
-
+        resource_permission_gate.bind(
+            show = self.ui.show_resource_permission,
+            hide = self.ui.hide_resource_permission,
+            log  = self.ui.write_log,
+        )
         # Tell the device picker the exact rates the streams open at, from the
         # constants that actually open them — so it can never list a device that
         # cannot be opened at them.

@@ -46,10 +46,12 @@ class TaskHistoryStoreTests(unittest.TestCase):
         self.assertEqual([r.task_id for r in self.store.list_records()], ["active"])
 
     def test_clear_and_bounded_history(self):
+        # max_records bounds a query page, not persistence: retention is explicit now
+        # (prune / clear) so a completed task is never dropped behind the user's back.
         for index in range(5):
             self.store.record(f"t{index}", "jarvis", "edith", "completed")
         self.assertLessEqual(len(self.store.list_records()), 3)
-        self.assertEqual(self.store.clear(), 3)
+        self.assertEqual(self.store.clear(), 5)
         self.assertEqual(self.store.list_records(), ())
 
     def test_status_upsert_without_batch_does_not_erase_existing_batch(self):

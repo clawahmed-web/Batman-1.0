@@ -1,14 +1,11 @@
 """Per-assistant VRM model storage with strict GLB/VRM validation."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
-import shutil
 import struct
 import tempfile
-from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -136,47 +133,40 @@ class AvatarModelStore:
         }
 
     def save(self, profile_id: str, data: bytes) -> dict:
-        profile_dir = self.profile_dir(profile_id)
-        details = self.validate_vrm(data)
-        digest = hashlib.sha256(data).hexdigest()
-        metadata = {
-            "profile_id": profile_id,
-            "file_name": "avatar.vrm",
-            "size_bytes": len(data),
-            "sha256": digest,
-            "imported_at": datetime.now(timezone.utc).isoformat(),
-            **details,
-        }
-        self.root.mkdir(parents=True, exist_ok=True)
-        stage = Path(tempfile.mkdtemp(prefix=f".{profile_id}-", dir=self.root))
-        backup = self.root / f".{profile_id}.backup"
+        """Compatibility API that always retains an existing model as a backup.
+
+        New UI code should call import_vrm_model() directly so replacement can
+        be confirmed explicitly. Legacy callers remain non-destructive: they
+        may replace a valid model, but the previous bytes are never discarded.
+        """
+        self.profile_dir(profile_id)  # validate the assistant before creating a temp file
+        self.validate_vrm(data)
+        current = self.profile_dir(profile_id)
+        replace_existing = current.exists() or current.is_symlink()
+        source_path = None
         try:
-            (stage / "avatar.vrm").write_bytes(data)
-            (stage / "metadata.json").write_text(
-                json.dumps(metadata, ensure_ascii=False, sort_keys=True),
-                encoding="utf-8",
+            with tempfile.NamedTemporaryFile(
+                prefix="batman-vrm-compat-", suffix=".vrm", delete=False
+            ) as stream:
+                source_path = Path(stream.name)
+                stream.write(bytes(data))
+                stream.flush()
+                os.fsync(stream.fileno())
+            from .avatar_model_restore import import_vrm_model
+
+            import_vrm_model(
+                source_path,
+                profile_id,
+                avatar_store=self,
+                replace_existing=replace_existing,
             )
-            if backup.is_symlink() or backup.is_file():
-                backup.unlink()
-            elif backup.exists():
-                shutil.rmtree(backup)
-            had_profile = profile_dir.exists() or profile_dir.is_symlink()
-            if had_profile:
-                os.replace(profile_dir, backup)
-            try:
-                os.replace(stage, profile_dir)
-            except Exception:
-                if had_profile and backup.exists() and not profile_dir.exists():
-                    os.replace(backup, profile_dir)
-                raise
-            if backup.is_symlink() or backup.is_file():
-                backup.unlink()
-            elif backup.exists():
-                shutil.rmtree(backup)
+            metadata = self.metadata(profile_id)
+            if metadata is None:
+                raise RuntimeError("Imported avatar metadata could not be verified")
+            return metadata
         finally:
-            if stage.exists():
-                shutil.rmtree(stage, ignore_errors=True)
-        return metadata
+            if source_path is not None:
+                source_path.unlink(missing_ok=True)
 
     def load(self, profile_id: str) -> bytes | None:
         path = self.path_for(profile_id)
@@ -198,15 +188,15 @@ class AvatarModelStore:
         return value
 
     def delete(self, profile_id: str) -> bool:
+        """Compatibility API: archive the model instead of permanently deleting it."""
         profile_dir = self.profile_dir(profile_id)
-        existed = profile_dir.exists() or profile_dir.is_symlink()
-        if existed:
-            if profile_dir.is_symlink() or profile_dir.is_file():
-                profile_dir.unlink()
-            else:
-                shutil.rmtree(profile_dir)
-        self.set_hud_enabled(profile_id, False)
-        return existed
+        if not (profile_dir.exists() or profile_dir.is_symlink()):
+            self.set_hud_enabled(profile_id, False)
+            return False
+        from .avatar_model_restore import archive_avatar_model
+
+        archive_avatar_model(profile_id, avatar_store=self)
+        return True
 
 
     @property

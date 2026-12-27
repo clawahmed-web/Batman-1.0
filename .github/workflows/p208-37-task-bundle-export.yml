@@ -1,0 +1,35 @@
+name: P208.37 Verified task bundle export
+
+on:
+  pull_request:
+    paths:
+      - "app/core/task_bundle_review.py"
+      - "app/core/task_bundle_export.py"
+      - "tests/test_p208_36_task_bundle_inventory.py"
+      - "tests/test_p208_37_task_bundle_export.py"
+      - ".github/workflows/p208-37-task-bundle-export.yml"
+  push:
+    paths:
+      - "app/core/task_bundle_review.py"
+      - "app/core/task_bundle_export.py"
+      - "tests/test_p208_36_task_bundle_inventory.py"
+      - "tests/test_p208_37_task_bundle_export.py"
+      - ".github/workflows/p208-37-task-bundle-export.yml"
+
+jobs:
+  task-bundle-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile application and tests
+        run: python -m compileall -q app/core tests
+      - name: Run task bundle inventory and export regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest discover -s ../tests -p 'test_p208_37_task_bundle_export.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_36_task_bundle_inventory.py' -v

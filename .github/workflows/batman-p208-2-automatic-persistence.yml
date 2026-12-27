@@ -1,0 +1,37 @@
+name: BATMAN P208.2 automatic conversation persistence
+on:
+  pull_request:
+    paths:
+      - "app/core/assistant_sessions.py"
+      - "app/core/assistant_session_store.py"
+      - "app/gui/window.py"
+      - "app/gui/assistant_conversations.py"
+      - "tests/test_p208_2_automatic_persistence.py"
+      - ".github/workflows/batman-p208-2-automatic-persistence.yml"
+  push:
+    branches: ["qa/p208-2-automatic-session-persistence"]
+permissions:
+  contents: read
+jobs:
+  automatic-session-persistence:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run persistence, session and conversation regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            PYTHONPATH=app python -m unittest tests.test_assistant_sessions tests.test_assistant_session_store tests.test_p208_2_automatic_persistence tests.test_assistant_conversations tests.test_p202_conversation_ui tests.test_p203_session_search_rename tests.test_p204_pinned_conversations tests.test_p205_conversation_export tests.test_p206_session_capacity tests.test_p207_clear_history
+          done

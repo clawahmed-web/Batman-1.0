@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core.assistant_profiles import initialize_profiles
-from core.agent_task_board import AgentTaskBoard
+from core.agent_task_board import AgentTaskBoard, TaskSnapshot
 from core.task_history_store import TaskHistoryStore
 from gui.theme import C
 from gui.style import hud_font
@@ -24,6 +24,10 @@ class AgentTaskPanel(QDialog):
         self.setModal(False)
         self._history_store = TaskHistoryStore()
         self._board = AgentTaskBoard(runtime, sender_profile_id, self._history_store)
+        self._history_page = 0
+        self._history_page_size = 100
+        self._share_page = 0
+        self._share_page_size = 100
         root = QVBoxLayout(self)
         title = QLabel("ASSISTANT DELEGATION")
         title.setFont(hud_font(12))
@@ -99,7 +103,7 @@ class AgentTaskPanel(QDialog):
         self.history_search = QLineEdit()
         self.history_search.setPlaceholderText("SEARCH TASK ID, ASSISTANT OR BATCH")
         self.history_search.setObjectName("agentTaskHistorySearch")
-        self.history_search.textChanged.connect(self.refresh)
+        self.history_search.textChanged.connect(self._history_filter_changed)
         history_filters.addWidget(self.history_search, 1)
         self.history_status = QComboBox()
         self.history_status.setObjectName("agentTaskHistoryStatus")
@@ -109,7 +113,7 @@ class AgentTaskPanel(QDialog):
             "failed", "denied", "cancelled", "interrupted", "resubmitted",
         ):
             self.history_status.addItem(status.upper(), status)
-        self.history_status.currentIndexChanged.connect(self.refresh)
+        self.history_status.currentIndexChanged.connect(self._history_filter_changed)
         history_filters.addWidget(self.history_status)
         self.export_history_button = QPushButton("EXPORT HISTORY")
         self.export_history_button.clicked.connect(self._export_history)
@@ -122,6 +126,19 @@ class AgentTaskPanel(QDialog):
         self.delete_record_button.clicked.connect(self._delete_selected_record)
         history_filters.addWidget(self.delete_record_button)
         root.addLayout(history_filters)
+        history_paging = QHBoxLayout()
+        self.history_previous = QPushButton("← NEWER")
+        self.history_previous.setObjectName("agentTaskHistoryPrevious")
+        self.history_previous.clicked.connect(self._previous_history_page)
+        history_paging.addWidget(self.history_previous)
+        self.history_page_label = QLabel("HISTORY PAGE 1")
+        self.history_page_label.setObjectName("agentTaskHistoryPageLabel")
+        history_paging.addWidget(self.history_page_label, 1)
+        self.history_next = QPushButton("OLDER →")
+        self.history_next.setObjectName("agentTaskHistoryNext")
+        self.history_next.clicked.connect(self._next_history_page)
+        history_paging.addWidget(self.history_next)
+        root.addLayout(history_paging)
         root.addWidget(QLabel("BATCH OVERVIEW · SELECT A GROUP TO FILTER ITS RECIPIENT TASKS"))
         self.batch_overview = QListWidget()
         self.batch_overview.setObjectName("agentTaskBatchOverview")
@@ -131,14 +148,33 @@ class AgentTaskPanel(QDialog):
         self.tasks = QListWidget()
         self.tasks.setObjectName("agentTaskResults")
         root.addWidget(self.tasks, 1)
-        root.addWidget(QLabel("RESULT-SHARING AUDIT · METADATA ONLY"))
+        share_heading = QHBoxLayout()
+        share_heading.addWidget(QLabel("RESULT-SHARING AUDIT · METADATA ONLY"), 1)
+        self.export_share_audit_button = QPushButton("EXPORT SHARE AUDIT")
+        self.export_share_audit_button.setObjectName("agentTaskExportShareAudit")
+        self.export_share_audit_button.clicked.connect(self._export_share_audit)
+        share_heading.addWidget(self.export_share_audit_button)
+        root.addLayout(share_heading)
         self.share_audit = QListWidget()
         self.share_audit.setObjectName("agentTaskShareAudit")
         self.share_audit.setMaximumHeight(88)
+        share_paging = QHBoxLayout()
+        self.share_previous = QPushButton("← NEWER SHARES")
+        self.share_previous.setObjectName("agentTaskSharePrevious")
+        self.share_previous.clicked.connect(self._previous_share_page)
+        share_paging.addWidget(self.share_previous)
+        self.share_page_label = QLabel("SHARE AUDIT PAGE 1")
+        self.share_page_label.setObjectName("agentTaskSharePageLabel")
+        share_paging.addWidget(self.share_page_label, 1)
+        self.share_next = QPushButton("OLDER SHARES →")
+        self.share_next.setObjectName("agentTaskShareNext")
+        self.share_next.clicked.connect(self._next_share_page)
+        share_paging.addWidget(self.share_next)
+        root.addWidget(self.share_audit)
+        root.addLayout(share_paging)
         self.revoke_share_button = QPushButton("REVOKE PENDING SHARE")
         self.revoke_share_button.setObjectName("agentTaskRevokeShare")
         self.revoke_share_button.clicked.connect(self._revoke_selected_share)
-        root.addWidget(self.share_audit)
         root.addWidget(self.revoke_share_button)
         self._apply_accessibility_metadata()
         self._timer = QTimer(self)
@@ -150,6 +186,19 @@ class AgentTaskPanel(QDialog):
 
     def _apply_accessibility_metadata(self):
         """Give every interactive task-panel control a stable spoken label."""
+        # Older test/extension panel doubles may not yet expose pagination controls.
+        for name, label, description in (
+            ("history_previous", "Show newer task history page", "Move to the preceding page of persisted task metadata."),
+            ("history_next", "Show older task history page", "Move to the next page of persisted task metadata."),
+            ("history_page_label", "Task history page position", "Shows the current page and total matching persisted task records."),
+            ("share_previous", "Show newer result-share audit page", "Move to the preceding page of result-share metadata."),
+            ("share_next", "Show older result-share audit page", "Move to the next page of result-share metadata."),
+            ("share_page_label", "Result-share audit page position", "Shows the current result-share audit page and total records."),
+        ):
+            widget = getattr(self, name, None)
+            if widget is not None:
+                widget.setAccessibleName(label)
+                widget.setAccessibleDescription(description)
         controls = (
             (self.recipient, "Task recipients",
              "Select one or more assistants. Each recipient receives a separate approval request."),
@@ -187,12 +236,15 @@ class AgentTaskPanel(QDialog):
              "Select a batch to filter the task list to its recipients."),
             (self.tasks, "Task results and history",
              "Select a task to inspect its status or use an available task action."),
+            (getattr(self, "export_share_audit_button", None), "Export result-share audit metadata", "Export every result-share audit record owned by this assistant as JSON or CSV."),
             (self.share_audit, "Result sharing audit",
              "Review metadata for result-sharing requests."),
             (self.revoke_share_button, "Revoke pending result share",
              "Withdraw the selected pending result-share request after confirmation."),
         )
         for widget, name, description in controls:
+            if widget is None:
+                continue
             widget.setAccessibleName(name)
             widget.setAccessibleDescription(description)
 
@@ -396,6 +448,16 @@ class AgentTaskPanel(QDialog):
 
     def _prune_history(self):
         days = int(self.retention_days.currentData())
+        answer = QMessageBox.question(
+            self,
+            "Apply task-history retention?",
+            f"Delete terminal task metadata older than {days} days for this assistant? "
+            "This is a manual bulk deletion and cannot be undone. Export the history first if you need a copy.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
         removed = self._board.prune_history(retention_days=days)
         self.status_label.setText(f"RETENTION APPLIED · {removed} old records removed")
         self.refresh()
@@ -425,17 +487,42 @@ class AgentTaskPanel(QDialog):
         if not path.lower().endswith((".csv", ".json")):
             path += "." + export_format
         try:
-            payload = self._board.export_history(
+            exported = self._board.write_history_export(
+                path,
                 format=export_format,
                 query=self.history_search.text().strip(),
                 status=selected_filter,
             )
-            from pathlib import Path
-            Path(path).write_text(payload, encoding="utf-8", newline="")
         except Exception as exc:
             self.status_label.setText(f"EXPORT FAILED · {exc}")
             return
-        self.status_label.setText(f"METADATA EXPORTED · {Path(path).name}")
+        from pathlib import Path
+        self.status_label.setText(
+            f"METADATA EXPORTED · {exported} RECORDS · {Path(path).name}"
+        )
+
+    def _export_share_audit(self):
+        path, _selected = QFileDialog.getSaveFileName(
+            self, "Export result-sharing audit metadata",
+            "batman-result-share-audit.json",
+            "JSON metadata (*.json);;CSV metadata (*.csv)",
+        )
+        if not path:
+            return
+        export_format = "csv" if path.lower().endswith(".csv") else "json"
+        if not path.lower().endswith((".csv", ".json")):
+            path += "." + export_format
+        try:
+            exported = self._board.write_result_share_export(
+                path, format=export_format,
+            )
+        except Exception as exc:
+            self.status_label.setText(f"SHARE AUDIT EXPORT FAILED · {exc}")
+            return
+        from pathlib import Path
+        self.status_label.setText(
+            f"SHARE AUDIT EXPORTED · {exported} RECORDS · {Path(path).name}"
+        )
 
     def _delete_selected_record(self):
         task_id = self._selected_task_id()
@@ -535,6 +622,26 @@ class AgentTaskPanel(QDialog):
             if queued_count else "No queued requests are visible in task history. Activate to check the live queue; active approvals are not affected."
         )
 
+    def _history_filter_changed(self, *_args):
+        self._history_page = 0
+        self.refresh()
+
+    def _previous_history_page(self):
+        self._history_page = max(0, self._history_page - 1)
+        self.refresh()
+
+    def _next_history_page(self):
+        self._history_page += 1
+        self.refresh()
+
+    def _previous_share_page(self):
+        self._share_page = max(0, self._share_page - 1)
+        self.refresh()
+
+    def _next_share_page(self):
+        self._share_page += 1
+        self.refresh()
+
     def refresh(self):
         selected_task_id = self._selected_task_id()
         selected_share_id = (
@@ -545,7 +652,6 @@ class AgentTaskPanel(QDialog):
             self.batch_overview.currentItem().data(Qt.ItemDataRole.UserRole)
             if self.batch_overview.currentItem() is not None else None
         )
-        self._board.cleanup_stale()
         all_snapshots = self._board.snapshots()
         self.batch_overview.clear()
         groups = {}
@@ -571,31 +677,52 @@ class AgentTaskPanel(QDialog):
             self.batch_overview.addItem(group_item)
             if batch_id == selected_batch_id:
                 self.batch_overview.setCurrentItem(group_item)
-        query = self.history_search.text().strip().casefold()
+        query = self.history_search.text().strip()
         status = self.history_status.currentData()
-        snapshots = tuple(
-            item for item in all_snapshots
-            if (status == "all" or item.status == status)
-            and (not query or query in item.task_id.casefold()
-                 or query in item.recipient.casefold()
-                 or query in item.status.casefold()
-                 or (item.batch_id is not None and query in item.batch_id.casefold()))
+        total_records = self._board.count_history(query, status=status)
+        page_count = max(1, (total_records + self._history_page_size - 1) // self._history_page_size)
+        self._history_page = min(self._history_page, page_count - 1)
+        offset = self._history_page * self._history_page_size
+        page_records = self._board.search_history(
+            query, status=status, limit=self._history_page_size, offset=offset,
         )
+        snapshot_by_id = {item.task_id: item for item in all_snapshots}
+        live_ticket_order = {
+            item.task_id: index for index, item in enumerate(all_snapshots)
+        }
+        # Preserve the live approval FIFO within the visible page. The SQL
+        # order still determines page membership and stable history boundaries.
+        page_records = tuple(sorted(
+            page_records,
+            key=lambda record: (
+                (0, live_ticket_order[record.task_id])
+                if record.task_id in live_ticket_order
+                else (1, -record.created_at, record.task_id)
+            ),
+        ))
         self.tasks.clear()
-        for item in snapshots:
+        for record in page_records:
+            live = snapshot_by_id.get(record.task_id)
+            item = TaskSnapshot(
+                task_id=record.task_id,
+                recipient=record.recipient_profile,
+                status=record.status,
+                result=live.result if live is not None else "",
+                batch_id=record.batch_id,
+                approval_state=live.approval_state if live is not None else "",
+            )
             batch_label = f"BATCH {item.batch_id[:8]} · " if item.batch_id else ""
             line = f"{batch_label}{item.recipient.upper()} · {item.status.upper()} · {item.task_id[:8]}"
             if item.approval_state == "active":
                 line += " · APPROVAL SHOWN"
             elif item.approval_state == "queued":
                 line += " · QUEUED FOR APPROVAL"
-            if item.status == "interrupted":
-                line += f"\nOriginal task text not saved · enter replacement text above"
+            if item.status == 'interrupted':
+                line += "\nOriginal task text not saved · enter replacement text above"
             if item.result:
                 line += f"\n{item.result}"
             row = QListWidgetItem(line)
             row.setData(Qt.ItemDataRole.UserRole, item.task_id)
-            approval = item.approval_state or "not applicable"
             batch_context = f", batch {item.batch_id[:8]}" if item.batch_id else ""
             result_context = " A result is available." if item.result else ""
             interrupted_context = (
@@ -605,12 +732,35 @@ class AgentTaskPanel(QDialog):
             self._set_item_accessibility(
                 row,
                 f"{item.recipient.upper()} task {item.task_id[:8]} — {item.status.upper()}",
-                f"Assistant: {item.recipient}. Status: {item.status}. Approval: {approval}{batch_context}.{result_context}{interrupted_context} Task and result contents are intentionally omitted from accessibility metadata.",
+                f"Assistant: {item.recipient}. Status: {item.status}. Approval: {item.approval_state or 'not applicable'}{batch_context}.{result_context}{interrupted_context} Task and result contents are intentionally omitted from accessibility metadata.",
             )
             self.tasks.addItem(row)
             if item.task_id == selected_task_id:
                 self.tasks.setCurrentItem(row)
-        share_events = self._board.result_share_events()
+        first = offset + 1 if total_records else 0
+        last = min(offset + len(page_records), total_records)
+        self.history_page_label.setText(
+            f"HISTORY {first}–{last} OF {total_records} · PAGE {self._history_page + 1}/{page_count}"
+        )
+        self.history_previous.setEnabled(self._history_page > 0)
+        self.history_next.setEnabled(self._history_page + 1 < page_count)
+        total_shares = self._board.count_result_share_events()
+        share_page_count = max(
+            1, (total_shares + self._share_page_size - 1) // self._share_page_size
+        )
+        self._share_page = min(self._share_page, share_page_count - 1)
+        share_offset = self._share_page * self._share_page_size
+        share_events = self._board.result_share_events(
+            limit=self._share_page_size, offset=share_offset,
+        )
+        share_first = share_offset + 1 if total_shares else 0
+        share_last = min(share_offset + len(share_events), total_shares)
+        self.share_page_label.setText(
+            f"SHARES {share_first}–{share_last} OF {total_shares} · "
+            f"PAGE {self._share_page + 1}/{share_page_count}"
+        )
+        self.share_previous.setEnabled(self._share_page > 0)
+        self.share_next.setEnabled(self._share_page + 1 < share_page_count)
         self.share_audit.clear()
         for event in share_events:
             audit_item = QListWidgetItem(

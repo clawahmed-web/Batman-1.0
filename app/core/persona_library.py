@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import stat
 import tempfile
 import unicodedata
 from dataclasses import asdict, dataclass
@@ -157,6 +158,41 @@ def save_persona(name: str, instructions: str, *, description: str = "",
         if any(p.id != persona_id and p.name.casefold() == clean_name.casefold() for p in personas.values()):
             raise ValueError("Persona name is already in use")
         personas[persona_id] = candidate
+        _write_store(personas)
+        return candidate
+
+
+def import_persona_record(persona: SavedPersona) -> SavedPersona:
+    """Restore one exported Persona without replacing any existing library entry.
+
+    The stable ID and source-preset provenance are preserved. An ID or name
+    collision is rejected before the store is written; callers must resolve the
+    conflict explicitly rather than silently renaming or overwriting user data.
+    """
+    assert_isolated_install()
+    with _LOCK:
+        store_path = _store_path()
+        absolute = Path(os.path.abspath(store_path))
+        current = Path(absolute.anchor)
+        for part in absolute.parts[1:]:
+            current = current / part
+            try:
+                info = current.lstat()
+            except FileNotFoundError:
+                continue
+            except OSError as exc:
+                raise ValueError("Persona library path could not be inspected safely") from exc
+            if stat.S_ISLNK(info.st_mode):
+                raise ValueError("Persona library cannot be restored through a symbolic link")
+        candidate = _validate_persona(persona)
+        personas = _read_store(for_write=True)
+        if candidate.id in personas:
+            raise ValueError("A saved Persona with this ID already exists; no data was changed")
+        if any(item.name.casefold() == candidate.name.casefold() for item in personas.values()):
+            raise ValueError("A saved Persona with this name already exists; no data was changed")
+        if len(personas) >= MAX_PERSONAS:
+            raise ValueError(f"At most {MAX_PERSONAS} saved personas are supported")
+        personas[candidate.id] = candidate
         _write_store(personas)
         return candidate
 

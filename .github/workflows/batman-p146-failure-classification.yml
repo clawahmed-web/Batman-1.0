@@ -22,8 +22,6 @@ on:
       - "tests/test_p127_viseme_interruption_reset.py"
       - ".github/workflows/batman-p146-failure-classification.yml"
       - "handoff/P146.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p146-transient-failure-classification"]
 permissions:
