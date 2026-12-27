@@ -4,6 +4,9 @@ Independent, non-commercial Windows extension project based on [FatihMakes/Mark-
 
 ## Current development state
 
+- Avatar Studio stack in flight, unnumbered: PR #342 bundles the studio into the build, PR #343
+  adds the live studio rounds, PR #344 adds camera views and profile controls. #344 is the head
+  of the stack. Owner-device visual acceptance of the rendered avatar is not claimed.
 - Latest merged patch: **P173** / PR #188, merge `3897e717cb3512d610367d952af8e246619622f3`; exact-head validation **34/34 passed**.
 - P172 / PR #184 remains merged with **54/54** checks passed.
 - P174 / PR #189: audio device panel accessibility; correct AudioDeviceOverlay ownership is asserted by focused tests, exact-head CI running.

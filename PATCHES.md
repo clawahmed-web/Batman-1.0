@@ -4,6 +4,11 @@
 - P171 merged as PR #182: `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
 - P172 merged as PR #184: `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
 - P173 merged as PR #188: `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
+- Unnumbered studio stack, in flight: PR #342 bundles the Avatar Studio into the package,
+  PR #343 adds the live studio rounds 1-3 and PR #344 adds round 4 (camera views, profile
+  controls, skinned body). #344 contains #343 contains #342. No P-number, to avoid
+  colliding with P174 and the claimed P175+ sequence. See `handoff/BUNDLED-AVATAR.md`
+  and `handoff/AVATAR-STUDIO-ROUNDS.md`.
 - P174 active as PR #189: AudioDeviceOverlay selection, test, routing, volume and apply/close metadata; correct class placement is covered by tests.
 - P175 active as PR #190: Persona Library and assistant-profile creation dialogs.
 - P176 active as PR #191: Customize Assistant labels and keyboard-operated hue wheel.
