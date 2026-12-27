@@ -33,7 +33,7 @@ class AdultModeSessionTests(unittest.TestCase):
             sessions.assert_separate(self.root)
 
     def test_two_separate_folders_are_allowed(self):
-        self.assertEqual(sessions.assert_separate(self.normal), self.normal)
+        self.assertEqual(sessions.assert_separate(self.normal), self.normal.resolve())
 
     def test_a_normal_store_is_built_only_for_a_separate_folder(self):
         store = sessions.normal_store(self.normal)

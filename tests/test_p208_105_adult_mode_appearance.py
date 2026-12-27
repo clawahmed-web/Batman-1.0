@@ -38,7 +38,7 @@ class AdultModeAppearanceTests(unittest.TestCase):
             appearance.assert_separate(self.root)
 
     def test_two_separate_folders_are_allowed(self):
-        self.assertEqual(appearance.assert_separate(self.normal), self.normal)
+        self.assertEqual(appearance.assert_separate(self.normal), self.normal.resolve())
 
     def test_the_mode_store_opens_only_while_the_mode_is_unlocked(self):
         profiles = ("explicit-jarvis",)
