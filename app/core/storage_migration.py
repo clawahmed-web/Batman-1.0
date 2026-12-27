@@ -803,7 +803,7 @@ class StorageMigrationService:
         current = self._recovery_directory_tree_identity(root)
         if current != expected:
             raise StorageMigrationError(
-                "A recovery directory was added, removed, or replaced during verification; activation is blocked"
+                "A recovery folder was replaced, or a recovery directory was added, removed, or replaced during verification; activation is blocked"
             )
 
     @staticmethod

@@ -311,8 +311,8 @@ class StorageSettingsDialog(QDialog):
                     self, "Storage activated; audit record pending",
                     "The verified destination is active, but BATMAN could not save its "
                     "completed migration audit manifest. Both folders and the recovery journal have been preserved. "
-                    "Reopen Storage Settings and retry the "
-                    "completed migration audit.\n\n" + result.manifest_error,
+                    "Reopen Storage Settings and retry the completed migration audit.\n\n"
+                    + result.manifest_error,
                 )
             elif result.journal_error:
                 QMessageBox.warning(
