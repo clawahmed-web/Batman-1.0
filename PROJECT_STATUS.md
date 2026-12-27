@@ -445,3 +445,12 @@ Date: 22 December 2026
 - Camera support itself is real and separate: `app/core/cameras.py` lists cameras by
   name, keeps the user's choice, opens the device through both Windows camera APIs and
   detects whether a camera is actually filming.
+
+## Reference document — owner specification (2026-12-27)
+
+- The owner supplied the full Arabic specification and avatar guide. It is now the
+  reference for progress, not the 208-patch list: `docs/BATMAN-1.0-Specification-AR-2026-12-27.pdf`.
+- Every requirement in it is mapped to the code in `docs/REQUIREMENTS-MATRIX.md`:
+  194 requirement rows — 38 implemented, 82 partial, 64 not started, 10 governance.
+- Where the specification and the patch list disagree, the specification decides. A
+  requirement that exists only in the patch list still counts.
