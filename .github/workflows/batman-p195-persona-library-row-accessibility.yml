@@ -1,0 +1,36 @@
+name: BATMAN P195 Persona library row accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/overlays.py"
+      - "tests/test_p195_persona_library_row_accessibility.py"
+      - ".github/workflows/batman-p195-persona-library-row-accessibility.yml"
+  push:
+    branches: ["qa/p195-persona-library-row-accessibility"]
+permissions:
+  contents: read
+jobs:
+  persona-library-accessibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat P195 and Persona/profile regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p195_persona_library_row_accessibility
+            python -m unittest tests.test_p175_persona_profile_dialog_accessibility
+            python -m unittest tests.test_p194_persona_source_accessibility
+          done

@@ -1,21 +1,312 @@
+# BATMAN 1.0 — next verified continuation (22 December 2026)
+
+## Current state
+- Mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220 through P207 are an ordered dependency stack.
+- P202 integrates independent conversation windows; P203 adds search and rename; P204 adds pinning; P205 adds local export; P206 adds capacity feedback; P207 adds confirmed history clearing.
+- P200 and P201 exact-head Ubuntu/Windows workflows passed; P202–P207 workflows remain queued.
+
+## Next work
+1. Verify exact-head CI for P190–P207 and repair failures before merging in dependency order.
+2. Continue session lifecycle with explicit close/delete behavior, retention policy and recovery.
+3. Run desktop acceptance for simultaneous sessions, provider failures, search/rename/pin, UTF-8 export, capacity and clear-history flows.
+4. Audit remaining product-wide capabilities; the 200-patch roadmap covers the whole product, not just the UI.
+5. Keep audio, Android pairing, browser/WebGL/VRM and device acceptance separate from automated CI.
+
+## Gate
+The Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and user-accepted.
+
+---
+
+# BATMAN 1.0 — next verified continuation (22 December 2026)
+
+## Current state
+- Mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220 through P206 are an ordered dependency stack.
+- P202 integrates independent conversation windows; P203 adds search and rename; P204 adds pinning; P205 adds local export; P206 adds capacity feedback.
+- Exact-head CI for P200–P206 is pending verification.
+
+## Next work
+1. Verify exact-head CI for P190–P206 and repair failures before merging in dependency order.
+2. Continue session lifecycle controls with safe clear-history and retention behavior.
+3. Run desktop acceptance for simultaneous sessions, provider failures, search/rename/pin, UTF-8 export and capacity handling.
+4. Audit remaining product-wide capabilities; the 200-patch roadmap covers the whole product, not just the UI.
+5. Keep audio, Android pairing, browser/WebGL/VRM and device acceptance separate from automated CI.
+
+## Gate
+The Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and user-accepted.
+
+---
+
+# BATMAN 1.0 — next verified continuation (22 December 2026)
+
+## Current state
+- Mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220 through P205 are an ordered dependency stack.
+- P202 integrates independent conversation windows; P203 adds search and rename; P204 adds pinning; P205 adds explicit local export.
+- Exact-head CI for P200–P205 is pending verification.
+
+## Next work
+1. Verify exact-head CI for P190–P205 and repair failures before merging in dependency order.
+2. Continue conversation lifecycle controls: safe deletion, clear-history confirmation, and bounded session retention.
+3. Run desktop acceptance for simultaneous sessions, provider failures, search/rename/pin and UTF-8 export.
+4. Audit remaining product-wide capabilities; the 200-patch roadmap covers the whole product, not just the UI.
+5. Keep audio, Android pairing, browser/WebGL/VRM and device acceptance separate from automated CI.
+
+## Gate
+The Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and user-accepted.
+
+---
+
+# BATMAN 1.0 — next verified continuation (22 December 2026)
+
+## Current state
+- Mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220 through P204 are an ordered dependency stack.
+- P202 integrates independent conversation windows; P203 adds search and rename; P204 adds pinning and pinned-first ordering.
+- Exact-head CI for P200–P204 is pending verification.
+
+## Next work
+1. Verify exact-head CI for P190–P204 and repair failures before merging in dependency order.
+2. Continue conversation lifecycle features with explicit retention/export controls and profile isolation.
+3. Run real desktop acceptance for simultaneous sessions, provider failure recovery, rename/search/pin and cross-profile boundaries.
+4. Audit remaining product-wide capabilities; the 200-patch roadmap covers the whole product, not just the UI.
+5. Keep audio, Android pairing, browser/WebGL/VRM and device acceptance separate from automated CI.
+
+## Gate
+The Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and user-accepted.
+
+---
+
+# BATMAN 1.0 — next verified continuation (22 December 2026)
+
+## Current state
+- Mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220, P201 / PR #221, P202 / PR #222 and P203 are stacked in order.
+- P202 integrates independent conversation windows; P203 adds profile-scoped search and rename, plus provider-lazy history browsing.
+- Exact-head CI for P200–P203 is not yet confirmed green.
+
+## Next work
+1. Verify exact-head CI for P190–P203 and repair failures before merging in dependency order.
+2. Continue the conversation lifecycle: sorting, pinning, export policy and recovery UX without breaking profile isolation.
+3. Run real desktop acceptance for multiple simultaneous sessions, same-profile parallel conversations and cross-profile isolation.
+4. Audit remaining product-wide capabilities; the 200-patch roadmap covers the whole product, not just the UI.
+5. Keep audio, Android pairing, browser/WebGL/VRM and device acceptance separate from automated CI.
+
+## Gate
+The Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and user-accepted.
+
+---
+
+# BATMAN 1.0 — next verified continuation (22 December 2026)
+
+## Current state
+- Mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220, P201 / PR #221 and P202 are stacked in order.
+- P202 adds a session hub and separate modeless conversation windows. Provider calls are worker-threaded and session/profile scoped.
+- Exact-head CI for P200–P202 is pending; no green claim is made.
+
+## Next work
+1. Verify exact-head CI for P190–P202 and repair failures before merging in dependency order.
+2. Run real desktop acceptance for multiple simultaneous sessions, including same-profile parallel conversations and cross-profile isolation.
+3. Validate session deletion/end behavior, provider failures, screen-reader labels and compact layout.
+4. Audit remaining product-wide capabilities; do not limit the 200-patch roadmap to UI.
+5. Keep audio, Android pairing, browser/WebGL/VRM and device acceptance separate from automated CI.
+
+## Gate
+The Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and user-accepted.
+
+---
+
+# BATMAN 1.0 — next verified continuation (22 December 2026)
+
+## Current state
+- Mainline remains P173 / PR #188.
+- P174–P199 are an ordered unmerged PR stack. P200 is PR #220; P201 is stacked on P200.
+- P200 session registry and P201 session-scoped provider routing are backend foundations. Multiple independent interactive desktop windows are not yet wired.
+- Exact-head CI for P190–P201 is pending; no green claim is made.
+
+## Next work
+1. Verify exact-head CI for P190–P201 and repair regressions before merging in dependency order.
+2. Connect AssistantConversationService to the Qt UI through a worker-thread boundary.
+3. Add session creation, switching, transcript display, send/receive, close and delete controls without sharing histories.
+4. Test multiple simultaneous sessions for one assistant and multiple assistants.
+5. Continue whole-product development and keep device acceptance distinct from automated CI.
+
+## Gate
+The Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and user-accepted. Do not start it early.
+
+---
+
+# BATMAN 1.0 — next verified continuation (22 December 2026)
+
+## Current continuation — 22 December 2026
+- Mainline: P173 / PR #188. P174–P199 remain an ordered unmerged stack; P200 is PR #220 stacked on P199 v3.
+- P200 implements the session registry foundation only. Interactive chat UI/provider integration and simultaneous desktop acceptance remain future work.
+- Exact-head CI for P190–P200 is pending. Preserve dependency order and do not merge children before parents.
+- The Autonomous Self-Development Engine remains deferred until the interface is complete and user-accepted.
+
+
+## Current state
+- Mainline latest merged patch: P173 / PR #188.
+- Active dependency chain: P174–P199, ending at PR #219. See `PATCHES.md` for branch names and superseded PRs.
+- Current working head: P199, `qa/p199-first-run-setup-feedback-v3`; PR #219.
+- Current P190–P199 changes remain unmerged. Keep each child stacked on its immediate predecessor.
+
+## Next work
+1. Complete exact-head CI on the corrected P190–P199 branches and resolve any remaining failures before merging the chain.
+2. Continue the whole-product audit; P001–P200 are for the entire product, not only UI/accessibility.
+3. Reassess the missing simultaneous independent interactive desktop sessions. Delegated tasks and per-profile memory are not equivalent to multiple live chat sessions.
+4. Keep physical Windows GUI, screen-reader, audio, Android and browser/WebGL/VRM acceptance separate from automated CI.
+
+## Gate
+P200 is not an automatic completion certificate. Do not start the Autonomous Self-Development Engine until the user-facing interface is complete and user-accepted. Do not infer acceptance from source changes or CI.
+
+> Historical status snapshots follow.
+
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
-## In flight, not a numbered patch
-- `feat/bundled-avatar-studio`: the owner decided the Avatar Studio must be built in,
-  with no separate install. The pinned pack now ships inside the package at
-  `vendor/avatar_creator`, the `INSTALL CREATOR` step disappears from a packaged build,
-  and an explicitly installed copy still wins. No P-number, to avoid colliding with
-  P174 (PR #189) and the claimed P175+. See `handoff/BUNDLED-AVATAR.md`.
-- `feat/avatar-studio-live` (PR #343) and `feat/studio-camera-views` (PR #344): four
-  studio rounds on top of the bundle. A live three.js preview inside the dialog with
-  orbit and zoom, a photoreal CC0 MakeHuman/MPFB2 body with the hologram as a toggle,
-  28 morphs, four outfits, per-part sliders, the pack's photographed skin maps,
-  three-point lighting with ACES tone mapping and shadows, a Draco-compressed 24.8 MB
-  body, face/upper-body/full-body camera views, profile save/reset/copy with an
-  unsaved marker, and a height control that scales the whole figure. #344 contains
-  #343 contains #342, so #344 is the head of the stack. Also no P-number, for the same
-  collision reason. See `handoff/AVATAR-STUDIO-ROUNDS.md` and
-  `AVATAR_CREATOR_LICENSES.md` for the committed assets.
+## Integrated mainline
+- P170–P173 merged on main; P173 / PR #188 merge 3897e717cb3512d610367d952af8e246619622f3; 34/34 exact-head workflows passed.
+
+## Active ordered interface sequence
+- P174–P181 / PRs #189–#196: audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
+- P182–P186 / PRs #197–#201: remote pairing, lock screen, HUD status, painted HUD metrics, file drop and camera preview.
+- P187 / PR #202: keyboard accessibility for IconButton, routine/task rows and app tiles; branch qa/p187-keyboard-action-task-rows.
+- P188: first-run setup accessibility; branch qa/p188-first-boot-accessibility, stacked on P187. See handoff/P188.md.
+- Preserve dependency order; merge/retarget only after each parent merges and exact-head checks pass.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Finish the interface audit, then continue the whole-product roadmap through P200. P200 is not an automatic completion certificate.
+- Continue source and automated tests without waiting for owner-device sessions. Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain deferred.
+- Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+> Historical status snapshots follow.
+
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
+## Integrated mainline
+- P170–P173 merged on main. P173 / PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
+
+## Active ordered interface sequence
+- P174–P181 / PRs #189–#196: audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
+- P183 / PR #198: lock-screen accessibility.
+- P184 / PR #199: assistant HUD status accessibility.
+- P185 / PR #200: custom-painted HUD metrics and status accessibility.
+- P186 / PR #201: file/folder drop and camera preview accessibility with keyboard activation.
+- P187: keyboard accessibility for IconButton, routine/task rows and application tiles on `qa/p187-keyboard-action-task-rows`. See `handoff/P187.md`.
+- Preserve dependency order and retarget each child only after its prerequisite merges; rerun exact-head validation.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Complete the interface audit, then continue the whole-product roadmap through P200. P200 is not an automatic completion certificate.
+- Continue code and automated tests without waiting for owner-device sessions. Windows GUI, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate deferred gates.
+- Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+> Historical status snapshots below are retained for traceability.
+
+
+
+## Integrated mainline
+- P170–P173 merged on main. P173 / PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
+
+## Active ordered interface sequence
+- P174–P181 / PRs #189–#196: audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
+- P183 / PR #198: lock-screen accessibility.
+- P184 / PR #199: assistant HUD status accessibility.
+- P185 / PR #200: custom-painted HUD metrics and status accessibility.
+- P186: file/folder drop and camera preview accessibility, including keyboard activation, on `qa/p186-file-drop-camera-accessibility`. See `handoff/P186.md`.
+- Preserve dependency order and retarget each child only after its prerequisite merges; rerun exact-head validation.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Complete the interface audit, then continue the whole-product roadmap through P200. P200 is not an automatic completion certificate.
+- Continue code and automated tests without waiting for owner-device sessions. Windows GUI, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate deferred gates.
+- Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+> Historical status snapshots below are retained for traceability.
+
+
+
+## Integrated mainline
+- P170–P173 merged on main. P173 / PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
+
+## Active ordered interface sequence
+- P174–P181 / PRs #189–#196: audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected; CI queued.
+- P183 / PR #198: lock-screen accessibility.
+- P184 / PR #199: assistant HUD status accessibility.
+- P185: painted HUD widgets accessibility on `qa/p185-painted-widget-accessibility`; MetricBar, RingGauge, DataRow, StateChip, StatusStrip, LogWidget and Sparkline. See `handoff/P185.md`.
+- Preserve dependency order and retarget each child only after its prerequisite merges; rerun exact-head validation.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Complete the interface audit, then continue the whole-product roadmap through P200. P200 is not an automatic completion certificate.
+- Continue code and automated tests without waiting for owner-device sessions. Windows GUI, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate deferred gates.
+- Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+> Historical status snapshots below are retained for traceability.
+
+
+
+## Integrated mainline
+- P170–P173 merged on main. P173 / PR #188 merge `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
+
+## Active ordered interface sequence
+- P174 / PR #189: audio device panel accessibility; based on main.
+- P175 / PR #190: Persona Library and profile creation; stacked on P174.
+- P176 / PR #191: Customize Assistant and keyboard hue wheel; stacked on P175.
+- P177 / PR #192: Plugin Manager accessibility; stacked on P176.
+- P178 / PR #193: sensitive-action confirmations and permission grants; stacked on P177.
+- P179 / PR #194: profile-scoped memory viewer; stacked on P178.
+- P180 / PR #195: clipboard quick actions; stacked on P179.
+- P181 / PR #196: schema-driven Plugin Settings; stacked on P180.
+- P182 / PR #197: remote phone pairing accessibility; stacked on P181. Malformed test assertion corrected in `88242299fc1d8654fc02f2e2877d19c823429268`.
+- P183 / PR #198: lock-screen accessibility; stacked on P182.
+- P184: assistant HUD status accessibility; branch `qa/p184-hud-status-accessibility`, stacked on P183. See `handoff/P184.md`.
+- Preserve dependency order; retarget each child only after its prerequisite merges and validate exact head.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Complete the interface audit, then continue the remaining whole-product roadmap through P200. P200 is not an automatic completion certificate.
+- Continue code and automated tests without waiting for owner-device sessions. Windows GUI, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate deferred gates.
+- Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+> Historical status snapshots below are retained for traceability.
+
+
+
+## Integrated mainline
+- P170 / PR #181 merged; 43/43 exact-head workflows passed.
+- P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
+- P172 / PR #184 merged as `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
+- P173 / PR #188 merged as `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
+
+## Active ordered interface sequence
+- P174 / PR #189: audio device panel accessibility; based on main.
+- P175 / PR #190: Persona Library and profile creation; stacked on P174.
+- P176 / PR #191: Customize Assistant and keyboard hue wheel; stacked on P175.
+- P177 / PR #192: Plugin Manager accessibility; stacked on P176.
+- P178 / PR #193: sensitive-action confirmations and permission grants; stacked on P177.
+- P179 / PR #194: profile-scoped memory viewer; stacked on P178.
+- P180 / PR #195: clipboard quick actions; stacked on P179.
+- P181 / PR #196: schema-driven Plugin Settings; stacked on P180.
+- P182 / PR #197: remote phone pairing accessibility; stacked on P181. Its invalid test assertion was corrected in commit `88242299fc1d8654fc02f2e2877d19c823429268`; dedicated workflow is queued.
+- P183: lock-screen accessibility; branch `qa/p183-lock-screen-accessibility`, stacked on P182. See `handoff/P183.md`.
+- Preserve dependency order. Retarget each stacked branch only after its prerequisite merges, then validate the exact head.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Finish the interface audit, then continue the remaining whole-product roadmap through P200. P200 is not an automatic completion certificate; add patches for verified gaps.
+- Continue code and automated tests without waiting for owner-device sessions. Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual acceptance remain separate deferred gates.
+- Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+> Historical status snapshots below are retained for traceability.
+
+ (22 December 2026)
 
 ## Mainline
 - P170 / PR #181 merged; 43/43 exact-head workflows passed.
@@ -24,14 +315,16 @@
 - P173 / PR #188 merged as `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
 
 ## Active sequence
-- P174 / PR #189: audio device panel accessibility; correct AudioDeviceOverlay metadata ownership is covered by a focused regression.
+- P174 / PR #189: audio device panel accessibility, including correct AudioDeviceOverlay metadata ownership.
 - P175 / PR #190: Persona Library and Create Assistant Profile dialog accessibility.
 - P176 / PR #191: Customize Assistant accessibility and keyboard hue-wheel controls.
 - P177 / PR #192: Plugin Manager accessibility and state-aware toggle descriptions.
 - P178 / PR #193: sensitive-action confirmation, assistant data-sharing approval and persistent grant manager.
 - P179 / PR #194: profile-scoped memory viewer and fact-specific removal descriptions.
 - P180 / PR #195: clipboard quick-action accessibility and transformation descriptions.
-- Preserve merge order P174 → P175 → P176 → P177 → P178 → P179 → P180. Retarget each stacked branch to main after its prerequisite merges and rerun exact-head validation.
+- P181 / PR #196: schema-driven Plugin Settings accessibility, including dynamic fields and live status descriptions.
+- P182: remote phone pairing QR, manual URL/key, expiry and firewall error accessibility.
+- Preserve merge order P174 → P175 → P176 → P177 → P178 → P179 → P180 → P181 → P182. Retarget each stacked branch to main after its prerequisite merges and rerun exact-head validation.
 - P001–P200 cover the entire BATMAN product, not only the interface. Continue through the complete project-wide roadmap after these UI patches.
 
 ## Acceptance boundaries
@@ -655,3 +948,5 @@
 - Run exact-head tests before merge. Do not call this real-device acceptance.
 - Next inspect dashboard-to-preview viseme transport and end-to-end speech interruption/session replacement; then validate Persona/Avatar/profile separation and actual UI flow.
 - Keep the autonomous self-development engine deferred until the user-facing interface is complete and accepted.
+
+

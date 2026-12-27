@@ -1,4 +1,154 @@
+# BATMAN 1.0 — developer handoff (22 December 2026)
+
+## Mainline and active stack
+- Mainline latest merged patch: P173 / PR #188, commit `3897e717cb3512d610367d952af8e246619622f3`.
+- P174–P199 are an ordered, unmerged PR stack. The current top is P199 / PR #219 on `qa/p199-first-run-setup-feedback-v3`.
+- P190–P199 implementation summaries and test scopes are in `handoff/P190.md` through `handoff/P199.md`.
+- Superseded attempts #206 and #214–#217 are closed unmerged. Use PRs #205, #207–#213, #218 and #219 as the active P190–P199 chain.
+
+## Current verification
+- CI identified assertion/fixture/workflow issues in P184, P189, P191, P192, P193, P197 and P199. Fixes are committed to the relevant branches and propagated to descendants where required.
+- Reruns on the latest corrected heads are pending. Do not claim those branches passed until the exact current head is green.
+- Manual Windows UI/screen-reader, physical audio, Android pairing and browser/WebGL/VRM acceptance remain outstanding.
+
+## Known product gaps
+- Multiple delegated assistant tasks and profile-scoped memory exist, but multiple independent simultaneous interactive desktop sessions are not yet claimed.
+- Profile changes remain restart-to-apply.
+- Continue the full-product roadmap; 200 patches cover the whole product, not just interface work.
+- Autonomous Self-Development Engine is explicitly deferred until interface completion and user acceptance.
+
+## Continuation rules
+Preserve the P174–P199 dependency order, do not overwrite unrelated branches, and keep patch-specific handoff/test documentation synchronized. Validate exact PR heads before merging.
+
+
+---
+
 # BATMAN 1.0 — verified continuation (22 December 2026)
+
+## Mainline
+P170–P173 are merged on main. P173 merge: 3897e717cb3512d610367d952af8e246619622f3; 34/34 exact-head workflows passed.
+
+## Active ordered interface stack
+- P174–P181: PRs #189–#196.
+- P182–P186: PRs #197–#201.
+- P187: PR #202, keyboard accessibility for icon actions, routine/task rows and app tiles.
+- P188: first-run setup accessibility, branch qa/p188-first-boot-accessibility, stacked on P187. See handoff/P188.md.
+- Preserve the stack. Retarget each child to main only after its prerequisite merges; validate exact PR head.
+
+## Whole-product scope and acceptance
+- The 200-patch plan covers the entire BATMAN 1.0 product, not only the interface.
+- Continue source development and automated checks while owner-device sessions are deferred.
+- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM visual acceptance remain separate deferred gates.
+- Do not declare the interface complete before its code-level audit is closed. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
+## Integrated
+P170–P173 are merged on main. P173 merge: `3897e717cb3512d610367d952af8e246619622f3` (34/34 exact-head workflows passed).
+
+## Active ordered stack
+- P174–P181: PRs #189–#196, covering audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
+- P183 / PR #198: lock-screen accessibility.
+- P184 / PR #199: HUD status accessibility.
+- P185 / PR #200: painted HUD metric/status accessibility.
+- P186 / PR #201: file-drop and camera-preview accessibility with keyboard activation.
+- P187: keyboard accessibility for icon actions, routine/task rows and application tiles on `qa/p187-keyboard-action-task-rows`. See `handoff/P187.md`.
+- Merge P174 → P175 → … → P187 in order, retargeting each child to main after its parent merges and rerunning exact-head CI.
+
+## Whole-product scope and acceptance
+- The 200-patch plan covers the entire BATMAN 1.0 product, not only the interface.
+- Continue source development and automated checks while owner-device sessions are deferred.
+- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance are separate gates and must not be claimed from CI.
+- Do not declare the interface complete until its code-level requirements are audited and implemented. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+---
+
+
+
+## Integrated
+P170–P173 are merged on main. P173 merge: `3897e717cb3512d610367d952af8e246619622f3` (34/34 exact-head workflows passed).
+
+## Active ordered stack
+- P174–P181: PRs #189–#196, covering audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
+- P183 / PR #198: lock-screen accessibility.
+- P184 / PR #199: HUD status accessibility.
+- P185 / PR #200: painted HUD metric/status accessibility.
+- P186: file-drop and camera-preview accessibility, including keyboard activation, on `qa/p186-file-drop-camera-accessibility`. See `handoff/P186.md`.
+- Merge P174 → P175 → … → P186 in order, retargeting each child to main after its parent merges and rerunning exact-head CI.
+
+## Whole-product scope and acceptance
+- The 200-patch plan covers the entire BATMAN 1.0 product, not only the interface.
+- Continue source development and automated checks while owner-device sessions are deferred.
+- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance are separate gates and must not be claimed from CI.
+- Do not declare the interface complete until its code-level requirements are audited and implemented. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+---
+
+
+
+## Integrated
+P170–P173 are merged on main. P173 merge: `3897e717cb3512d610367d952af8e246619622f3` (34/34 exact-head workflows passed).
+
+## Active ordered stack
+- P174–P181: PRs #189–#196, covering audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
+- P183 / PR #198: lock-screen accessibility.
+- P184 / PR #199: assistant HUD state description.
+- P185: painted HUD metric/status widgets on `qa/p185-painted-widget-accessibility`. See `handoff/P185.md`.
+- Merge P174 → P175 → … → P185 in order, retargeting each child to main after its parent merges and rerunning exact-head CI.
+
+## Whole-product scope and acceptance
+- The 200-patch plan covers the entire BATMAN 1.0 product, not only the interface.
+- Continue source development and automated checks while owner-device sessions are deferred.
+- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance are separate gates and must not be claimed from CI.
+- Do not declare the interface complete until its code-level requirements are audited and implemented. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+---
+
+
+
+## Integrated
+P170–P173 are merged on main. P173 merge: `3897e717cb3512d610367d952af8e246619622f3` (34/34 exact-head workflows passed).
+
+## Active ordered stack
+- P174–P181: PRs #189–#196, covering audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
+- P182 / PR #197: remote phone pairing accessibility; corrected malformed assertion in `88242299fc1d8654fc02f2e2877d19c823429268`.
+- P183 / PR #198: lock-screen accessibility, stacked on P182.
+- P184: HUD status accessibility, branch `qa/p184-hud-status-accessibility`, stacked on P183. See `handoff/P184.md`.
+- Merge P174 → P175 → … → P184 in order, retargeting each child to main after its parent merges and rerunning exact-head CI.
+
+## Whole-product scope and acceptance
+- The 200-patch plan covers the entire BATMAN 1.0 product, not only the interface.
+- Continue source development and automated checks while owner-device sessions are deferred.
+- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance are separate gates and must not be claimed from CI.
+- Do not declare the interface complete until its code-level requirements are audited and implemented. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+---
+
+
+
+## Integrated
+P170–P173 are merged on main. P173 merge: `3897e717cb3512d610367d952af8e246619622f3` (34/34 exact-head workflows passed).
+
+## Active ordered stack
+- P174–P181: PRs #189–#196, covering audio devices, Persona/profile dialogs, Customize, Plugin Manager, permissions, memory, clipboard and Plugin Settings.
+- P182 / PR #197: remote phone pairing accessibility; test assertion corrected in `88242299fc1d8654fc02f2e2877d19c823429268`; dedicated CI queued.
+- P183: lock-screen accessibility on `qa/p183-lock-screen-accessibility`, stacked on P182. See `handoff/P183.md`.
+- Merge P174 → P175 → … → P183 in order, retargeting each child to main after its parent merges and rerunning exact-head CI.
+
+## Whole-product scope and acceptance
+- The 200-patch plan covers the entire BATMAN 1.0 product, not only the interface.
+- Continue source development and automated checks while owner-device sessions are deferred.
+- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance are separate gates and must not be claimed from CI.
+- Do not declare the interface complete until its code-level requirements are audited and implemented. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+
+---
+
+ (22 December 2026)
 
 ## Mainline
 - P170 / PR #181 merged; 43/43 exact-head workflows passed.
@@ -14,7 +164,9 @@
 - P178 / PR #193: sensitive-action confirmation, assistant data-sharing approval and persistent grant manager. See `handoff/P178.md`.
 - P179 / PR #194: profile-scoped memory viewer and fact-specific removal. See `handoff/P179.md`.
 - P180 / PR #195: clipboard quick-action labels and transformation descriptions. See `handoff/P180.md`.
-- Merge in order P174 → P175 → P176 → P177 → P178 → P179 → P180; retarget stacked branches after prerequisites merge.
+- P181 / PR #196: schema-driven Plugin Settings fields, actions and status accessibility. See `handoff/P181.md`.
+- P182: remote phone pairing QR, manual credentials, expiry and firewall feedback. See `handoff/P182.md`.
+- Merge in order P174 → P175 → P176 → P177 → P178 → P179 → P180 → P181 → P182; retarget stacked branches after prerequisites merge.
 
 ## Project-wide scope and acceptance
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
@@ -1575,3 +1727,5 @@ Inspect the runtime's actual cancellation/approval synchronization, then test co
 - A04 run `50854080607` completed successfully on both integration and Ollama/Qwen3 Windows jobs. Arabic passed after a retry; physical RTX 3050 and real Android audio remain unmeasured.
 - P156 adds conservative Arabic-script transcript viseme hints, preserving PCM timing and intensity authority. Work branch: `qa/p156-arabic-viseme-support`.
 - Focused tests and exact-head CI are pending. See `handoff/P156.md`.
+
+

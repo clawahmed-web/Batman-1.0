@@ -1,0 +1,36 @@
+name: BATMAN P199 first-run setup feedback
+on:
+  pull_request:
+    paths:
+      - "app/gui/overlays.py"
+      - "tests/test_p199_first_run_setup_feedback.py"
+      - ".github/workflows/batman-p199-first-run-setup-feedback.yml"
+  push:
+    branches: ["qa/p199-first-run-setup-feedback"]
+permissions:
+  contents: read
+jobs:
+  first-run-setup-feedback:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat P199 and first-run regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p199_first_run_setup_feedback
+            python -m unittest tests.test_p188_first_run_accessibility
+            python -m unittest tests.test_p176_customize_accessibility_keyboard
+          done

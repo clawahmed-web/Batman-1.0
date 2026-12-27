@@ -1,0 +1,36 @@
+name: BATMAN P194 Persona source accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/overlays.py"
+      - "tests/test_p194_persona_source_accessibility.py"
+      - ".github/workflows/batman-p194-persona-source-accessibility.yml"
+  push:
+    branches: ["qa/p194-persona-source-accessibility"]
+permissions:
+  contents: read
+jobs:
+  persona-source-accessibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat P194 and adjacent Persona/profile regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p194_persona_source_accessibility
+            python -m unittest tests.test_p175_persona_profile_dialog_accessibility
+            python -m unittest tests.test_p171_avatar_studio_accessibility
+          done

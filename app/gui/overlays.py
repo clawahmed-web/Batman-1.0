@@ -151,6 +151,14 @@ class SetupOverlay(QWidget):
         self._sel(detected)
         layout.addSpacing(12)
 
+        self._status_label = _lbl(
+            "", 8, color=C.RED, align=Qt.AlignmentFlag.AlignLeft
+        )
+        self._status_label.setAccessibleName("First-run setup validation status")
+        self._status_label.setAccessibleDescription("No setup validation message.")
+        self._status_label.setWordWrap(True)
+        layout.addWidget(self._status_label)
+
         init_btn = QPushButton("▸  INITIALISE SYSTEMS")
         init_btn.setAccessibleName("Initialize BATMAN")
         init_btn.setAccessibleDescription(
@@ -216,6 +224,11 @@ class SetupOverlay(QWidget):
                     QPushButton:hover {{ color: {C.TEXT}; border: 1px solid {C.BORDER_B}; }}
                 """)
 
+    def _set_setup_status(self, text: str, description: str | None = None) -> None:
+        """Keep first-run validation feedback visible and accessible."""
+        self._status_label.setText(text)
+        self._status_label.setAccessibleDescription(description or text or "No setup validation message.")
+
     def _submit(self):
         key = self._key_input.text().strip()
         if not key:
@@ -223,7 +236,13 @@ class SetupOverlay(QWidget):
                 self._key_input.styleSheet() +
                 f" QLineEdit {{ border: 1px solid {C.RED}; }}"
             )
+            self._set_setup_status(
+                "API KEY REQUIRED TO INITIALISE",
+                "The Gemini API key is empty. Enter a key or choose the separate local-model option to continue without cloud credentials.",
+            )
+            self._key_input.setFocus()
             return
+        self._set_setup_status("", "API key supplied. First-run setup is being submitted.")
         self.done.emit(key, self._sel_os)
 
 
@@ -525,11 +544,35 @@ class PersonaLibraryDialog(QDialog):
         self.close_button.clicked.connect(self.reject)
         self._refresh_list()
 
+    def _set_status(self, text: str, description: str | None = None) -> None:
+        """Keep visible Persona Library outcomes and their spoken status synchronized."""
+        self.status_label.setText(text)
+        self.status_label.setAccessibleDescription(description or text)
+
     def _filter_personas(self, query):
         query = query.casefold().strip()
         for index in range(self.persona_list.count()):
             item = self.persona_list.item(index)
             item.setHidden(bool(query) and query not in item.text().casefold())
+        self._refresh_persona_filter_accessibility()
+
+    def _refresh_persona_filter_accessibility(self) -> None:
+        """Describe the live saved-Persona search result count to assistive technology."""
+        total = self.persona_list.count()
+        visible = sum(
+            1 for index in range(total)
+            if not self.persona_list.item(index).isHidden()
+        )
+        query = self.search_input.text().strip()
+        if query:
+            description = f"{visible} of {total} saved Personas match the search {query!r}."
+        elif total:
+            description = f"{total} saved Personas are available. Search filters the list by name."
+        else:
+            description = (
+                "No saved Personas are available. Create a new Persona or import a built-in preset."
+            )
+        self.persona_list.setAccessibleDescription(description)
 
     def _ask_unsaved_changes(self):
         box = QMessageBox(self)
@@ -588,7 +631,7 @@ class PersonaLibraryDialog(QDialog):
         self.name_input.setText(preset.display_name)
         self.description_input.setText(preset.summary)
         self.instructions_input.setPlainText(preset.persona)
-        self.status_label.setText(
+        self._set_status(
             f"BUILT-IN COPY · {preset.display_name} · Edit it, then SAVE to create your own copy."
         )
 
@@ -600,6 +643,17 @@ class PersonaLibraryDialog(QDialog):
         for persona in list_saved_personas():
             item = QListWidgetItem(persona.name)
             item.setData(Qt.ItemDataRole.UserRole, persona.id)
+            item.setData(Qt.ItemDataRole.AccessibleTextRole, persona.name)
+            source = (
+                f"built-in preset {persona.source_preset_id}"
+                if persona.source_preset_id else "custom or imported library entry"
+            )
+            summary = persona.description.strip() or "No short description is saved."
+            item.setData(
+                Qt.ItemDataRole.AccessibleDescriptionRole,
+                f"Saved Persona {persona.name}. {summary} Source: {source}. "
+                "Select to edit its behavior instructions. Persona data does not change the assistant avatar, voice, identity or memory.",
+            )
             self.persona_list.addItem(item)
             if persona.id == select_id:
                 selected = item
@@ -610,6 +664,7 @@ class PersonaLibraryDialog(QDialog):
             self.persona_list.setCurrentRow(0)
         else:
             self._new_persona()
+        self._refresh_persona_filter_accessibility()
 
     def _load_selected(self, current, _previous=None):
         if current is None:
@@ -627,7 +682,7 @@ class PersonaLibraryDialog(QDialog):
         self.description_input.setText(persona.description)
         self.instructions_input.setPlainText(persona.instructions)
         self._loaded_snapshot = self._current_snapshot()
-        self.status_label.setText(
+        self._set_status(
             f"SAVED · {persona.id}" +
             (f" · SOURCE: {persona.source_preset_id}" if persona.source_preset_id else "")
         )
@@ -644,12 +699,12 @@ class PersonaLibraryDialog(QDialog):
             linked = profiles_using_persona(self._persona_id)
         except (ValueError, OSError, RuntimeError) as exc:
             self.detach_button.setEnabled(False)
-            self.status_label.setText(f"PERSONA USAGE UNAVAILABLE · {exc}")
+            self._set_status(f"PERSONA USAGE UNAVAILABLE · {exc}")
             return
         self.detach_button.setEnabled(bool(linked))
         if linked:
             names = ", ".join(profile.display_name for profile in linked)
-            self.status_label.setText(
+            self._set_status(
                 f"SAVED · {self._persona_id} · LINKED ASSISTANTS: {names}"
             )
 
@@ -680,7 +735,7 @@ class PersonaLibraryDialog(QDialog):
             detached = unlink_profiles_using_persona(self._persona_id)
             self.detach_button.setEnabled(False)
             names = ", ".join(profile.display_name for profile in detached)
-            self.status_label.setText(
+            self._set_status(
                 f"DETACHED · {names} · COPIED INSTRUCTIONS PRESERVED"
             )
         except (ValueError, OSError, RuntimeError) as exc:
@@ -697,7 +752,7 @@ class PersonaLibraryDialog(QDialog):
         self.name_input.clear()
         self.description_input.clear()
         self.instructions_input.clear()
-        self.status_label.setText("NEW PERSONA · Save to add it to your library.")
+        self._set_status("NEW PERSONA · Save to add it to your library.")
 
     def _save_persona(self):
         from core.persona_library import save_persona
@@ -711,7 +766,7 @@ class PersonaLibraryDialog(QDialog):
             )
             self._loaded_snapshot = self._current_snapshot()
             self._refresh_list(saved.id)
-            self.status_label.setText(f"SAVED · {saved.name}")
+            self._set_status(f"SAVED · {saved.name}")
             return True
         except (ValueError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, "Persona not saved", str(exc))
@@ -752,7 +807,7 @@ class PersonaLibraryDialog(QDialog):
             delete_saved_persona(self._persona_id)
             self._persona_id = None
             self._refresh_list()
-            self.status_label.setText("PERSONA DELETED · Assistant and avatar data unchanged.")
+            self._set_status("PERSONA DELETED · Assistant and avatar data unchanged.")
         except (ValueError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, "Persona not deleted", str(exc))
 
@@ -880,6 +935,10 @@ class CreateProfileDialog(QDialog):
             f"color: {C.TEXT_DIM}; background: transparent;"
         )
         root.addWidget(self.persona_source_label)
+        self._set_persona_source_status(
+            "PERSONA SOURCE: CUSTOM TEXT",
+            "The assistant uses the editable custom Persona instructions currently entered in this dialog.",
+        )
         self.persona_input.textChanged.connect(self._mark_persona_custom)
 
         def apply_selected_preset(index):
@@ -888,9 +947,10 @@ class CreateProfileDialog(QDialog):
                 self.persona_input.setPlainText(get_persona_preset(preset_id).persona)
                 self.selected_persona_id = ""
                 self.selected_persona_name = ""
-                self.persona_source_label.setText(
-                    f"PERSONA SOURCE: BUILT-IN PRESET · {get_persona_preset(preset_id).display_name} "
-                    "(copied as editable instructions)"
+                preset_name = get_persona_preset(preset_id).display_name
+                self._set_persona_source_status(
+                    f"PERSONA SOURCE: BUILT-IN PRESET · {preset_name} (copied as editable instructions)",
+                    f"The current instructions were copied from built-in Persona preset {preset_name}. They remain editable custom text; the preset itself is not linked as a saved library reference.",
                 )
 
         self.preset_input.currentIndexChanged.connect(apply_selected_preset)
@@ -925,10 +985,18 @@ class CreateProfileDialog(QDialog):
         buttons.addWidget(save)
         root.addLayout(buttons)
 
+    def _set_persona_source_status(self, text: str, description: str) -> None:
+        """Keep the visible Persona source and its spoken explanation in sync."""
+        self.persona_source_label.setText(text)
+        self.persona_source_label.setAccessibleDescription(description)
+
     def _mark_persona_custom(self):
         self.selected_persona_id = ""
         self.selected_persona_name = ""
-        self.persona_source_label.setText("PERSONA SOURCE: CUSTOM TEXT")
+        self._set_persona_source_status(
+            "PERSONA SOURCE: CUSTOM TEXT",
+            "The assistant uses editable custom Persona instructions. No built-in preset or saved library reference is currently selected.",
+        )
 
     def _open_persona_library(self):
         dialog = PersonaLibraryDialog(self)
@@ -938,9 +1006,9 @@ class CreateProfileDialog(QDialog):
             self.preset_input.setCurrentIndex(0)
             self.selected_persona_id = persona.id
             self.selected_persona_name = persona.name
-            self.persona_source_label.setText(
-                f"PERSONA SOURCE: SAVED LIBRARY · {persona.name} "
-                "(saved library reference is stored with this assistant profile)"
+            self._set_persona_source_status(
+                f"PERSONA SOURCE: SAVED LIBRARY · {persona.name} (saved reference)",
+                f"The instructions were copied from saved Persona {persona.name}. Its library reference ID {persona.id} is retained with this new assistant profile; the copied instructions remain editable.",
             )
 
     def persona_reference(self):
@@ -1675,6 +1743,7 @@ class PermissionManagerOverlay(_HudOverlay):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._status_message = "No permission changes have been made in this session."
         self.setAccessibleName("Permission manager")
         self.setAccessibleDescription("Review persistent assistant-to-assistant data sharing grants and revoke individual grants.")
         self.setFixedWidth(self._OW)
@@ -1691,9 +1760,27 @@ class PermissionManagerOverlay(_HudOverlay):
             elif item.layout() is not None:
                 self._clear_layout(item.layout())
 
+    def _revoke_grant(self, sender: str, recipient: str, scope: str) -> None:
+        """Revoke one selected grant and retain an accessible outcome across rebuild."""
+        from core.permissions import revoke_grant
+        try:
+            revoked = revoke_grant(sender, recipient, scope)
+        except (ValueError, OSError, RuntimeError) as exc:
+            self._status_message = (
+                f"Could not revoke {scope.replace('_', ' ')} permission from "
+                f"{sender} to {recipient}. Error: {type(exc).__name__}."
+            )
+        else:
+            self._status_message = (
+                f"Revoked {scope.replace('_', ' ')} permission from {sender} to {recipient}."
+                if revoked else
+                f"No permission change: the {scope.replace('_', ' ')} grant from {sender} to {recipient} was not found."
+            )
+        QTimer.singleShot(0, self._rebuild)
+
     def _rebuild(self):
         self._clear_layout(self._layout)
-        from core.permissions import list_grants, revoke_grant
+        from core.permissions import list_grants
         from core.assistant_profiles import initialize_profiles
         profiles = initialize_profiles()
         grants = list_grants()
@@ -1709,6 +1796,13 @@ class PermissionManagerOverlay(_HudOverlay):
         info.setFont(hud_font(7))
         info.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
         self._layout.addWidget(info)
+        status = QLabel(self._status_message)
+        status.setAccessibleName("Permission manager action status")
+        status.setAccessibleDescription(self._status_message)
+        status.setWordWrap(True)
+        status.setFont(hud_font(8))
+        status.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        self._layout.addWidget(status)
         if not grants:
             empty = QLabel("No persistent sharing grants.")
             empty.setAccessibleName("No persistent permissions")
@@ -1737,7 +1831,7 @@ class PermissionManagerOverlay(_HudOverlay):
             revoke.setStyleSheet(f"QPushButton {{ color: {C.RED}; background: transparent; border: 1px solid {C.BORDER}; border-radius: 3px; }} QPushButton:hover {{ border-color: {C.RED}; }}")
             revoke.clicked.connect(
                 lambda _=False, a=grant["sender"], r=grant["recipient"], s=grant["scope"]:
-                    (revoke_grant(a, r, s), QTimer.singleShot(0, self._rebuild))
+                    self._revoke_grant(a, r, s)
             )
             self._layout.addWidget(row_host)
         close = QPushButton("CLOSE")

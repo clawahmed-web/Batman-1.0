@@ -2,6 +2,165 @@
 
 ## Mainline
 - Latest merged patch: P173 / PR #188.
+- Merge commit: 3897e717cb3512d610367d952af8e246619622f3.
+- P173 exact-head validation: 34/34 workflows passed.
+- P172 exact-head validation: 54/54 workflows passed.
+
+## Active development
+- P174–P181: PRs #189–#196; P182–P186: PRs #197–#201.
+- P187: PR #202, keyboard accessibility for icon actions, routines, tasks and app tiles.
+- P188: PR #203, first-run setup accessibility; exact-head CI pending.
+- P189: content, quiz, camera/video and runtime recovery accessibility; stacked on P188.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Continue source and automated-test development while owner-device sessions are deferred.
+- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- The interface is not declared complete. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
+## Mainline
+- Latest merged patch: P173 / PR #188.
+- Merge commit: 3897e717cb3512d610367d952af8e246619622f3.
+- P173 exact-head validation: 34/34 workflows passed.
+- P172 exact-head validation: 54/54 workflows passed.
+
+## Active development
+- P174–P181: PRs #189–#196.
+- P182–P186: PRs #197–#201.
+- P187: PR #202, keyboard accessibility for icon actions, routines, tasks and app tiles.
+- P188: first-run setup accessibility, stacked on P187; exact-head CI pending.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Continue source and automated-test development while owner-device sessions are deferred.
+- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- The interface is not declared complete. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
+## Mainline
+- Latest merged patch: P173 / PR #188.
+- Merge commit: `3897e717cb3512d610367d952af8e246619622f3`.
+- P173 exact-head validation: 34/34 workflows passed.
+- P172 exact-head validation: 54/54 workflows passed.
+
+## Active development
+- P174–P181: PRs #189–#196 in dependency order.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
+- P183 / PR #198: lock-screen accessibility.
+- P184 / PR #199: assistant HUD status accessibility.
+- P185 / PR #200: painted HUD metric/status accessibility.
+- P186 / PR #201: file-drop and camera-preview accessibility.
+- P187: keyboard operation and accessible state for action, routine, task and app-tile widgets.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Continue source and automated-test development while owner-device sessions are deferred.
+- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- The interface is not declared complete. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+
+
+## Mainline
+- Latest merged patch: P173 / PR #188.
+- Merge commit: `3897e717cb3512d610367d952af8e246619622f3`.
+- P173 exact-head validation: 34/34 workflows passed.
+- P172 exact-head validation: 54/54 workflows passed.
+
+## Active development
+- P174–P181: PRs #189–#196 in dependency order.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
+- P183 / PR #198: lock-screen accessibility.
+- P184 / PR #199: assistant HUD status accessibility.
+- P185 / PR #200: painted HUD metric/status accessibility.
+- P186: file-drop and camera-preview accessibility, including keyboard activation.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Continue source and automated-test development while owner-device sessions are deferred.
+- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- The interface is not declared complete. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+
+
+## Mainline
+- Latest merged patch: P173 / PR #188.
+- Merge commit: `3897e717cb3512d610367d952af8e246619622f3`.
+- P173 exact-head validation: 34/34 workflows passed.
+- P172 exact-head validation: 54/54 workflows passed.
+
+## Active development
+- P174–P181: PRs #189–#196 in dependency order.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
+- P183 / PR #198: lock-screen accessibility.
+- P184 / PR #199: assistant HUD status accessibility.
+- P185: painted HUD metric/status accessibility on its scoped branch.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Continue source and automated-test development while owner-device sessions are deferred.
+- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- The interface is not declared complete. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+
+
+## Mainline
+- Latest merged patch: P173 / PR #188.
+- Merge commit: `3897e717cb3512d610367d952af8e246619622f3`.
+- P173 exact-head validation: 34/34 workflows passed.
+- P172 exact-head validation: 54/54 workflows passed.
+
+## Active development
+- P174–P181: PRs #189–#196 in dependency order.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected.
+- P183 / PR #198: lock-screen accessibility.
+- P184: assistant HUD status accessibility, stacked on P183.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Continue source and automated-test development while owner-device sessions are deferred.
+- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- The interface is not declared complete. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+
+
+## Mainline
+- Latest merged patch: P173 / PR #188.
+- Merge commit: `3897e717cb3512d610367d952af8e246619622f3`.
+- P173 exact-head validation: 34/34 workflows passed.
+- P172 exact-head validation: 54/54 workflows passed.
+
+## Active development
+- P174–P181: PRs #189–#196 in dependency order.
+- P182 / PR #197: remote phone pairing accessibility; malformed test assertion corrected, dedicated CI queued.
+- P183: lock-screen accessibility on `qa/p183-lock-screen-accessibility`, stacked on P182.
+
+## Product-wide scope
+- P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
+- Continue source and automated-test development while owner-device sessions are deferred.
+- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- The interface is not declared complete. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+ (22 December 2026)
+
+## Mainline
+- Latest merged patch: P173 / PR #188.
 - Merge commit: `3897e717cb3512d610367d952af8e246619622f3`.
 - P173 exact-head validation: 34/34 workflows passed.
 - P172 exact-head validation: 54/54 workflows passed.
@@ -14,6 +173,8 @@
 - P178 / PR #193: permission and confirmation UI accessibility.
 - P179 / PR #194: memory viewer accessibility.
 - P180 / PR #195: clipboard quick actions accessibility.
+- P181 / PR #196: schema-driven Plugin Settings accessibility.
+- P182: remote phone pairing accessibility.
 
 ## Whole-product scope
 - P001–P200 cover the complete BATMAN 1.0 product, not only the interface.
