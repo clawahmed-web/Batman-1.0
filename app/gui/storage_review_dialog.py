@@ -45,7 +45,7 @@ class StorageReviewDialog(QDialog):
             "storage-root totals are measured. "
             "Nothing is deleted until you choose an action and confirm it. "
             "Use the dedicated archive action below to permanently remove only the archived copies you select. "
-            "Deleting a recovery backup removes that profile's last local fallback copy."
+            "Deleting a recovery backup removes that profile's last local fallback snapshot."
         )
         intro.setWordWrap(True)
         layout.addWidget(intro)
@@ -157,6 +157,21 @@ class StorageReviewDialog(QDialog):
             inventory = scan_storage_review_inventory(self._settings)
             rows = [format_storage_review_total(inventory)]
             rows.extend(format_storage_review_roots(inventory))
+            try:
+                quota = StorageQuotaManager(
+                    self._settings.conversation_root,
+                    self._settings.conversation_quota_bytes,
+                    warning_ratio=self._settings.warning_ratio,
+                )
+                usage = quota.snapshot()
+                state = "full" if usage.full else ("warning" if usage.warning else "ok")
+                rows.append(
+                    "CONVERSATIONS QUOTA: {} bytes remaining of {} (state: {})".format(
+                        usage.remaining_bytes, usage.quota_bytes, state
+                    )
+                )
+            except (OSError, ValueError):
+                rows.append("CONVERSATIONS QUOTA: not measured on this run")
         except (OSError, ValueError, RuntimeError) as exc:
             # A failed global overlap/safety check must not be presented as a
             # complete total. Keep the failure visible rather than summing
@@ -224,7 +239,7 @@ class StorageReviewDialog(QDialog):
             )
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Unchecked)
-            key = f"legacy-backup:{profile_id}"
+            key = f"legacy_backup:{profile_id}"
             item.setData(Qt.ItemDataRole.UserRole, key)
             self._items[key] = ("legacy_backup", profile_id, path)
             self._list.addItem(item)

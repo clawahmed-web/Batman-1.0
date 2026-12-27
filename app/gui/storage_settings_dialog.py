@@ -261,9 +261,8 @@ class StorageSettingsDialog(QDialog):
             QMessageBox.warning(
                 self, "Recovery copy requires manual review",
                 "The retained source and/or copied destination no longer matches "
-                "the recovery inventory. BATMAN will not activate or delete this "
-                "copy automatically. Preserve both folders and inspect the paths "
-                "shown in the recovery report.",
+                "the recovery inventory. BATMAN will not activate or delete this copy automatically. "
+                "Preserve both folders and inspect the paths shown in the recovery report.",
             )
             return
         if record.get("destination_active"):
@@ -311,8 +310,8 @@ class StorageSettingsDialog(QDialog):
                 QMessageBox.warning(
                     self, "Storage activated; audit record pending",
                     "The verified destination is active, but BATMAN could not save its "
-                    "completed migration audit manifest. Both folders and the recovery "
-                    "journal have been preserved. Reopen Storage Settings and retry the "
+                    "completed migration audit manifest. Both folders and the recovery journal have been preserved. "
+                    "Reopen Storage Settings and retry the "
                     "completed migration audit.\n\n" + result.manifest_error,
                 )
             elif result.journal_error:

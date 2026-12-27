@@ -156,14 +156,25 @@ class ResourceCapabilityManager:
     def _is_lock_contention(exc: OSError) -> bool:
         # POSIX flock and Windows byte-range locks use different error codes
         # for an ordinary busy lock. Other I/O errors must fail immediately.
+        if os.name == "nt":
+            # A locked byte range surfaces as EACCES from msvcrt.locking, and as
+            # ERROR_LOCK_VIOLATION / ERROR_SHARING_VIOLATION from the Win32 call.
+            contention_errnos = {
+                errno.EACCES,
+                errno.EAGAIN,
+                getattr(errno, "EDEADLK", errno.EAGAIN),
+            }
+            return (exc.errno in contention_errnos
+                    or getattr(exc, "winerror", None) in {33, 36})
+        # On POSIX, flock reports a busy lock as EAGAIN/EWOULDBLOCK. EACCES there
+        # means the file itself is not writable, which is not contention and must
+        # fail closed instead of being retried.
         contention_errnos = {
-            errno.EACCES,
             errno.EAGAIN,
             getattr(errno, "EWOULDBLOCK", errno.EAGAIN),
             getattr(errno, "EDEADLK", errno.EAGAIN),
         }
-        return (exc.errno in contention_errnos
-                or getattr(exc, "winerror", None) in {33, 36})
+        return exc.errno in contention_errnos
 
     def _acquire_store_lock(self, stream) -> None:
         """Acquire the OS lock without waiting forever; fail closed on timeout."""
