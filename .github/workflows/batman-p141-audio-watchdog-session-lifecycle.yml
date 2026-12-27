@@ -16,8 +16,6 @@ on:
       - "tests/test_p127_viseme_interruption_reset.py"
       - ".github/workflows/batman-p141-audio-watchdog-session-lifecycle.yml"
       - "handoff/P141.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p141-audio-watchdog-session-lifecycle"]
 permissions:

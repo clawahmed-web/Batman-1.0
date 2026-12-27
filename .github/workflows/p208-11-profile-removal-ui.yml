@@ -1,0 +1,64 @@
+name: BATMAN P208.11 profile removal UI and task disposition
+
+on:
+  push:
+    branches:
+      - qa/p208-11-profile-removal-ui
+    paths:
+      - "app/gui/window.py"
+      - "app/gui/overlays.py"
+      - "app/core/task_history_store.py"
+      - "app/core/assistant_sessions.py"
+      - "app/core/assistant_dispatch.py"
+      - "app/core/profile_lifecycle.py"
+      - "tests/test_p208_11_profile_task_disposition.py"
+      - "tests/test_p208_11_profile_removal_ui.py"
+      - "tests/test_p208_11_profile_runtime_cleanup.py"
+      - ".github/workflows/p208-11-profile-removal-ui.yml"
+  pull_request:
+    branches:
+      - qa/p208-10-custom-profile-lifecycle
+    paths:
+      - "app/gui/window.py"
+      - "app/gui/overlays.py"
+      - "app/core/task_history_store.py"
+      - "app/core/assistant_sessions.py"
+      - "app/core/assistant_dispatch.py"
+      - "app/core/profile_lifecycle.py"
+      - "tests/test_p208_11_profile_task_disposition.py"
+      - "tests/test_p208_11_profile_removal_ui.py"
+      - "tests/test_p208_11_profile_runtime_cleanup.py"
+      - ".github/workflows/p208-11-profile-removal-ui.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  profile-removal-ui:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run profile UI, task and storage regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_11_profile_task_disposition.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_11_profile_runtime_cleanup.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_11_profile_removal_ui.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_10_profile_lifecycle.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_9_archive_delete_management.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_5_conversation_archive.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_8_export_collision_safety.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_7_storage_review_export.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_6_storage_item_transfer.py"
+          done

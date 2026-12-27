@@ -24,8 +24,6 @@ on:
       - "tests/test_p127_viseme_interruption_reset.py"
       - ".github/workflows/batman-p150-graceful-voice-shutdown.yml"
       - "handoff/P150.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p150-graceful-voice-shutdown"]
 permissions:

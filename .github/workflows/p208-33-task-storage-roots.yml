@@ -1,0 +1,35 @@
+name: P208.33 Task storage root registry
+
+on:
+  pull_request:
+    paths:
+      - "app/core/task_storage_roots.py"
+      - "app/core/unified_storage_inventory.py"
+      - "tests/test_p208_33_task_storage_roots.py"
+      - "tests/test_p208_30_unified_storage_inventory.py"
+      - ".github/workflows/p208-33-task-storage-roots.yml"
+  push:
+    paths:
+      - "app/core/task_storage_roots.py"
+      - "app/core/unified_storage_inventory.py"
+      - "tests/test_p208_33_task_storage_roots.py"
+      - "tests/test_p208_30_unified_storage_inventory.py"
+      - ".github/workflows/p208-33-task-storage-roots.yml"
+
+jobs:
+  task-storage-roots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile application and tests
+        run: python -m compileall -q app/core tests
+      - name: Run task root and unified inventory regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest discover -s ../tests -p 'test_p208_33_task_storage_roots.py' -v
+          python -m unittest discover -s ../tests -p 'test_p208_30_unified_storage_inventory.py' -v

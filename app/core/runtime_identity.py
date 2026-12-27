@@ -9,6 +9,18 @@ def runtime_profile():
     return get_active_profile()
 
 
+def runtime_profile_id():
+    """Return the stable, process-frozen assistant ID for trusted tool context.
+
+    This value is runtime-owned. Callers must never substitute a model argument,
+    display name, Persona text, or user-controlled tool parameter.
+    """
+    profile_id = getattr(runtime_profile(), "id", None)
+    if not isinstance(profile_id, str) or not profile_id.strip():
+        raise ValueError("Trusted runtime assistant identity is unavailable")
+    return profile_id
+
+
 def profile_restart_pending():
     """Whether persisted assistant identity/config differs from this process snapshot."""
     return get_active_profile() != runtime_profile()

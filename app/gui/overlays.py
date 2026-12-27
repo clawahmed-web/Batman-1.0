@@ -4,6 +4,7 @@ Split out of ui.py in Mark LVII; behaviour unchanged."""
 from __future__ import annotations
 
 import json
+import html
 import math
 import os
 import platform
@@ -27,7 +28,7 @@ from PyQt6.QtGui import (
     QPen, QPixmap, QRadialGradient, QShortcut,
 )
 from PyQt6.QtWidgets import (
-    QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
+    QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QInputDialog,
     QListWidget, QListWidgetItem, QMessageBox, QMainWindow, QPushButton, QScrollArea, QSizePolicy, QSplitter,
     QGraphicsScene, QGraphicsView, QGraphicsPixmapItem,
     QStackedWidget, QTextEdit, QVBoxLayout, QWidget, QProgressBar, QSlider,
@@ -866,7 +867,7 @@ class CreateProfileDialog(QDialog):
         note = label(
             "Create a separate identity, persona and memory. The new assistant "
             "appears in the selector and task panel after restart. Custom profiles "
-            "cannot be deleted in this version.",
+            "can be removed later from the assistant selector after reviewing their stored data.",
             8, color=C.TEXT_DIM, align=Qt.AlignmentFlag.AlignLeft,
         )
         note.setWordWrap(True)
@@ -1737,6 +1738,133 @@ class PermissionBanner(_HudOverlay):
         deny.setFocus()
 
 
+class ResourcePermissionBanner(_HudOverlay):
+    """Human-only approval for one exact operating-system resource operation."""
+    answered = pyqtSignal(str, str)
+    _OW = 520
+
+    def __init__(self, request_id: str, profile_id: str, resource_type: str,
+                 operation: str, resource_id: str, title: str, detail: str,
+                 allow_always: bool, parent=None):
+        super().__init__(parent)
+        self.request_id = request_id
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAccessibleName("Operating system resource permission")
+        self.setAccessibleDescription(
+            f"Review {operation} access to this {resource_type} for assistant {profile_id}. "
+            f"Resource: {resource_id}. {title}. {detail} "
+            + ("Persistent approval is available only for exact-resource read/list access."
+               if allow_always else "This operation can only be approved once.")
+        )
+        self.setFixedWidth(self._OW)
+        self.setStyleSheet(f"""
+            ResourcePermissionBanner {{
+                background: rgba(14, 8, 2, 252);
+                border: 1px solid {C.ACC};
+                border-radius: 0px;
+            }}
+        """)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(18, 14, 18, 14)
+        lay.setSpacing(8)
+        hdr = QLabel("⚠  DEVICE RESOURCE ACCESS")
+        hdr.setAccessibleName("Device resource access request")
+        hdr.setFont(hud_font(10, QFont.Weight.Bold))
+        hdr.setStyleSheet(f"color: {C.ACC}; background: transparent;")
+        lay.addWidget(hdr)
+
+        scope = QLabel(f"{profile_id.upper()}  ·  {resource_type.upper()} / {operation.upper()}")
+        scope.setAccessibleName("Resource permission scope")
+        scope.setWordWrap(True)
+        scope.setFont(hud_font(8, QFont.Weight.Bold))
+        scope.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+        lay.addWidget(scope)
+
+        target = QLabel(resource_id)
+        target.setAccessibleName("Exact resource identity")
+        target.setWordWrap(True)
+        target.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        target.setFont(hud_font(7))
+        target.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        lay.addWidget(target)
+
+        ttl = QLabel(title)
+        ttl.setAccessibleName("Requested resource operation")
+        ttl.setWordWrap(True)
+        ttl.setFont(hud_font(10, QFont.Weight.Bold))
+        ttl.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
+        lay.addWidget(ttl)
+
+        dtl = QLabel(detail)
+        dtl.setAccessibleName("Exact resource details")
+        dtl.setWordWrap(True)
+        dtl.setFont(hud_font(8))
+        dtl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+        lay.addWidget(dtl)
+
+        note_text = (
+            "ALWAYS ALLOW applies only to this exact resource and read/list operation. "
+            "You can revoke it in the resource permissions manager."
+            if allow_always else
+            "This operation is one-time only. No persistent grant can be created."
+        )
+        note = QLabel(note_text)
+        note.setAccessibleName("Resource permission duration and scope notice")
+        note.setAccessibleDescription(note_text)
+        note.setWordWrap(True)
+        note.setFont(hud_font(7))
+        note.setStyleSheet(f"color: {C.AMB}; background: transparent;")
+        lay.addWidget(note)
+
+        row = QHBoxLayout()
+        row.setSpacing(7)
+        once = QPushButton("ALLOW ONCE")
+        once.setAccessibleName("Allow this resource operation once")
+        once.setAccessibleDescription("Approve only this exact operation one time.")
+        once.setObjectName("resourcePermissionAllowOnce")
+        once.setFixedHeight(32)
+        once.setFont(hud_font(8, QFont.Weight.Bold))
+        once.setCursor(Qt.CursorShape.PointingHandCursor)
+        once.setStyleSheet(f"QPushButton {{ color: {C.GREEN}; background: transparent; border: 1px solid {C.GREEN}; border-radius: 3px; }} QPushButton:hover {{ background: rgba(0,255,136,35); }}")
+        once.clicked.connect(lambda: self.answered.emit(self.request_id, "once"))
+        row.addWidget(once)
+        if allow_always:
+            always = QPushButton("ALWAYS ALLOW")
+            always.setAccessibleName("Always allow this exact resource read operation")
+            always.setAccessibleDescription("Create a persistent grant for this exact resource and read/list operation only.")
+            always.setObjectName("resourcePermissionAlwaysAllow")
+            always.setFixedHeight(32)
+            always.setFont(hud_font(8, QFont.Weight.Bold))
+            always.setCursor(Qt.CursorShape.PointingHandCursor)
+            always.setStyleSheet(f"QPushButton {{ color: {C.PRI}; background: transparent; border: 1px solid {C.PRI}; border-radius: 3px; }} QPushButton:hover {{ background: rgba(0,212,255,35); }}")
+            always.clicked.connect(lambda: self.answered.emit(self.request_id, "always"))
+            row.addWidget(always)
+        deny = QPushButton("DENY")
+        deny.setAccessibleName("Deny operating system resource access")
+        deny.setAccessibleDescription("Reject this request. No resource access is granted.")
+        deny.setObjectName("resourcePermissionDeny")
+        deny.setFixedHeight(32)
+        deny.setFont(hud_font(8))
+        deny.setCursor(Qt.CursorShape.PointingHandCursor)
+        deny.setStyleSheet(f"QPushButton {{ color: {C.TEXT_MED}; background: transparent; border: 1px solid {C.BORDER}; border-radius: 3px; }} QPushButton:hover {{ color: {C.TEXT}; border-color: {C.RED}; }}")
+        deny.clicked.connect(lambda: self.answered.emit(self.request_id, "deny"))
+        row.addWidget(deny)
+        lay.addLayout(row)
+        deny.setDefault(True)
+        deny.setFocus()
+
+    def _do_close(self):
+        """Replacing the prompt is a denial, never implicit approval."""
+        self.answered.emit(self.request_id, "deny")
+        self.hide()
+
+    def closeEvent(self, event):
+        """Escape/window close is also a denial, never an implicit approval."""
+        if self.isVisible():
+            self.answered.emit(self.request_id, "deny")
+        super().closeEvent(event)
+
+
 class PermissionManagerOverlay(_HudOverlay):
     """Inspect and revoke assistant-pair-scoped persistent sharing grants."""
     _OW = 500
@@ -1843,6 +1971,194 @@ class PermissionManagerOverlay(_HudOverlay):
         close.clicked.connect(self.hide)
         self._layout.addWidget(close)
         self.adjustSize()
+
+
+class ResourcePermissionManagerOverlay(_HudOverlay):
+    """Inspect and revoke persistent OS-resource grants, separate from P030 sharing."""
+    _OW = 640
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._status_message = "No resource permission changes have been made."
+        self._load_error = ""
+        self.setAccessibleName("Operating system resource permissions manager")
+        self.setAccessibleDescription(
+            "Review exact-resource operating-system grants for each assistant and revoke them individually. "
+            "This manager is separate from assistant-to-assistant data-sharing permissions."
+        )
+        self.setFixedWidth(self._OW)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(18, 14, 18, 14)
+        root.setSpacing(8)
+
+        header = QLabel("◈  RESOURCE ACCESS MANAGER")
+        header.setAccessibleName("Operating system resource access manager")
+        header.setFont(hud_font(11, QFont.Weight.Bold))
+        header.setStyleSheet(f"color: {C.PRI}; background: transparent;")
+        root.addWidget(header)
+
+        note = QLabel(
+            "These are persistent, exact-resource read/list grants only. "
+            "Writes, deletes, link opens and phone-app launches are one-time approvals. "
+            "This list does not include temporary approvals or assistant-to-assistant data sharing."
+        )
+        note.setAccessibleName("Resource grant scope and limitations")
+        note.setWordWrap(True)
+        note.setFont(hud_font(7))
+        note.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+        root.addWidget(note)
+
+        self.status_label = QLabel(self._status_message)
+        self.status_label.setAccessibleName("Resource permission manager status")
+        self.status_label.setAccessibleDescription(self._status_message)
+        self.status_label.setWordWrap(True)
+        self.status_label.setFont(hud_font(8))
+        self.status_label.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        root.addWidget(self.status_label)
+
+        self.scroll = QScrollArea(self)
+        self.scroll.setAccessibleName("Persistent operating system resource grants")
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.rows_host = QWidget(self.scroll)
+        self.rows_layout = QVBoxLayout(self.rows_host)
+        self.rows_layout.setContentsMargins(2, 2, 2, 2)
+        self.rows_layout.setSpacing(7)
+        self.scroll.setWidget(self.rows_host)
+        root.addWidget(self.scroll, 1)
+
+        close = QPushButton("CLOSE")
+        close.setAccessibleName("Close resource permission manager")
+        close.setAccessibleDescription("Close without changing any remaining resource grants.")
+        close.setFixedHeight(30)
+        close.setFont(hud_font(8))
+        close.setCursor(Qt.CursorShape.PointingHandCursor)
+        close.clicked.connect(self.hide)
+        root.addWidget(close)
+        self._rebuild()
+
+    def _clear_rows(self):
+        while self.rows_layout.count():
+            item = self.rows_layout.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+            elif item.layout() is not None:
+                while item.layout().count():
+                    child = item.layout().takeAt(0)
+                    if child.widget() is not None:
+                        child.widget().deleteLater()
+
+    def _set_status(self, message: str, *, error: bool = False):
+        self._status_message = message
+        self.status_label.setText(message)
+        self.status_label.setAccessibleDescription(message)
+        self.status_label.setStyleSheet(
+            f"color: {C.RED if error else C.TEXT_DIM}; background: transparent;"
+        )
+
+    def _revoke_grant(self, grant: dict):
+        from core.resource_permission_requests import revoke_grant
+        try:
+            revoked = revoke_grant(
+                grant["profile"], grant["resource_type"],
+                grant["operation"], grant["resource_id"],
+            )
+        except Exception as exc:
+            self._set_status(
+                f"Could not revoke this resource grant ({type(exc).__name__}). "
+                "The stored grant file was not intentionally replaced.",
+                error=True,
+            )
+        else:
+            self._set_status(
+                "Resource grant revoked."
+                if revoked else
+                "No change: this exact resource grant was not found.",
+            )
+        self._rebuild(preserve_status=True)
+
+    def _rebuild(self, preserve_status: bool = False):
+        from core.resource_permission_requests import list_grants
+        self._clear_rows()
+        try:
+            grants = list_grants()
+            self._load_error = ""
+        except Exception as exc:
+            grants = []
+            self._load_error = (
+                f"Resource grant store could not be safely read ({type(exc).__name__}). "
+                "No access is inferred and no stored data was changed."
+            )
+        if self._load_error:
+            self._set_status(self._load_error, error=True)
+            return
+        if not preserve_status:
+            self._set_status(self._status_message)
+        if not grants:
+            empty = QLabel("No persistent operating-system resource grants.")
+            empty.setAccessibleName("No persistent resource grants")
+            empty.setAccessibleDescription(
+                "There are no saved exact-resource read/list grants. One-time approvals are not stored here."
+            )
+            empty.setWordWrap(True)
+            empty.setFont(hud_font(9))
+            empty.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+            self.rows_layout.addWidget(empty)
+        try:
+            from core.assistant_profiles import initialize_profiles
+            profiles = initialize_profiles()
+        except Exception:
+            profiles = {}
+        for index, grant in enumerate(grants):
+            row_host = QWidget(self.rows_host)
+            row = QHBoxLayout(row_host)
+            row.setContentsMargins(6, 6, 6, 6)
+            row.setSpacing(8)
+            details = QVBoxLayout()
+            profile = profiles.get(grant["profile"])
+            display_name = getattr(profile, "display_name", grant["profile"])
+            scope = QLabel(
+                f"{display_name} ({grant['profile']})  ·  "
+                f"{grant['resource_type'].upper()} / {grant['operation'].upper()}",
+                row_host,
+            )
+            scope.setAccessibleName(f"Resource grant scope {index + 1}")
+            scope.setFont(hud_font(8, QFont.Weight.Bold))
+            scope.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
+            details.addWidget(scope)
+            identity = QLabel(grant["resource_id"], row_host)
+            identity.setAccessibleName(f"Exact resource identity {index + 1}")
+            identity.setAccessibleDescription(
+                f"Persistent {grant['operation']} permission for this exact resource only."
+            )
+            identity.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            identity.setWordWrap(True)
+            identity.setFont(hud_font(7))
+            identity.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+            details.addWidget(identity)
+            row.addLayout(details, 1)
+            revoke = QPushButton("REVOKE", row_host)
+            revoke.setAccessibleName(
+                f"Revoke {grant['profile']} {grant['resource_type']} {grant['operation']} grant"
+            )
+            revoke.setAccessibleDescription(
+                "Remove this exact persistent operating-system resource permission."
+            )
+            revoke.setObjectName("resourcePermissionRevokeGrant")
+            revoke.setFixedHeight(28)
+            revoke.setFont(hud_font(7, QFont.Weight.Bold))
+            revoke.setCursor(Qt.CursorShape.PointingHandCursor)
+            revoke.setStyleSheet(
+                f"QPushButton {{ color: {C.RED}; background: transparent; "
+                f"border: 1px solid {C.BORDER}; border-radius: 3px; }}"
+                f"QPushButton:hover {{ border-color: {C.RED}; }}"
+            )
+            revoke.clicked.connect(
+                lambda _=False, selected=dict(grant): self._revoke_grant(selected)
+            )
+            row.addWidget(revoke)
+            self.rows_layout.addWidget(row_host)
+        self.rows_layout.addStretch(1)
 
 
 class AudioDeviceOverlay(_HudOverlay):
@@ -2496,9 +2812,19 @@ class MemoryOverlay(_HudOverlay):
         before = self.geometry()
         self._clear_layout()
 
-        from memory.memory_manager import all_entries_for_ui, memory_path_for_profile
+        from memory.memory_manager import memory_review_snapshot, MemoryReviewError
         from core.runtime_identity import runtime_profile
         profile = runtime_profile()
+        try:
+            snapshot = memory_review_snapshot(profile.id)
+            rows = snapshot["facts"]
+            sessions = snapshot["sessions"]
+            store = snapshot["path"]
+            review_error = ""
+        except MemoryReviewError as exc:
+            rows, sessions = [], []
+            store = None
+            review_error = str(exc)
 
         hdr = QLabel(f"🧠  WHAT {profile.display_name.upper()} REMEMBERS")
         hdr.setAccessibleName(f"Memory for {profile.display_name}")
@@ -2511,20 +2837,83 @@ class MemoryOverlay(_HudOverlay):
         sep.setStyleSheet(f"color: {C.BORDER}; margin: 2px 0;")
         self._lay.addWidget(sep)
 
-        rows = all_entries_for_ui()
+        if review_error:
+            cap = QLabel("MEMORY REVIEW BLOCKED — " + html.escape(review_error))
+            cap.setAccessibleName("Memory review blocked because the stored file is invalid")
+            cap.setWordWrap(True)
+            cap.setFont(hud_font(8, QFont.Weight.Bold))
+            cap.setStyleSheet(f"color: {C.RED}; background: transparent;")
+            self._lay.addWidget(cap)
+        else:
+            location = store.relative_to(store.parents[2]).as_posix()
+            cap = QLabel(f"{len(rows)} stored facts · {len(sessions)} session summaries. "
+                         f"Nothing here is sent anywhere; local file: {html.escape(location)}")
+            cap.setAccessibleName("Memory storage and privacy summary")
+            cap.setAccessibleDescription("Reports the number of saved facts and session summaries and the local storage location for this assistant profile.")
+            cap.setWordWrap(True)
+            cap.setFont(hud_font(7))
+            cap.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+            self._lay.addWidget(cap)
 
-        store = memory_path_for_profile(profile.id)
-        cap = QLabel(f"{len(rows)} stored facts — newest first. "
-                     f"Nothing here is sent anywhere; it lives in "
-                     f"{store.relative_to(store.parents[2]).as_posix()} on this machine.")
-        cap.setAccessibleName("Memory storage and privacy summary")
-        cap.setAccessibleDescription("Reports the number of saved facts, their sort order and the local storage location for this assistant profile.")
-        cap.setWordWrap(True)
-        cap.setFont(hud_font(7))
-        cap.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
-        self._lay.addWidget(cap)
+        quota_error = ""
+        quota_info = None
+        try:
+            from core.assistant_memory_quota import assistant_memory_quota_snapshot
+            quota_info = assistant_memory_quota_snapshot(profile.id, store)
+        except (OSError, ValueError, RuntimeError) as exc:
+            quota_error = str(exc)
+        if quota_info is not None:
+            used_mb = quota_info["used_bytes"] / (1024 ** 2)
+            quota_mb = quota_info["quota_bytes"] / (1024 ** 2)
+            remaining_mb = quota_info["remaining_bytes"] / (1024 ** 2)
+            state = " · WARNING: near quota" if quota_info["warning"] else ""
+            if quota_info["full"]:
+                state = " · FULL: new memory growth is blocked"
+            quota_label = QLabel(
+                f"MEMORY STORAGE · {used_mb:.2f} MB used / {quota_mb:.2f} MB quota · "
+                f"{remaining_mb:.2f} MB remaining{state}"
+            )
+            quota_label.setAccessibleName("Assistant memory quota usage")
+            quota_label.setAccessibleDescription(
+                "Shows measured storage used, configured quota, remaining capacity, and whether the quota warning or full threshold has been reached."
+            )
+            quota_label.setWordWrap(True)
+            quota_label.setFont(hud_font(7, QFont.Weight.Bold))
+            quota_label.setStyleSheet(
+                f"color: {C.RED if quota_info['full'] else C.ACC2 if quota_info['warning'] else C.TEXT_DIM}; "
+                "background: transparent;"
+            )
+            self._lay.addWidget(quota_label)
+        elif quota_error:
+            quota_label = QLabel("MEMORY QUOTA STATUS UNAVAILABLE — " + html.escape(quota_error))
+            quota_label.setAccessibleName("Assistant memory quota settings unavailable")
+            quota_label.setWordWrap(True)
+            quota_label.setFont(hud_font(7, QFont.Weight.Bold))
+            quota_label.setStyleSheet(f"color: {C.RED}; background: transparent;")
+            self._lay.addWidget(quota_label)
 
-        if not rows:
+        quota_btn = QPushButton("SET MEMORY QUOTA")
+        quota_btn.setAccessibleName("Set storage quota for this assistant memory")
+        quota_btn.setAccessibleDescription(
+            "Change only this assistant's memory storage ceiling in megabytes. Existing memory is never deleted or trimmed when the quota changes."
+        )
+        quota_btn.setFixedHeight(28)
+        quota_btn.setFont(hud_font(8, QFont.Weight.Bold))
+        quota_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        quota_btn.setStyleSheet(f"""
+            QPushButton {{ background: transparent; color: {C.ACC2};
+                border: 1px solid {C.BORDER}; border-radius: 3px; }}
+            QPushButton:hover {{ color: {C.TEXT}; border-color: {C.BORDER_B}; }}
+        """)
+        quota_btn.clicked.connect(
+            lambda: self._set_memory_quota(profile.id, profile.display_name,
+                                           quota_info["quota_bytes"] if quota_info else None)
+        )
+        self._lay.addWidget(quota_btn)
+
+        if review_error:
+            pass
+        elif not rows and not sessions:
             empty = QLabel("Nothing stored yet.")
             empty.setAccessibleName("No saved memory facts")
             empty.setAccessibleDescription("The active assistant profile has no saved memory facts.")
@@ -2534,9 +2923,9 @@ class MemoryOverlay(_HudOverlay):
         else:
             scroll = QScrollArea()
             scroll.setAccessibleName("Saved memory facts")
-            scroll.setAccessibleDescription("Scroll through saved facts for the active assistant. Each row includes its category, update date and a control to remove that fact.")
+            scroll.setAccessibleDescription("Scroll through saved facts and session summaries for the active assistant. Each row includes a control to remove only that selected item after confirmation.")
             scroll.setWidgetResizable(True)
-            scroll.setFixedHeight(min(420, 34 * len(rows) + 10))
+            scroll.setFixedHeight(min(420, 34 * (len(rows) + len(sessions)) + 30))
             scroll.setStyleSheet(
                 f"QScrollArea {{ border: 1px solid {C.BORDER}; border-radius: 3px; "
                 f"background: transparent; }}"
@@ -2548,8 +2937,10 @@ class MemoryOverlay(_HudOverlay):
 
             for r in rows:
                 line = QHBoxLayout(); line.setSpacing(6)
-                txt = QLabel(f"<b>{r['key'].replace('_', ' ')}</b> "
-                             f"<span style='color:{C.TEXT_MED}'>— {r['value']}</span>")
+                safe_key = html.escape(str(r["key"]).replace("_", " "))
+                safe_value = html.escape(str(r["value"]))
+                txt = QLabel(f"<b>{safe_key}</b> "
+                             f"<span style='color:{C.TEXT_MED}'>— {safe_value}</span>")
                 txt.setAccessibleName(f"Saved fact: {r['key'].replace('_', ' ')}")
                 txt.setAccessibleDescription(f"Saved memory value: {r['value']}")
                 txt.setWordWrap(True)
@@ -2557,7 +2948,7 @@ class MemoryOverlay(_HudOverlay):
                 txt.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
                 line.addWidget(txt, 1)
 
-                meta = QLabel(f"{r['category'][:4]} · {r['updated'] or '—'}")
+                meta = QLabel(f"{html.escape(str(r['category'])[:4])} · {html.escape(str(r['updated'] or '—'))}")
                 meta.setAccessibleName(f"Memory category and update date for {r['key']}")
                 meta.setAccessibleDescription(f"Category: {r['category']}. Last updated: {r['updated'] or 'unknown'}")
                 meta.setFont(hud_font(7))
@@ -2577,16 +2968,74 @@ class MemoryOverlay(_HudOverlay):
                     QPushButton:hover {{ color: {C.RED}; border-color: {C.RED}; }}
                 """)
                 rm.clicked.connect(
-                    lambda _=False, c=r["category"], k=r["key"]: self._forget(c, k))
+                    lambda _=False, c=r["category"], k=r["key"], p=profile.id,
+                           fp=r["fingerprint"]: self._forget(c, k, p, fp))
                 line.addWidget(rm)
 
                 holder = QWidget()
                 holder.setLayout(line)
                 ilay.addWidget(holder)
 
+            if sessions:
+                session_title = QLabel("SESSION HISTORY")
+                session_title.setAccessibleName("Saved session summaries")
+                session_title.setFont(hud_font(8, QFont.Weight.Bold))
+                session_title.setStyleSheet(f"color: {C.ACC2}; background: transparent;")
+                ilay.addWidget(session_title)
+                for session in sessions:
+                    line = QHBoxLayout()
+                    line.setSpacing(6)
+                    date_text = html.escape(str(session["date"] or "Undated"))
+                    summary_text = html.escape(str(session["summary"]))
+                    summary_label = QLabel(
+                        f"<b>{date_text}</b> — "
+                        f"<span style='color:{C.TEXT_MED}'>{summary_text}</span>"
+                    )
+                    summary_label.setAccessibleName(f"Session summary {session['index'] + 1}")
+                    summary_label.setAccessibleDescription(str(session["summary"]))
+                    summary_label.setWordWrap(True)
+                    summary_label.setFont(hud_font(8))
+                    summary_label.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
+                    line.addWidget(summary_label, 1)
+                    remove_session = QPushButton("✕")
+                    remove_session.setAccessibleName(f"Forget session summary {session['index'] + 1}")
+                    remove_session.setAccessibleDescription("Remove only this selected session summary after confirmation.")
+                    remove_session.setFixedSize(20, 20)
+                    remove_session.setFont(hud_font(8, QFont.Weight.Bold))
+                    remove_session.setCursor(Qt.CursorShape.PointingHandCursor)
+                    remove_session.setToolTip("Forget this session summary")
+                    remove_session.setStyleSheet(f"""
+                        QPushButton {{ background: transparent; color: {C.TEXT_DIM};
+                            border: 1px solid {C.BORDER}; border-radius: 3px; }}
+                        QPushButton:hover {{ color: {C.RED}; border-color: {C.RED}; }}
+                    """)
+                    remove_session.clicked.connect(
+                        lambda _=False, p=profile.id, idx=session["index"],
+                               fp=session["fingerprint"]: self._forget_session(p, idx, fp)
+                    )
+                    line.addWidget(remove_session)
+                    holder = QWidget()
+                    holder.setLayout(line)
+                    ilay.addWidget(holder)
             ilay.addStretch()
             scroll.setWidget(inner)
             self._lay.addWidget(scroll)
+
+        export_btn = QPushButton("EXPORT MEMORY JSON")
+        export_btn.setAccessibleName("Export this assistant's complete memory as a local JSON file")
+        export_btn.setAccessibleDescription(
+            "Choose a local destination for a verified copy of this assistant profile's complete memory. Existing files are never overwritten and no data is uploaded."
+        )
+        export_btn.setFixedHeight(30)
+        export_btn.setFont(hud_font(9, QFont.Weight.Bold))
+        export_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        export_btn.setStyleSheet(f"""
+            QPushButton {{ background: transparent; color: {C.ACC2};
+                border: 1px solid {C.BORDER}; border-radius: 3px; }}
+            QPushButton:hover {{ color: {C.TEXT}; border-color: {C.BORDER_B}; }}
+        """)
+        export_btn.clicked.connect(lambda: self._export_memory(profile.id, profile.display_name))
+        self._lay.addWidget(export_btn)
 
         close = QPushButton("CLOSE")
         close.setAccessibleName("Close assistant memory viewer")
@@ -2608,13 +3057,93 @@ class MemoryOverlay(_HudOverlay):
         # got it right: _settle is idempotent.
         QTimer.singleShot(0, lambda g=before: self._settle(g))
 
-    def _forget(self, category: str, key: str):
-        from memory.memory_manager import forget
-        forget(key, category)
-        # Rebuild on the NEXT event-loop turn, not inside this click handler.
-        # The rebuild destroys the very ✕ button that emitted this signal, and
-        # Qt is entitled to touch the sender after a slot returns; tearing it
-        # down mid-emission is how a widget ends up half-alive on screen.
+    def _set_memory_quota(self, profile_id: str, display_name: str, current_bytes=None):
+        from core.assistant_memory_quota import set_assistant_memory_quota
+
+        current_mb = max(0.01, (current_bytes or 10 * 1024 * 1024) / (1024 ** 2))
+        value, accepted = QInputDialog.getDouble(
+            self, f"{display_name} memory quota",
+            "Maximum memory storage for this assistant (MB):",
+            current_mb, 0.01, 102400.0, 2, step=0.25,
+        )
+        if not accepted:
+            return
+        try:
+            set_assistant_memory_quota(profile_id, int(value * 1024 * 1024))
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Memory quota was not changed", str(exc))
+            return
+        QMessageBox.information(
+            self, "Memory quota updated",
+            f"{display_name} now has a {value:,.2f} MB memory quota. "
+            "Existing memory was not deleted, trimmed, or overwritten."
+        )
+        self._rebuild()
+
+    def _export_memory(self, profile_id: str, display_name: str):
+        from memory.memory_manager import memory_path_for_profile_readonly
+        from core.memory_export import export_memory_file, MemoryExportError
+
+        source = memory_path_for_profile_readonly(profile_id)
+        suggested = f"batman-memory-{profile_id}.json"
+        destination, _ = QFileDialog.getSaveFileName(
+            self, f"Export {display_name} memory", str(source.parent / suggested),
+            "JSON files (*.json)"
+        )
+        if not destination:
+            return
+        try:
+            result = export_memory_file(source, destination)
+        except (OSError, ValueError, MemoryExportError) as exc:
+            QMessageBox.warning(self, "Memory export not completed", str(exc))
+            return
+        QMessageBox.information(
+            self, "Memory export verified",
+            f"Complete memory export saved locally.\n"
+            f"Bytes: {result['bytes']:,}\nSHA-256: {result['sha256']}\n"
+            "No data was uploaded. The original memory was not changed."
+        )
+
+    def _forget(self, category: str, key: str, profile_id: str, fingerprint: str):
+        from memory.memory_manager import delete_reviewed_memory_fact, MemoryReviewError
+        answer = QMessageBox.question(
+            self, "Confirm memory deletion",
+            f"Delete only the saved fact '{html.escape(str(key))}' from {html.escape(str(category))} for this assistant? "
+            "This cannot be undone from the memory viewer.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            deleted = delete_reviewed_memory_fact(profile_id, category, key, fingerprint)
+        except (MemoryReviewError, OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Memory was not deleted", html.escape(str(exc)))
+            QTimer.singleShot(0, self._rebuild)
+            return
+        if not deleted:
+            QMessageBox.information(self, "Memory changed", "That fact is no longer present. The review has been refreshed.")
+        QTimer.singleShot(0, self._rebuild)
+
+    def _forget_session(self, profile_id: str, index: int, fingerprint: str):
+        from memory.memory_manager import delete_reviewed_session_summary, MemoryReviewError
+        answer = QMessageBox.question(
+            self, "Confirm session deletion",
+            "Delete only this session summary for the selected assistant? "
+            "Other session history will be preserved.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            deleted = delete_reviewed_session_summary(profile_id, index, fingerprint)
+        except (MemoryReviewError, OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Session was not deleted", html.escape(str(exc)))
+            QTimer.singleShot(0, self._rebuild)
+            return
+        if not deleted:
+            QMessageBox.information(self, "Session changed", "That session summary is no longer present. The review has been refreshed.")
         QTimer.singleShot(0, self._rebuild)
 
 

@@ -1,0 +1,55 @@
+name: BATMAN P208.20 completed migration manifest audit
+
+on:
+  push:
+    branches:
+      - qa/p208-20-completed-migration-manifest-audit
+    paths:
+      - "app/core/storage_migration.py"
+      - "app/gui/storage_settings_dialog.py"
+      - "tests/test_p208_13_migration_recovery_journal.py"
+      - "tests/test_p208_20_completed_migration_manifest_audit.py"
+      - ".github/workflows/p208-20-completed-migration-manifest-audit.yml"
+  pull_request:
+    branches:
+      - qa/p208-19-managed-storage-item-move
+    paths:
+      - "app/core/storage_migration.py"
+      - "app/gui/storage_settings_dialog.py"
+      - "tests/test_p208_13_migration_recovery_journal.py"
+      - "tests/test_p208_20_completed_migration_manifest_audit.py"
+      - ".github/workflows/p208-20-completed-migration-manifest-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  completed-migration-audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat migration manifest, recovery and storage regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_20_completed_migration_manifest_audit.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_13_migration_recovery_journal.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_19_storage_review_move.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_8_export_collision_safety.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_9_archive_delete_management.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_14_source_inventory_consistency.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_15_recovery_runtime_sync.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_5_storage_quota.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_5_storage_migration.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_6_storage_item_transfer.py"
+          done

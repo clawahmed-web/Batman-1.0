@@ -14,8 +14,6 @@ on:
       - "tests/test_p127_viseme_interruption_reset.py"
       - ".github/workflows/batman-p138-audio-routing-dashboard.yml"
       - "handoff/P138.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p138-audio-routing-dashboard"]
 permissions:

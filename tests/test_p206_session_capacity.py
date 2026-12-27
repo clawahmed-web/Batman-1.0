@@ -28,7 +28,9 @@ class SessionCapacityFeedbackTests(unittest.TestCase):
         text = source("app/gui/assistant_conversations.py")
         self.assertIn('self._capacity_status.setAccessibleName("Conversation storage capacity")', text)
         self.assertIn('self._registry.total_sessions}/{self._registry.capacity}', text)
-        self.assertIn('self._new.setEnabled(self._registry.total_sessions < self._registry.capacity)', text)
+        self.assertIn("self._new.setEnabled(", text)
+        self.assertIn("self._registry.total_sessions < self._registry.capacity", text)
+        self.assertIn("and not self._storage_blocked", text)
 
     def test_capacity_errors_are_shown_without_crashing_the_hub(self):
         text = source("app/gui/assistant_conversations.py")

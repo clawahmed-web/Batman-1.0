@@ -8,11 +8,14 @@ from __future__ import annotations
 import csv
 import io
 import json
+import os
+import tempfile
 import threading
 import time
 import uuid
 from datetime import datetime, timezone
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 
@@ -184,7 +187,7 @@ class AgentTaskBoard:
             self._share_tickets.pop(share_id, None)
         return True
 
-    def result_share_events(self):
+    def result_share_events(self, *, limit: int = 100, offset: int = 0):
         if self._history_store is None:
             return ()
         with self._lock:
@@ -197,24 +200,20 @@ class AgentTaskBoard:
             if status in terminal:
                 with self._lock:
                     self._share_tickets.pop(share_id, None)
-        return self._history_store.list_result_shares(sender_profile=self._sender)
+        return self._history_store.list_result_shares(
+            sender_profile=self._sender, limit=limit, offset=offset,
+        )
+
+    def count_result_share_events(self) -> int:
+        if self._history_store is None:
+            return 0
+        return self._history_store.count_result_shares(sender_profile=self._sender)
 
     def cleanup_stale(self, *, max_age_seconds: float = 86400.0) -> int:
+        """Deprecated compatibility no-op; persistent task history is user-owned."""
         if isinstance(max_age_seconds, bool) or not isinstance(max_age_seconds, (int, float)) or max_age_seconds <= 0:
             raise ValueError("max_age_seconds must be positive")
-        cutoff = time.monotonic() - float(max_age_seconds)
-        terminal = {"completed", "failed", "denied", "cancelled"}
-        with self._lock:
-            stale = [
-                task_id for task_id, (_recipient, ticket, _task, created) in self._tickets.items()
-                if created < cutoff and ticket.future.done() and str(ticket.status) in terminal
-            ]
-            for task_id in stale:
-                self._tickets.pop(task_id, None)
-                self._ticket_batches.pop(task_id, None)
-                if self._history_store is not None:
-                    self._history_store.delete_for_profile(task_id, self._sender)
-            return len(stale)
+        return 0
 
     def snapshots(self) -> tuple[TaskSnapshot, ...]:
         with self._lock:
@@ -253,12 +252,22 @@ class AgentTaskBoard:
                     ))
         return tuple(result)
 
-    def search_history(self, query: str = "", *, status: str = "all", limit: int = 100):
-        """Search only this sender profile's persisted metadata."""
+    def search_history(self, query: str = "", *, status: str = "all",
+                       limit: int = 100, offset: int = 0):
+        """Return one page of this sender profile's persisted metadata."""
         if self._history_store is None:
             return ()
         return self._history_store.list_records(
-            sender_profile=self._sender, query=query, status=status, limit=limit,
+            sender_profile=self._sender, query=query, status=status,
+            limit=limit, offset=offset,
+        )
+
+    def count_history(self, query: str = "", *, status: str = "all") -> int:
+        """Count all matching persisted rows, including rows outside the current page."""
+        if self._history_store is None:
+            return 0
+        return self._history_store.count_records(
+            sender_profile=self._sender, query=query, status=status,
         )
 
     def delete_history_record(self, task_id: str) -> bool:
@@ -308,6 +317,146 @@ class AgentTaskBoard:
                 safe[key] = value
             writer.writerow(safe)
         return output.getvalue()
+
+    def write_history_export(
+        self, destination: str | Path, *, format: str = "json",
+        query: str = "", status: str = "all", batch_size: int = 500,
+    ) -> int:
+        """Atomically stream all matching metadata rows to a user-selected file."""
+        if self._history_store is None:
+            raise RuntimeError("Persistent task history is unavailable")
+        if format not in {"json", "csv"}:
+            raise ValueError("Export format must be json or csv")
+        if type(batch_size) is not int or not 1 <= batch_size <= 5000:
+            raise ValueError("batch_size must be between 1 and 5000")
+        target = Path(destination).expanduser()
+        if not target.name or not target.parent.exists() or not target.parent.is_dir():
+            raise ValueError("Choose a file inside an existing destination folder")
+        target = target.parent.resolve() / target.name
+        if target == Path(self._history_store.path).expanduser().resolve():
+            raise ValueError("Export destination cannot be the task-history database")
+        if target.exists() and target.is_dir():
+            raise ValueError("The export destination is a directory")
+        fields = (
+            "task_id", "sender_profile", "recipient_profile", "status",
+            "created_at", "updated_at", "batch_id",
+        )
+        fd, temporary_name = tempfile.mkstemp(
+            prefix=f".{target.name}.", suffix=".partial", dir=str(target.parent),
+        )
+        temporary = Path(temporary_name)
+        count = 0
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="") as stream:
+                rows = self._history_store.iter_records(
+                    sender_profile=self._sender, query=query, status=status,
+                    batch_size=batch_size,
+                )
+                if format == "csv":
+                    writer = csv.DictWriter(
+                        stream, fieldnames=fields, lineterminator="\n",
+                    )
+                    writer.writeheader()
+                    for row in rows:
+                        record = {name: getattr(row, name) for name in fields}
+                        for key, value in record.items():
+                            if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")):
+                                record[key] = "'" + value
+                        writer.writerow(record)
+                        count += 1
+                else:
+                    stream.write('{"schema":"batman.task-history.metadata.v3",')
+                    stream.write('"exported_at":')
+                    json.dump(datetime.now(timezone.utc).isoformat(), stream)
+                    stream.write(',"records":[')
+                    first = True
+                    for row in rows:
+                        record = {name: getattr(row, name) for name in fields}
+                        if not first:
+                            stream.write(",")
+                        json.dump(record, stream, ensure_ascii=False, separators=(",", ":"))
+                        first = False
+                        count += 1
+                    stream.write("]}\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, target)
+            return count
+        except Exception:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
+
+    def write_result_share_export(
+        self, destination: str | Path, *, format: str = "json",
+        batch_size: int = 500,
+    ) -> int:
+        """Atomically stream the complete sender-scoped result-share audit."""
+        if self._history_store is None:
+            raise RuntimeError("Persistent task history is unavailable")
+        if format not in {"json", "csv"}:
+            raise ValueError("Export format must be json or csv")
+        if type(batch_size) is not int or not 1 <= batch_size <= 5000:
+            raise ValueError("batch_size must be between 1 and 5000")
+        target = Path(destination).expanduser()
+        if not target.name or not target.parent.exists() or not target.parent.is_dir():
+            raise ValueError("Choose a file inside an existing destination folder")
+        target = target.parent.resolve() / target.name
+        if target == Path(self._history_store.path).expanduser().resolve():
+            raise ValueError("Export destination cannot be the task-history database")
+        if target.exists() and target.is_dir():
+            raise ValueError("The export destination is a directory")
+        fields = (
+            "share_id", "source_task_id", "share_task_id", "sender_profile",
+            "recipient_profile", "status", "created_at", "updated_at",
+        )
+        fd, temporary_name = tempfile.mkstemp(
+            prefix=f".{target.name}.", suffix=".partial", dir=str(target.parent),
+        )
+        temporary = Path(temporary_name)
+        count = 0
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="") as stream:
+                rows = self._history_store.iter_result_shares(
+                    sender_profile=self._sender, batch_size=batch_size,
+                )
+                if format == "csv":
+                    writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
+                    writer.writeheader()
+                    for record in rows:
+                        safe_record = dict(record)
+                        for key, value in safe_record.items():
+                            if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")):
+                                safe_record[key] = "'" + value
+                        writer.writerow(safe_record)
+                        count += 1
+                else:
+                    stream.write('{"schema":"batman.result-share-audit.metadata.v1",')
+                    stream.write('"exported_at":')
+                    json.dump(datetime.now(timezone.utc).isoformat(), stream)
+                    stream.write(',"sender_profile":')
+                    json.dump(self._sender, stream)
+                    stream.write(',"records":[')
+                    first = True
+                    for record in rows:
+                        if not first:
+                            stream.write(",")
+                        json.dump(record, stream, ensure_ascii=False, separators=(",", ":"))
+                        first = False
+                        count += 1
+                    stream.write("]}\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, target)
+            return count
+        except Exception:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise
 
     def prune_history(self, *, retention_days: int = 30) -> int:
         if self._history_store is None:

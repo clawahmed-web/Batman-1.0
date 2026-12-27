@@ -1,0 +1,50 @@
+name: BATMAN P208.70 profile removal UI status
+
+on:
+  push:
+    branches:
+      - qa/p208-70-profile-removal-ui-status
+    paths:
+      - "app/core/profile_removal_status.py"
+      - "app/gui/window.py"
+      - "tests/test_p208_70_profile_removal_status.py"
+      - "tests/test_p208_11_profile_removal_ui.py"
+      - "tests/test_p208_69_removal_transition_failures.py"
+      - "tests/test_p208_68_cleanup_journal_safety.py"
+      - ".github/workflows/p208-70-profile-removal-ui-status.yml"
+  pull_request:
+    branches:
+      - qa/p208-69-removal-transition-failure-tests
+    paths:
+      - "app/core/profile_removal_status.py"
+      - "app/gui/window.py"
+      - "tests/test_p208_70_profile_removal_status.py"
+      - "tests/test_p208_69_removal_transition_failures.py"
+      - "tests/test_p208_68_cleanup_journal_safety.py"
+      - ".github/workflows/p208-70-profile-removal-ui-status.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  profile-removal-status:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run P208.70 status matrix and lifecycle regressions
+        shell: bash
+        run: |
+          set -e
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_70_profile_removal_status.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_11_profile_removal_ui.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_69_removal_transition_failures.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_68_cleanup_journal_safety.py"

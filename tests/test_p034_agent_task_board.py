@@ -71,14 +71,15 @@ class AgentTaskBoardTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.board.retry("task-001")
 
-    def test_cleanup_removes_only_old_terminal_tasks(self):
+    def test_cleanup_stale_is_a_compatibility_noop_and_preserves_task(self):
         self.board.submit("edith", "Do work")
         self.runtime.ticket.status = "completed"
         self.runtime.ticket.future.set_result("Finished")
         recipient, ticket, task, _created = self.board._tickets["task-001"]
         self.board._tickets["task-001"] = (recipient, ticket, task, 0.0)
-        self.assertEqual(self.board.cleanup_stale(max_age_seconds=1), 1)
-        self.assertEqual(self.board.snapshots(), ())
+        self.assertEqual(self.board.cleanup_stale(max_age_seconds=1), 0)
+        self.assertEqual(len(self.board.snapshots()), 1)
+        self.assertEqual(self.board.snapshots()[0].task_id, "task-001")
 
     def test_batch_id_is_shared_by_fanout_tickets_and_persisted_as_metadata(self):
         import tempfile

@@ -19,8 +19,6 @@ on:
       - ".github/workflows/batman-p139-audio-runtime-health.yml"
       - "handoff/P139.md"
       - "handoff/P138.md"
-      - "PATCHES.md"
-      - "NEXT_PATCH.md"
   push:
     branches: ["qa/p139-audio-runtime-health"]
 permissions:

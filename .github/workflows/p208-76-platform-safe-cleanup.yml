@@ -1,0 +1,37 @@
+name: BATMAN P208.76 platform-safe profile cleanup
+
+on:
+  pull_request:
+    branches:
+      - qa/p208-75-recovery-path-safety
+    paths:
+      - "app/core/profile_lifecycle.py"
+      - "tests/test_p208_76_platform_safe_profile_cleanup.py"
+      - "tests/test_p208_75_profile_removal_recovery_path_safety.py"
+      - "tests/test_p208_74_profile_removal_path_races.py"
+      - ".github/workflows/p208-76-platform-safe-cleanup.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  platform-safe-cleanup:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run P208.76 cleanup capability regressions
+        shell: bash
+        run: |
+          set -e
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_76_platform_safe_profile_cleanup.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_75_profile_removal_recovery_path_safety.py"
+          PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_74_profile_removal_path_races.py"
