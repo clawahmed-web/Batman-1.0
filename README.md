@@ -1,24 +1,96 @@
+## Current development continuation — 22 December 2026
+- Mainline: P173 / PR #188. P174–P199 remain an ordered, unmerged stack.
+- P200 adds isolated session storage; P201 adds session-scoped provider routing.
+- P202 adds independent modeless Qt conversation windows.
+- P203 adds profile-scoped search, rename and provider-lazy history browsing.
+- P204 adds profile-scoped pinning and pinned-first ordering.
+- P205 adds explicit UTF-8 Markdown export to a user-selected local file.
+- P206 adds session capacity feedback and prevents unhandled capacity errors.
+- P207 adds confirmed transcript clearing while preserving session metadata.
+- P200 and P201 exact-head Ubuntu/Windows workflows passed; P202–P207 workflows remain queued. Manual Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
+---
+
+## Current development continuation — 22 December 2026
+- Mainline: P173 / PR #188. P174–P199 remain an ordered, unmerged stack.
+- P200 adds isolated session storage; P201 adds session-scoped provider routing.
+- P202 adds independent modeless Qt conversation windows.
+- P203 adds profile-scoped search, rename and provider-lazy history browsing.
+- P204 adds profile-scoped pinning and pinned-first ordering.
+- P205 adds explicit UTF-8 Markdown export to a user-selected local file.
+- P206 adds session capacity feedback and prevents unhandled capacity errors.
+- Exact-head CI for P200–P206 is pending verification. Manual Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
+---
+
+## Current development continuation — 22 December 2026
+- Mainline: P173 / PR #188. P174–P199 remain an ordered, unmerged stack.
+- P200 adds isolated session storage; P201 adds session-scoped provider routing.
+- P202 adds independent modeless Qt conversation windows.
+- P203 adds profile-scoped search, rename and provider-lazy history browsing.
+- P204 adds profile-scoped pinning and pinned-first ordering.
+- P205 adds explicit UTF-8 Markdown export to a user-selected local file.
+- Exact-head CI for P200–P205 is pending verification. Manual Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
+---
+
+## Current development continuation — 22 December 2026
+- Mainline: P173 / PR #188. P174–P199 remain an ordered, unmerged stack.
+- P200 adds isolated session storage; P201 adds session-scoped provider routing.
+- P202 adds independent modeless Qt conversation windows.
+- P203 adds profile-scoped search, rename and provider-lazy history browsing.
+- P204 adds profile-scoped pinning and pinned-first conversation ordering.
+- Exact-head CI for P200–P204 is pending verification. Manual Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
+---
+
+## Current development continuation — 22 December 2026
+- Mainline: P173 / PR #188. P174–P199 remain an ordered, unmerged stack.
+- P200 adds isolated session storage; P201 adds session-scoped provider routing.
+- P202 adds separate modeless Qt conversation windows.
+- P203 adds profile-scoped conversation search and rename with immediate open-window title updates; history can be browsed before provider setup.
+- Exact-head CI for P200–P203 is pending verification. Manual Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
+---
+
+## Current development continuation — 22 December 2026
+- Mainline: P173 / PR #188. P174–P199 remain an ordered, unmerged stack.
+- P200 adds isolated session storage; P201 adds session-scoped provider routing and atomic turn storage.
+- P202 adds a profile-scoped conversation hub and separate modeless Qt conversation windows with worker-thread provider calls.
+- Exact-head CI for P200–P202 is pending. Manual Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
+---
+
+## Current development continuation — 22 December 2026
+- Mainline: P173 / PR #188. P174–P199 remain an ordered, unmerged stack.
+- P200 / PR #220 adds the isolated interactive session registry.
+- P201 adds session-scoped provider routing, per-session serialization, profile-specific persona/memory context, cross-profile rejection and atomic turn storage.
+- P201 is a backend integration step only; independent desktop chat windows and UI wiring remain future work.
+- Exact-head CI for P190–P201 is pending. Manual Windows UI/screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- The Autonomous Self-Development Engine remains deferred until interface completion and explicit user acceptance.
+
+---
+
 # BATMAN 1.0
 
 Independent, non-commercial Windows extension project based on [FatihMakes/Mark-LVIII](https://github.com/FatihMakes/Mark-LVIII). BATMAN is a separate project; do not modify upstream or mix it with Abshdy AI or other assistant projects.
 
 ## Current development state
 
-- Avatar Studio stack in flight, unnumbered: PR #342 bundles the studio into the build, PR #343
-  adds the live studio rounds, PR #344 adds camera views and profile controls. #344 is the head
-  of the stack. Owner-device visual acceptance of the rendered avatar is not claimed.
-- Latest merged patch: **P173** / PR #188, merge `3897e717cb3512d610367d952af8e246619622f3`; exact-head validation **34/34 passed**.
-- P172 / PR #184 remains merged with **54/54** checks passed.
-- P174 / PR #189: audio device panel accessibility; correct AudioDeviceOverlay ownership is asserted by focused tests, exact-head CI running.
-- P175 / PR #190: Persona Library and assistant profile dialog accessibility.
-- P176 / PR #191: Customize Assistant accessibility and keyboard-operated hue wheel.
-- P177 / PR #192: Plugin Manager accessibility and state-aware toggles.
-- P178 / PR #193: permission prompts, sensitive-action confirmation and grant manager accessibility.
-- P179 / PR #194: profile-scoped memory viewer and fact-specific removal accessibility.
-- P180 / PR #195: clipboard quick actions and transformation descriptions.
+- Latest merged patch on `main`: **P173** / PR #188.
+- Active ordered development: **P174–P200**; current top is P200 / [PR #220](https://github.com/clawahmed-web/Batman-1.0/pull/220), stacked on P199 / [PR #219](https://github.com/clawahmed-web/Batman-1.0/pull/219).
+- P190–P200 remain unmerged and stacked. See [PATCHES.md](PATCHES.md) and [HANDOFF.md](HANDOFF.md) for exact branch/PR state.
+- Latest-head CI reruns are pending after identified test/workflow fixes. Earlier results do not certify the current heads.
 - The approved **200-patch roadmap covers the complete BATMAN 1.0 product**, not only the interface.
-- Physical Windows GUI, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain deferred and distinct from automated CI.
-- The interface remains under development. Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+- P200 adds the bounded, profile-scoped session registry foundation. Multiple independent desktop conversations are not yet wired to the UI/provider and are not claimed as shipped.
+- Physical Windows GUI/screen-reader, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
 
 ## Windows Alpha
 

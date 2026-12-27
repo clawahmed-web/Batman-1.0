@@ -142,6 +142,10 @@ class MainWindow(QMainWindow):
         self._agent_task_runtime = None
         self._agent_dispatcher = None
         self._agent_task_panel = None
+        self._assistant_session_registry = None
+        self._assistant_conversation_service = None
+        self._assistant_conversation_hub = None
+        self._assistant_conversation_windows = {}
         self._avatar_hud_server = None
         self._avatar_hud_widget = None
         self._avatar_hud_profile_id = None
@@ -1307,12 +1311,16 @@ class MainWindow(QMainWindow):
         self._profile_pending = QLabel(
             "RESTART TO APPLY" if profile_pending else ""
         )
+        self._profile_pending.setAccessibleName("Assistant restart status")
         self._profile_pending.setStyleSheet(f"color: {C.AMB}; background: transparent;")
         lay.addWidget(self._profile_pending)
         self._profile_apply_btn = QPushButton("APPLY & RESTART", w)
         self._profile_restart_enabled_sig.connect(self._profile_apply_btn.setEnabled)
         self._profile_apply_btn.setObjectName("applyAssistantProfileButton")
         self._profile_apply_btn.setAccessibleName("Apply selected assistant and restart BATMAN")
+        self._profile_apply_btn.setAccessibleDescription(
+            "Restart BATMAN with the selected assistant after explicit confirmation."
+        )
         self._profile_apply_btn.setToolTip(
             "Gracefully stop the current session, then restart BATMAN with the selected assistant"
         )
@@ -1322,6 +1330,7 @@ class MainWindow(QMainWindow):
         self._profile_apply_btn.clicked.connect(self._request_profile_restart)
         self._profile_apply_btn.setVisible(profile_pending)
         lay.addWidget(self._profile_apply_btn)
+        self._refresh_profile_accessibility(profile_pending)
         agents_btn = QPushButton("ASSISTANT TASKS")
         self._tasks_button = agents_btn
         agents_btn.setObjectName("assistantTasksButton")
@@ -1348,6 +1357,18 @@ class MainWindow(QMainWindow):
         permission_btn.setStyleSheet(btn_css("off"))
         permission_btn.clicked.connect(self._open_permission_manager)
         lay.addWidget(permission_btn)
+        self._sessions_button = QPushButton("CONVERSATIONS")
+        self._sessions_button.setObjectName("assistantConversationsButton")
+        self._sessions_button.setAccessibleName("Open independent assistant conversations")
+        self._sessions_button.setAccessibleDescription(
+            "Create, switch, end or delete separate conversations for each assistant profile."
+        )
+        self._sessions_button.setFixedHeight(28)
+        self._sessions_button.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
+        self._sessions_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._sessions_button.setStyleSheet(btn_css("off"))
+        self._sessions_button.clicked.connect(self._open_assistant_conversations)
+        lay.addWidget(self._sessions_button)
         lay.addStretch()
 
         self._state_chip = StateChip()
@@ -1383,6 +1404,7 @@ class MainWindow(QMainWindow):
         self._state_chip.setFixedSize(156 if tight else (184 if compact else 220), 32 if compact else 34)
         self._tasks_button.setText("TASKS" if compact else "ASSISTANT TASKS")
         self._permission_button.setText("ACCESS" if compact else "PERMISSIONS")
+        self._sessions_button.setText("CHATS" if compact else "CONVERSATIONS")
         pending = bool(self._profile_pending.text())
         self._profile_pending.setVisible(pending)
         if pending:
@@ -1392,6 +1414,32 @@ class MainWindow(QMainWindow):
         self._date_lbl.setVisible(not tight)
         self._clock_lbl.setFont(px_font(18 if tight else (20 if compact else 22),
                                         QFont.Weight.Light, mono=True, spacing=1))
+
+    def _refresh_profile_accessibility(self, pending: bool | None = None) -> None:
+        """Keep profile selection and deferred-restart guidance synchronized."""
+        if pending is None:
+            pending = bool(self._profile_pending.text())
+        selected_name = self._profile_selector.currentText().strip() or "selected assistant"
+        self._profile_selector.setAccessibleDescription(
+            f"{selected_name} is selected for the next startup. The running assistant and its conversation remain unchanged until BATMAN restarts."
+        )
+        if pending:
+            self._profile_pending.setAccessibleDescription(
+                f"{selected_name} is selected for the next startup. Restart BATMAN to apply this assistant."
+            )
+            apply_description = (
+                f"Apply {selected_name} for the next session. BATMAN will gracefully stop and restart after explicit confirmation."
+            )
+        else:
+            self._profile_pending.setAccessibleDescription(
+                "No assistant change is waiting to be applied by restarting BATMAN."
+            )
+            apply_description = (
+                f"No restart is currently required for {selected_name}."
+            )
+        if not self._profile_apply_btn.isEnabled():
+            apply_description += " The restart transition is currently in progress."
+        self._profile_apply_btn.setAccessibleDescription(apply_description)
 
     def _profile_restart_pending(self) -> bool:
         """Compare the complete persisted profile with this process's frozen snapshot."""
@@ -1408,6 +1456,7 @@ class MainWindow(QMainWindow):
         pending = self._profile_restart_pending()
         self._profile_pending.setText("RESTART TO APPLY" if pending else "")
         self._profile_apply_btn.setEnabled(True)
+        self._refresh_profile_accessibility(pending)
         self._apply_header_density()
         return pending
 
@@ -1425,6 +1474,7 @@ class MainWindow(QMainWindow):
                     self._profile_selector.findData(get_active_profile().id))
             finally:
                 self._profile_selector.blockSignals(False)
+            self._refresh_profile_accessibility()
             self._log.append_log(f"ERR: Assistant selection failed — {exc}")
             return
         pending = self._refresh_profile_restart_state()
@@ -1455,14 +1505,17 @@ class MainWindow(QMainWindow):
             self._log.append_log("ERR: Profile restart is unavailable because the runtime controller is not ready.")
             return
         self._profile_apply_btn.setEnabled(False)
+        self._refresh_profile_accessibility(True)
         try:
             accepted = callback()
         except Exception as exc:
             self._profile_apply_btn.setEnabled(True)
+            self._refresh_profile_accessibility(True)
             self._log.append_log(f"ERR: Could not start profile restart — {type(exc).__name__}")
             return
         if accepted is False:
             self._profile_apply_btn.setEnabled(True)
+            self._refresh_profile_accessibility(True)
 
     def _open_create_profile(self):
         from PyQt6.QtWidgets import QDialog, QMessageBox
@@ -3678,6 +3731,121 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self._log.append_log(f"ERR: Permission decision failed — {exc}")
 
+    def _open_assistant_conversations(self):
+        """Open the session switcher; initialize the text provider lazily."""
+        try:
+            from core.assistant_sessions import AssistantSessionRegistry
+            from core.assistant_profiles import initialize_profiles
+            from core.active_profile import get_active_profile
+            from gui.assistant_conversations import AssistantConversationHub
+
+            if self._assistant_session_registry is None:
+                self._assistant_session_registry = AssistantSessionRegistry()
+            profiles = initialize_profiles()
+            if self._assistant_conversation_hub is None:
+                self._assistant_conversation_hub = AssistantConversationHub(
+                    self._assistant_session_registry,
+                    profiles,
+                    self._open_assistant_conversation,
+                    on_delete=self._forget_assistant_conversation,
+                    on_rename=self._refresh_assistant_conversation_title,
+                    on_clear=self._clear_assistant_conversation_history,
+                    selected_profile=get_active_profile().id,
+                    parent=self,
+                )
+            self._assistant_conversation_hub.refresh()
+            self._assistant_conversation_hub.show()
+            self._assistant_conversation_hub.raise_()
+            self._assistant_conversation_hub.activateWindow()
+        except Exception as exc:
+            QMessageBox.warning(
+                self, "Conversations unavailable",
+                f"Could not open independent conversations ({type(exc).__name__}). "
+                "Check Engine & Providers and select a text LLM provider.",
+            )
+
+    def _clear_assistant_conversation_history(self, session):
+        """Clear one transcript without racing an active provider request."""
+        window = self._assistant_conversation_windows.get(session.session_id)
+        if window is not None and window._busy:
+            raise RuntimeError("Wait for the current assistant response before clearing this history.")
+        if self._assistant_conversation_service is None:
+            updated = self._assistant_session_registry.clear_history(
+                session.session_id, profile_id=session.profile_id
+            )
+        else:
+            updated = self._assistant_conversation_service.clear_history(
+                session.session_id, session.profile_id
+            )
+        if window is not None:
+            window._session = updated
+            window._render_history()
+            window._status.setText("Conversation history cleared.")
+        return updated
+
+    def _refresh_assistant_conversation_title(self, session):
+        """Keep an already-open window synchronized with the renamed session."""
+        window = self._assistant_conversation_windows.get(session.session_id)
+        if window is not None:
+            window._session = session
+            window.setWindowTitle(f"{window._profile_name} — {session.title}")
+            window._heading.setText(f"{window._profile_name}  ·  {session.title}")
+
+    def _forget_assistant_conversation(self, session_id: str):
+        """Purge every visible copy when the user explicitly deletes a session."""
+        window = self._assistant_conversation_windows.pop(session_id, None)
+        if window is not None:
+            window.purge()
+            window.close()
+            window.deleteLater()
+
+    def _get_assistant_conversation_service(self):
+        """Build the text provider only when a conversation sends its first turn."""
+        if self._assistant_conversation_service is None:
+            from core.assistant_conversations import AssistantConversationService
+            self._assistant_conversation_service = AssistantConversationService.from_config(
+                self._assistant_session_registry,
+                log=lambda message: self._log.append_log(message),
+            )
+        return self._assistant_conversation_service
+
+    def _open_assistant_conversation(self, session):
+        """Open history without requiring a provider until the first send."""
+        from gui.assistant_conversations import AssistantConversationWindow
+        existing = self._assistant_conversation_windows.get(session.session_id)
+        if existing is not None:
+            existing._session = session
+            existing.setWindowTitle(f"{existing._profile_name} — {session.title}")
+            existing._heading.setText(f"{existing._profile_name}  ·  {session.title}")
+            existing._render_history()
+            existing._set_input_enabled(not bool(session.closed_at))
+            existing._status.setText(
+                "Closed session — read only." if session.closed_at else "Ready"
+            )
+            existing.show()
+            existing.raise_()
+            existing.activateWindow()
+            return existing
+        from core.assistant_profiles import initialize_profiles
+        profile = initialize_profiles()[session.profile_id]
+        window = AssistantConversationWindow(
+            self._assistant_conversation_service,
+            self._assistant_session_registry,
+            session,
+            profile.display_name,
+            service_factory=self._get_assistant_conversation_service,
+            parent=self,
+        )
+        self._assistant_conversation_windows[session.session_id] = window
+        window.destroyed.connect(
+            lambda *_args, key=session.session_id:
+                self._assistant_conversation_windows.pop(key, None)
+        )
+        window.show()
+        window.raise_()
+        window.activateWindow()
+        return window
+
     def _open_agent_tasks(self):
         """Open the consent-gated multi-assistant task panel."""
         if self._agent_task_runtime is None:
@@ -3735,6 +3903,10 @@ class MainWindow(QMainWindow):
                     self._close_request_pending = True
                     self._close_requested_sig.emit()
                 return
+        # Stop conversation worker callbacks before child dialogs are destroyed.
+        # Provider requests may finish later; they must not emit into deleted Qt objects.
+        for conversation_window in tuple(self._assistant_conversation_windows.values()):
+            conversation_window.prepare_close()
         # Stop periodic UI work only after the shutdown gate permits closing.
         # Timers can otherwise reopen profile-scoped stores during teardown.
         for name in (

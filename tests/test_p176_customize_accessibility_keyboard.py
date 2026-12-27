@@ -3,11 +3,14 @@ import ast
 from pathlib import Path
 import unittest
 
-from PyQt6.QtCore import QEvent, Qt
-from PyQt6.QtGui import QKeyEvent
-from PyQt6.QtWidgets import QApplication
+try:
+    from PyQt6.QtCore import QEvent, Qt
+    from PyQt6.QtGui import QKeyEvent
+    from PyQt6.QtWidgets import QApplication
 
-from gui.overlays import HueWheel
+    from gui.overlays import HueWheel
+except Exception:  # pragma: no cover - a build without PyQt6 skips this module
+    QEvent = Qt = QKeyEvent = QApplication = HueWheel = None
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (ROOT / "app" / "gui" / "overlays.py").read_text(encoding="utf-8")
@@ -22,6 +25,7 @@ def class_source(name):
     return ast.unparse(node)
 
 
+@unittest.skipUnless(QApplication is not None, "PyQt6 is not installed in this test environment")
 class CustomizeAccessibilityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

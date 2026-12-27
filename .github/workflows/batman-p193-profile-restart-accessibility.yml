@@ -1,0 +1,36 @@
+name: BATMAN P193 profile restart accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/window.py"
+      - "tests/test_p193_profile_restart_accessibility.py"
+      - ".github/workflows/batman-p193-profile-restart-accessibility.yml"
+  push:
+    branches: ["qa/p193-profile-restart-accessibility"]
+permissions:
+  contents: read
+jobs:
+  profile-restart-accessibility:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat P193 and profile lifecycle regressions
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p193_profile_restart_accessibility
+            python -m unittest tests.test_p163_profile_edit_apply_restart_ui
+            python -m unittest tests.test_p164_profile_edit_name_uniqueness_ui
+          done

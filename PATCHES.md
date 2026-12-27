@@ -1,24 +1,210 @@
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## Ordered development status
+- Integrated mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220 through P207 are an ordered dependency stack.
+- P200–P202 establish profile-isolated sessions, provider routing and independent Qt conversation windows.
+- P203 adds search, rename and provider-lazy history browsing.
+- P204 adds pinning and pinned-first ordering.
+- P205 adds explicit local UTF-8 Markdown export.
+- P206 adds capacity metrics and creation-limit feedback.
+- P207 adds confirmed clear-history with profile ownership and per-session service-lock coordination.
+
+## P207 — confirmed history clearing
+- Clear transcript only; preserve session identity, profile, title and pin.
+- Require explicit confirmation; default is No.
+- Refuse to clear while a response worker is active.
+- Refresh open windows and disable the action for empty transcripts.
+- Registry, service and UI tests plus Windows/Ubuntu regression workflow.
+- See handoff/P207.md.
+
+## Verification
+- P200 and P201 exact-head Ubuntu/Windows workflows passed. P202–P207 workflows are queued; no green claim is made for them.
+- Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## Ordered development status
+- Integrated mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220 through P206 are an ordered dependency stack.
+- P200–P202 establish profile-isolated sessions, provider routing and independent Qt conversation windows.
+- P203 adds profile-scoped search, rename and provider-lazy history browsing.
+- P204 adds pinning and pinned-first ordering.
+- P205 adds explicit local UTF-8 Markdown export.
+- P206 adds capacity metrics, NEW-button gating and visible creation-limit feedback.
+
+## P206 — session capacity and creation feedback
+- Expose configured capacity and current global session count safely.
+- Show current assistant usage and global usage in the hub.
+- Disable NEW at capacity and handle creation failures without crashing.
+- Add registry tests, three UI guards and a Windows/Ubuntu regression workflow.
+- See handoff/P206.md.
+
+## Verification
+- Exact-head CI for P200–P206 must be checked; no green claim is made until completed.
+- Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## Ordered development status
+- Integrated mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220, P201 / PR #221, P202 / PR #222, P203 / PR #223, P204 / PR #224 and P205 are stacked in order.
+- P200–P202 establish profile-isolated sessions, provider routing and independent Qt conversation windows.
+- P203 adds search, rename and provider-lazy history browsing.
+- P204 adds pinned conversations and pinned-first ordering.
+- P205 adds explicit local Markdown export for one selected session.
+
+## P205 — explicit local conversation export
+- Export requires a user-selected save destination; cancel writes nothing.
+- Export includes the selected conversation's metadata and ordered transcript.
+- UTF-8 and LF output; no provider or network call is used.
+- Three integration guards and cross-platform regression workflow.
+- See handoff/P205.md.
+
+## Verification
+- Exact-head CI for P200–P205 must be checked; no green claim is made until completed.
+- Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## Ordered development status
+- Integrated mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 / PR #220, P201 / PR #221, P202 / PR #222, P203 / PR #223 and P204 are stacked in order.
+- P200 provides bounded profile-scoped sessions; P201 adds session-scoped provider routing and atomic exchange storage.
+- P202 adds independent modeless Qt conversation windows.
+- P203 adds profile-scoped search, rename and provider-lazy history browsing.
+- P204 adds profile-scoped pin/unpin and pinned-first conversation ordering.
+
+## P204 — pinned conversations
+- Each session has a validated pin state; new sessions default to unpinned.
+- Pinned sessions sort before unpinned sessions, with recent activity ordering within each group.
+- The hub shows a pin marker and accessible PIN/UNPIN control.
+- Registry tests cover ownership, validation, ordering and unpin; three UI guards added.
+- See handoff/P204.md.
+
+## Verification
+- Exact-head CI for P200–P204 must be checked; no green claim is made until completed.
+- Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## Ordered development status
+- Integrated mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 is PR #220; P201 is PR #221; P202 is PR #222; P203 is this branch, stacked on P202.
+- P200 provides bounded profile-scoped sessions; P201 adds session-scoped provider routing and atomic exchange storage.
+- P202 adds a profile-scoped session hub and separate modeless Qt conversation windows.
+- P203 adds case-insensitive profile-scoped conversation search and safe renaming, including immediate updates to open windows.
+
+## P203 — conversation search and rename
+- Search filters only the selected assistant's conversations.
+- Existing session history remains accessible without provider configuration; provider creation is deferred until Send.
+- Rename enforces profile ownership and the 80-character title limit.
+- Existing history and session identity are preserved.
+- Five UI guards and registry rename tests added; Ubuntu and Windows workflow repeats P200–P203 regression suites.
+- See handoff/P203.md.
+
+## Verification
+- Exact-head CI for P200–P203 must be checked; no green claim is made until completed.
+- Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- Autonomous Self-Development Engine remains deferred until the interface is complete and user-accepted.
+
+---
+
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## Ordered development status
+- Integrated mainline remains P173 / PR #188.
+- P174–P199 remain an ordered unmerged stack. P200 is PR #220; P201 is PR #221; P202 is this branch, stacked on P201.
+- P200 provides bounded profile-scoped sessions; P201 adds session-scoped provider routing and atomic exchange storage.
+- P202 adds a profile-scoped session hub and separate modeless Qt conversation windows. Provider requests run in workers and UI updates return via Qt signals.
+- P202 does not include manual device acceptance.
+
+## P202 — independent conversation windows
+- Header entry point: CONVERSATIONS / compact CHATS.
+- Session hub: select assistant, create/open/end/delete sessions.
+- Each session opens in its own window; session history and profile memory are isolated.
+- Failed requests preserve the draft and do not store incomplete turns; ended/deleted sessions are read-only.
+- Nine UI integration guards and P200/P201 regression suites run on Ubuntu and Windows.
+- See handoff/P202.md.
+
+## Verification
+- Exact-head CI for P200/P201 is queued/pending at last check; P202 CI is pending.
+- Windows/Linux desktop, screen-reader, audio, Android and browser/WebGL/VRM acceptance remains outstanding.
+- Autonomous Self-Development Engine remains deferred until the interface is complete and user-accepted.
+
+---
+
+# BATMAN 1.0 — current continuation (22 December 2026)
+
+## Ordered development status
+- Integrated mainline: P173 / PR #188, merge 3897e717cb3512d610367d952af8e246619622f3.
+- P174–P199 remain an ordered unmerged PR stack. P200 is PR #220; P201 is this branch and is stacked on P200.
+- P200 provides bounded profile-scoped session identity and storage. P201 adds session-scoped provider routing and atomic exchange persistence.
+- P201 does not yet add independent desktop windows or UI integration.
+
+## P201 — interactive conversation routing
+- AssistantConversationService builds each request from one session's history, one assistant persona and that assistant's private memory.
+- Same-session turns serialize; separate sessions can call the provider concurrently.
+- Cross-profile reads/writes are rejected. Provider tool calls are refused and never executed.
+- User/assistant turns are stored atomically only after successful provider completion.
+- Nine new focused tests plus the P200 suite run on Ubuntu and Windows, repeated three times.
+- See handoff/P201.md.
+
+## Verification
+- P200 exact-head CI was queued at last check; P201 CI is pending. Do not claim either is green until exact-head runs complete.
+- Windows desktop UI/screen-reader, microphone/speaker, Android pairing and browser/WebGL/VRM checks remain separate.
+- Autonomous Self-Development Engine remains gated on completed and user-accepted UI; P200/P201 are not that engine.
+
+---
+
 # BATMAN 1.0 — verified continuation (22 December 2026)
 
-- P170 merged as PR #181; 43/43 exact-head workflows passed.
-- P171 merged as PR #182: `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
-- P172 merged as PR #184: `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
-- P173 merged as PR #188: `3897e717cb3512d610367d952af8e246619622f3`; 34/34 exact-head workflows passed.
-- Unnumbered studio stack, in flight: PR #342 bundles the Avatar Studio into the package,
-  PR #343 adds the live studio rounds 1-3 and PR #344 adds round 4 (camera views, profile
-  controls, skinned body). #344 contains #343 contains #342. No P-number, to avoid
-  colliding with P174 and the claimed P175+ sequence. See `handoff/BUNDLED-AVATAR.md`
-  and `handoff/AVATAR-STUDIO-ROUNDS.md`.
-- P174 active as PR #189: AudioDeviceOverlay selection, test, routing, volume and apply/close metadata; correct class placement is covered by tests.
-- P175 active as PR #190: Persona Library and assistant-profile creation dialogs.
-- P176 active as PR #191: Customize Assistant labels and keyboard-operated hue wheel.
-- P177 active as PR #192: plugin discovery, built-in/broken states and state-aware enable/disable descriptions.
-- P178 active as PR #193: confirmation, scoped data-sharing approval and persistent grant revocation accessibility.
-- P179 active as PR #194: profile-scoped memory viewer, storage/privacy summary, fact metadata and category-specific removal.
-- P180 active as PR #195: clipboard preview/dismiss controls and Translate/Summarise/Explain/Fix actions.
-- P001–P200 cover the whole BATMAN product, not only the UI.
-- Physical-device acceptance remains deferred and must not block source/test development. Do not claim device acceptance from CI.
-- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance.
+## Current continuation — 22 December 2026
+- Mainline: P173 / PR #188; P174–P199 remain an ordered unmerged stack.
+- P200: PR #220, qa/p200-independent-assistant-sessions, stacked on P199 v3 / PR #219.
+- P200 adds a bounded, thread-safe, profile-scoped in-memory session registry, eight focused tests, and an Ubuntu/Windows CI workflow. UI/provider integration remains outstanding.
+- P190–P199 exact-head CI was queued/pending at last check; P200 exact-head CI is pending. No green claim is made.
+- Autonomous Self-Development Engine remains deferred until interface completion and user acceptance; P200 is not the engine.
+
+
+## Integrated mainline
+- Latest merged patch: P173 / PR #188, merge commit `3897e717cb3512d610367d952af8e246619622f3`.
+- `main` remains unchanged by the P174–P199 continuation stack.
+
+## Active ordered development
+- P174–P188: PRs #189–#203.
+- P189: PR #204, `qa/p189-content-quiz-media-accessibility`.
+- P190: PR #205, `qa/p190-task-history-accessibility`.
+- P191: PR #207, `qa/p191-task-action-availability-v2`.
+- P192: PR #208, `qa/p192-holo-panel-accessibility`.
+- P193: PR #209, `qa/p193-profile-restart-accessibility`.
+- P194: PR #210, `qa/p194-persona-source-accessibility`.
+- P195: PR #211, `qa/p195-persona-library-row-accessibility`.
+- P196: PR #212, `qa/p196-persona-search-accessibility`.
+- P197: PR #213, `qa/p197-permission-revoke-feedback`.
+- P198: PR #218, `qa/p198-avatar-studio-live-status-v3`.
+- P199: PR #219, `qa/p199-first-run-setup-feedback-v3`.
+- PRs #206, #214–#217 are superseded attempts, closed unmerged. Do not use them as the active patch heads.
+
+## Verification and acceptance
+- Preserve the PR dependency order. Do not retarget or merge child PRs ahead of their parents.
+- Latest branch heads have new CI reruns pending after test and workflow corrections. Earlier failures were identified and corrected; do not count earlier runs as validation of the current heads.
+- Physical Windows GUI/screen-reader, microphone/speaker, Android pairing and browser/WebGL/VRM acceptance remain separate from CI.
+- P001–P200 cover the whole BATMAN product, not just the interface.
+- Independent interactive desktop sessions are not yet claimed; delegated multi-assistant tasks and per-profile data separation do not by themselves prove multiple simultaneous interactive desktop sessions.
+- Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and accepted. Do not begin it early.
 
 ---
 
@@ -1329,17 +1515,3 @@ Updated P148/P150/P152 source-contract tests for P154's queued GUI-thread quit A
 - P169 makes audio-device/provider reconnect feedback truthful and contains callback failures; it does not prove physical microphone/speaker recovery.
 - Remaining acceptance is on the owner's Windows device and physical audio hardware. CI is not a substitute for that check.
 - Autonomous Self-Development Engine remains deferred until the user-facing interface is completed and accepted.
-
-
-## Bundled Avatar Studio — owner decision (26 December 2026)
-- Owner: the avatar studio must be part of the program, with nothing extra to install.
-- The pinned avatar creator pack (`avatar-creator-pack-v1`) now ships inside the
-  packaged build at `vendor/avatar_creator`; `INSTALL CREATOR` no longer appears there.
-- The installer accepts a bundled copy whose `install.json` marker matches the pinned
-  version, upstream commit and archive checksum, and an explicitly installed copy still
-  takes precedence. Source checkouts keep the existing download path.
-- Packaging copies the pack and fails the build if it is missing; the A03 workflow
-  downloads the release asset and verifies its SHA-256 before expansion.
-- Cost: +136 MB compressed in the portable ZIP (about 473 MB -> about 610 MB).
-- Not a numbered patch: P174 is queued and P175+ are claimed by open PRs.
-- See `handoff/BUNDLED-AVATAR.md`.

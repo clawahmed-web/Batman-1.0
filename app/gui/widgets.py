@@ -625,6 +625,7 @@ class HoloPanel(QWidget):
                  lean: str = ""):
         super().__init__(parent)
         self._title, self._code = str(title or ""), str(code or "")
+        self._refresh_accessibility_metadata()
         self._lean = ""          # accepted for older callers; panels are square
         self._header_widgets: list[QWidget] = []
         self._side, self._index = "", 0
@@ -635,8 +636,22 @@ class HoloPanel(QWidget):
         self.body.setContentsMargins(pad + 2, top, pad + 2, pad + 2)
         self.body.setSpacing(6)
 
+    def _refresh_accessibility_metadata(self) -> None:
+        """Expose the painted panel heading and code without duplicating its children."""
+        title = self._title.strip()
+        code = self._code.strip()
+        name = title or "HUD panel"
+        description = title or "HUD panel. No heading is set."
+        if code:
+            description += f" Panel code: {code}."
+        else:
+            description += " No panel code is set."
+        self.setAccessibleName(name)
+        self.setAccessibleDescription(description)
+
     def set_title(self, text: str) -> None:
         self._title = str(text or "")
+        self._refresh_accessibility_metadata()
         self.update()
 
     def set_code(self, text: str) -> None:
@@ -644,6 +659,7 @@ class HoloPanel(QWidget):
         if text != self._code and self._code:
             self._flash_code()
         self._code = text
+        self._refresh_accessibility_metadata()
         self.update()
 
     def add_header_widget(self, w: QWidget) -> None:

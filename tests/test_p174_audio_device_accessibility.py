@@ -1,4 +1,3 @@
-# Revalidate this exact PR head after the P173 mainline merge and status refresh.
 """P174: audio device controls expose accessible names and useful status descriptions."""
 import ast
 from pathlib import Path

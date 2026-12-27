@@ -456,6 +456,85 @@ class AgentTaskPanel(QDialog):
             self.status_label.setText("DELETE BLOCKED · active or not owned by this assistant")
         self.refresh()
 
+    def _sync_action_availability(self, snapshots, share_events) -> None:
+        """Keep task actions and their spoken guidance aligned with the current selection."""
+        task_id = self._selected_task_id()
+        selected = next((row for row in snapshots if row.task_id == task_id), None)
+        share_item = self.share_audit.currentItem()
+        share_id = (
+            share_item.data(Qt.ItemDataRole.UserRole)
+            if share_item is not None else None
+        )
+        selected_share = next(
+            (event for event in share_events if event["share_id"] == share_id), None
+        )
+        recipient_count = len(self._selected_recipients())
+        status = selected.status if selected is not None else None
+        can_cancel = status in {"requesting_approval", "awaiting_approval"}
+        can_retry = status in {"failed", "denied", "cancelled"}
+        can_resubmit = status == "interrupted"
+        can_share = bool(
+            selected is not None and status == "completed"
+            and selected.result.strip() and recipient_count == 1
+        )
+        can_delete = bool(
+            selected is not None
+            and status not in {"requesting_approval", "awaiting_approval", "running"}
+        )
+        share_status = selected_share["status"] if selected_share is not None else None
+        can_revoke = share_status in {"requesting_approval", "awaiting_approval"}
+        queued_count = sum(
+            1 for row in snapshots if row.approval_state == "queued"
+        )
+
+        self.cancel_button.setEnabled(can_cancel)
+        self.retry_button.setEnabled(can_retry)
+        self.recover_button.setEnabled(can_resubmit)
+        self.share_result_button.setEnabled(can_share)
+        self.delete_record_button.setEnabled(can_delete)
+        self.revoke_share_button.setEnabled(can_revoke)
+        self.cancel_queued_button.setEnabled(True)
+
+        task_label = f"Selected task {task_id[:8]}" if task_id else "No task selected"
+        self.cancel_button.setAccessibleDescription(
+            f"{task_label}. " + (
+                "Cancel is available while approval is pending."
+                if can_cancel else "Cancel is unavailable because no cancellable approval is selected."
+            )
+        )
+        self.retry_button.setAccessibleDescription(
+            f"{task_label}. " + (
+                "Retry is available for failed, denied or cancelled tasks."
+                if can_retry else "Retry is available only for failed, denied or cancelled tasks."
+            )
+        )
+        self.recover_button.setAccessibleDescription(
+            f"{task_label}. " + (
+                "Enter replacement task text to resubmit this interrupted task."
+                if can_resubmit else "Resubmission is available only for an interrupted task."
+            )
+        )
+        self.share_result_button.setAccessibleDescription(
+            f"{task_label}. " + (
+                "A completed result is selected and exactly one recipient is selected; sender confirmation and recipient approval are still required."
+                if can_share else "Select a completed result and exactly one recipient to request sharing approval."
+            )
+        )
+        self.delete_record_button.setAccessibleDescription(
+            f"{task_label}. " + (
+                "Delete is available for terminal task records only."
+                if can_delete else "Active tasks cannot be deleted from history."
+            )
+        )
+        self.revoke_share_button.setAccessibleDescription(
+            "Selected share is pending; revocation still requires explicit confirmation."
+            if can_revoke else "Select a pending result-share request to revoke it."
+        )
+        self.cancel_queued_button.setAccessibleDescription(
+            f"{queued_count} queued approval request(s) are visible in task history. The live queue is checked again when you activate this action; active approvals are not affected."
+            if queued_count else "No queued requests are visible in task history. Activate to check the live queue; active approvals are not affected."
+        )
+
     def refresh(self):
         selected_task_id = self._selected_task_id()
         selected_share_id = (
@@ -531,8 +610,9 @@ class AgentTaskPanel(QDialog):
             self.tasks.addItem(row)
             if item.task_id == selected_task_id:
                 self.tasks.setCurrentItem(row)
+        share_events = self._board.result_share_events()
         self.share_audit.clear()
-        for event in self._board.result_share_events():
+        for event in share_events:
             audit_item = QListWidgetItem(
                 f"{event['source_task_id'][:8]} → {event['recipient_profile'].upper()} · "
                 f"{event['status'].upper()} · SHARE {event['share_id'][:8]}"
@@ -547,6 +627,7 @@ class AgentTaskPanel(QDialog):
             self.share_audit.addItem(audit_item)
             if event["share_id"] == selected_share_id:
                 self.share_audit.setCurrentItem(audit_item)
+        self._sync_action_availability(all_snapshots, share_events)
 
 
     def closeEvent(self, event):
