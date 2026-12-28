@@ -27,7 +27,7 @@ from PyQt6.QtGui import (
     QPen, QPixmap, QRadialGradient, QShortcut,
 )
 from PyQt6.QtWidgets import (
-    QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
+    QApplication, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
     QMainWindow, QPushButton, QScrollArea, QSizePolicy, QSplitter,
     QGraphicsScene, QGraphicsView, QGraphicsPixmapItem,
     QStackedWidget, QTextEdit, QVBoxLayout, QWidget, QProgressBar, QSlider,
@@ -77,6 +77,7 @@ from gui.overlays import (
     ClipboardPanel,
     ConfirmBanner,
     PermissionBanner,
+    ResourcePermissionBanner,
     PermissionManagerOverlay,
     CustomizeOverlay,
     MemoryOverlay,
@@ -104,6 +105,9 @@ class MainWindow(QMainWindow):
     _log_sig        = pyqtSignal(str)
     _state_sig      = pyqtSignal(str)
     _content_sig    = pyqtSignal(str, str)   # (title, text) — thread-safe content display
+    _runtime_failure_sig = pyqtSignal(str)  # safe error type only; adds restart action
+    _profile_restart_enabled_sig = pyqtSignal(bool)  # marshal restart-button state onto Qt thread
+    _close_requested_sig = pyqtSignal()  # defer window close until runtime cleanup completes
     _codejob_sig    = pyqtSignal(object)     # dev_agent job state — live coding panel
     _reconfig_sig   = pyqtSignal()           # trigger setup overlay from any thread
     _camera_sig     = pyqtSignal(bytes)      # show camera frame preview (small overlay)
@@ -122,10 +126,14 @@ class MainWindow(QMainWindow):
     _confirm_hide_sig = pyqtSignal()
     _permission_sig = pyqtSignal(str, str, str, bool)  # request id, title, detail, persistent option
     _permission_hide_sig = pyqtSignal()
+    _resource_permission_sig = pyqtSignal(str, str, str, str, str, str, str, bool)
+    _resource_permission_hide_sig = pyqtSignal()
     _wake_dl_sig    = pyqtSignal(bool, str)  # wake-word install finished (ok, message)
     _quiz_sig       = pyqtSignal(str, object, object)  # (topic, questions, grader)
     _quiz_hide_sig  = pyqtSignal()
     _review_sig     = pyqtSignal(str, str, object, object)  # document review payload
+    _viseme_push_sig = pyqtSignal(object, float, float, object)
+    _viseme_clear_sig = pyqtSignal(object)
 
     def __init__(self, face_path: str):
         super().__init__()
@@ -137,6 +145,17 @@ class MainWindow(QMainWindow):
         self._agent_task_runtime = None
         self._agent_dispatcher = None
         self._agent_task_panel = None
+        self._assistant_session_registry = None
+        self._assistant_session_store = None
+        self._assistant_storage_settings = None
+        self._assistant_storage_settings_store = None
+        self._assistant_storage_quota_manager = None
+        self._assistant_backup_quota_manager = None
+        self._assistant_archive_quota_manager = None
+        self._assistant_archive_store = None
+        self._assistant_conversation_service = None
+        self._assistant_conversation_hub = None
+        self._assistant_conversation_windows = {}
         self._avatar_hud_server = None
         self._avatar_hud_widget = None
         self._avatar_hud_profile_id = None
@@ -166,13 +185,22 @@ class MainWindow(QMainWindow):
             (screen.height() - _DEFAULT_H) // 2,
         )
 
+        self.on_runtime_restart = None  # callable only after the previous runtime has stopped
+        self.on_profile_restart = None  # graceful restart after applying a pending assistant profile
+        self.on_runtime_close = None  # callable from the Qt thread; requests async runtime shutdown
+        self._runtime_close_allowed = False
+        self._close_request_pending = False
+        self.on_runtime_shutdown_retry = None
+        self._shutdown_retry_pending = False
         self.on_text_command   = None
         self.on_remote_clicked = None   # callable: () -> (url, key) | None
         self.on_interrupt      = None   # callable: () -> None — stop JARVIS mid-speech
         self.on_voice_change   = None   # callable: () -> None — rebuild session with new voice
         self.on_audio_device_change = None  # callable: () -> None — reopen audio streams
+        self.get_audio_health = None  # callable: () -> thread-safe runtime audio counters
         self._confirm_overlay  = None   # live ConfirmBanner, if one is on screen
         self._permission_overlay = None
+        self._resource_permission_overlay = None
         self._permission_manager_overlay = None
         self.get_plugins       = None   # callable: () -> list[dict], set by JarvisLive
         self.get_plugin_settings = None # callable: () -> list[dict] settings schemas, set by JarvisLive
@@ -218,11 +246,15 @@ class MainWindow(QMainWindow):
         _cam_hdr = QHBoxLayout()
         _cam_hdr.setContentsMargins(8, 5, 8, 5)
         _cam_title = QLabel("◈  CAMERA FEED")
+        _cam_title.setAccessibleName("Live camera feed heading")
+        _cam_title.setAccessibleDescription("The live camera preview is currently displayed in the main HUD.")
         _cam_title.setFont(hud_font(8, QFont.Weight.Bold))
         _cam_title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         _cam_hdr.addWidget(_cam_title)
         _cam_hdr.addStretch()
         _cam_x = QPushButton("✕  CLOSE")
+        _cam_x.setAccessibleName("Close live camera feed")
+        _cam_x.setAccessibleDescription("Stop the camera stream and return the main HUD to its previous view.")
         _cam_x.setFont(hud_font(8, QFont.Weight.Bold))
         _cam_x.setCursor(Qt.CursorShape.PointingHandCursor)
         _cam_x.setStyleSheet(f"""
@@ -236,6 +268,8 @@ class MainWindow(QMainWindow):
         _cam_hdr.addWidget(_cam_x)
         _cam_v.addLayout(_cam_hdr)
         self._cam_live_lbl = QLabel()
+        self._cam_live_lbl.setAccessibleName("Live camera preview")
+        self._cam_live_lbl.setAccessibleDescription("Visual preview from the active camera stream.")
         self._cam_live_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._cam_live_lbl.setStyleSheet("background: transparent;")
         self._cam_live_lbl.setSizePolicy(
@@ -263,6 +297,8 @@ class MainWindow(QMainWindow):
 
         _vid_hdr = QHBoxLayout()
         self._video_title = QLabel("▶  VIDEO")
+        self._video_title.setAccessibleName("Video playback heading")
+        self._video_title.setAccessibleDescription("A video is displayed in the main HUD.")
         self._video_title.setFont(hud_font(9, QFont.Weight.Bold))
         self._video_title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         _vid_hdr.addWidget(self._video_title)
@@ -270,6 +306,12 @@ class MainWindow(QMainWindow):
 
         def _vid_btn(text: str) -> QPushButton:
             b = QPushButton(text)
+            if "SOUND" in text:
+                b.setAccessibleName("Toggle video sound")
+                b.setAccessibleDescription("Video sound starts muted. Activate to change the soundtrack mute state.")
+            else:
+                b.setAccessibleName("Close video playback")
+                b.setAccessibleDescription("Stop the video and return the main HUD to its previous view.")
             b.setFont(hud_font(8, QFont.Weight.Bold))
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setStyleSheet(f"""
@@ -434,7 +476,15 @@ class MainWindow(QMainWindow):
 
         self._log_sig.connect(self._log.append_log)
         self._state_sig.connect(self._apply_state)
+        self._viseme_push_sig.connect(
+            self._push_visemes_on_ui_thread, Qt.ConnectionType.QueuedConnection
+        )
+        self._viseme_clear_sig.connect(
+            self._clear_visemes_on_ui_thread, Qt.ConnectionType.QueuedConnection
+        )
         self._content_sig.connect(self._show_content)
+        self._runtime_failure_sig.connect(self._show_runtime_failure)
+        self._close_requested_sig.connect(self._request_runtime_close)
         self._codejob_sig.connect(self._show_code_job)
         self._reconfig_sig.connect(self._show_setup)
         self._camera_sig.connect(self._show_camera_frame)
@@ -442,6 +492,8 @@ class MainWindow(QMainWindow):
         self._confirm_hide_sig.connect(self._hide_confirm_banner)
         self._permission_sig.connect(self._show_permission_banner)
         self._permission_hide_sig.connect(self._hide_permission_banner)
+        self._resource_permission_sig.connect(self._show_resource_permission_banner)
+        self._resource_permission_hide_sig.connect(self._hide_resource_permission_banner)
         self._cam_stream_sig.connect(self._on_cam_stream)
         self._cam_frame_sig.connect(self._on_cam_frame)
         self._wake_btns_sig.connect(self._refresh_wake_btns)
@@ -470,6 +522,14 @@ class MainWindow(QMainWindow):
         # (core/inputlock) - Face Lock until it has seen the owner.
         from gui.lock_screen import LockScreen
         self._lock_screen = LockScreen(self.centralWidget())
+
+        # Adult Fantasy Mode: a neutral cover and a guard that lock the mode when
+        # this window leaves the foreground or closes. Both stay inert until the
+        # mode is activated, so Normal Mode is untouched.
+        from gui.adult_mode_lock import AdultModeCover, AdultModeLockGuard
+        self._adult_mode_cover = AdultModeCover(self.centralWidget())
+        self._adult_mode_guard = AdultModeLockGuard(self, self._adult_mode_cover)
+        self._adult_mode_guard.attach()
 
         self._overlay: SetupOverlay | None = None
         self._ready = self._check_config()
@@ -762,6 +822,10 @@ class MainWindow(QMainWindow):
         out = self._video_sound_out if self._video_split else self._video_audio
         muted = bool(out and out.isMuted())
         self._video_mute_btn.setText("🔇  SOUND OFF" if muted else "🔊  SOUND ON")
+        self._video_mute_btn.setAccessibleDescription(
+            "Video sound is muted. Activate to turn it on."
+            if muted else "Video sound is on. Activate to mute it."
+        )
 
     def _toggle_video_mute(self) -> None:
         out = self._video_sound_out if self._video_split else self._video_audio
@@ -1239,6 +1303,9 @@ class MainWindow(QMainWindow):
         self._profile_selector = QComboBox(w)
         self._profile_selector.setObjectName("batmanProfileSelector")
         self._profile_selector.setAccessibleName("Assistant for next startup")
+        self._profile_selector.setAccessibleDescription(
+            "Choose the assistant profile used after BATMAN restarts. Each profile has separate memory."
+        )
         self._profile_selector.setToolTip(
             "Select assistant for next launch. Restart BATMAN to apply. "
             "Each assistant has a separate conversation memory."
@@ -1250,6 +1317,7 @@ class MainWindow(QMainWindow):
         selected = get_active_profile().id
         self._profile_selector.setCurrentIndex(self._profile_selector.findData(selected))
         self._profile_selector.currentIndexChanged.connect(self._select_next_profile)
+        self._profile_selector.currentIndexChanged.connect(self._sync_profile_remove_button)
         lay.addWidget(self._profile_selector)
         self._add_profile_btn = QPushButton("+", w)
         self._add_profile_btn.setObjectName("createAssistantProfileButton")
@@ -1261,14 +1329,62 @@ class MainWindow(QMainWindow):
         self._add_profile_btn.setStyleSheet(btn_css("off"))
         self._add_profile_btn.clicked.connect(self._open_create_profile)
         lay.addWidget(self._add_profile_btn)
-        self._profile_pending = QLabel(
-            "RESTART TO APPLY" if selected != runtime_profile().id else ""
+        self._remove_profile_btn = QPushButton("−", w)
+        self._remove_profile_btn.setObjectName("removeAssistantProfileButton")
+        self._remove_profile_btn.setAccessibleName("Remove selected custom assistant profile")
+        self._remove_profile_btn.setToolTip(
+            "Remove a custom assistant after its conversations, tasks, backups and avatar are reviewed"
         )
+        self._remove_profile_btn.setFixedSize(28, 28)
+        self._remove_profile_btn.setFont(px_font(14, QFont.Weight.Bold))
+        self._remove_profile_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._remove_profile_btn.setStyleSheet(btn_css("off"))
+        self._remove_profile_btn.clicked.connect(self._remove_assistant_profile)
+        lay.addWidget(self._remove_profile_btn)
+        self._removal_review_btn = QPushButton("REVIEW", w)
+        self._removal_review_btn.setObjectName("profileRemovalReviewButton")
+        self._removal_review_btn.setAccessibleName("Review pending assistant profile removals")
+        self._removal_review_btn.setAccessibleDescription(
+            "Open a read-only review of interrupted profile-removal journals and retained quarantine data."
+        )
+        self._removal_review_btn.setToolTip("Read-only review of interrupted assistant removals")
+        self._removal_review_btn.setFixedHeight(28)
+        self._removal_review_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._removal_review_btn.setStyleSheet(btn_css("off"))
+        self._removal_review_btn.clicked.connect(self._open_profile_removal_review)
+        lay.addWidget(self._removal_review_btn)
+        self._sync_profile_remove_button()
+        profile_pending = self._profile_restart_pending()
+        self._profile_pending = QLabel(
+            "RESTART TO APPLY" if profile_pending else ""
+        )
+        self._profile_pending.setAccessibleName("Assistant restart status")
         self._profile_pending.setStyleSheet(f"color: {C.AMB}; background: transparent;")
         lay.addWidget(self._profile_pending)
+        self._profile_apply_btn = QPushButton("APPLY & RESTART", w)
+        self._profile_restart_enabled_sig.connect(self._profile_apply_btn.setEnabled)
+        self._profile_apply_btn.setObjectName("applyAssistantProfileButton")
+        self._profile_apply_btn.setAccessibleName("Apply selected assistant and restart BATMAN")
+        self._profile_apply_btn.setAccessibleDescription(
+            "Restart BATMAN with the selected assistant after explicit confirmation."
+        )
+        self._profile_apply_btn.setToolTip(
+            "Gracefully stop the current session, then restart BATMAN with the selected assistant"
+        )
+        self._profile_apply_btn.setFixedHeight(26)
+        self._profile_apply_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._profile_apply_btn.setStyleSheet(btn_css("on"))
+        self._profile_apply_btn.clicked.connect(self._request_profile_restart)
+        self._profile_apply_btn.setVisible(profile_pending)
+        lay.addWidget(self._profile_apply_btn)
+        self._refresh_profile_accessibility(profile_pending)
         agents_btn = QPushButton("ASSISTANT TASKS")
         self._tasks_button = agents_btn
         agents_btn.setObjectName("assistantTasksButton")
+        agents_btn.setAccessibleName("Open assistant tasks")
+        agents_btn.setAccessibleDescription(
+            "Review delegated tasks, approval status, batches and task history."
+        )
         agents_btn.setFixedHeight(28)
         agents_btn.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
         agents_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1278,12 +1394,55 @@ class MainWindow(QMainWindow):
         permission_btn = QPushButton("PERMISSIONS")
         self._permission_button = permission_btn
         permission_btn.setObjectName("permissionManagerButton")
+        permission_btn.setAccessibleName("Open permissions manager")
+        permission_btn.setAccessibleDescription(
+            "Review and revoke assistant permissions and pending access requests."
+        )
         permission_btn.setFixedHeight(28)
         permission_btn.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
         permission_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         permission_btn.setStyleSheet(btn_css("off"))
         permission_btn.clicked.connect(self._open_permission_manager)
         lay.addWidget(permission_btn)
+        resource_permission_btn = QPushButton("DEVICE ACCESS")
+        self._resource_permission_button = resource_permission_btn
+        resource_permission_btn.setObjectName("resourcePermissionManagerButton")
+        resource_permission_btn.setAccessibleName("Manage operating system resource permissions")
+        resource_permission_btn.setAccessibleDescription(
+            "Review and revoke exact-resource file, folder, link and phone-app permissions. "
+            "This is separate from assistant-to-assistant data-sharing permissions."
+        )
+        resource_permission_btn.setFixedHeight(28)
+        resource_permission_btn.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
+        resource_permission_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        resource_permission_btn.setStyleSheet(btn_css("off"))
+        resource_permission_btn.clicked.connect(self._open_resource_permission_manager)
+        lay.addWidget(resource_permission_btn)
+        self._sessions_button = QPushButton("CONVERSATIONS")
+        self._sessions_button.setObjectName("assistantConversationsButton")
+        self._sessions_button.setAccessibleName("Open independent assistant conversations")
+        self._sessions_button.setAccessibleDescription(
+            "Create, switch, end or delete separate conversations for each assistant profile."
+        )
+        self._sessions_button.setFixedHeight(28)
+        self._sessions_button.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
+        self._sessions_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._sessions_button.setStyleSheet(btn_css("off"))
+        self._sessions_button.clicked.connect(self._open_assistant_conversations)
+        lay.addWidget(self._sessions_button)
+        self._adult_mode_button = QPushButton("ADULT MODE")
+        self._adult_mode_button.setObjectName("adultModeStudioButton")
+        self._adult_mode_button.setAccessibleName("Open Adult Fantasy Mode")
+        self._adult_mode_button.setAccessibleDescription(
+            "Open the adult mode's own studio. The button appears only after the mode is turned on."
+        )
+        self._adult_mode_button.setFixedHeight(28)
+        self._adult_mode_button.setFont(px_font(8, QFont.Weight.DemiBold, spacing=1))
+        self._adult_mode_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._adult_mode_button.setStyleSheet(btn_css("off"))
+        self._adult_mode_button.clicked.connect(self._open_adult_mode_studio)
+        self._adult_mode_button.setVisible(self._adult_mode_is_on())
+        lay.addWidget(self._adult_mode_button)
         lay.addStretch()
 
         self._state_chip = StateChip()
@@ -1319,13 +1478,61 @@ class MainWindow(QMainWindow):
         self._state_chip.setFixedSize(156 if tight else (184 if compact else 220), 32 if compact else 34)
         self._tasks_button.setText("TASKS" if compact else "ASSISTANT TASKS")
         self._permission_button.setText("ACCESS" if compact else "PERMISSIONS")
+        self._sessions_button.setText("CHATS" if compact else "CONVERSATIONS")
         pending = bool(self._profile_pending.text())
         self._profile_pending.setVisible(pending)
         if pending:
             self._profile_pending.setText("!" if tight else ("RESTART" if compact else "RESTART TO APPLY"))
+        self._profile_apply_btn.setVisible(pending)
+        self._profile_apply_btn.setText("APPLY" if compact else "APPLY & RESTART")
         self._date_lbl.setVisible(not tight)
         self._clock_lbl.setFont(px_font(18 if tight else (20 if compact else 22),
                                         QFont.Weight.Light, mono=True, spacing=1))
+
+    def _refresh_profile_accessibility(self, pending: bool | None = None) -> None:
+        """Keep profile selection and deferred-restart guidance synchronized."""
+        if pending is None:
+            pending = bool(self._profile_pending.text())
+        selected_name = self._profile_selector.currentText().strip() or "selected assistant"
+        self._profile_selector.setAccessibleDescription(
+            f"{selected_name} is selected for the next startup. The running assistant and its conversation remain unchanged until BATMAN restarts."
+        )
+        if pending:
+            self._profile_pending.setAccessibleDescription(
+                f"{selected_name} is selected for the next startup. Restart BATMAN to apply this assistant."
+            )
+            apply_description = (
+                f"Apply {selected_name} for the next session. BATMAN will gracefully stop and restart after explicit confirmation."
+            )
+        else:
+            self._profile_pending.setAccessibleDescription(
+                "No assistant change is waiting to be applied by restarting BATMAN."
+            )
+            apply_description = (
+                f"No restart is currently required for {selected_name}."
+            )
+        if not self._profile_apply_btn.isEnabled():
+            apply_description += " The restart transition is currently in progress."
+        self._profile_apply_btn.setAccessibleDescription(apply_description)
+
+    def _profile_restart_pending(self) -> bool:
+        """Compare the complete persisted profile with this process's frozen snapshot."""
+        from core.runtime_identity import profile_restart_pending
+        try:
+            return profile_restart_pending()
+        except (ValueError, TypeError, OSError, RuntimeError) as exc:
+            self._log.append_log(
+                f"ERR: Could not verify pending assistant changes — {type(exc).__name__}"
+            )
+            return False
+
+    def _refresh_profile_restart_state(self) -> bool:
+        pending = self._profile_restart_pending()
+        self._profile_pending.setText("RESTART TO APPLY" if pending else "")
+        self._profile_apply_btn.setEnabled(True)
+        self._refresh_profile_accessibility(pending)
+        self._apply_header_density()
+        return pending
 
     def _select_next_profile(self, index: int):
         key = self._profile_selector.itemData(index)
@@ -1341,17 +1548,48 @@ class MainWindow(QMainWindow):
                     self._profile_selector.findData(get_active_profile().id))
             finally:
                 self._profile_selector.blockSignals(False)
+            self._refresh_profile_accessibility()
             self._log.append_log(f"ERR: Assistant selection failed — {exc}")
             return
-        pending = selected.id != runtime_profile().id
-        self._profile_pending.setText("RESTART TO APPLY" if pending else "")
-        self._apply_header_density()
+        pending = self._refresh_profile_restart_state()
         self._log.append_log(
             f"SYS: {selected.display_name} selected for next launch. "
             "Current conversation identity unchanged; each assistant's memory remains separate."
             if pending else "SYS: Current assistant selected."
         )
 
+
+    def _request_profile_restart(self):
+        """Apply the persisted profile through a confirmed graceful process handoff."""
+        if not self._profile_restart_pending():
+            self._refresh_profile_restart_state()
+            return
+        answer = QMessageBox.question(
+            self,
+            "Apply assistant and restart?",
+            "BATMAN will gracefully stop the current session and restart with the selected assistant. "
+            "The current conversation will end; each assistant keeps its own memory. Continue?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        callback = getattr(self, "on_profile_restart", None)
+        if not callable(callback):
+            self._log.append_log("ERR: Profile restart is unavailable because the runtime controller is not ready.")
+            return
+        self._profile_apply_btn.setEnabled(False)
+        self._refresh_profile_accessibility(True)
+        try:
+            accepted = callback()
+        except Exception as exc:
+            self._profile_apply_btn.setEnabled(True)
+            self._refresh_profile_accessibility(True)
+            self._log.append_log(f"ERR: Could not start profile restart — {type(exc).__name__}")
+            return
+        if accepted is False:
+            self._profile_apply_btn.setEnabled(True)
+            self._refresh_profile_accessibility(True)
 
     def _open_create_profile(self):
         from PyQt6.QtWidgets import QDialog, QMessageBox
@@ -1377,6 +1615,643 @@ class MainWindow(QMainWindow):
             f"SYS: Custom assistant {profile.display_name} created. "
             "Restart BATMAN to apply its identity, memory and voice."
         )
+
+    def _sync_profile_remove_button(self, *_args):
+        """Enable removal only for an inactive user-created assistant."""
+        button = getattr(self, "_remove_profile_btn", None)
+        selector = getattr(self, "_profile_selector", None)
+        if button is None or selector is None:
+            return
+        try:
+            from core.assistant_profiles import DEFAULTS
+            from core.active_profile import get_active_profile
+            from core.runtime_identity import runtime_profile
+            builtins = {profile.id for profile in DEFAULTS}
+            profile_id = selector.currentData()
+            active_ids = {get_active_profile().id, runtime_profile().id}
+            button.setEnabled(
+                isinstance(profile_id, str)
+                and profile_id not in builtins
+                and profile_id not in active_ids
+            )
+        except Exception:
+            button.setEnabled(False)
+
+    def _open_profile_removal_review(self):
+        """Show pending profile-removal journals in a review dialog with guarded, explicitly confirmed recovery."""
+        from PyQt6.QtWidgets import (
+            QAbstractItemView, QDialog, QDialogButtonBox, QHeaderView,
+            QTableWidget, QTableWidgetItem, QPushButton,
+        )
+        from core.assistant_profiles import initialize_profiles
+        from core.avatar_model_store import AvatarModelStore
+        from core.paths import config_dir
+        from core.profile_removal_status import list_pending_profile_removals, recovery_retry_preflight
+        from core.profile_lifecycle import AssistantProfileLifecycle
+
+        profiles = initialize_profiles()
+        profiles_path = config_dir() / "batman_profiles.json"
+        try:
+            avatar_store = AvatarModelStore(allowed_profiles=profiles.keys())
+            archive_store = getattr(self, "_assistant_archive_store", None)
+            # The archive store is intentionally lazy during normal startup. Once
+            # Conversations has initialized its registry/session store, initialize
+            # the configured archive store here too; otherwise eligible rows stay
+            # blocked by "not_initialized" evidence before confirmation can run.
+            if (
+                self._assistant_session_registry is not None
+                and self._assistant_session_store is not None
+            ):
+                try:
+                    archive_store = self._get_assistant_archive_store()
+                except RuntimeError:
+                    # Keep the inventory readable, but do not enable recovery.
+                    archive_store = None
+            inventory = list_pending_profile_removals(
+                profiles_path, avatar_store.root, profiles.keys(),
+                archive_store=archive_store,
+            )
+        except Exception as exc:
+            QMessageBox.warning(
+                self, "Removal review unavailable",
+                "BATMAN could not safely inspect pending removal journals. "
+                "No recovery or cleanup was attempted."
+                + f"\n{type(exc).__name__}: {exc}",
+            )
+            return
+
+        dialog = QDialog(self)
+        dialog.setObjectName("profileRemovalReviewDialog")
+        dialog.setWindowTitle("Assistant removal recovery review")
+        dialog.setAccessibleName("Pending assistant profile removal review")
+        dialog.setMinimumSize(1040, 440)
+        layout = QVBoxLayout(dialog)
+        explanation = QLabel(
+            "It does not retry removal, restore profiles, delete files, or resolve journals. "
+            "Recommended next steps are advisory and depend on the journal, quarantine, and "
+            "this runtime's descriptor-safe cleanup capability. Archive matches confirm decoded "
+            "schema and identity only, not cryptographic integrity."
+        )
+        explanation.setWordWrap(True)
+        explanation.setAccessibleName("Recovery review and guarded action explanation")
+        layout.addWidget(explanation)
+
+        if inventory["scan_problem"]:
+            scan_label = QLabel(
+                "Journal directory could not be safely inspected: " + inventory["scan_problem"]
+            )
+            scan_label.setObjectName("profileRemovalReviewScanWarning")
+            scan_label.setWordWrap(True)
+            layout.addWidget(scan_label)
+
+        items = inventory["items"]
+        table = QTableWidget(len(items), 8, dialog)
+        table.setObjectName("pendingProfileRemovalJournalTable")
+        table.setHorizontalHeaderLabels([
+            "Assistant", "Registry", "Journal state", "Journal IDs", "Archive evidence", "Quarantine", "Review status", "Recommended next step"
+        ])
+        table.setAccessibleName("Pending profile removal journal inventory")
+        table.setAccessibleDescription(
+            "Each row is a read-only journal record. Select a row to inspect its paths and validation status."
+        )
+        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        table.setSortingEnabled(False)
+        table.verticalHeader().setVisible(False)
+        header = table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        details = QLabel("Select a journal row to inspect its recorded paths and validation result.")
+        details.setObjectName("profileRemovalReviewDetails")
+        details.setWordWrap(True)
+        details.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        details.setAccessibleName("Selected removal journal details")
+        for row, item in enumerate(items):
+            assistant = item["display_name"] or item["profile_id"]
+            evidence_status = item["archive_evidence_status"]
+            if evidence_status == "not_initialized":
+                evidence_summary = "Not inspected"
+            elif evidence_status == "unreadable":
+                evidence_summary = "Unreadable"
+            else:
+                evidence_summary = (
+                    f"{item['archive_verified_count']} verified / "
+                    f"{item['archive_missing_count']} missing / "
+                    f"{item['archive_ambiguous_count']} ambiguous"
+                )
+            values = (
+                f"{assistant} ({item['profile_id']})",
+                "Present" if item["registry_present"] else "Absent",
+                item["journal_state"] or "Unreadable",
+                str(item["archived_conversation_count"]),
+                evidence_summary,
+                item["quarantine_status"],
+                item["review_status"],
+                item.get("recommended_action", "manual_review"),
+            )
+            for column, value in enumerate(values):
+                cell = QTableWidgetItem(value)
+                cell.setFlags(cell.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                table.setItem(row, column, cell)
+
+        def show_details(row, _column):
+            if not 0 <= row < len(items):
+                return
+            item = items[row]
+            details.setText(
+                f"Profile ID: {item['profile_id']}\n"
+                f"Registry entry: {'present' if item['registry_present'] else 'absent'}\n"
+                f"Journal: {item['journal_path']}\n"
+                f"Journal state: {item['journal_state'] or 'unreadable'}\n"
+                f"Archived conversation IDs recorded in journal: {item['archived_conversation_count']}\n"
+                f"Journal review classification: {item['journal_review_status']}\n"
+                f"Archive evidence status: {item['archive_evidence_status']}\n"
+                f"Archive matches (schema/identity): {item['archive_verified_count']}\n"
+                f"Missing archive records: {item['archive_missing_count']}\n"
+                f"Ambiguous archive records: {item['archive_ambiguous_count']}\n"
+                f"Archive evidence issue: {item['archive_evidence_problem'] or 'none detected'}\n"
+                f"Quarantine path: {item['quarantine_path'] or 'not safely available'}\n"
+                f"Quarantine status: {item['quarantine_status']}\n"
+                f"Cleanup capability: {item.get('cleanup_capability', 'unknown')}\n"
+                f"Recommended next step: {item.get('recommended_action', 'manual_review')}\n"
+                f"Guidance: {item.get('recommended_action_detail', 'Manual review required.')}\n"
+                f"Validation issue: {item['problem'] or 'none detected'}\n"
+                f"Review classification: {item['review_status']}"
+            )
+
+        retry_button = QPushButton("Retry verified cleanup…", dialog)
+        retry_button.setObjectName("profileRemovalRetryButton")
+        retry_button.setAccessibleName("Retry verified profile-removal cleanup after confirmation")
+        retry_button.setEnabled(False)
+        retry_status = QLabel(
+            "Select a journal row to see whether guarded recovery is available."
+        )
+        retry_status.setObjectName("profileRemovalRetryStatus")
+        retry_status.setWordWrap(True)
+        retry_status.setAccessibleName("Recovery retry availability")
+
+        snapshot_keys = (
+            "profile_id", "journal_path", "journal_fingerprint", "journal_state", "quarantine_path",
+            "archive_verified_count", "archive_missing_count", "archive_ambiguous_count",
+            "quarantine_status", "archive_evidence_status",
+            "archived_conversation_count", "registry_present",
+        )
+
+        def selected_snapshot(item):
+            return {key: item.get(key) for key in snapshot_keys}
+
+        def update_retry_availability(row=None, _column=0):
+            if row is None:
+                row = table.currentRow()
+            if not 0 <= row < len(items):
+                retry_button.setEnabled(False)
+                retry_status.setText("Select a journal row to inspect recovery eligibility.")
+                return
+            if self._assistant_session_registry is None or self._assistant_session_store is None:
+                retry_button.setEnabled(False)
+                retry_status.setText(
+                    "Open Conversations first to initialize the session and recovery stores. "
+                    "Then reopen this review."
+                )
+                return
+            item = items[row]
+            if item.get("archive_evidence_status") != "verified":
+                retry_button.setEnabled(False)
+                retry_status.setText(
+                    "Archive evidence is not verified. Check the configured Archive folder "
+                    "in Storage Settings, then reopen this review. No cleanup is available."
+                )
+                return
+            gate = recovery_retry_preflight(item, selected_snapshot(item))
+            retry_button.setEnabled(bool(gate["allowed"]))
+            retry_status.setText(
+                "Guarded recovery is available after explicit confirmation."
+                if gate["allowed"]
+                else "Automatic recovery is blocked: " + gate["reason"] + ". Manual review is required."
+            )
+
+        def retry_selected_cleanup():
+            row = table.currentRow()
+            if not 0 <= row < len(items):
+                QMessageBox.information(dialog, "Select a journal", "Select a pending-removal journal first.")
+                return
+            if self._assistant_session_registry is None or self._assistant_session_store is None:
+                QMessageBox.warning(dialog, "Recovery unavailable", "Open Conversations first so BATMAN can load the recovery stores.")
+                return
+            selected = items[row]
+            expected = selected_snapshot(selected)
+            initial_gate = recovery_retry_preflight(selected, expected)
+            if not initial_gate["allowed"]:
+                QMessageBox.information(dialog, "Manual review required", "This journal is not eligible for automatic recovery: " + initial_gate["reason"])
+                retry_button.setEnabled(False)
+                return
+            answer = QMessageBox.question(
+                dialog, "Confirm profile-removal recovery",
+                f"Retry committed cleanup for {selected['profile_id']}?\n\n"
+                "BATMAN will re-scan the journal and archive evidence before acting. " 
+                "If cleanup fails, the recovery journal will be retained for another review. " 
+                "This does not restore the removed assistant or delete archived conversations.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            try:
+                fresh_profiles = initialize_profiles()
+                fresh_avatar_store = AvatarModelStore(allowed_profiles=fresh_profiles.keys())
+                fresh_archive_store = self._get_assistant_archive_store()
+                fresh_inventory = list_pending_profile_removals(
+                    profiles_path, fresh_avatar_store.root, fresh_profiles.keys(),
+                    archive_store=fresh_archive_store,
+                )
+                if fresh_inventory.get("scan_problem"):
+                    raise RuntimeError("The journal directory could not be safely re-scanned.")
+                fresh_item = next((
+                    value for value in fresh_inventory["items"]
+                    if value.get("profile_id") == selected["profile_id"]
+                ), None)
+                if fresh_item is None:
+                    raise RuntimeError("The selected recovery journal no longer exists.")
+                fresh_gate = recovery_retry_preflight(fresh_item, expected)
+                if not fresh_gate["allowed"]:
+                    raise RuntimeError("The review changed or is no longer eligible: " + fresh_gate["reason"])
+                lifecycle = AssistantProfileLifecycle(
+                    profiles_path=profiles_path,
+                    session_registry=self._assistant_session_registry,
+                    session_store=self._assistant_session_store,
+                    archive_store=fresh_archive_store,
+                    avatar_store=fresh_avatar_store,
+                )
+                if not lifecycle.recover_pending_cleanup(
+                    selected["profile_id"],
+                    expected_journal_fingerprint=fresh_item["journal_fingerprint"],
+                ):
+                    raise RuntimeError("The guarded recovery service found no pending cleanup to complete.")
+            except Exception as exc:
+                QMessageBox.warning(
+                    dialog, "Recovery not completed",
+                    f"{type(exc).__name__}: {exc}\n\n"
+                    "Reopen the review to inspect the current journal and quarantine state. " 
+                    "BATMAN does not discard the recovery journal on a failed retry.",
+                )
+                retry_button.setEnabled(False)
+                return
+            dialog.accept()
+            QMessageBox.information(self, "Recovery completed", "The guarded cleanup completed and the recovery journal was finalized.")
+            QTimer.singleShot(0, self._open_profile_removal_review)
+
+        table.cellClicked.connect(update_retry_availability)
+        table.currentCellChanged.connect(
+            lambda current_row, _current_column, _previous_row, _previous_column:
+                update_retry_availability(current_row, _current_column)
+        )
+        retry_button.clicked.connect(retry_selected_cleanup)
+        table.cellClicked.connect(show_details)
+        layout.addWidget(table)
+        layout.addWidget(retry_status)
+        layout.addWidget(retry_button)
+        layout.addWidget(details)
+        if not items and not inventory["scan_problem"]:
+            empty = QLabel("No pending assistant profile-removal journals were found.")
+            empty.setObjectName("profileRemovalReviewEmptyState")
+            layout.addWidget(empty)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(dialog.reject)
+        buttons.accepted.connect(dialog.accept)
+        layout.addWidget(buttons)
+        dialog.exec()
+    def _remove_assistant_profile(self):
+        """Review and remove one inactive custom profile with explicit data disposition."""
+        from PyQt6.QtWidgets import QFileDialog, QMessageBox
+        from core.assistant_profiles import DEFAULTS, initialize_profiles
+        from core.active_profile import get_active_profile
+        from core.avatar_model_store import AvatarModelStore
+        from core.paths import config_dir
+        from core.profile_lifecycle import AssistantProfileLifecycle
+        from core.runtime_identity import runtime_profile
+        from core.storage_export import build_export_filename
+        from core.storage_item_transfer import StorageItemTransferService
+        from core.task_history_store import TaskHistoryStore
+        from core.profile_removal_status import inspect_profile_removal
+
+        profile_id = self._profile_selector.currentData()
+        profiles = initialize_profiles()
+        profile = profiles.get(profile_id)
+        if profile is None:
+            QMessageBox.warning(self, "Assistant unavailable", "The selected profile no longer exists.")
+            return
+        if profile_id in {item.id for item in DEFAULTS}:
+            QMessageBox.information(self, "Built-in assistant", "Built-in assistant profiles cannot be removed.")
+            return
+        if profile_id in {get_active_profile().id, runtime_profile().id}:
+            QMessageBox.warning(
+                self, "Switch assistant first",
+                "The selected assistant is active in the saved profile or current runtime. "
+                "Select another assistant, restart BATMAN, then retry removal.",
+            )
+            return
+        if self._assistant_session_registry is None or self._assistant_session_store is None:
+            QMessageBox.information(
+                self, "Open Conversations first",
+                "Open Conversations once so BATMAN can load the Library and its recovery stores before profile removal.",
+            )
+            return
+        settings = self._assistant_storage_settings
+        try:
+            archive_store = self._get_assistant_archive_store()
+            avatar_store = AvatarModelStore(
+                allowed_profiles=initialize_profiles().keys()
+            )
+            lifecycle = AssistantProfileLifecycle(
+                profiles_path=config_dir() / "batman_profiles.json",
+                session_registry=self._assistant_session_registry,
+                session_store=self._assistant_session_store,
+                archive_store=archive_store,
+                avatar_store=avatar_store,
+            )
+            inventory = lifecycle.inventory(profile_id)
+            task_store = TaskHistoryStore()
+            task_inventory = task_store.profile_inventory(profile_id)
+        except Exception as exc:
+            QMessageBox.warning(self, "Assistant inventory unavailable", str(exc))
+            return
+
+        size_mb = lambda value: f"{value / (1024 ** 2):.2f} MB"
+        detail = (
+            f"Assistant: {profile.display_name} ({profile_id})\n\n"
+            f"Active conversations: {inventory['active_conversation_count']}\n"
+            f"Archived conversations: {inventory['archived_conversation_count']} ({size_mb(inventory['archived_conversation_bytes'])})\n"
+            f"Primary snapshot: {size_mb(inventory['primary_snapshot_bytes'])}\n"
+            f"Recovery backup: {size_mb(inventory['recovery_backup_bytes'])}\n"
+            f"Legacy backup: {size_mb(inventory['legacy_recovery_backup_bytes'])}\n"
+            f"Avatar data: {size_mb(inventory['avatar_data_bytes'])}\n"
+            f"Delegated task records: {task_inventory['task_record_count']}\n"
+            f"Active delegated tasks: {task_inventory['active_task_count']}\n"
+            f"Result-share records: {task_inventory['result_share_count']}\n"
+            f"Active result shares: {task_inventory['active_result_share_count']}\n\n"
+            "Conversation history will be archived and verified. Recovery backups require a separate export. "
+            "Task metadata must be exported if present; the original task database is retained. "
+            "The shared Persona library entry is not deleted. This action removes the custom assistant profile and its avatar."
+        )
+        answer = QMessageBox.question(
+            self, "Review custom assistant removal", detail,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+
+        def runtime_quiescent(candidate_id):
+            if candidate_id in {get_active_profile().id, runtime_profile().id}:
+                return False
+            if getattr(self, "_avatar_hud_profile_id", None) == candidate_id:
+                return False
+            for window in tuple(self._assistant_conversation_windows.values()):
+                session = getattr(window, "_session", None)
+                if session is not None and session.profile_id == candidate_id:
+                    return False
+            panel = getattr(self, "_agent_task_panel", None)
+            board = getattr(panel, "_board", None)
+            if board is not None:
+                if getattr(board, "_sender", None) == candidate_id:
+                    if any(not row[1].future.done() for row in board._tickets.values()):
+                        return False
+                for recipient, ticket, *_rest in board._tickets.values():
+                    if recipient == candidate_id and not ticket.future.done():
+                        return False
+            return True
+
+        def tasks_disposed(candidate_id):
+            current = task_store.profile_inventory(candidate_id)
+            if current["active_task_count"] or current["active_result_share_count"]:
+                QMessageBox.warning(
+                    self, "Delegated work still active",
+                    "Wait until every task and result-share request involving this assistant is terminal.",
+                )
+                return False
+            total = current["task_record_count"] + current["result_share_count"]
+            if not total:
+                return True
+            path_value, _ = QFileDialog.getSaveFileName(
+                self, "Export assistant task metadata",
+                f"BATMAN-{candidate_id}-task-history.json",
+                "JSON files (*.json)",
+            )
+            if not path_value:
+                return False
+            destination = Path(path_value).expanduser().absolute()
+            payload = task_store.export_profile_metadata(candidate_id).encode("utf-8")
+            created = False
+            try:
+                with destination.open("xb") as stream:
+                    created = True
+                    stream.write(payload)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                exported = destination.read_bytes()
+                import hashlib
+                import json as json_module
+                parsed = json_module.loads(exported.decode("utf-8"))
+                if (
+                    hashlib.sha256(exported).digest() != hashlib.sha256(payload).digest()
+                    or parsed.get("profile_id") != candidate_id
+                    or len(parsed.get("tasks", [])) + len(parsed.get("result_shares", [])) != total
+                ):
+                    raise ValueError("Task metadata export verification failed")
+                QMessageBox.information(
+                    self, "Task metadata exported",
+                    f"Verified {total} metadata record(s). SHA-256: {hashlib.sha256(exported).hexdigest()}\n"
+                    "The original task database records were retained.",
+                )
+                return True
+            except FileExistsError:
+                QMessageBox.warning(self, "Export file already exists", "Choose a new filename; existing files are never overwritten.")
+                return False
+            except (OSError, ValueError, UnicodeError) as exc:
+                if created:
+                    destination.unlink(missing_ok=True)
+                QMessageBox.warning(self, "Task export failed", str(exc))
+                return False
+
+        def backups_disposed(candidate_id, backup_paths):
+            destination_root = QFileDialog.getExistingDirectory(
+                self, "Export recovery backups before removing assistant", str(Path.home())
+            )
+            if not destination_root:
+                return False
+            roots = [
+                settings.conversation_root,
+                settings.backup_root,
+            ]
+            roots = [root for root in roots if root]
+            destination_path = Path(destination_root).expanduser().resolve()
+            for managed_root in roots:
+                managed_path = Path(managed_root).expanduser().resolve()
+                if destination_path == managed_path or managed_path in destination_path.parents:
+                    QMessageBox.warning(
+                        self, "Choose an external export folder",
+                        "Recovery backups must be copied outside the managed conversation and backup folders.",
+                    )
+                    return False
+            transfer = StorageItemTransferService(roots)
+            copied = []
+            for source in backup_paths:
+                kind = (
+                    "legacy_backup"
+                    if source == self._assistant_session_store._legacy_backup_path(candidate_id)
+                    else "backup"
+                )
+                filename = build_export_filename(kind, candidate_id, source)
+                destination = Path(destination_root) / filename
+                try:
+                    result = transfer.transfer(source, destination, operation="copy")
+                    copied.append(f"{filename} · SHA-256 {result.sha256}")
+                except (OSError, ValueError, RuntimeError) as exc:
+                    QMessageBox.warning(
+                        self, "Recovery backup export incomplete",
+                        f"Could not export {source.name}: {exc}\nNo assistant data has been removed.",
+                    )
+                    return False
+            QMessageBox.information(
+                self, "Recovery backups verified",
+                "Copied and verified:\n" + "\n".join(copied)
+                + "\n\nOriginal recovery backups remain until profile removal commits.",
+            )
+            return True
+
+        try:
+            result = lifecycle.remove_custom_profile(
+                profile_id,
+                confirmed=True,
+                active_profile_id=get_active_profile().id,
+                runtime_quiescent=runtime_quiescent,
+                tasks_disposed=tasks_disposed,
+                backups_disposed=backups_disposed,
+            )
+        except Exception as exc:
+            # Registry removal can commit before a later journal/cleanup error.
+            # Report the authoritative state; never attempt recovery from this UI path.
+            try:
+                profile_still_exists = profile_id in initialize_profiles()
+                journal_path = lifecycle._journal_path(profile_id)
+                status = inspect_profile_removal(profile_still_exists, journal_path)
+            except Exception:
+                status = {
+                    "outcome": "removal_status_unavailable",
+                    "journal_path": "",
+                    "journal_state": "",
+                    "journal_problem": "status_inspection_failed",
+                }
+            outcome = status["outcome"]
+            journal_detail = ""
+            if status.get("journal_path"):
+                journal_detail += f"\nRecovery journal: {status['journal_path']}"
+            if status.get("journal_state"):
+                journal_detail += f"\nJournal state: {status['journal_state']}"
+            if status.get("journal_problem"):
+                journal_detail += f"\nJournal inspection: {status['journal_problem']}"
+            if outcome == "removal_committed_review_required":
+                QMessageBox.warning(
+                    self, "Removal committed — recovery review required",
+                    "The assistant is absent from the profile registry, so removal committed. "
+                    "Recovery/quarantine data is preserved for operator review. "
+                    "No automatic cleanup was attempted." + journal_detail
+                    + f"\nOriginal error: {type(exc).__name__}: {exc}",
+                )
+                self._log.append_log(
+                    f"WRN: Assistant {profile_id} removal committed; recovery review required."
+                )
+            elif outcome == "rollback_review_required":
+                QMessageBox.critical(
+                    self, "Removal rollback incomplete — review required",
+                    "The assistant remains registered, but rollback is incomplete. "
+                    "Its journal and archived data were preserved. Do not retry removal "
+                    "until the recovery state has been reviewed." + journal_detail
+                    + f"\nOriginal error: {type(exc).__name__}: {exc}",
+                )
+            elif outcome == "profile_retained_review_required":
+                QMessageBox.warning(
+                    self, "Assistant retained — removal review required",
+                    "The assistant remains registered and a removal journal remains. "
+                    "No cleanup was attempted." + journal_detail
+                    + f"\nOriginal error: {type(exc).__name__}: {exc}",
+                )
+            elif outcome == "removal_committed":
+                QMessageBox.information(
+                    self, "Assistant removal committed",
+                    "The assistant is absent from the profile registry and no pending "
+                    "recovery journal was found. The removal transaction reported an "
+                    "error after its committed state was observed; review application logs "
+                    "before taking further action."
+                    + f"\nOriginal error: {type(exc).__name__}: {exc}",
+                )
+                self._log.append_log(
+                    f"INF: Assistant {profile_id} removal committed; no pending journal found."
+                )
+            elif outcome == "removal_status_unavailable":
+                QMessageBox.critical(
+                    self, "Removal status unavailable",
+                    "BATMAN could not safely determine the final removal state. "
+                    "Preserve the profile, journal and quarantine data for manual review. "
+                    "Do not retry or clean up automatically."
+                    + f"\nOriginal error: {type(exc).__name__}: {exc}",
+                )
+            else:
+                QMessageBox.warning(
+                    self, "Assistant was not removed",
+                    "The assistant remains registered; removal did not commit. "
+                    "No profile data was intentionally cleaned up."
+                    + f"\nDetails: {type(exc).__name__}: {exc}",
+                )
+            return
+
+        if self._agent_task_runtime is not None:
+            try:
+                self._agent_task_runtime.hub.unregister(profile_id)
+            except Exception:
+                pass
+        if self._agent_dispatcher is not None:
+            try:
+                self._agent_dispatcher.forget_profile_context(profile_id)
+            except Exception:
+                pass
+        if self._agent_task_panel is not None:
+            self._agent_task_panel.close()
+            self._agent_task_panel.deleteLater()
+            self._agent_task_panel = None
+        if self._assistant_conversation_hub is not None:
+            self._assistant_conversation_hub.close()
+            self._assistant_conversation_hub.deleteLater()
+            self._assistant_conversation_hub = None
+        try:
+            remaining_profiles = initialize_profiles()
+            self._assistant_session_registry.refresh_profile_catalog(remaining_profiles.keys())
+        except Exception as exc:
+            QMessageBox.warning(
+                self, "Assistant removed; refresh required",
+                "The profile was removed, but the open session catalog could not be refreshed. "
+                + str(exc),
+            )
+        from PyQt6.QtCore import QSignalBlocker
+        blocker = QSignalBlocker(self._profile_selector)
+        index = self._profile_selector.findData(profile_id)
+        if index >= 0:
+            self._profile_selector.removeItem(index)
+        active_id = get_active_profile().id
+        active_index = self._profile_selector.findData(active_id)
+        if active_index >= 0:
+            self._profile_selector.setCurrentIndex(active_index)
+        del blocker
+        self._sync_profile_remove_button()
+        self._log.append_log(f"SYS: Custom assistant {profile.display_name} removed after verified data disposition.")
+        if result.get("cleanup_pending"):
+            QMessageBox.warning(
+                self, "Assistant removed — cleanup pending",
+                "The profile removal committed. Quarantined profile data remains " + nl + "and requires recovery review; BATMAN has not attempted automatic cleanup. "
+                + str(result.get("recovery_journal", "")),
+            )
+        else:
+            QMessageBox.information(self, "Assistant removed", "The custom assistant was removed. Its verified conversations remain in the archive.")
 
     def _tick_clock(self):
         self._clock_lbl.setText(time.strftime("%H:%M:%S"))
@@ -1569,6 +2444,8 @@ class MainWindow(QMainWindow):
         self._tasks_panel.body.addWidget(self._tasks_stack)
 
         self._panel_switch = QPushButton("ROUTINES")
+        self._panel_switch.setAccessibleName("Switch between tasks and routines")
+        self._panel_switch.setAccessibleDescription("Show scheduled routines. The task list is currently displayed.")
         self._panel_switch.setFixedSize(76, 20)
         self._panel_switch.setFont(px_font(9, QFont.Weight.DemiBold))
         self._panel_switch.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1588,6 +2465,11 @@ class MainWindow(QMainWindow):
         self._tasks_stack.setCurrentIndex(1 if to_routines else 0)
         self._tasks_panel.set_title("ROUTINES" if to_routines else "TASKS")
         self._panel_switch.setText("TASKS" if to_routines else "ROUTINES")
+        self._panel_switch.setAccessibleDescription(
+            "Show background tasks. Scheduled routines are currently displayed."
+            if to_routines else
+            "Show scheduled routines. The task list is currently displayed."
+        )
         self._refresh_tasks()
 
     def _refresh_routines(self) -> None:
@@ -1743,11 +2625,19 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout()
         row.setSpacing(8)
         self._mute_btn = IconButton("mic", 38, "MIC ACTIVE", "GREEN")
+        self._mute_btn.setAccessibleName("Mute or unmute microphone")
+        self._mute_btn.setAccessibleDescription(
+            "Toggle microphone input for the active assistant session."
+        )
         self._mute_btn.setToolTip("Mute or unmute the microphone  [F4]")
         self._mute_btn.clicked.connect(self._toggle_mute)
         self._style_mute_btn()
         row.addWidget(self._mute_btn, 1)
         self._interrupt_btn = IconButton("stop", 38, "INTERRUPT", "MUTED_C")
+        self._interrupt_btn.setAccessibleName("Interrupt assistant response")
+        self._interrupt_btn.setAccessibleDescription(
+            "Stop the active assistant's current speech or response."
+        )
         self._interrupt_btn.setToolTip("Stop the assistant mid-sentence  [ESC]")
         self._interrupt_btn.clicked.connect(self._do_interrupt)
         row.addWidget(self._interrupt_btn, 1)
@@ -1764,8 +2654,10 @@ class MainWindow(QMainWindow):
         lay = w.body
         lay.setSpacing(5)
 
-        def _btn(text, slot, style=None):
+        def _btn(text, slot, style=None, accessible_name=None, description=None):
             b = QPushButton(text)
+            b.setAccessibleName(accessible_name or text)
+            b.setAccessibleDescription(description or f"Open {accessible_name or text}.")
             b.setFixedHeight(30)
             b.setFont(px_font(11, QFont.Weight.DemiBold, spacing=1.2))
             b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1774,15 +2666,33 @@ class MainWindow(QMainWindow):
             lay.addWidget(b)
             return b
 
-        _btn("◉  REMOTE CONTROL", self._open_remote, self._BTN_PRI)
-        _btn("⊞  CREATE DESKTOP SHORTCUT", self._create_desktop_shortcut)
-        self._autostart_btn = _btn("◉  AUTO-START: OFF", self._toggle_autostart)
-        _btn("⚙  CUSTOMISE ASSISTANT", self._open_customize)
-        _btn("🎧  AUDIO DEVICES", self._open_audio_devices)
-        _btn("🧠  MEMORY", self._open_memory_panel)
-        _btn("🧩  PLUGINS", self._open_plugin_manager)
-        _btn("⚙  PLUGIN SETTINGS", self._open_plugin_settings)
-        _btn("🔒  UNLOCK PIN", self._set_unlock_pin)
+        _btn("◉  REMOTE CONTROL", self._open_remote, self._BTN_PRI,
+             "Open remote control", "Open the local remote-control connection and access panel.")
+        _btn("⊞  CREATE DESKTOP SHORTCUT", self._create_desktop_shortcut,
+             accessible_name="Create desktop shortcut",
+             description="Create a BATMAN desktop shortcut for the current installation.")
+        self._autostart_btn = _btn(
+            "◉  AUTO-START: OFF", self._toggle_autostart,
+            accessible_name="Toggle BATMAN auto-start",
+            description="Enable or disable launching BATMAN when this user signs in.")
+        _btn("⚙  CUSTOMISE ASSISTANT", self._open_customize,
+             accessible_name="Customize assistant",
+             description="Edit the active assistant's name, voice and user-facing preferences.")
+        _btn("🎧  AUDIO DEVICES", self._open_audio_devices,
+             accessible_name="Open audio devices",
+             description="Choose microphone and speaker devices and review audio routing.")
+        _btn("🧠  MEMORY", self._open_memory_panel,
+             accessible_name="Open memory settings",
+             description="Review memory settings and the active assistant's saved context.")
+        _btn("🧩  PLUGINS", self._open_plugin_manager,
+             accessible_name="Open plugin manager",
+             description="Review available integrations and their connection state.")
+        _btn("⚙  PLUGIN SETTINGS", self._open_plugin_settings,
+             accessible_name="Open plugin settings",
+             description="Configure settings for supported connected plugins.")
+        _btn("🔒  UNLOCK PIN", self._set_unlock_pin,
+             accessible_name="Set unlock PIN",
+             description="Set or change the local application unlock PIN.")
         # The button is built here with the rest of the drawer; the panel behind
         # it — and the whole providers package — is imported on the click. The
         # drawer used to stutter for a measured 2.104 seconds because a state
@@ -1813,14 +2723,22 @@ class MainWindow(QMainWindow):
             return button
 
         fs_btn = _row(QPushButton("⛶  FULLSCREEN  [F11]"), self._BTN_DIM)
+        fs_btn.setAccessibleName("Toggle fullscreen")
+        fs_btn.setAccessibleDescription("Switch BATMAN between windowed and fullscreen display.")
         fs_btn.clicked.connect(self._toggle_fullscreen)
 
         self._brief_btn = _row(QPushButton())
+        self._brief_btn.setAccessibleName("Toggle compact interface")
+        self._brief_btn.setAccessibleDescription("Show or hide secondary panels to reduce interface density.")
         self._brief_btn.clicked.connect(self._toggle_brief)
 
         self._wake_btn = _row(QPushButton())
+        self._wake_btn.setAccessibleName("Toggle wake word")
+        self._wake_btn.setAccessibleDescription("Enable or disable wake-word detection for the assistant.")
         self._wake_btn.clicked.connect(self._toggle_wake_word)
         self._wake_sleep_btn = _row(QPushButton())
+        self._wake_sleep_btn.setAccessibleName("Manually wake or sleep assistant")
+        self._wake_sleep_btn.setAccessibleDescription("Change the assistant between awake and standby states.")
         self._wake_sleep_btn.clicked.connect(self._tap_wake_manual)
         # Neutral until the real state lands from the background warm-up.
         self._wake_btn.setText("🎙  WAKE WORD")
@@ -1828,10 +2746,14 @@ class MainWindow(QMainWindow):
         self._wake_sleep_btn.hide()
 
         self._ptt_btn = _row(QPushButton())
+        self._ptt_btn.setAccessibleName("Toggle push to talk")
+        self._ptt_btn.setAccessibleDescription("Enable or disable push-to-talk microphone control.")
         self._ptt_btn.clicked.connect(self._toggle_ptt)
         self._refresh_talk_btns()
 
         self._hud_btn = _row(QPushButton())
+        self._hud_btn.setAccessibleName("Change HUD display style")
+        self._hud_btn.setAccessibleDescription("Switch the central display between the available HUD styles.")
         self._hud_btn.clicked.connect(self._toggle_hud_style)
         self._refresh_hud_btn()
 
@@ -1979,6 +2901,10 @@ class MainWindow(QMainWindow):
         row.addWidget(prompt)
 
         self._input = QLineEdit()
+        self._input.setAccessibleName("Message BATMAN")
+        self._input.setAccessibleDescription(
+            "Enter a question or command for the currently active assistant. Press Enter to send."
+        )
         self._input.setPlaceholderText("Type a command or question…")
         self._input.setFont(px_font(13))
         self._input.setStyleSheet(f"""
@@ -1992,6 +2918,8 @@ class MainWindow(QMainWindow):
         row.addWidget(self._input, stretch=1)
 
         send = IconButton("send", 32)
+        send.setAccessibleName("Send message")
+        send.setAccessibleDescription("Send the text in the message field to the active assistant.")
         send.setToolTip("Send  [Enter]")
         send.clicked.connect(self._send)
         row.addWidget(send)
@@ -2003,6 +2931,8 @@ class MainWindow(QMainWindow):
         Hidden by default; appears when show_content() is called.
         """
         w = HoloPanel("BRIEFING", "")
+        w.setAccessibleName("Briefing panel")
+        w.setAccessibleDescription("Read-only search results, news, documents and assistant briefings.")
         w.setObjectName("ContentPanel")
         w.hide()
         # The panel paints its own title and time; these stand in for the
@@ -2011,11 +2941,15 @@ class MainWindow(QMainWindow):
         self._content_ts_lbl = PanelText(w, "code")
 
         dismiss = IconButton("close", 22)
+        dismiss.setAccessibleName("Dismiss briefing panel")
+        dismiss.setAccessibleDescription("Close the current briefing and return to the main HUD.")
         dismiss.setToolTip("Dismiss")
         dismiss.clicked.connect(w.hide)
         w.add_header_widget(dismiss)
 
         self._content_display = QTextEdit()
+        self._content_display.setAccessibleName("Briefing content")
+        self._content_display.setAccessibleDescription("Read-only search results, news, documents and assistant briefings.")
         self._content_display.setReadOnly(True)
         self._content_display.setFont(px_font(13))
         self._content_display.setMinimumHeight(60)
@@ -2032,6 +2966,40 @@ class MainWindow(QMainWindow):
             }}
         """ + scroll_css())
         w.body.addWidget(self._content_display)
+
+        self._runtime_restart_btn = QPushButton("↻  RESTART BATMAN")
+        self._runtime_restart_btn.setAccessibleName("Restart BATMAN after runtime cleanup")
+        self._runtime_restart_btn.setAccessibleDescription("Start a fresh BATMAN process after the stopped runtime has been cleaned up.")
+        self._runtime_restart_btn.setFixedHeight(34)
+        self._runtime_restart_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._runtime_restart_btn.setStyleSheet(f"""
+            QPushButton {{
+                color: {C.BG}; background: {C.PRI};
+                border: none; border-radius: 5px; padding: 5px 12px;
+                font-weight: 700;
+            }}
+            QPushButton:hover {{ background: {C.WHITE}; }}
+            QPushButton:disabled {{ color: {C.TEXT_DIM}; background: {C.BG}; }}
+        """)
+        self._runtime_restart_btn.setToolTip(
+            "Start a fresh BATMAN process after the stopped runtime has been cleaned up"
+        )
+        self._runtime_restart_btn.clicked.connect(self._request_runtime_restart)
+        self._runtime_restart_btn.hide()
+        w.body.addWidget(self._runtime_restart_btn)
+
+        self._runtime_shutdown_retry_btn = QPushButton("↻  RETRY SHUTDOWN")
+        self._runtime_shutdown_retry_btn.setAccessibleName("Retry BATMAN shutdown")
+        self._runtime_shutdown_retry_btn.setAccessibleDescription("Retry cleanup after a background task or routine has stopped.")
+        self._runtime_shutdown_retry_btn.setFixedHeight(34)
+        self._runtime_shutdown_retry_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._runtime_shutdown_retry_btn.setStyleSheet(self._runtime_restart_btn.styleSheet())
+        self._runtime_shutdown_retry_btn.setToolTip(
+            "Retry cleanup after a background task or routine has stopped"
+        )
+        self._runtime_shutdown_retry_btn.clicked.connect(self._request_runtime_shutdown_retry)
+        self._runtime_shutdown_retry_btn.hide()
+        w.body.addWidget(self._runtime_shutdown_retry_btn)
         return w
 
     def _reveal_below_hud(self, panel: QWidget, want: int) -> None:
@@ -2052,6 +3020,53 @@ class MainWindow(QMainWindow):
         new[0] = max(total - want, 120)
         new[idx] = want
         split.setSizes(new)
+
+    def _show_runtime_failure(self, error_type: str):
+        """Show the stopped-runtime notice and its explicit restart action."""
+        safe_type = str(error_type or "RuntimeError")[:80]
+        self._show_content(
+            "Assistant runtime stopped",
+            "The assistant stopped after a non-transient failure.\n"
+            f"Error type: {safe_type}\n"
+            "Automatic retry is paused. Review the terminal/error log and "
+            "configuration before restarting."
+        )
+        self._runtime_restart_btn.setEnabled(True)
+        self._runtime_restart_btn.show()
+
+    def allow_runtime_close(self) -> None:
+        """Permit a later close event after runtime and owned resources stop."""
+        self._runtime_close_allowed = True
+        self._close_request_pending = False
+        self._shutdown_retry_pending = False
+
+    def _show_runtime_shutdown_retry(self) -> None:
+        """Keep the window available until owned background resources stop."""
+        self._shutdown_retry_pending = True
+        self._runtime_close_allowed = False
+        self._runtime_shutdown_retry_btn.setEnabled(True)
+        self._runtime_shutdown_retry_btn.show()
+
+    def _request_runtime_shutdown_retry(self) -> None:
+        callback = getattr(self, "on_runtime_shutdown_retry", None)
+        if not callable(callback):
+            self._log.append_log(
+                "ERR: Shutdown retry is unavailable because the runtime controller is not ready."
+            )
+            return
+        self._runtime_shutdown_retry_btn.setEnabled(False)
+        callback()
+
+    def _request_runtime_restart(self):
+        """Ask the app controller to perform a clean process handoff."""
+        callback = getattr(self, "on_runtime_restart", None)
+        if not callable(callback):
+            self._log.append_log(
+                "ERR: Restart is unavailable because the runtime controller is not ready."
+            )
+            return
+        self._runtime_restart_btn.setEnabled(False)
+        callback()
 
     def _show_content(self, title: str, text: str):
         """Slot — runs on Qt main thread. Updates and shows the content panel."""
@@ -2245,6 +3260,8 @@ class MainWindow(QMainWindow):
 
     def _quiz_btn(self, text: str, primary: bool = False) -> QPushButton:
         b = QPushButton(text)
+        b.setAccessibleName(text.strip())
+        b.setAccessibleDescription("Activate this primary quiz action." if primary else "Select this quiz answer option.")
         b.setFont(px_font(12, QFont.Weight.DemiBold if primary else QFont.Weight.Normal,
                           spacing=1.0 if primary else 0.0))
         b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2254,12 +3271,16 @@ class MainWindow(QMainWindow):
 
     def _build_quiz_panel(self) -> QWidget:
         w = HoloPanel("QUIZ", "")
+        w.setAccessibleName("Interactive quiz panel")
+        w.setAccessibleDescription("Question-based quiz. The current question and progress are announced as the quiz advances.")
         w.setObjectName("QuizPanel")
         w.hide()
         self._quiz_title_lbl = PanelText(w, "title")
         self._quiz_count_lbl = PanelText(w, "code")
 
         quit_btn = IconButton("close", 22)
+        quit_btn.setAccessibleName("Close quiz panel")
+        quit_btn.setAccessibleDescription("Close the quiz and return to the main HUD.")
         quit_btn.setToolTip("Dismiss")
         quit_btn.clicked.connect(self._hide_quiz)
         w.add_header_widget(quit_btn)
@@ -2268,12 +3289,16 @@ class MainWindow(QMainWindow):
         lay.setSpacing(8)
 
         self._quiz_q_lbl = QLabel("")
+        self._quiz_q_lbl.setAccessibleName("Current quiz question")
+        self._quiz_q_lbl.setAccessibleDescription("The question currently awaiting an answer.")
         self._quiz_q_lbl.setWordWrap(True)
         self._quiz_q_lbl.setFont(px_font(15))
         self._quiz_q_lbl.setStyleSheet(f"color: {C.WHITE}; background: transparent;")
         lay.addWidget(self._quiz_q_lbl)
 
         self._quiz_answers = QWidget()
+        self._quiz_answers.setAccessibleName("Quiz answer choices")
+        self._quiz_answers.setAccessibleDescription("Choose one of the available answers or enter a free-text response.")
         self._quiz_answers.setStyleSheet("background: transparent;")
         self._quiz_answers_lay = QVBoxLayout(self._quiz_answers)
         self._quiz_answers_lay.setContentsMargins(0, 2, 0, 0)
@@ -2281,6 +3306,8 @@ class MainWindow(QMainWindow):
         lay.addWidget(self._quiz_answers)
 
         self._quiz_note_lbl = QLabel("")
+        self._quiz_note_lbl.setAccessibleName("Quiz feedback")
+        self._quiz_note_lbl.setAccessibleDescription("Feedback about the submitted quiz answer.")
         self._quiz_note_lbl.setWordWrap(True)
         self._quiz_note_lbl.setFont(px_font(12))
         self._quiz_note_lbl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
@@ -2290,6 +3317,8 @@ class MainWindow(QMainWindow):
         foot = QHBoxLayout()
         foot.addStretch()
         self._quiz_next_btn = self._quiz_btn("NEXT  →", primary=True)
+        self._quiz_next_btn.setAccessibleName("Next quiz question")
+        self._quiz_next_btn.setAccessibleDescription("Move to the next quiz question after reviewing the current feedback.")
         self._quiz_next_btn.setFixedWidth(120)
         self._quiz_next_btn.clicked.connect(self._quiz_next)
         self._quiz_next_btn.hide()
@@ -2332,7 +3361,9 @@ class MainWindow(QMainWindow):
         q = self._quiz["questions"][self._quiz["i"]]
         n, total = self._quiz["i"] + 1, len(self._quiz["questions"])
         self._quiz_count_lbl.setText(f"{n} / {total}")
+        self._quiz_panel.setAccessibleDescription(f"Quiz progress: question {n} of {total}.")
         self._quiz_q_lbl.setText(q.get("question", ""))
+        self._quiz_q_lbl.setAccessibleDescription(f"Question {n} of {total}. {q.get('question', '')}")
         self._quiz_note_lbl.hide()
         self._quiz_next_btn.hide()
         self._quiz["answered"] = False
@@ -2348,6 +3379,8 @@ class MainWindow(QMainWindow):
             row = QWidget(); row.setStyleSheet("background: transparent;")
             h = QHBoxLayout(row); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(6)
             field = QLineEdit()
+            field.setAccessibleName("Your quiz answer")
+            field.setAccessibleDescription("Enter a free-text answer, then press Enter or activate Answer.")
             field.setFont(hud_font(9))
             field.setPlaceholderText("your answer")
             field.setStyleSheet(f"""
@@ -2358,6 +3391,8 @@ class MainWindow(QMainWindow):
                 QLineEdit:focus {{ border-color: {C.PRI_DIM}; }}
             """)
             send = self._quiz_btn("ANSWER", primary=True)
+            send.setAccessibleName("Submit quiz answer")
+            send.setAccessibleDescription("Submit the text entered in the quiz answer field.")
             send.setFixedWidth(90)
             field.returnPressed.connect(lambda: self._quiz_submit(field.text()))
             send.clicked.connect(lambda: self._quiz_submit(field.text()))
@@ -2591,8 +3626,12 @@ class MainWindow(QMainWindow):
         try:
             installer = AvatarCreatorInstaller()
             models = AvatarModelStore()
-            if not installer.is_installed() or not models.has_model(profile_id):
-                raise RuntimeError("Install Avatar Studio and import a VRM for this assistant first.")
+            if not models.has_model(profile_id):
+                # Nothing is locked: open the studio for this assistant instead of refusing.
+                self._open_avatar_creator()
+                return
+            if not installer.is_installed():
+                raise RuntimeError("Avatar Studio is not available in this build.")
             server = AvatarCreatorServer(installer, models)
             server.start()
             models.set_hud_enabled(profile_id, True)
@@ -2601,6 +3640,8 @@ class MainWindow(QMainWindow):
             widget = AvatarHudWidget(
                 url, profile_id, self._hud_cam_stack, expression=expression
             )
+            widget.set_state(getattr(self.hud, "state", "IDLE"))
+            widget.set_speaking(bool(getattr(self.hud, "speaking", False)))
             widget.return_requested.connect(self._restore_holographic_head)
             self._avatar_hud_server = server
             self._avatar_hud_widget = widget
@@ -3125,10 +4166,18 @@ class MainWindow(QMainWindow):
                 persona=new_persona,
                 persona_ref=persona_ref,
             )
-        except (ValueError, OSError, RuntimeError) as exc:
+        except Exception as exc:
             self._log.append_log(f"ERR: Profile save failed — {exc}")
+            # CustomizeOverlay._save() emits synchronously. Keep its inputs
+            # and live preview so the user can correct the rejected field.
+            overlay = getattr(self, "_customize_overlay", None)
+            if overlay is not None:
+                overlay._save_error = True
+            QMessageBox.warning(self, "Assistant profile not saved", str(exc))
             return
         # The process identity/persona is intentionally frozen until restart.
+        # Refresh against the full persisted profile, not only its stable ID.
+        self._refresh_profile_restart_state()
         self._assistant_name = current_profile.display_name
         display = self._assistant_name.upper()
 
@@ -3143,33 +4192,66 @@ class MainWindow(QMainWindow):
         # Voice change → persist and, if it actually changed, rebuild the Live
         # session so the new voice takes effect (it's fixed at connect time).
         voice_changed = False
+        voice_failed = False
+        save_failures = []
+        deferred_settings = []
         if voice:
             from memory.config_manager import get_voice, save_voice
             try:
                 if voice != get_voice():
                     save_voice(voice)
                     voice_changed = True
-            except (ValueError, OSError, RuntimeError) as exc:
-                self._log.append_log(f"ERR: Profile voice save failed — {exc}")
+            except Exception as exc:
+                voice_failed = True
+                save_failures.append(f"Voice: {exc}")
+                # The profile may already be persisted, but keep the form open
+                # so the user can retry without re-entering the other fields.
+                overlay = getattr(self, "_customize_overlay", None)
+                if overlay is not None:
+                    overlay._save_error = True
 
+        config_saved = False
         try:
             from memory.config_manager import update_config
             fields = {"user_name": user_name.strip()}
-            if ui_color:
+            if ui_color and not voice_failed:
                 fields["ui_color"] = ui_color.strip().lower()
+            elif ui_color and voice_failed:
+                # Do not persist a colour whose live preview will be rolled
+                # back if the user cancels this still-open recovery form.
+                deferred_settings.append("UI colour deferred until voice save succeeds")
             update_config(**fields)
+            config_saved = True
+        except Exception as e:
+            save_failures.append(f"User name / UI colour: {e}")
+            # Preserve the current form and live preview for a safe retry.
+            overlay = getattr(self, "_customize_overlay", None)
+            if overlay is not None:
+                overlay._save_error = True
+
+        if save_failures or deferred_settings:
+            reported_items = save_failures + deferred_settings
+            details = "\n".join(f"• {item}" for item in reported_items)
+            self._log.append_log(
+                "ERR: Customize partially saved — " + "; ".join(reported_items)
+            )
+            QMessageBox.warning(
+                self, "Some changes not saved",
+                "Assistant profile changes may already be saved. "
+                "Review the failed or deferred settings below, correct them, and retry:\n\n"
+                + details,
+            )
+        else:
             if profile_changed:
                 self._log.append_log(
                     f"SYS: Assistant profile saved; restart BATMAN to apply — {new_name}"
                 )
             else:
                 self._log.append_log(f"SYS: Profile unchanged — {display}")
-            if color_changed:
+            if color_changed and config_saved:
                 self._log.append_log(f"SYS: UI colour applied — {ui_color}")
             if voice_changed:
                 self._log.append_log(f"SYS: Voice set — {voice}")
-        except Exception as e:
-            self._log.append_log(f"ERR: Config save failed — {e}")
 
         self._refresh_identity_rows()
 
@@ -3184,7 +4266,8 @@ class MainWindow(QMainWindow):
     _POPUP_TYPES = ("SetupOverlay", "CustomizeOverlay", "PluginManagerOverlay",
                     "AudioDeviceOverlay", "MemoryOverlay", "PluginSettingsOverlay",
                     "RemoteKeyOverlay", "ProvidersOverlay", "AppearanceOverlay",
-                    "PermissionManagerOverlay")
+                    "PermissionManagerOverlay", "ResourcePermissionBanner",
+                    "ResourcePermissionManagerOverlay")
 
     def _popups(self) -> list:
         cw = self.centralWidget()
@@ -3242,15 +4325,33 @@ class MainWindow(QMainWindow):
     # ── Audio devices ────────────────────────────────────────────────────────
 
     def _open_audio_devices(self):
-        ov = AudioDeviceOverlay(parent=self.centralWidget())
+        ov = AudioDeviceOverlay(
+            parent=self.centralWidget(), get_health=self.get_audio_health
+        )
         ov.picked.connect(self._on_audio_devices_applied)
         self._centre_overlay(ov)
         self._audio_overlay = ov            # keep a reference so it isn't GC'd
 
+    def _request_audio_reconnect(self, settings_label: str) -> bool:
+        """Request runtime audio reconfiguration without leaking callback errors into Qt."""
+        callback = self.on_audio_device_change
+        if not callable(callback):
+            self._log.append_log(
+                f"SYS: {settings_label} saved; reconnect is unavailable."
+            )
+            return False
+        try:
+            callback()
+        except Exception as exc:
+            self._log.append_log(
+                f"ERR: {settings_label} saved, but reconnect request failed — {exc}"
+            )
+            return False
+        self._log.append_log(f"SYS: {settings_label} saved — reconnecting.")
+        return True
+
     def _on_audio_devices_applied(self):
-        self._log.append_log("SYS: Audio devices updated.")
-        if self.on_audio_device_change:
-            self.on_audio_device_change()
+        self._request_audio_reconnect("Audio devices")
 
     # ── Engine & providers ───────────────────────────────────────────────────
 
@@ -3283,9 +4384,7 @@ class MainWindow(QMainWindow):
         transcript across such a rebuild through session resumption, and one
         path that is known to work is better than two that look alike."""
         self._refresh_identity_rows()
-        self._log.append_log("SYS: Engine settings saved — reconnecting.")
-        if self.on_audio_device_change:
-            self.on_audio_device_change()
+        self._request_audio_reconnect("Engine settings")
 
     # ── Memory panel ─────────────────────────────────────────────────────────
 
@@ -3345,6 +4444,494 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self._log.append_log(f"ERR: Permission decision failed — {exc}")
 
+    def _show_resource_permission_banner(self, request_id: str, profile_id: str,
+                                         resource_type: str, operation: str,
+                                         resource_id: str, title: str, detail: str,
+                                         allow_always: bool):
+        self._hide_resource_permission_banner()
+        ov = ResourcePermissionBanner(
+            request_id, profile_id, resource_type, operation, resource_id,
+            title, detail, allow_always, parent=self.centralWidget()
+        )
+        ov.answered.connect(self._on_resource_permission_answered)
+        self._centre_overlay(ov)
+        self._resource_permission_overlay = ov
+
+    def _hide_resource_permission_banner(self):
+        ov = getattr(self, "_resource_permission_overlay", None)
+        if ov is not None:
+            ov.hide()
+            ov.deleteLater()
+            self._resource_permission_overlay = None
+
+    def _on_resource_permission_answered(self, request_id: str, choice: str):
+        self._hide_resource_permission_banner()
+        try:
+            from core.resource_permission_requests import resolve
+            resolve(request_id, choice)
+        except Exception as exc:
+            self._log.append_log(
+                f"ERR: Resource permission decision failed — {type(exc).__name__}"
+            )
+
+    def _open_assistant_conversations(self):
+        """Open the session switcher; initialize the text provider lazily."""
+        try:
+            from core.assistant_sessions import AssistantSessionRegistry
+            from core.assistant_profiles import initialize_profiles
+            from core.active_profile import get_active_profile
+            from gui.assistant_conversations import AssistantConversationHub
+
+            profiles = initialize_profiles()
+            from PyQt6.QtWidgets import QDialog
+            from core.paths import config_dir, data
+            from core.storage_settings import (
+                LibraryStorageSettings,
+                LibraryStorageSettingsStore,
+            )
+            from core.storage_quota import StorageQuotaManager
+            from gui.storage_settings_dialog import StorageSettingsDialog
+
+            settings_store = LibraryStorageSettingsStore(config_dir() / "storage.json")
+            try:
+                storage_settings = settings_store.load()
+            except (OSError, ValueError) as exc:
+                QMessageBox.warning(
+                    self,
+                    "Storage settings unavailable",
+                    "BATMAN could not safely read its Library settings. "
+                    "No new storage location will be selected automatically. "
+                    + str(exc),
+                )
+                return
+            if storage_settings is None:
+                defaults = LibraryStorageSettings(
+                    conversation_root=str(data("conversations").resolve()),
+                    conversation_quota_bytes=10 * 1024 ** 3,
+                    archive_root=str(data("deleted_archive").resolve()),
+                    archive_quota_bytes=5 * 1024 ** 3,
+                    backup_root=str(data("conversation_backups").resolve()),
+                    backup_quota_bytes=5 * 1024 ** 3,
+                )
+                setup_dialog = StorageSettingsDialog(
+                    settings_store, defaults=defaults, parent=self
+                )
+                if setup_dialog.exec() != QDialog.DialogCode.Accepted:
+                    return
+                storage_settings = setup_dialog.settings
+
+            self._assistant_storage_settings = storage_settings
+            self._assistant_storage_settings_store = settings_store
+            if self._assistant_storage_quota_manager is None:
+                self._assistant_storage_quota_manager = StorageQuotaManager(
+                    storage_settings.conversation_root,
+                    storage_settings.conversation_quota_bytes,
+                    warning_ratio=storage_settings.warning_ratio,
+                )
+            else:
+                self._assistant_storage_quota_manager.set_quota(
+                    storage_settings.conversation_quota_bytes
+                )
+            if storage_settings.backup_root:
+                if self._assistant_backup_quota_manager is None:
+                    self._assistant_backup_quota_manager = StorageQuotaManager(
+                        storage_settings.backup_root,
+                        storage_settings.backup_quota_bytes or storage_settings.conversation_quota_bytes,
+                        warning_ratio=storage_settings.warning_ratio,
+                    )
+                else:
+                    self._assistant_backup_quota_manager.set_quota(
+                        storage_settings.backup_quota_bytes or storage_settings.conversation_quota_bytes
+                    )
+            else:
+                self._assistant_backup_quota_manager = None
+
+            if self._assistant_session_registry is None:
+                from core import adult_mode_sessions
+                adult_mode_sessions.assert_separate(storage_settings.conversation_root)
+                if storage_settings.backup_root:
+                    adult_mode_sessions.assert_separate(storage_settings.backup_root)
+                from core.assistant_session_store import AssistantSessionStore
+                session_store = AssistantSessionStore(
+                    storage_settings.conversation_root,
+                    quota_manager=self._assistant_storage_quota_manager,
+                    backup_directory=storage_settings.backup_root,
+                    backup_quota_manager=self._assistant_backup_quota_manager,
+                )
+                self._assistant_session_store = session_store
+                try:
+                    migrated_backups, skipped_backups = session_store.migrate_legacy_backups()
+                    if migrated_backups:
+                        QMessageBox.information(
+                            self,
+                            "Recovery backups migrated",
+                            f"{migrated_backups} legacy recovery backup(s) were copied and verified "
+                            "in the selected Backups folder. Original copies were retained.",
+                        )
+                    if skipped_backups:
+                        QMessageBox.warning(
+                            self,
+                            "Some legacy backups were not migrated",
+                            f"{skipped_backups} legacy recovery backup(s) were not copied because "
+                            "they were invalid, protected by a clear marker, or already superseded. "
+                            "Deletion tombstones trigger cleanup of stale copies; other source files "
+                            "and conflicting valid destinations are retained and never overwritten.",
+                        )
+                except (OSError, ValueError, RuntimeError) as exc:
+                    QMessageBox.warning(
+                        self,
+                        "Recovery backup migration incomplete",
+                        "BATMAN could not copy every legacy recovery backup into the selected "
+                        "Backups folder. The original files were retained and current primary "
+                        "conversation files can still be opened. Check the Backups quota and "
+                        "folder permissions. " + str(exc),
+                    )
+                self._assistant_session_registry = AssistantSessionRegistry(
+                    store=session_store,
+                    restore_profiles=tuple(profiles),
+                )
+                recovered_profiles = session_store.recovered_profiles
+                if recovered_profiles:
+                    recovered_names = [
+                        str(getattr(profiles.get(profile_id), "display_name", profile_id))
+                        for profile_id in recovered_profiles
+                    ]
+                    QMessageBox.warning(
+                        self,
+                        "Conversation backup restored",
+                        "Some conversation data could not be read from its latest file. "
+                        "BATMAN restored the last valid local backup for: "
+                        + ", ".join(recovered_names)
+                        + ". Recent changes after that backup may be missing. "
+                        "Continue using Conversations to save new changes.",
+                    )
+            if self._assistant_conversation_hub is None:
+                self._assistant_conversation_hub = AssistantConversationHub(
+                    self._assistant_session_registry,
+                    profiles,
+                    self._open_assistant_conversation,
+                    on_delete=self._forget_assistant_conversation,
+                    on_rename=self._refresh_assistant_conversation_title,
+                    on_clear=self._clear_assistant_conversation_history,
+                    can_delete=self._can_delete_assistant_conversation,
+                    on_storage_settings=self._open_assistant_storage_settings,
+                    storage_quota_manager=self._assistant_storage_quota_manager,
+                    backup_quota_manager=self._assistant_backup_quota_manager,
+                    archive_before_delete=self._archive_assistant_conversation,
+                    on_open_archive=self._open_assistant_archive,
+                    on_manage_storage=self._open_assistant_storage_review,
+                    selected_profile=get_active_profile().id,
+                    parent=self,
+                )
+            self._assistant_conversation_hub.refresh()
+            self._assistant_conversation_hub.show()
+            self._assistant_conversation_hub.raise_()
+            self._assistant_conversation_hub.activateWindow()
+        except Exception as exc:
+            QMessageBox.warning(
+                self, "Conversations unavailable",
+                f"Could not open independent conversations ({type(exc).__name__}). "
+                "Check the local conversations folder permissions and assistant profile configuration.",
+            )
+
+    def _open_assistant_storage_review(self):
+        """Let the user select specific conversations for safe manual cleanup."""
+        from core.assistant_profiles import initialize_profiles
+        from gui.storage_review_dialog import StorageReviewDialog
+
+        settings = getattr(self, "_assistant_storage_settings", None)
+        registry = getattr(self, "_assistant_session_registry", None)
+        if settings is None or registry is None:
+            QMessageBox.warning(
+                self, "Storage review unavailable",
+                "Open Conversations first to load the Library.",
+            )
+            return
+        try:
+            dialog = StorageReviewDialog(
+                registry,
+                initialize_profiles(),
+                settings,
+                self._archive_assistant_conversation,
+                self._can_delete_assistant_conversation,
+                self._forget_assistant_conversation,
+                parent=self,
+            )
+            dialog.exec()
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Storage review unavailable", str(exc))
+        hub = getattr(self, "_assistant_conversation_hub", None)
+        if hub is not None:
+            hub.refresh()
+
+    def _get_assistant_archive_store(self):
+        settings = getattr(self, "_assistant_storage_settings", None)
+        if settings is None or not settings.archive_root:
+            raise RuntimeError("Choose a deleted-conversation archive folder in Storage Settings.")
+        from core.conversation_archive import ConversationArchiveStore
+        from core.storage_quota import StorageQuotaManager
+
+        if self._assistant_archive_quota_manager is None:
+            self._assistant_archive_quota_manager = StorageQuotaManager(
+                settings.archive_root,
+                settings.archive_quota_bytes or settings.conversation_quota_bytes,
+                warning_ratio=settings.warning_ratio,
+            )
+        if self._assistant_archive_store is None:
+            self._assistant_archive_store = ConversationArchiveStore(
+                settings.archive_root,
+                quota_manager=self._assistant_archive_quota_manager,
+            )
+        return self._assistant_archive_store
+
+    def _archive_assistant_conversation(self, session):
+        """Create and verify an archive copy before the hub deletes a live session."""
+        from core.assistant_profiles import initialize_profiles
+
+        profile = initialize_profiles().get(session.profile_id)
+        assistant_name = str(getattr(profile, "display_name", session.profile_id))
+        return self._get_assistant_archive_store().archive(
+            session, assistant_name=assistant_name
+        )
+
+    def _open_assistant_archive(self):
+        """Browse archived copies without mixing them into live conversation history."""
+        from gui.conversation_archive_dialog import ConversationArchiveDialog
+
+        try:
+            dialog = ConversationArchiveDialog(
+                self._get_assistant_archive_store(),
+                self._assistant_session_registry,
+                self._open_assistant_conversation,
+                parent=self,
+            )
+            dialog.exec()
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Archive unavailable", str(exc))
+        hub = getattr(self, "_assistant_conversation_hub", None)
+        if hub is not None:
+            hub.refresh()
+
+    def _open_assistant_storage_settings(self):
+        """Change quotas immediately; migrate roots only after verified copies."""
+        from PyQt6.QtWidgets import QDialog
+        from core.storage_quota import StorageQuotaManager
+        from gui.storage_settings_dialog import StorageSettingsDialog
+
+        settings = getattr(self, "_assistant_storage_settings", None)
+        settings_store = getattr(self, "_assistant_storage_settings_store", None)
+        if settings is None or settings_store is None:
+            QMessageBox.warning(
+                self, "Storage settings unavailable",
+                "Open Conversations again to initialize the Library settings.",
+            )
+            return
+        if any(getattr(window, "_busy", False) for window in self._assistant_conversation_windows.values()):
+            QMessageBox.warning(
+                self, "Storage migration unavailable",
+                "Wait for every active assistant response to finish before changing a storage location.",
+            )
+            return
+
+        dialog = StorageSettingsDialog(
+            settings_store,
+            current=settings,
+            allow_location_change=True,
+            parent=self,
+        )
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+
+        updated = dialog.settings
+        conversation_changed = updated.conversation_root != settings.conversation_root
+        backup_changed = updated.backup_root != settings.backup_root
+        archive_changed = updated.archive_root != settings.archive_root
+        self._assistant_storage_settings = updated
+
+        if conversation_changed or backup_changed:
+            # All session mutations are synchronous. Rebuild both the live and
+            # recovery-store adapters together so they cannot keep stale roots.
+            for window in list(self._assistant_conversation_windows.values()):
+                window.close()
+                window.deleteLater()
+            self._assistant_conversation_windows.clear()
+            old_hub = self._assistant_conversation_hub
+            self._assistant_conversation_hub = None
+            if old_hub is not None:
+                old_hub.close()
+                old_hub.deleteLater()
+            self._assistant_session_registry = None
+            self._assistant_session_store = None
+            self._assistant_conversation_service = None
+            self._assistant_storage_quota_manager = StorageQuotaManager(
+                updated.conversation_root,
+                updated.conversation_quota_bytes,
+                warning_ratio=updated.warning_ratio,
+            )
+            if updated.backup_root:
+                self._assistant_backup_quota_manager = StorageQuotaManager(
+                    updated.backup_root,
+                    updated.backup_quota_bytes or updated.conversation_quota_bytes,
+                    warning_ratio=updated.warning_ratio,
+                )
+            else:
+                self._assistant_backup_quota_manager = None
+            if archive_changed:
+                self._assistant_archive_store = None
+                self._assistant_archive_quota_manager = None
+            migration = dialog.migration_result
+            if migration is not None:
+                summary = (
+                    f"Verified {migration.files_copied} file(s), "
+                    f"{migration.bytes_copied / (1024 ** 2):.2f} MB copied.\n"
+                    f"New location: {migration.new_root}\n"
+                    f"Old location retained: {migration.old_root}. "
+                    "Reopen Conversations to load the updated storage adapters."
+                )
+            else:
+                summary = (
+                    "The new storage location was saved. Reopen Conversations to "
+                    "load the updated conversation and recovery-backup locations."
+                )
+            QMessageBox.information(self, "Conversation storage updated", summary)
+            return
+
+        self._assistant_storage_quota_manager.set_quota(
+            updated.conversation_quota_bytes
+        )
+        self._assistant_storage_quota_manager.set_warning_ratio(
+            updated.warning_ratio
+        )
+        if updated.backup_root:
+            if self._assistant_backup_quota_manager is None:
+                self._assistant_backup_quota_manager = StorageQuotaManager(
+                    updated.backup_root,
+                    updated.backup_quota_bytes or updated.conversation_quota_bytes,
+                    warning_ratio=updated.warning_ratio,
+                )
+            else:
+                self._assistant_backup_quota_manager.set_quota(
+                    updated.backup_quota_bytes or updated.conversation_quota_bytes
+                )
+                self._assistant_backup_quota_manager.set_warning_ratio(
+                    updated.warning_ratio
+                )
+        if archive_changed:
+            self._assistant_archive_store = None
+            self._assistant_archive_quota_manager = None
+        elif self._assistant_archive_quota_manager is not None:
+            self._assistant_archive_quota_manager.set_quota(
+                updated.archive_quota_bytes or updated.conversation_quota_bytes
+            )
+            self._assistant_archive_quota_manager.set_warning_ratio(
+                updated.warning_ratio
+            )
+        hub = getattr(self, "_assistant_conversation_hub", None)
+        if hub is not None:
+            hub.refresh()
+        if archive_changed and dialog.migration_result is not None:
+            migration = dialog.migration_result
+            QMessageBox.information(
+                self, "Archive storage updated",
+                f"Verified {migration.files_copied} file(s), "
+                f"{migration.bytes_copied / (1024 ** 2):.2f} MB copied.\n"
+                f"New location: {migration.new_root}\n"
+                f"Old location retained: {migration.old_root}.",
+            )
+
+    def _clear_assistant_conversation_history(self, session):
+        """Clear one transcript without racing an active provider request."""
+        window = self._assistant_conversation_windows.get(session.session_id)
+        if window is not None and window._busy:
+            raise RuntimeError("Wait for the current assistant response before clearing this history.")
+        if self._assistant_conversation_service is None:
+            updated = self._assistant_session_registry.clear_history(
+                session.session_id, profile_id=session.profile_id
+            )
+        else:
+            updated = self._assistant_conversation_service.clear_history(
+                session.session_id, session.profile_id
+            )
+        if window is not None:
+            window._session = updated
+            window._render_history()
+            window._status.setText("Conversation history cleared.")
+        return updated
+
+    def _refresh_assistant_conversation_title(self, session):
+        """Keep an already-open window synchronized with the renamed session."""
+        window = self._assistant_conversation_windows.get(session.session_id)
+        if window is not None:
+            window._session = session
+            window.setWindowTitle(f"{window._profile_name} — {session.title}")
+            window._heading.setText(f"{window._profile_name}  ·  {session.title}")
+
+    def _can_delete_assistant_conversation(self, session):
+        """Do not delete a session while its provider request is still active."""
+        window = self._assistant_conversation_windows.get(session.session_id)
+        if window is not None and window._busy:
+            QMessageBox.warning(
+                self, "Cannot delete conversation",
+                "Wait for the current assistant response before deleting this conversation.",
+            )
+            return False
+        return True
+
+    def _forget_assistant_conversation(self, session_id: str):
+        """Purge every visible copy when the user explicitly deletes a session."""
+        window = self._assistant_conversation_windows.pop(session_id, None)
+        if window is not None:
+            window.purge()
+            window.close()
+            window.deleteLater()
+
+    def _get_assistant_conversation_service(self):
+        """Build the text provider only when a conversation sends its first turn."""
+        if self._assistant_conversation_service is None:
+            from core.assistant_conversations import AssistantConversationService
+            self._assistant_conversation_service = AssistantConversationService.from_config(
+                self._assistant_session_registry,
+                log=lambda message: self._log.append_log(message),
+            )
+        return self._assistant_conversation_service
+
+    def _open_assistant_conversation(self, session):
+        """Open history without requiring a provider until the first send."""
+        from gui.assistant_conversations import AssistantConversationWindow
+        existing = self._assistant_conversation_windows.get(session.session_id)
+        if existing is not None:
+            existing._session = session
+            existing.setWindowTitle(f"{existing._profile_name} — {session.title}")
+            existing._heading.setText(f"{existing._profile_name}  ·  {session.title}")
+            existing._render_history()
+            existing._set_input_enabled(not bool(session.closed_at))
+            existing._status.setText(
+                "Closed session — read only." if session.closed_at else "Ready"
+            )
+            existing.show()
+            existing.raise_()
+            existing.activateWindow()
+            return existing
+        from core.assistant_profiles import initialize_profiles
+        profile = initialize_profiles()[session.profile_id]
+        window = AssistantConversationWindow(
+            self._assistant_conversation_service,
+            self._assistant_session_registry,
+            session,
+            profile.display_name,
+            service_factory=self._get_assistant_conversation_service,
+            parent=self,
+        )
+        self._assistant_conversation_windows[session.session_id] = window
+        window.destroyed.connect(
+            lambda *_args, key=session.session_id:
+                self._assistant_conversation_windows.pop(key, None)
+        )
+        window.show()
+        window.raise_()
+        window.activateWindow()
+        return window
+
     def _open_agent_tasks(self):
         """Open the consent-gated multi-assistant task panel."""
         if self._agent_task_runtime is None:
@@ -3399,6 +4986,38 @@ class MainWindow(QMainWindow):
         task_panel = getattr(self, "_agent_task_panel", None)
         if task_panel is not None:
             task_panel.close()
+        if self._shutdown_retry_pending and not self._runtime_close_allowed:
+            self._log.append_log(
+                "SYS: Cleanup is still running. Use RETRY SHUTDOWN after it has had time to stop."
+            )
+            event.ignore()
+            return
+        # Never let the last-window close terminate the process while the
+        # asyncio runtime still owns provider, audio or dashboard resources.
+        if not self._runtime_close_allowed:
+            callback = getattr(self, "on_runtime_close", None)
+            if callable(callback):
+                event.ignore()
+                if not self._close_request_pending:
+                    self._close_request_pending = True
+                    self._close_requested_sig.emit()
+                return
+        # Stop conversation worker callbacks before child dialogs are destroyed.
+        # Provider requests may finish later; they must not emit into deleted Qt objects.
+        for conversation_window in tuple(self._assistant_conversation_windows.values()):
+            conversation_window.prepare_close()
+        # Stop periodic UI work only after the shutdown gate permits closing.
+        # Timers can otherwise reopen profile-scoped stores during teardown.
+        for name in (
+            "_clock_tmr", "_metric_tmr", "_apps_tmr", "_tasks_tmr",
+            "_video_sync", "_ptt_release",
+        ):
+            timer = getattr(self, name, None)
+            if timer is not None:
+                timer.stop()
+        task_panel = getattr(self, "_agent_task_panel", None)
+        if task_panel is not None:
+            task_panel.close()
         runtime = getattr(self, "_agent_task_runtime", None)
         if runtime is not None:
             try:
@@ -3408,11 +5027,55 @@ class MainWindow(QMainWindow):
         self._restore_holographic_head(clear_preference=False)
         super().closeEvent(event)
 
+    def _request_runtime_close(self):
+        callback = getattr(self, "on_runtime_close", None)
+        if callable(callback):
+            callback()
+        else:
+            self._close_request_pending = False
+            self._log.append_log(
+                "ERR: Close is waiting because the runtime controller is unavailable."
+            )
+
+    def _adult_mode_is_on(self) -> bool:
+        """The mode's button exists only once the mode has been turned on."""
+        try:
+            from core import adult_mode
+            return bool(adult_mode.status()["activated"])
+        except Exception:
+            return False
+
+    def _open_adult_mode_studio(self) -> None:
+        """Unlock first, then offer the mode's own screens."""
+        from core import adult_mode
+        from gui.adult_mode_dialog import unlock_for_use
+
+        if not adult_mode.is_unlocked() and not unlock_for_use(self):
+            return
+        from PyQt6.QtWidgets import QMenu
+        from gui.adult_mode_screens import adult_mode_screens
+
+        menu = QMenu(self)
+        for label, opener in adult_mode_screens():
+            menu.addAction(label, opener(self))
+        button = getattr(self, "_adult_mode_button", None)
+        if button is not None:
+            menu.exec(button.mapToGlobal(button.rect().bottomLeft()))
+        else:  # pragma: no cover - only when the button is missing
+            menu.exec()
+
     def _open_permission_manager(self):
         cw = self.centralWidget()
         ov = PermissionManagerOverlay(parent=cw)
         self._show_popup(ov, ov._OW, 520)
         self._permission_manager_overlay = ov
+
+    def _open_resource_permission_manager(self):
+        from gui.overlays import ResourcePermissionManagerOverlay
+        cw = self.centralWidget()
+        ov = ResourcePermissionManagerOverlay(parent=cw)
+        self._show_popup(ov, ov._OW, 560)
+        self._resource_permission_manager_overlay = ov
 
     def _open_plugin_manager(self):
         plugins = self.get_plugins() if self.get_plugins else []
@@ -3496,10 +5159,39 @@ class MainWindow(QMainWindow):
         if self.on_text_command:
             threading.Thread(target=self.on_text_command, args=(txt,), daemon=True).start()
 
+    def push_visemes(self, frames, hop: float, at: float, generation=None) -> None:
+        """Queue speaker-timed mouth frames for delivery on the Qt GUI thread."""
+        try:
+            self._viseme_push_sig.emit(frames, float(hop), float(at), generation)
+        except (TypeError, ValueError, RuntimeError):
+            return
+
+    def _push_visemes_on_ui_thread(self, frames, hop: float, at: float, generation=None) -> None:
+        """Fan out WebEngine and HUD updates only from the owning GUI thread."""
+        self.hud.push_visemes(frames, hop, at, generation)
+        widget = self._avatar_hud_widget
+        if widget is not None:
+            widget.push_visemes(frames, hop, at, generation)
+
+    def clear_visemes(self, generation=None) -> None:
+        """Queue generation invalidation for both renderers on the Qt GUI thread."""
+        try:
+            self._viseme_clear_sig.emit(generation)
+        except RuntimeError:
+            return
+
+    def _clear_visemes_on_ui_thread(self, generation=None) -> None:
+        """Invalidate pending mouth frames on both HUD renderers."""
+        self.hud.clear_visemes(generation)
+        widget = self._avatar_hud_widget
+        if widget is not None:
+            widget.clear_visemes(generation)
+
     def _apply_state(self, state: str):
         self.hud.state    = state
         self.hud.speaking = (state == "SPEAKING")
         if self._avatar_hud_widget is not None:
+            self._avatar_hud_widget.set_state(state)
             self._avatar_hud_widget.set_speaking(state == "SPEAKING")
         if hasattr(self, "_state_chip"):
             self._state_chip.set_state(state)

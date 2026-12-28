@@ -31,7 +31,9 @@ class ResponsiveBatmanHeaderTests(unittest.TestCase):
         self.assertIn('self._profile_selector.setObjectName("batmanProfileSelector")', self.source)
 
     def test_pending_profile_notice_is_refreshed_after_selection(self):
-        self.assertIn("self._profile_pending.setText(\"RESTART TO APPLY\" if pending else \"\")\n        self._apply_header_density()", self.source)
+        self.assertIn("self._profile_pending.setText(\"RESTART TO APPLY\" if pending else \"\")", self.source)
+        self.assertIn("self._profile_apply_btn.setEnabled(True)", self.source)
+        self.assertIn("self._apply_header_density()", self.source)
 
 if __name__ == "__main__":
     unittest.main()

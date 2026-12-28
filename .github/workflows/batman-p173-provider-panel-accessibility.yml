@@ -1,0 +1,34 @@
+name: BATMAN P173 provider panel accessibility
+on:
+  pull_request:
+    paths:
+      - "app/gui/providers_panel.py"
+      - "tests/test_p173_provider_panel_accessibility.py"
+      - ".github/workflows/batman-p173-provider-panel-accessibility.yml"
+  push:
+    branches: ["qa/p173-provider-panel-accessibility"]
+permissions:
+  contents: read
+jobs:
+  provider-panel:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Repeat provider accessibility contracts
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p173_provider_panel_accessibility
+          done

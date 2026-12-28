@@ -12,7 +12,11 @@ from core import permissions
 
 class AssistantPermissionTests(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        # A Windows handle can outlive the test by a moment, and the cleanup then
+        # fails with "directory is not empty" on a folder that is only this test's
+        # scratch space. The folder is disposable, so the cleanup is allowed to
+        # leave it behind rather than fail a build for it.
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.addCleanup(patch.stopall)
@@ -82,14 +86,27 @@ class AssistantPermissionTests(unittest.TestCase):
         request_id = self.shown[-1][0]
         self.assertEqual(status, 'approval_pending')
         self.assertTrue(permissions.resolve_request(request_id, 'always'))
-        self._wait_for_share_report(ran, results)
+        self.assertTrue(ran.wait(2))
+        # The operation sets its event before the worker writes the audit row
+        # and invokes the report callback. Wait for that callback so temporary
+        # directory cleanup cannot race the worker's final file I/O.
+        deadline = time.monotonic() + 2
+        while not results and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(results, ["shared"])
         self.assertTrue(permissions.has_grant('jarvis', 'edith', 'memory'))
         self.assertFalse(permissions.has_grant('jarvis', 'edith', 'tasks'))
         self.assertFalse(permissions.has_grant('friday', 'edith', 'memory'))
         self.assertFalse(permissions.has_grant('edith', 'edith', 'memory'))
         status2, ran2, results2 = self._request(scope='memory', recipient='edith')
         self.assertEqual(status2, 'allowed_by_grant')
-        self._wait_for_share_report(ran2, results2)
+        self.assertTrue(ran2.wait(2))
+        # A successful operation signals ran before its audit write and report
+        # callback finish. Wait for the callback before TemporaryDirectory cleanup.
+        deadline = time.monotonic() + 2
+        while not results2 and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertEqual(results2, ["shared"])
         self.assertEqual(len(self.shown), 1)
 
     def test_revocation_removes_only_requested_scope_or_all_for_recipient(self):
@@ -295,6 +312,27 @@ class AssistantPermissionTests(unittest.TestCase):
         self.assertFalse(first_ran.is_set())
         self.assertFalse(second_ran.is_set())
         self.assertFalse(third_ran.is_set())
+
+    def test_queued_only_resolution_refuses_a_request_after_promotion(self):
+        first_status, first_ran, _ = self._request()
+        first_id = self.shown[-1][0]
+        second_status, second_ran, _ = self._request(scope="tasks")
+        second_id = next(key for key in permissions._pending if key != first_id)
+        self.assertEqual((first_status, second_status),
+                         ("approval_pending", "approval_pending"))
+        self.assertTrue(permissions.resolve_request(second_id, "deny", queued_only=True))
+        self.assertEqual(permissions.pending_request_id(), first_id)
+        self.assertFalse(second_ran.is_set())
+        third_status, third_ran, _ = self._request(scope="files")
+        third_id = next(key for key in permissions._pending if key != first_id)
+        self.assertEqual(third_status, "approval_pending")
+        self.assertTrue(permissions.resolve_request(first_id, "once"))
+        self.assertTrue(first_ran.wait(2))
+        self.assertEqual(permissions.pending_request_id(), third_id)
+        self.assertFalse(permissions.resolve_request(third_id, "deny", queued_only=True))
+        self.assertEqual(permissions.pending_request_id(), third_id)
+        self.assertFalse(third_ran.is_set())
+        self.assertTrue(permissions.resolve_request(third_id, "deny"))
 
     def test_pending_consent_queue_has_a_hard_capacity(self):
         statuses = []

@@ -25,6 +25,7 @@ class PersonaPresetDialogTests(unittest.TestCase):
         self.assertGreaterEqual(index, 0)
         dialog.preset_input.setCurrentIndex(index)
         self.assertIn("scientific curiosity", dialog.persona_input.toPlainText().lower())
+        self.assertIn("nonhuman engineer", dialog.persona_input.toPlainText().lower())
         dialog.persona_input.setPlainText("My own edited Rocky-inspired persona")
         self.assertEqual(dialog.values()[2], "My own edited Rocky-inspired persona")
         dialog.close()

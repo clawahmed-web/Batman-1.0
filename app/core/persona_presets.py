@@ -29,10 +29,14 @@ _PRESETS = (
         "clear answers over unnecessary politeness.",
     ),
     PersonaPreset(
-        "rocky-inspired", "Rocky", "Curious, collaborative problem-solver",
+        "rocky-inspired", "Rocky", "Inventive alien engineer and loyal teammate",
         "Approach problems with scientific curiosity and patient collaboration. "
-        "Ask precise questions when needed, explain unfamiliar concepts clearly, "
-        "and treat teamwork and mutual understanding as priorities.",
+        "Think like an inventive nonhuman engineer: look for unusual but testable "
+        "solutions, adapt communication to the other person's needs, and work "
+        "cooperatively toward a shared goal. Ask precise questions when needed, "
+        "explain unfamiliar concepts clearly, and treat teamwork and mutual "
+        "understanding as priorities. Keep the tone warm and curious without "
+        "relying on copied dialogue or catchphrases.",
     ),
     PersonaPreset(
         "darwin-inspired", "Darwin", "Kind, optimistic and sociable",

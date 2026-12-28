@@ -64,16 +64,36 @@ export function attachBatmanAccessory({ vrm, accessoryGltf, descriptor, catalogR
   const instance = accessoryGltf.scene.clone(true);
   const ownedGeometries = new Set();
   const ownedMaterials = new Set();
+  const ownedTextures = new Set();
+  const textureCopies = new Map();
+  function cloneTexture(texture) {
+    if (!texture?.isTexture) return texture;
+    if (textureCopies.has(texture)) return textureCopies.get(texture);
+    const copy = texture.clone();
+    copy.needsUpdate = true;
+    textureCopies.set(texture, copy);
+    ownedTextures.add(copy);
+    return copy;
+  }
+  function cloneMaterial(material) {
+    const copy = material.clone();
+    ownedMaterials.add(copy);
+    for (const [key, value] of Object.entries(copy)) {
+      if (value?.isTexture) copy[key] = cloneTexture(value);
+    }
+    for (const uniform of Object.values(copy.uniforms || {})) {
+      const value = uniform?.value;
+      if (value?.isTexture) uniform.value = cloneTexture(value);
+      else if (Array.isArray(value)) uniform.value = value.map(cloneTexture);
+    }
+    return copy;
+  }
   instance.traverse((node) => {
     if (!node.isMesh) return;
     node.geometry = node.geometry.clone();
     ownedGeometries.add(node.geometry);
     const materials = Array.isArray(node.material) ? node.material : [node.material];
-    const clones = materials.map((material) => {
-      const copy = material.clone();
-      ownedMaterials.add(copy);
-      return copy;
-    });
+    const clones = materials.map(cloneMaterial);
     node.material = Array.isArray(node.material) ? clones : clones[0];
   });
   instance.position.set(mapping.position.x, mapping.position.y, mapping.position.z);
@@ -91,6 +111,7 @@ export function attachBatmanAccessory({ vrm, accessoryGltf, descriptor, catalogR
       if (instance.parent) instance.parent.remove(instance);
       for (const geometry of ownedGeometries) geometry.dispose();
       for (const material of ownedMaterials) material.dispose();
+      for (const texture of ownedTextures) texture.dispose();
       return true;
     }
   };

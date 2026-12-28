@@ -1,0 +1,65 @@
+name: BATMAN P208.91 broker lifecycle and revocation
+on:
+  push:
+    branches:
+      - qa/p208-91-broker-lifecycle-revocation
+  pull_request:
+    branches:
+      - qa/p208-90-resource-permission-ui-integration
+    paths:
+      - "app/core/resource_capabilities.py"
+      - "app/core/resource_permission_requests.py"
+      - "app/gui/overlays.py"
+      - "tests/test_p208_85_resource_permission_requests.py"
+      - "tests/test_p208_85_resource_permission_ui.py"
+      - "tests/test_p208_89_file_access_broker_integration.py"
+      - "tests/test_p208_90_resource_permission_ui_integration.py"
+      - "tests/test_p208_91_broker_lifecycle_revocation.py"
+      - ".github/workflows/p208-91-broker-lifecycle-revocation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  broker-lifecycle:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install minimal Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - name: Install Qt test dependencies
+        run: python -m pip install "PyQt6>=6.6,<7" psutil
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run P208.91 broker lifecycle and revocation integration
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p "test_p208_91_broker_lifecycle_revocation.py" -v
+      - name: Run inherited resource permission UI and broker regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m unittest discover -s ../tests -p "test_p208_85_resource_permission_requests.py" -v
+          python -m unittest discover -s ../tests -p "test_p208_85_resource_permission_ui.py" -v
+          python -m unittest discover -s ../tests -p "test_p208_89_file_access_broker_integration.py" -v
+          python -m unittest discover -s ../tests -p "test_p208_90_resource_permission_ui_integration.py" -v
+      - name: Run trusted identity and permission manager regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -m unittest discover -s ../tests -p "test_p208_86_resource_permission_manager.py" -v
+          python -m unittest discover -s ../tests -p "test_p208_87_trusted_action_profile_context.py" -v

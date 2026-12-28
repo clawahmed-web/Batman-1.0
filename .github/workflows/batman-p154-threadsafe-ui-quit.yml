@@ -1,0 +1,44 @@
+name: BATMAN P154 thread-safe Qt application quit
+on:
+  pull_request:
+    paths:
+      - "app/main.py"
+      - "app/ui.py"
+      - "tests/test_p154_threadsafe_ui_quit.py"
+      - "tests/test_p153_graceful_window_close.py"
+      - "tests/test_p153_ordinary_close_quiescence.py"
+      - "tests/test_p153_runtime_cancellation_reporting.py"
+      - "tests/test_p153_shutdown_signal_guarantee.py"
+      - ".github/workflows/batman-p154-threadsafe-ui-quit.yml"
+      - "handoff/P154.md"
+  push:
+    branches: ["qa/p154-threadsafe-ui-quit"]
+permissions:
+  contents: read
+jobs:
+  threadsafe-ui-quit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat UI quit and graceful shutdown regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p154_threadsafe_ui_quit
+            python -m unittest tests.test_p153_runtime_cancellation_reporting
+            python -m unittest tests.test_p153_shutdown_signal_guarantee
+            python -m unittest tests.test_p153_graceful_window_close
+            python -m unittest tests.test_p153_ordinary_close_quiescence
+          done

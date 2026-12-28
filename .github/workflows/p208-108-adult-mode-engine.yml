@@ -1,0 +1,46 @@
+name: BATMAN P208.108 Adult Fantasy Mode engine process
+on:
+  push:
+    branches:
+      - feat/explicit-mode-gate
+    paths:
+      - "app/core/adult_mode_engine.py"
+      - "tests/test_p208_108_adult_mode_engine.py"
+      - ".github/workflows/p208-108-adult-mode-engine.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/core/adult_mode_engine.py"
+      - "tests/test_p208_108_adult_mode_engine.py"
+      - ".github/workflows/p208-108-adult-mode-engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adult-mode-engine:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run the engine process tests three times
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        shell: bash
+        run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s ../tests -p "test_p208_108_adult_mode_engine.py" -v
+          done

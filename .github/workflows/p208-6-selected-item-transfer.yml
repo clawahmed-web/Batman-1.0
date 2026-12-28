@@ -1,0 +1,44 @@
+name: BATMAN P208.6 selected storage-item transfer
+
+on:
+  push:
+    branches:
+      - qa/p208-6-selected-item-transfer
+    paths:
+      - "app/core/storage_item_transfer.py"
+      - "app/core/storage_quota.py"
+      - "tests/test_p208_6_storage_item_transfer.py"
+      - ".github/workflows/p208-6-selected-item-transfer.yml"
+  pull_request:
+    branches:
+      - qa/p208-5-library-storage-quota
+    paths:
+      - "app/core/storage_item_transfer.py"
+      - "app/core/storage_quota.py"
+      - "tests/test_p208_6_storage_item_transfer.py"
+      - ".github/workflows/p208-6-selected-item-transfer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  transfer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run selected-item transfer tests three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_6_storage_item_transfer.py"
+          done

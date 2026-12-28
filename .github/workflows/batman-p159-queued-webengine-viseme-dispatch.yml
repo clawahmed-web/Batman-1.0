@@ -1,0 +1,40 @@
+name: BATMAN P159 queued WebEngine viseme dispatch
+on:
+  pull_request:
+    paths:
+      - "app/gui/window.py"
+      - "app/ui.py"
+      - "app/gui/avatar_creator.py"
+      - "tests/test_p159_queued_webengine_viseme_dispatch.py"
+      - ".github/workflows/batman-p159-queued-webengine-viseme-dispatch.yml"
+  push:
+    branches: ["qa/p159-queued-webengine-viseme-dispatch"]
+permissions:
+  contents: read
+jobs:
+  queued-viseme-dispatch:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat queued dispatch and speech regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p159_queued_webengine_viseme_dispatch
+            python -m unittest tests.test_p157_viseme_ui_generation_bridge
+            python -m unittest tests.test_p133_viseme_interrupt_epoch
+            python -m unittest tests.test_p127_viseme_interruption_reset
+            python -m unittest tests.test_arabic_visemes
+          done

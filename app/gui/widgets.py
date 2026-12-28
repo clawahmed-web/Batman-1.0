@@ -55,6 +55,8 @@ class MetricBar(QWidget):
         self._color = color
         self._value = 0.0       # 0–100
         self._text  = "--"
+        self.setAccessibleName(f"{label} metric")
+        self.setAccessibleDescription(f"{label}: no reading available yet.")
         self.setFixedHeight(38)
         self.setMinimumWidth(80)
 
@@ -64,6 +66,7 @@ class MetricBar(QWidget):
             return          # unchanged — skip the repaint
         self._value = v
         self._text  = text
+        self.setAccessibleDescription(f"{self._label}: {self._text}, {self._value:.0f} percent.")
         self.update()
 
     def paintEvent(self, _):
@@ -139,6 +142,10 @@ class LogWidget(QTextEdit):
                 selection-background-color: {C.PRI_GHO};
             }}
         """ + scroll_css())
+        self.setAccessibleName("Conversation and activity transcript")
+        self.setAccessibleDescription(
+            "Read-only chronological transcript containing user, assistant, system, file and error entries."
+        )
         self._queue: list[str] = []
         self._typing  = False
         self._text    = ""
@@ -296,6 +303,11 @@ class FileDropZone(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setAcceptDrops(True)
+        self.setAccessibleName("Attach a file or project folder")
+        self.setAccessibleDescription(
+            "Drop a file or folder here, or press Enter or Space to browse. The selected item is sent only when the connected assistant action is invoked."
+        )
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFixedHeight(46)
         self._current_file: str | None = None
@@ -310,6 +322,8 @@ class FileDropZone(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         self._canvas = _DropCanvas(self)
+        self._canvas.setAccessibleName("File drop target")
+        self._canvas.setAccessibleDescription("Drop a file or project folder here, or click to browse.")
         layout.addWidget(self._canvas)
 
     def _animate(self):
@@ -325,10 +339,14 @@ class FileDropZone(QWidget):
     def dragEnterEvent(self, e: QDragEnterEvent):
         if e.mimeData().hasUrls():
             e.acceptProposedAction()
-            self._drag_over = True; self._canvas.update()
+            self._drag_over = True
+            self.setAccessibleDescription("A file is over the drop target. Release to select it.")
+            self._canvas.update()
 
     def dragLeaveEvent(self, e):
-        self._drag_over = False; self._canvas.update()
+        self._drag_over = False
+        self.setAccessibleDescription("File drag cancelled. Drop a file or folder here, or activate to browse.")
+        self._canvas.update()
 
     def dropEvent(self, e: QDropEvent):
         self._drag_over = False
@@ -341,7 +359,15 @@ class FileDropZone(QWidget):
 
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton:
+            self.setFocus(Qt.FocusReason.MouseFocusReason)
             self._browse()
+
+    def keyPressEvent(self, e):
+        if e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self._browse()
+            e.accept()
+            return
+        super().keyPressEvent(e)
 
     def enterEvent(self, e):
         self._hovering = True; self._canvas.update()
@@ -353,7 +379,10 @@ class FileDropZone(QWidget):
         return self._current_file
 
     def clear_file(self):
-        self._current_file = None; self._canvas.update()
+        self._current_file = None
+        self.setAccessibleDescription("No file or folder selected. Drop one here or activate to browse.")
+        self._canvas.setAccessibleDescription("No file or folder selected. Drop one here or click to browse.")
+        self._canvas.update()
 
     def _browse(self):
         # Qt has no single dialog that picks "a file or a folder", so the click
@@ -391,7 +420,15 @@ class FileDropZone(QWidget):
 
     def _set_file(self, path: str):
         self._current_file = path
-        self._folder_files = _count_files(Path(path)) if Path(path).is_dir() else 0
+        selected = Path(path)
+        is_folder = selected.is_dir()
+        self._folder_files = _count_files(selected) if is_folder else 0
+        if is_folder:
+            summary = f"Folder selected: {selected.name}, {self._folder_files} files."
+        else:
+            summary = f"File selected: {selected.name}."
+        self.setAccessibleDescription(summary + " Activate the control to replace the selection.")
+        self._canvas.setAccessibleDescription(summary + " Use the clear area at the right to remove the selection.")
         self._canvas.update()
         self.file_selected.emit(path)
 
@@ -486,6 +523,7 @@ class _DropCanvas(QWidget):
 
     def mousePressEvent(self, e):
         z = self._z
+        z.setFocus(Qt.FocusReason.MouseFocusReason)
         if z._current_file and e.pos().x() > self.width() - 34:
             z.clear_file()
         else:
@@ -499,6 +537,8 @@ class _CameraPreview(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setAccessibleName("Camera capture preview")
+        self.setAccessibleDescription("A temporary preview of the latest camera frame. It closes automatically after six seconds.")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(f"""
             _CameraPreview {{
@@ -515,11 +555,14 @@ class _CameraPreview(QWidget):
 
         hdr = QHBoxLayout()
         title = QLabel("◈  VISUAL INPUT")
+        title.setAccessibleName("Visual input preview heading")
         title.setFont(hud_font(7, QFont.Weight.Bold))
         title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         hdr.addWidget(title)
         hdr.addStretch()
         close_btn = QPushButton("✕")
+        close_btn.setAccessibleName("Close camera capture preview")
+        close_btn.setAccessibleDescription("Dismiss the temporary camera image preview.")
         close_btn.setFixedSize(16, 16)
         close_btn.setFont(hud_font(8))
         close_btn.setStyleSheet(
@@ -531,6 +574,8 @@ class _CameraPreview(QWidget):
         lay.addLayout(hdr)
 
         self._img_lbl = QLabel()
+        self._img_lbl.setAccessibleName("Captured camera image")
+        self._img_lbl.setAccessibleDescription("The latest captured camera frame is displayed here.")
         self._img_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._img_lbl.setStyleSheet("background: transparent;")
         lay.addWidget(self._img_lbl)
@@ -552,6 +597,9 @@ class _CameraPreview(QWidget):
                 Qt.TransformationMode.SmoothTransformation,
             )
             self._img_lbl.setPixmap(scaled)
+            self._img_lbl.setAccessibleDescription(
+                f"Captured camera frame, {px.width()} by {px.height()} pixels."
+            )
             self._img_lbl.setFixedSize(scaled.width(), scaled.height())
             self.adjustSize()
         self.show()
@@ -577,6 +625,7 @@ class HoloPanel(QWidget):
                  lean: str = ""):
         super().__init__(parent)
         self._title, self._code = str(title or ""), str(code or "")
+        self._refresh_accessibility_metadata()
         self._lean = ""          # accepted for older callers; panels are square
         self._header_widgets: list[QWidget] = []
         self._side, self._index = "", 0
@@ -587,8 +636,22 @@ class HoloPanel(QWidget):
         self.body.setContentsMargins(pad + 2, top, pad + 2, pad + 2)
         self.body.setSpacing(6)
 
+    def _refresh_accessibility_metadata(self) -> None:
+        """Expose the painted panel heading and code without duplicating its children."""
+        title = self._title.strip()
+        code = self._code.strip()
+        name = title or "HUD panel"
+        description = title or "HUD panel. No heading is set."
+        if code:
+            description += f" Panel code: {code}."
+        else:
+            description += " No panel code is set."
+        self.setAccessibleName(name)
+        self.setAccessibleDescription(description)
+
     def set_title(self, text: str) -> None:
         self._title = str(text or "")
+        self._refresh_accessibility_metadata()
         self.update()
 
     def set_code(self, text: str) -> None:
@@ -596,6 +659,7 @@ class HoloPanel(QWidget):
         if text != self._code and self._code:
             self._flash_code()
         self._code = text
+        self._refresh_accessibility_metadata()
         self.update()
 
     def add_header_widget(self, w: QWidget) -> None:
@@ -952,6 +1016,8 @@ class RingGauge(QWidget):
         super().__init__(parent)
         self._label = label
         self._v, self._text = 0.0, "--"
+        self.setAccessibleName(f"{label} gauge")
+        self.setAccessibleDescription(f"{label}: no reading available yet.")
         self.setMinimumSize(70, 74)
 
     def set_value(self, pct: float, text: str) -> None:
@@ -959,6 +1025,7 @@ class RingGauge(QWidget):
         if v == self._v and text == self._text:
             return
         self._v, self._text = v, text
+        self.setAccessibleDescription(f"{self._label}: {self._text}, {self._v:.0f} percent.")
         self.update()
 
     def paintEvent(self, _):
@@ -1015,6 +1082,8 @@ class Sparkline(QWidget):
         super().__init__(parent)
         self._vals: deque = deque(maxlen=samples)
         self._floor = floor
+        self.setAccessibleName("Performance trend chart")
+        self.setAccessibleDescription("A rolling graph of recent performance samples; individual samples are not interactive.")
         self.setMinimumHeight(48)
 
     def push(self, value: float) -> None:
@@ -1065,12 +1134,15 @@ class DataRow(QWidget):
     def __init__(self, key: str, value: str = "--", colour: str | None = None, parent=None):
         super().__init__(parent)
         self._key, self._value, self._colour = key, value, colour
+        self.setAccessibleName(f"{key} status")
+        self.setAccessibleDescription(f"{key}: {value}.")
         self.setFixedHeight(20)
 
     def set_value(self, value: str, colour: str | None = None) -> None:
         if value == self._value and colour == self._colour:
             return
         self._value, self._colour = value, colour
+        self.setAccessibleDescription(f"{self._key}: {self._value}.")
         self.update()
 
     def paintEvent(self, _):
@@ -1183,14 +1255,47 @@ class IconButton(QPushButton):
         super().__init__(parent)
         self._kind, self._label, self._colour = kind, str(text or ""), colour
         self._compact = not text
+        self._auto_accessible_name = ""
+        self._auto_accessible_description = ""
+        self._sync_accessible_metadata()
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         if self._compact:
             self.setFixedSize(size, size)
         else:
             self.setFixedHeight(size)
             self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setStyleSheet("QPushButton { background: transparent; border: none; }")
+
+    _ACCESSIBLE_KINDS = {
+        "mic": "Toggle microphone",
+        "mic_off": "Enable microphone",
+        "stop": "Stop assistant response",
+        "send": "Send message",
+        "plus": "Add item",
+        "close": "Close panel",
+        "look": "View details",
+        "plug": "Plugin action",
+        "chip": "Hardware details",
+        "sound": "Audio output",
+        "gear": "Open settings",
+        "sliders": "Adjust settings",
+        "expand": "Expand view",
+    }
+
+    def _sync_accessible_metadata(self) -> None:
+        name = self._label.strip() or self._ACCESSIBLE_KINDS.get(
+            self._kind, f"{str(self._kind).replace('_', ' ').title()} action"
+        )
+        description = f"{name}. Activate to perform this action."
+        current_name = self.accessibleName()
+        if not current_name or current_name == self._auto_accessible_name:
+            self.setAccessibleName(name)
+            self._auto_accessible_name = name
+        current_description = self.accessibleDescription()
+        if not current_description or current_description == self._auto_accessible_description:
+            self.setAccessibleDescription(description)
+            self._auto_accessible_description = description
 
     def set_look(self, kind: str | None = None, text: str | None = None,
                  colour: str | None = None) -> None:
@@ -1199,10 +1304,12 @@ class IconButton(QPushButton):
         if text is not None:
             self._label = str(text)
         self._colour = colour
+        self._sync_accessible_metadata()
         self.update()
 
     def setText(self, text) -> None:          # noqa: N802 - Qt naming
         self._label = str(text or "")
+        self._sync_accessible_metadata()
         self.update()
 
     def text(self) -> str:
@@ -1299,12 +1406,15 @@ class StateChip(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._state = "INITIALISING"
+        self.setAccessibleName("Assistant state")
+        self.setAccessibleDescription("Assistant state: initialising.")
         self.setFixedSize(196, 34)
 
     def set_state(self, state: str) -> None:
         state = str(state or "").upper()
         if state != self._state:
             self._state = state
+            self.setAccessibleDescription(f"Assistant state: {state.replace('_', ' ').lower()}.")
             self.update()
 
     def paintEvent(self, _):
@@ -1407,16 +1517,28 @@ class StatusStrip(QWidget):
         self.setFixedHeight(26)
         self._items: list[tuple[str, str]] = []
         self._right = ""
+        self.setAccessibleName("System and connection status")
+        self.setAccessibleDescription("No status information available yet.")
 
     def set_items(self, items) -> None:
         items = [(str(a), str(b)) for a, b in items]
         if items != self._items:
             self._items = items
+            self._refresh_accessible_status()
             self.update()
 
     def set_right(self, text: str) -> None:
         self._right = str(text or "")
+        self._refresh_accessible_status()
         self.update()
+
+    def _refresh_accessible_status(self) -> None:
+        parts = [f"{label}: {colour}" for label, colour in self._items]
+        if self._right:
+            parts.append(self._right)
+        description = "; ".join(parts) if parts else "No status information available yet."
+        if description != self.accessibleDescription():
+            self.setAccessibleDescription(description)
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -1497,21 +1619,47 @@ class RoutineRow(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedHeight(40)
+        self.setAccessibleName("Scheduled routine")
+        self.setAccessibleDescription("Select a routine to view it. Press Enter to open or Space to toggle its enabled state.")
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._routine: dict | None = None
 
     def set_routine(self, routine: dict | None) -> None:
         self._routine = routine
+        if routine:
+            name = str(routine.get("name") or "Unnamed routine")
+            enabled = "enabled" if routine.get("enabled") else "disabled"
+            when = str(routine.get("_when") or "not scheduled")
+            self.setAccessibleName(f"Routine: {name}")
+            self.setAccessibleDescription(
+                f"{name}. Status: {enabled}. Next run: {when}. Press Enter to open or Space to toggle."
+            )
+        else:
+            self.setAccessibleName("Scheduled routine")
+            self.setAccessibleDescription("No routine selected.")
         self.update()
 
     def mousePressEvent(self, e):
         r = self._routine
         if not r or e.button() != Qt.MouseButton.LeftButton:
             return
+        self.setFocus(Qt.FocusReason.MouseFocusReason)
         if e.position().x() >= self.width() - self.SWITCH_W - 6:
             self.toggled.emit(r["id"], not r.get("enabled"))
         else:
             self.clicked.emit(r["id"])
+
+    def keyPressEvent(self, e):
+        if self._routine and e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.clicked.emit(self._routine["id"])
+            e.accept()
+            return
+        if self._routine and e.key() == Qt.Key.Key_Space:
+            self.toggled.emit(self._routine["id"], not self._routine.get("enabled"))
+            e.accept()
+            return
+        super().keyPressEvent(e)
 
     def enterEvent(self, e):
         super().enterEvent(e)
@@ -1569,16 +1717,46 @@ class TaskRow(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedHeight(46)
+        self.setAccessibleName("Background task")
+        self.setAccessibleDescription("Select a background task to review its status and progress. Press Enter or Space to open.")
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._task: dict | None = None
 
     def set_task(self, task: dict | None) -> None:
         self._task = task
+        if task:
+            title = str(task.get("title") or "Background task")
+            status = str(task.get("status") or "unknown").replace("_", " ")
+            used = (task.get("used") or {}).get("seconds", 0)
+            budget = (task.get("budget") or {}).get("minutes", 0)
+            events = task.get("events") or []
+            latest = next(
+                (str(ev.get("text") or "")[:180] for ev in reversed(events)
+                 if ev.get("kind") in ("progress", "tool", "note", "finding") or status in ("failed", "waiting quota")),
+                ""
+            )
+            detail = f"{title}. Status: {status}. Time used: {float(used):.0f} seconds of {budget} minutes."
+            if latest:
+                detail += f" Latest update: {latest}"
+            self.setAccessibleName(f"Background task: {title}")
+            self.setAccessibleDescription(detail)
+        else:
+            self.setAccessibleName("Background task")
+            self.setAccessibleDescription("No background task selected.")
         self.update()
 
     def mousePressEvent(self, e):
         if self._task and e.button() == Qt.MouseButton.LeftButton:
+            self.setFocus(Qt.FocusReason.MouseFocusReason)
             self.clicked.emit(self._task["id"])
+
+    def keyPressEvent(self, e):
+        if self._task and e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.clicked.emit(self._task["id"])
+            e.accept()
+            return
+        super().keyPressEvent(e)
 
     def enterEvent(self, e):
         super().enterEvent(e)
@@ -1653,6 +1831,8 @@ class AppTiles(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setAccessibleName("Open applications")
+        self.setAccessibleDescription("Choose an open application to bring it to the foreground.")
         self._grid = QGridLayout(self)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setSpacing(6)
@@ -1668,6 +1848,7 @@ class AppTiles(QWidget):
             self._tiles.append(b)
         self._names: list[str] = []
         self._empty = QLabel("No other apps are open.")
+        self._empty.setAccessibleName("No other applications are open")
         self._empty.setFont(px_font(10))
         self._empty.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
         self._grid.addWidget(self._empty, self.MOST, 0, 1, self.COLS)
@@ -1687,6 +1868,9 @@ class AppTiles(QWidget):
                 # never cut at both ends.
                 room = max(40, (self.width() - self._grid.spacing()) // self.COLS - 18)
                 b.setText(b.fontMetrics().elidedText(name.upper(), Qt.TextElideMode.ElideRight, room))
+                b.setAccessibleName(f"Bring {name} to front")
+                state = "minimized" if minimized else "open"
+                b.setAccessibleDescription(f"{name} is currently {state}. Activate to bring it to the foreground.")
                 b.setToolTip(f"{name}{' (minimized)' if minimized else ''} - click to bring it to the front")
                 edge = C.TEXT_DIM if minimized else C.BORDER_B
                 b.setStyleSheet(

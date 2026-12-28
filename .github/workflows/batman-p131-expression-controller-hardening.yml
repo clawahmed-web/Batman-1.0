@@ -1,0 +1,32 @@
+name: BATMAN P131 expression controller hardening
+on:
+  pull_request:
+    paths:
+      - "app/dashboard/static/avatar_expression.js"
+      - "tests-js/avatar_expression.test.mjs"
+      - ".github/workflows/batman-p131-expression-controller-hardening.yml"
+  push:
+    branches: ["qa/p131-expression-controller-hardening"]
+permissions:
+  contents: read
+jobs:
+  expression-controller:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Repeat expression and viseme regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            node --test tests-js/avatar_expression.test.mjs
+          done

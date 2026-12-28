@@ -1,0 +1,165 @@
+name: P208.58–P208.69 profile removal transition failure integration
+on:
+  pull_request:
+    paths:
+      - "app/core/avatar_model_store.py"
+      - "app/core/profile_lifecycle.py"
+      - "tests/test_p208_68_cleanup_journal_safety.py"
+      - "tests/test_p208_69_removal_transition_failures.py"
+      - "handoff/P208.69-removal-transition-failure-tests.md"
+      - "handoff/P208.68-cleanup-journal-hardening.md"
+      - "app/core/avatar_backup_archive.py"
+      - "app/gui/profile_asset_review_dialog.py"
+      - "tests/test_p208_64_asset_review_accessibility.py"
+      - "tests/test_p208_65_asset_inventory_state.py"
+      - "tests/test_p208_66_persona_avatar_ui_flows.py"
+      - "tests/test_p208_67_profile_avatar_archive_integration.py"
+      - "handoff/P208.67-profile-avatar-archive-integration.md"
+      - "handoff/P208.66-persona-avatar-ui-flows.md"
+      - "handoff/P208.65-asset-inventory-state-tests.md"
+      - "handoff/P208.64-asset-review-accessibility.md"
+      - "app/core/avatar_model_restore.py"
+      - "tests/test_p208_58_legacy_avatar_api_safety.py"
+      - "tests/test_p208_10_profile_lifecycle.py"
+      - "tests/test_p208_60_avatar_backup_archive.py"
+      - "tests/test_p208_61_vrm_archive_review_ui.py"
+      - "tests/test_p208_62_vrm_archive_qt_interactions.py"
+      - "tests/test_p208_63_vrm_archive_integrity_rollback.py"
+      - "handoff/P208.63-vrm-archive-integrity-rollback.md"
+      - "handoff/P208.62-vrm-archive-qt-interaction-tests.md"
+      - "tests/test_p208_57_avatar_model_lifecycle.py"
+      - "tests/test_avatar_model_store.py"
+      - ".github/workflows/p208-58-safe-legacy-avatar-api.yml"
+      - "handoff/P208.58-safe-legacy-avatar-api.md"
+      - "handoff/P208.59-vrm-backup-profile-removal.md"
+      - "handoff/P208.60-independent-vrm-archive-export.md"
+      - "handoff/P208.61-vrm-archive-review-ui.md"
+      - "README.md"
+      - "HANDOFF.md"
+      - "NEXT_PATCH.md"
+      - "PATCHES.md"
+      - "PROJECT_STATUS.md"
+  push:
+    paths:
+      - "app/core/avatar_model_store.py"
+      - "app/core/profile_lifecycle.py"
+      - "app/core/avatar_backup_archive.py"
+      - "app/gui/profile_asset_review_dialog.py"
+      - "app/core/avatar_model_restore.py"
+      - "tests/test_p208_58_legacy_avatar_api_safety.py"
+      - "tests/test_p208_10_profile_lifecycle.py"
+      - "tests/test_p208_60_avatar_backup_archive.py"
+      - "tests/test_p208_61_vrm_archive_review_ui.py"
+      - "tests/test_p208_62_vrm_archive_qt_interactions.py"
+      - "handoff/P208.62-vrm-archive-qt-interaction-tests.md"
+      - "tests/test_p208_57_avatar_model_lifecycle.py"
+      - "tests/test_p208_56_avatar_model_restore*.py"
+      - "tests/test_avatar_model_store.py"
+      - ".github/workflows/p208-58-safe-legacy-avatar-api.yml"
+      - "handoff/P208.58-safe-legacy-avatar-api.md"
+      - "handoff/P208.59-vrm-backup-profile-removal.md"
+      - "handoff/P208.60-independent-vrm-archive-export.md"
+      - "handoff/P208.61-vrm-archive-review-ui.md"
+      - "README.md"
+      - "HANDOFF.md"
+      - "NEXT_PATCH.md"
+      - "PATCHES.md"
+      - "PROJECT_STATUS.md"
+jobs:
+  legacy-avatar-api-safety:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install minimal Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - name: Install minimal Qt widget test runtime
+        run: python -m pip install "PyQt6>=6.6,<7"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run P208.58 legacy API safety regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_58_legacy_avatar_api_safety.py' -v
+      - name: Run P208.57 lifecycle regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_57_avatar_model_lifecycle.py' -v
+      - name: Run P208.56 transaction regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_56_avatar_model_restore*.py' -v
+      - name: Run AvatarModelStore regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_avatar_model_store.py' -v
+      - name: Run P208.10 profile lifecycle and P208.59 backup disposition regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_10_profile_lifecycle.py' -v
+      - name: Run P208.60 independent VRM archive inventory and export regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_60_avatar_backup_archive.py' -v
+      - name: Run P208.61 retained archive review UI regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_61_vrm_archive_review_ui.py' -v
+      - name: Run P208.62 offscreen Qt archive interaction regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_62_vrm_archive_qt_interactions.py' -v
+      - name: Run P208.63 retained VRM archive integrity and rollback regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_63_vrm_archive_integrity_rollback.py' -v
+      - name: Run P208.64 Assistant Asset Review accessibility regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_64_asset_review_accessibility.py' -v
+      - name: Run P208.65 Assistant Asset Review inventory-state regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_65_asset_inventory_state.py' -v
+      - name: Run P208.66 Persona and avatar UI flow regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          QT_QPA_PLATFORM: offscreen
+        run: python -m unittest discover -s ../tests -p 'test_p208_66_persona_avatar_ui_flows.py' -v
+      - name: Run P208.67 profile removal and retained avatar archive integration regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_67_profile_avatar_archive_integration.py' -v
+      - name: Run P208.68 interrupted profile cleanup journal safety regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_68_cleanup_journal_safety.py' -v
+      - name: Run P208.69 profile removal transition failure integration regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_69_removal_transition_failures.py' -v

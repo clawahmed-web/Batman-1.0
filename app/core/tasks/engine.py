@@ -163,18 +163,33 @@ class TaskEngine:
             self._thread = threading.Thread(target=self._loop, daemon=True, name="task-scheduler")
             self._thread.start()
 
-    def shutdown(self, wait: float = 0.0) -> None:
-        """Stop taking new rounds. Running tasks stop after the round in flight
-        and stay `running` on disk, which is exactly what a restart resumes."""
+    def shutdown(self, wait: float = 0.0) -> bool:
+        """Stop scheduling and request worker cancellation.
+
+        The same deadline bounds joins for the scheduler and every worker.
+        Return True only when all owned threads have stopped; callers can use
+        False as a restart gate rather than assuming daemon threads disappeared.
+        """
         self._stop.set()
         self._wake.set()
         with self._lock:
             for flags in self._flags.values():
                 flags["halt"] = True
             workers = list(self._workers.values())
-        deadline = time.monotonic() + wait
-        for th in workers:
+        scheduler = self._thread
+        deadline = time.monotonic() + max(0.0, float(wait))
+        current = threading.current_thread()
+        for th in [*workers, scheduler]:
+            if th is None or th is current:
+                continue
             th.join(max(0.0, deadline - time.monotonic()))
+        # A shutdown call made by one of our own threads cannot prove
+        # quiescence until that caller has returned. Treat it as active rather
+        # than excluding it from the final liveness check.
+        return not any(
+            th is not None and th.is_alive()
+            for th in [*workers, scheduler]
+        )
 
     def _recover(self) -> None:
         for t in self.store.all():

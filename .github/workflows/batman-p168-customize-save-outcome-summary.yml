@@ -1,0 +1,51 @@
+name: BATMAN P168 Customize save outcome summary
+on:
+  pull_request:
+    paths:
+      - "app/gui/window.py"
+      - "tests/test_p168_customize_save_outcome_summary.py"
+      - "tests/test_p167_customize_partial_save_recovery.py"
+      - "tests/test_p166_customize_validation_recovery.py"
+      - "tests/test_p165_profile_registry_name_invariant.py"
+      - "tests/test_p066_profile_voices.py"
+      - ".github/workflows/batman-p168-customize-save-outcome-summary.yml"
+  push:
+    branches: ["qa/p168-customize-save-outcome-summary"]
+permissions:
+  contents: read
+jobs:
+  customize-save-outcome:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat save outcome and profile regressions
+        shell: bash
+        run: |
+          set -e
+          APP_PATH="$(python -c 'import os; print(os.path.join(os.getcwd(), "app"))')"
+          PATH_SEPARATOR="$(python -c 'import os; print(os.pathsep)')"
+          export PYTHONPATH="${APP_PATH}${PATH_SEPARATOR}${PYTHONPATH:-}"
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p168_customize_save_outcome_summary
+            python -m unittest tests.test_p167_customize_partial_save_recovery
+            python -m unittest tests.test_p166_customize_validation_recovery
+            python -m unittest tests.test_p165_profile_registry_name_invariant
+            python -m unittest tests.test_p164_profile_edit_name_uniqueness
+            python -m unittest tests.test_p164_profile_edit_name_uniqueness_ui
+            python -m unittest tests.test_p071_custom_profiles
+            python -m unittest tests.test_p067_persona_ui
+            python -m unittest tests.test_p066_profile_voices
+            python -m unittest tests.test_p163_profile_restart_pending
+            python -m unittest tests.test_p163_profile_edit_apply_restart_ui
+          done

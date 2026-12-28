@@ -688,3 +688,149 @@ def set_output_volume(percent: int, name: str = "") -> bool:
     except Exception as e:
         print(f"[Audio] could not set the output volume: {e}")
         return False
+
+
+class TopologyChangeDetector:
+    """Debounce audio endpoint topology changes before reconnecting a session."""
+
+    def __init__(self, initial=None, confirmations: int = 2):
+        self._baseline = initial
+        self._candidate = None
+        self._count = 0
+        self._confirmations = max(1, int(confirmations))
+
+    def observe(self, snapshot) -> bool:
+        """Return True once a changed snapshot is stable for N observations."""
+        if self._baseline is None:
+            self._baseline = snapshot
+            self._candidate = None
+            self._count = 0
+            return False
+        if snapshot == self._baseline:
+            self._candidate = None
+            self._count = 0
+            return False
+        if snapshot == self._candidate:
+            self._count += 1
+        else:
+            self._candidate = snapshot
+            self._count = 1
+        if self._count < self._confirmations:
+            return False
+        self._baseline = snapshot
+        self._candidate = None
+        self._count = 0
+        return True
+
+
+def topology_snapshot() -> tuple:
+    """Return a cheap, immutable view of current input/output endpoint topology.
+
+    Unlike list_devices(), this does not probe devices by opening streams. It is
+    safe to call periodically from a worker thread and detects both endpoint
+    arrival/removal and operating-system default-device changes.
+    """
+    import sounddevice as sd
+
+    devices = list(sd.query_devices())
+    endpoints = []
+    for index, device in enumerate(devices):
+        inputs = int(device.get("max_input_channels", 0) or 0)
+        outputs = int(device.get("max_output_channels", 0) or 0)
+        if inputs <= 0 and outputs <= 0:
+            continue
+        endpoints.append((
+            int(index),
+            str(device.get("name") or "").strip(),
+            inputs,
+            outputs,
+            int(device.get("hostapi", -1)),
+        ))
+
+    default = getattr(getattr(sd, "default", None), "device", None)
+    try:
+        defaults = tuple(-1 if item is None else int(item) for item in default)
+    except (TypeError, ValueError):
+        defaults = (-1, -1)
+    if len(defaults) < 2:
+        defaults = defaults + (-1,) * (2 - len(defaults))
+    return tuple(endpoints), defaults[:2]
+
+def routing_status(name: str, kind: str) -> dict:
+    """Describe the configured route without opening, probing or interrupting streams.
+
+    This is deliberately a topology view, not a claim that audio is flowing.
+    The live microphone meter and audible speaker test remain the signal checks.
+    """
+    if kind not in ("input", "output"):
+        raise ValueError("kind must be 'input' or 'output'")
+
+    import sounddevice as sd
+
+    devices = list(sd.query_devices())
+    try:
+        apis = [str(item.get("name") or "") for item in sd.query_hostapis()]
+    except Exception:
+        apis = []
+
+    channel_key = "max_input_channels" if kind == "input" else "max_output_channels"
+    wanted = (name or "").strip()
+    candidates = []
+    for index, device in enumerate(devices):
+        if int(device.get(channel_key, 0) or 0) <= 0:
+            continue
+        device_name = str(device.get("name") or "").strip()
+        if not device_name:
+            continue
+        api_index = int(device.get("hostapi", -1))
+        api_name = apis[api_index] if 0 <= api_index < len(apis) else "Unknown host API"
+        candidates.append((index, device_name, api_index, api_name))
+
+    default_pair = getattr(getattr(sd, "default", None), "device", None)
+    try:
+        default_index = default_pair[0 if kind == "input" else 1]
+        default_index = -1 if default_index is None else int(default_index)
+    except (TypeError, IndexError, ValueError):
+        default_index = -1
+
+    chosen = None
+    if wanted:
+        exact = [item for item in candidates if item[1] == wanted]
+        partial = [item for item in candidates
+                   if item[1].startswith(wanted[:24]) or wanted.startswith(item[1][:24])]
+        pool = exact or partial
+        preferred = _chosen_api.get(kind)
+        if preferred is not None:
+            preferred_pool = [item for item in pool
+                              if preferred.lower() in item[3].lower()]
+            if preferred_pool:
+                pool = preferred_pool
+        if pool:
+            chosen = pool[0]
+
+    fallback = bool(wanted and chosen is None)
+    if chosen is None and 0 <= default_index < len(devices):
+        device = devices[default_index]
+        if int(device.get(channel_key, 0) or 0) > 0:
+            api_index = int(device.get("hostapi", -1))
+            api_name = apis[api_index] if 0 <= api_index < len(apis) else "Unknown host API"
+            chosen = (default_index, str(device.get("name") or "System default"),
+                      api_index, api_name)
+
+    if chosen is None:
+        target_name, target_index, host_api = "No available endpoint", None, "—"
+        state = "unavailable"
+    else:
+        target_index, target_name, _api_index, host_api = chosen
+        state = "fallback" if fallback else ("system-default" if not wanted else "selected")
+
+    return {
+        "kind": kind,
+        "configured": wanted or DEFAULT_LABEL,
+        "target": target_name,
+        "target_index": target_index,
+        "host_api": host_api,
+        "state": state,
+        "fallback": fallback,
+        "present": bool(wanted and not fallback) if wanted else chosen is not None,
+    }

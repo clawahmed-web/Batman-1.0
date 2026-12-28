@@ -24,10 +24,10 @@ English, German, French, Spanish, Polish, Vietnamese, Russian, Ukrainian and
 Greek all work from the same twenty-odd rules, and adding a language costs
 nothing because there is nothing to add.
 
-Scripts whose spelling does not reveal pronunciation (CJK, Arabic, Devanagari,
-Hebrew, Thai) are detected by coverage and skipped, and the mouth runs on the
-audio-only shape — which is itself language-independent, being physics. The
-result is never wrong, only less detailed.
+Arabic script uses a conservative letter-to-articulation map. Ordinary Arabic text
+omits most short vowels, so transcript shapes are only hints; PCM analysis still
+provides timing and strength. CJK, Devanagari, Hebrew and Thai retain audio-only
+fallback when spelling cannot safely supply articulation.
 """
 
 from __future__ import annotations
@@ -106,6 +106,23 @@ _GREEK = {
     "φ": "f", "χ": "h", "ψ": "s", "ω": "o",
 }
 
+# Arabic orthography omits most short vowels in ordinary text. These are
+# deliberately broad visual articulation classes, not a phonetic transcription.
+# PCM analysis remains the authority for timing and mouth intensity.
+_ARABIC = {
+    "ا": "AA", "أ": "AA", "إ": "I", "آ": "AA", "ء": "REST",
+    "ؤ": "U", "ئ": "I", "ى": "AA", "ي": "I", "و": "U",
+    "ب": "MBP", "م": "MBP", "پ": "MBP",
+    "ف": "FV", "ڤ": "FV",
+    "س": "S", "ص": "S", "ز": "S", "ذ": "S", "ث": "S",
+    "ش": "S", "ج": "S", "چ": "S", "ژ": "S", "ض": "S", "ظ": "S",
+    "ل": "L",
+    "ت": "TD", "ط": "TD", "د": "TD", "ن": "TD",
+    "ك": "K", "ک": "K", "ق": "K", "گ": "K",
+    "خ": "K", "غ": "K", "ح": "K", "ع": "K", "ه": "K", "ة": "K",
+    "ر": "R",
+}
+
 # Below this share of mappable letters the text is in a script we cannot read
 # phonetically, and forcing shapes onto it would be worse than not trying.
 _MIN_COVERAGE = 0.55
@@ -138,6 +155,9 @@ def to_latin(ch: str) -> str:
         return _CYRILLIC[c]
     if c in _GREEK:
         return _GREEK[c]
+    if c in _ARABIC:
+        # Coverage only; direct articulation mapping below avoids false Latin digraphs.
+        return "a"
     # Strip combining marks: é→e, ü→u, ş→s, ğ→g, ế→e, ñ→n, å→a …
     base = "".join(k for k in unicodedata.normalize("NFD", c)
                    if not unicodedata.combining(k))
@@ -182,20 +202,25 @@ def text_to_visemes(text: str) -> list[tuple[str, float]]:
             i += 1
             continue
 
-        # Digraphs are an orthographic quirk of Latin spelling; check them on
-        # the reduced letters so "SCH"/"Sch" and accented forms match too.
-        two = to_latin(ch) + (to_latin(s[i + 1]) if i + 1 < n else "")
-        if len(two) == 2 and two in _DIGRAPH:
-            v = _DIGRAPH[two]
-            i += 2
-        else:
-            base = to_latin(ch)
+        # Arabic letters map directly; never combine unrelated adjacent
+        # Arabic characters through Latin digraph matching.
+        if ch in _ARABIC:
+            v = _ARABIC[ch]
             i += 1
-            if not base:
-                continue
-            v = _LETTER.get(base)
-            if v is None:
-                continue
+        else:
+            # Digraphs are an orthographic quirk of Latin spelling.
+            two = to_latin(ch) + (to_latin(s[i + 1]) if i + 1 < n else "")
+            if len(two) == 2 and two in _DIGRAPH:
+                v = _DIGRAPH[two]
+                i += 2
+            else:
+                base = to_latin(ch)
+                i += 1
+                if not base:
+                    continue
+                v = _LETTER.get(base)
+                if v is None:
+                    continue
         # A doubled letter is one sound in every orthography we handle here.
         if out and out[-1][0] == v:
             continue

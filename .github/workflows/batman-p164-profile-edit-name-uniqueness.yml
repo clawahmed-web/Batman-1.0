@@ -1,0 +1,48 @@
+name: BATMAN P164 profile edit name uniqueness
+on:
+  pull_request:
+    paths:
+      - "app/core/profile_editor.py"
+      - "tests/test_p164_profile_edit_name_uniqueness.py"
+      - "tests/test_p164_profile_edit_name_uniqueness_ui.py"
+      - "app/gui/window.py"
+      - "tests/test_p071_custom_profiles.py"
+      - "tests/test_p067_persona_ui.py"
+      - "tests/test_p163_profile_restart_pending.py"
+      - "tests/test_p163_profile_edit_apply_restart_ui.py"
+      - ".github/workflows/batman-p164-profile-edit-name-uniqueness.yml"
+  push:
+    branches: ["qa/p164-profile-edit-name-uniqueness"]
+permissions:
+  contents: read
+jobs:
+  profile-name-uniqueness:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat profile edit and compatibility regressions three times
+        shell: bash
+        run: |
+          set -e
+          APP_PATH="$(python -c 'import os; print(os.path.join(os.getcwd(), "app"))')"
+          PATH_SEPARATOR="$(python -c 'import os; print(os.pathsep)')"
+          export PYTHONPATH="${APP_PATH}${PATH_SEPARATOR}${PYTHONPATH:-}"
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p164_profile_edit_name_uniqueness
+            python -m unittest tests.test_p164_profile_edit_name_uniqueness_ui
+            python -m unittest tests.test_p071_custom_profiles
+            python -m unittest tests.test_p067_persona_ui
+            python -m unittest tests.test_p163_profile_restart_pending
+            python -m unittest tests.test_p163_profile_edit_apply_restart_ui
+          done

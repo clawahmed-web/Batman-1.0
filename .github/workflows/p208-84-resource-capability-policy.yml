@@ -1,0 +1,48 @@
+name: BATMAN P208.84 resource capability policy
+on:
+  push:
+    branches:
+      - qa/p208-84-resource-capability-policy
+  pull_request:
+    branches:
+      - qa/p208-83-parallel-assistant-conversations
+    paths:
+      - "app/core/resource_capabilities.py"
+      - "tests/test_p208_84_resource_capabilities.py"
+      - "tests/test_p030_permissions.py"
+      - "tests/test_p031_agent_hub.py"
+      - "tests/test_p178_permission_accessibility.py"
+      - "tests/test_p197_permission_revoke_feedback.py"
+      - ".github/workflows/p208-84-resource-capability-policy.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  resource-capability-policy:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run P208.84 resource capability policy tests
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s ../tests -p 'test_p208_84_resource_capabilities.py' -v
+      - name: Run existing assistant data-sharing permission regressions
+        working-directory: app
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest discover -s ../tests -p 'test_p030_permissions.py' -v
+          python -m unittest discover -s ../tests -p 'test_p031_agent_hub.py' -v
+          python -m unittest discover -s ../tests -p 'test_p178_permission_accessibility.py' -v
+          python -m unittest discover -s ../tests -p 'test_p197_permission_revoke_feedback.py' -v

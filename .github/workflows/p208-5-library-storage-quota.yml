@@ -1,0 +1,94 @@
+name: BATMAN P208.5 library storage quota
+
+on:
+  push:
+    branches:
+      - qa/p208-5-library-storage-quota
+    paths:
+      - "app/core/storage_quota.py"
+      - "app/core/storage_settings.py"
+      - "app/core/storage_migration.py"
+      - "app/core/conversation_archive.py"
+      - "app/core/assistant_session_store.py"
+      - "app/core/assistant_sessions.py"
+      - "app/gui/storage_settings_dialog.py"
+      - "app/gui/conversation_archive_dialog.py"
+      - "app/gui/storage_review_dialog.py"
+      - "app/gui/assistant_conversations.py"
+      - "app/gui/window.py"
+      - "tests/test_p208_5_storage_quota.py"
+      - "tests/test_p208_5_storage_migration.py"
+      - "tests/test_p208_5_conversation_archive.py"
+      - "tests/test_assistant_session_store.py"
+      - "tests/test_assistant_sessions.py"
+      - "tests/test_p208_2_automatic_persistence.py"
+      - "tests/test_p208_3_session_backup_recovery.py"
+      - "tests/test_p206_session_capacity.py"
+      - "PATCHES.md"
+      - "NEXT_PATCH.md"
+      - "PROJECT_STATUS.md"
+      - "HANDOFF.md"
+      - ".github/workflows/p208-5-library-storage-quota.yml"
+  pull_request:
+    branches:
+      - qa/p208-4-transactional-profile-delete-v2
+    paths:
+      - "app/core/storage_quota.py"
+      - "app/gui/storage_review_dialog.py"
+      - "app/core/storage_settings.py"
+      - "app/core/storage_migration.py"
+      - "app/core/conversation_archive.py"
+      - "app/core/assistant_session_store.py"
+      - "app/core/assistant_sessions.py"
+      - "app/gui/storage_settings_dialog.py"
+      - "app/gui/conversation_archive_dialog.py"
+      - "app/gui/assistant_conversations.py"
+      - "app/gui/window.py"
+      - "tests/test_p208_5_storage_quota.py"
+      - "tests/test_p208_5_storage_migration.py"
+      - "tests/test_p208_5_conversation_archive.py"
+      - "tests/test_assistant_session_store.py"
+      - "tests/test_assistant_sessions.py"
+      - "tests/test_p208_2_automatic_persistence.py"
+      - "tests/test_p208_3_session_backup_recovery.py"
+      - "tests/test_p206_session_capacity.py"
+      - "PATCHES.md"
+      - "NEXT_PATCH.md"
+      - "PROJECT_STATUS.md"
+      - "HANDOFF.md"
+      - ".github/workflows/p208-5-library-storage-quota.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  quota:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests
+      - name: Run persistence, quota, archive and capacity regression tests three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            for test_file in \
+              test_assistant_sessions.py \
+              test_assistant_session_store.py \
+              test_p208_2_automatic_persistence.py \
+              test_p208_3_session_backup_recovery.py \
+              test_p208_5_storage_quota.py \
+              test_p208_5_storage_migration.py \
+              test_p208_5_conversation_archive.py \
+              test_p206_session_capacity.py; do
+              PYTHONPATH=app python -m unittest discover -s tests -p "$test_file"
+            done
+          done

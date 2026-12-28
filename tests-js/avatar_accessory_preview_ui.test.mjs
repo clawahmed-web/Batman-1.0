@@ -45,7 +45,7 @@ test("preview reports conservative accessory fit diagnostics without blocking at
 
 test("preview captures avatar bounds before parenting the accessory", () => {
   const baseline = preview.indexOf("const avatarBoxBeforeAttach = new THREE.Box3().setFromObject(vrm.scene)");
-  const attach = preview.indexOf("const handle = attachBatmanAccessory");
+  const attach = preview.indexOf("handle = attachBatmanAccessory");
   const fit = preview.indexOf("avatarSize:avatarBoxBeforeAttach.getSize");
   assert.ok(baseline >= 0 && baseline < attach && fit > attach);
 });

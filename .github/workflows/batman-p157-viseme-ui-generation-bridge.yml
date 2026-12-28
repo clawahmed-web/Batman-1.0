@@ -1,0 +1,39 @@
+name: BATMAN P157 viseme UI generation bridge
+on:
+  pull_request:
+    paths:
+      - "app/ui.py"
+      - "app/gui/hud.py"
+      - "app/main.py"
+      - "tests/test_p157_viseme_ui_generation_bridge.py"
+      - ".github/workflows/batman-p157-viseme-ui-generation-bridge.yml"
+  push:
+    branches: ["qa/p157-viseme-ui-generation-bridge"]
+permissions:
+  contents: read
+jobs:
+  viseme-ui-bridge:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat viseme bridge and interruption regressions three times
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p157_viseme_ui_generation_bridge
+            python -m unittest tests.test_p133_viseme_interrupt_epoch
+            python -m unittest tests.test_p127_viseme_interruption_reset
+            python -m unittest tests.test_arabic_visemes
+          done

@@ -205,7 +205,11 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
         self.assertIn("window.setBatmanSpeaking", page)
-        self.assertIn('vrm.expressionManager.setValue("aa", mouth)', page)
+        self.assertIn('import { createBatmanExpressionController } from "./avatar_expression.js";', page)
+        self.assertIn("createBatmanExpressionController(nextVrm.expressionManager, expressionMap)", page)
+        self.assertIn("window.setBatmanVisemeFrame", page)
+        self.assertIn("expressionController.setVisemeFrame(frame)", page)
+        self.assertIn("expressionController?.update(delta, activeExpression, 0, blink, activeVisemeFrame)", page)
 
 
     def test_vrm_preview_has_a_camera_reset_hook(self):
@@ -254,11 +258,136 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
             widget.close()
         app.processEvents()
 
-    def test_vrm_preview_has_idle_blink_and_breathing_animation(self):
+    def test_full_body_hud_state_updates_smart_motion_controller(self):
+        try:
+            from unittest.mock import patch
+            from PyQt6.QtWidgets import QApplication, QWidget
+            from gui import avatar_creator
+        except ImportError:
+            self.skipTest("PyQt6 is not installed in this test environment")
+
+        app = QApplication.instance() or QApplication([])
+
+        class FakeSignal:
+            def connect(self, callback):
+                self.callback = callback
+
+        class FakePage:
+            def __init__(self):
+                self.scripts = []
+            def runJavaScript(self, script):
+                self.scripts.append(script)
+
+        class FakeWebView(QWidget):
+            def __init__(self, parent=None):
+                super().__init__(parent)
+                self.loadFinished = FakeSignal()
+                self._page = FakePage()
+            def setUrl(self, url):
+                self.loaded_url = url
+            def page(self):
+                return self._page
+
+        self.assertEqual(avatar_creator.normalize_avatar_motion_state("PROCESSING"), "THINKING")
+        self.assertEqual(avatar_creator.normalize_avatar_motion_state("MUTED"), "STANDBY")
+        self.assertEqual(avatar_creator.normalize_avatar_motion_state("invalid"), "IDLE")
+
+        with patch.object(avatar_creator, "QWebEngineView", FakeWebView):
+            widget = avatar_creator.AvatarHudWidget(
+                "http://127.0.0.1:43210/preview/?profile=jarvis", "jarvis"
+            )
+            widget.set_state("LISTENING")
+            self.assertIn('setBatmanState("LISTENING")', widget.browser.page().scripts[-1])
+            widget.set_state("THINKING")
+            self.assertIn('setBatmanState("THINKING")', widget.browser.page().scripts[-1])
+            widget.set_state("PROCESSING")
+            self.assertIn('setBatmanState("THINKING")', widget.browser.page().scripts[-1])
+            widget.set_state("SPEAKING")
+            self.assertTrue(widget._speaking)
+            widget.set_state("LISTENING")
+            self.assertFalse(widget._speaking)
+            widget.set_speaking(True)
+            self.assertEqual(widget._state, "SPEAKING")
+            widget.set_speaking(False)
+            self.assertEqual(widget._state, "LISTENING")
+            self.assertFalse(widget._speaking)
+            widget.set_state("invalid")
+            self.assertIn('setBatmanState("IDLE")', widget.browser.page().scripts[-1])
+            widget.set_state("MUTED")
+            self.assertIn('setBatmanState("STANDBY")', widget.browser.page().scripts[-1])
+            self.assertFalse(widget._speaking)
+            window_source = (Path(__file__).resolve().parents[1] / "app" / "gui" / "window.py").read_text(encoding="utf-8")
+            self.assertIn("self._avatar_hud_widget.set_state(state)", window_source)
+            widget.close()
+        app.processEvents()
+
+    def test_avatar_hud_restores_previous_state_after_speech_and_normalizes_aliases(self):
+        try:
+            from unittest.mock import patch
+            from PyQt6.QtWidgets import QApplication, QWidget
+            from gui import avatar_creator
+        except ImportError:
+            self.skipTest("PyQt6 is not installed in this test environment")
+
+        app = QApplication.instance() or QApplication([])
+
+        class FakeSignal:
+            def connect(self, callback):
+                self.callback = callback
+
+        class FakePage:
+            def __init__(self):
+                self.scripts = []
+            def runJavaScript(self, script):
+                self.scripts.append(script)
+
+        class FakeWebView(QWidget):
+            def __init__(self, parent=None):
+                super().__init__(parent)
+                self.loadFinished = FakeSignal()
+                self._page = FakePage()
+            def setUrl(self, url):
+                self.loaded_url = url
+            def page(self):
+                return self._page
+
+        with patch.object(avatar_creator, "QWebEngineView", FakeWebView):
+            widget = avatar_creator.AvatarHudWidget(
+                "http://127.0.0.1:43210/preview/?profile=jarvis", "jarvis"
+            )
+            widget.set_state("LISTENING")
+            widget.set_speaking(True)
+            self.assertEqual(widget._state, "SPEAKING")
+            widget.set_speaking(False)
+            self.assertEqual(widget._state, "LISTENING")
+            widget.set_state("THINKING")
+            widget.set_speaking(True)
+            widget.set_speaking(False)
+            self.assertEqual(widget._state, "THINKING")
+            widget.set_state("MUTED")
+            self.assertEqual(widget._state, "STANDBY")
+            widget.set_state("PROCESSING")
+            self.assertEqual(widget._state, "THINKING")
+            widget.close()
+        app.processEvents()
+
+    def test_vrm_preview_uses_additive_full_body_motion_without_static_bone_overrides(self):
         root = Path(__file__).resolve().parents[1]
         page = (root / "app" / "dashboard" / "static" / "avatar_preview.html").read_text(encoding="utf-8")
-        self.assertIn('setValue("blink", blink)', page)
-        self.assertIn('chest.rotation.x', page)
+        motion = (root / "app" / "dashboard" / "static" / "avatar_motion.js").read_text(encoding="utf-8")
+        self.assertIn('createBatmanMotionController(THREE, nextVrm, profile, {', page)
+        self.assertIn('allowedBones: allowedMotionBones', page)
+        self.assertIn('candidateMotionController.setState(motionState)', page)
+        self.assertIn('candidateMotionController.setSpeaking(speaking)', page)
+        self.assertIn('motionController?.beforeVrmUpdate()', page)
+        self.assertIn('motionController?.update(delta)', page)
+        self.assertIn('window.setBatmanState', page)
+        self.assertIn('normalizeBatmanMotionState', page)
+        self.assertIn('resumeMotionState', page)
+        self.assertIn('leftUpperArm', motion)
+        self.assertIn('rightUpperLeg', motion)
+        self.assertNotIn('head.rotation.y =', page)
+        self.assertNotIn('chest.rotation.x =', page)
         self.assertIn('clock.elapsedTime % 4.6', page)
 
     def test_avatar_hud_widget_applies_profile_expression(self):

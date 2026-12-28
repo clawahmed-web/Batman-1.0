@@ -65,6 +65,25 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & ./.build/Scripts/python.exe -m pip freeze --all | Set-Content -Encoding utf8 dist/dependencies.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Bundle the pinned Avatar Studio pack into the package
+        shell: pwsh
+        run: |
+          $src = 'app/core/avatar_creator_installer.py'
+          $sha = (Select-String -Path $src -Pattern 'PACK_SHA256 = "([0-9a-f]{64})"').Matches[0].Groups[1].Value
+          $up = (Select-String -Path $src -Pattern 'UPSTREAM_SHA = "([0-9a-f]{40})"').Matches[0].Groups[1].Value
+          $ver = (Select-String -Path $src -Pattern 'PACK_VERSION = "([^"]+)"').Matches[0].Groups[1].Value
+          if (-not $sha -or -not $up -or -not $ver) { throw 'Could not read the pinned avatar pack constants' }
+          $url = "https://github.com/clawahmed-web/Batman-1.0/releases/download/$ver/avatar-creator-pack.zip"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Invoke-WebRequest -Uri $url -OutFile dist/avatar-creator-pack.zip
+          $actual = (Get-FileHash dist/avatar-creator-pack.zip -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $sha) { throw "Avatar pack SHA-256 mismatch: got $actual expected $sha" }
+          Expand-Archive -Path dist/avatar-creator-pack.zip -DestinationPath dist/avatar_creator -Force
+          if (-not (Test-Path 'dist/avatar_creator/web/editor/index.html')) { throw 'Avatar pack has no editor entrypoint' }
+          if (-not (Test-Path 'dist/avatar_creator/LICENSE')) { throw 'Avatar pack has no LICENSE' }
+          $marker = [ordered]@{ pack_version = $ver; upstream_sha = $up; archive_sha256 = $actual; bundled = $true }
+          Set-Content -Path dist/avatar_creator/install.json -Value ($marker | ConvertTo-Json -Compress) -Encoding utf8NoBOM
+          Write-Host "Bundled avatar pack $ver ($actual)"
       - name: Bundle isolated CPython, runtime assets, licenses and checksums
         shell: pwsh
         run: |

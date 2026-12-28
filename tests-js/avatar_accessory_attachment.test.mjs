@@ -22,9 +22,10 @@ test("rejects unknown anchors and out-of-range transforms", () => {
   assert.throws(() => validateBatmanAccessoryDescriptor({...descriptor, scale:{x:99,y:1,z:1}}, "jarvis", hash), /range/);
 });
 test("attaches rigid cloned meshes and detaches idempotently", () => {
-  const disposed = { geometry:0, material:0 };
+  const disposed = { geometry:0, material:0, texture:0 };
+  const texture = { isTexture:true, clone(){return {isTexture:true, needsUpdate:false, dispose(){disposed.texture++;}}} };
   const geometry = { clone(){return {dispose(){disposed.geometry++;}}} };
-  const material = { clone(){return {dispose(){disposed.material++;}}} };
+  const material = { map:texture, clone(){return { map:this.map, dispose(){disposed.material++;} };} };
   const sourceNode = { isMesh:true, geometry, material, children:[], traverse(fn){fn(this);}, clone(){
     return { isMesh:false, userData:{}, position:{set(){}}, rotation:{set(){}}, scale:{set(){}},
       parent:null, children:[], traverse(fn){fn(this); fn(this.children[0]);},
@@ -38,7 +39,37 @@ test("attaches rigid cloned meshes and detaches idempotently", () => {
   assert.equal(result.detach(), false);
   assert.equal(disposed.geometry, 1);
   assert.equal(disposed.material, 1);
+  assert.equal(disposed.texture, 1);
+  assert.notEqual(result.object.children[0].material.map, texture);
 });
+
+test("clones accessory textures so source GLTF resources can be disposed safely", () => {
+  let textureDisposals = 0;
+  const sourceTexture = {
+    isTexture:true,
+    clone(){ return {isTexture:true, needsUpdate:false, dispose(){textureDisposals++;}}; }
+  };
+  const sourceMaterial = {
+    map:sourceTexture,
+    clone(){ return {map:this.map, dispose(){}}; }
+  };
+  const geometry = {clone(){return {dispose(){}}}};
+  const mesh = {isMesh:true, geometry, material:sourceMaterial, children:[], traverse(fn){fn(this);}};
+  const root = {userData:{}, position:{set(){}}, rotation:{set(){}}, scale:{set(){}},
+    parent:null, children:[mesh], traverse(fn){fn(this); fn(mesh);},
+    clone(){ return {userData:{}, position:{set(){}}, rotation:{set(){}}, scale:{set(){}},
+      parent:null, children:[{isMesh:true, geometry, material:sourceMaterial}],
+      traverse(fn){fn(this); fn(this.children[0]);}}; }};
+  const anchor = {add(node){node.parent=this;}, remove(node){node.parent=null;}};
+  const vrm = {scene:{}, humanoid:{getNormalizedBoneNode(){return anchor;}}};
+  const result = attachBatmanAccessory({vrm, accessoryGltf:{scene:root}, descriptor, catalogRecord, profileId:"jarvis", modelSha256:hash});
+  const attachedTexture = result.object.children[0].material.map;
+  assert.notEqual(attachedTexture, sourceTexture);
+  assert.equal(attachedTexture.needsUpdate, true);
+  result.detach();
+  assert.equal(textureDisposals, 1);
+});
+
 test("rejects skinned meshes rather than guessing a rig remap", () => {
   const bad = {scene:{traverse(fn){fn({isSkinnedMesh:true});}}};
   const anchor = {add(){}};

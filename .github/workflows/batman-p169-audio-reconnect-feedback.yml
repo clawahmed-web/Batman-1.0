@@ -1,0 +1,47 @@
+name: BATMAN P169 audio reconnect feedback
+on:
+  pull_request:
+    paths:
+      - "app/gui/window.py"
+      - "tests/test_p169_audio_reconnect_feedback.py"
+      - "tests/test_p168_customize_save_outcome_summary.py"
+      - "tests/test_p167_customize_partial_save_recovery.py"
+      - "tests/test_p166_customize_validation_recovery.py"
+      - "tests/test_p139_audio_runtime_health.py"
+      - "tests/test_p138_audio_routing_dashboard.py"
+      - ".github/workflows/batman-p169-audio-reconnect-feedback.yml"
+  push:
+    branches: ["qa/p169-audio-reconnect-feedback"]
+permissions:
+  contents: read
+jobs:
+  audio-reconnect-feedback:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile Python sources
+        run: python -m compileall -q app tests
+      - name: Repeat reconnect and audio regressions
+        shell: bash
+        run: |
+          set -e
+          APP_PATH="$(python -c 'import os; print(os.path.join(os.getcwd(), "app"))')"
+          PATH_SEPARATOR="$(python -c 'import os; print(os.pathsep)')"
+          export PYTHONPATH="${APP_PATH}${PATH_SEPARATOR}${PYTHONPATH:-}"
+          for attempt in 1 2 3; do
+            python -m unittest tests.test_p169_audio_reconnect_feedback
+            python -m unittest tests.test_p168_customize_save_outcome_summary
+            python -m unittest tests.test_p167_customize_partial_save_recovery
+            python -m unittest tests.test_p166_customize_validation_recovery
+            python -m unittest tests.test_p139_audio_runtime_health
+            python -m unittest tests.test_p138_audio_routing_dashboard
+          done

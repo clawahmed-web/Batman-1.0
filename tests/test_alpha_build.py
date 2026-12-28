@@ -37,6 +37,19 @@ class AlphaBuildTests(unittest.TestCase):
             self.assertIn('app/core/runtime_identity.py', z.namelist())
             self.assertIn('app/core/profile_voice_store.py', z.namelist())
             self.assertIn('app/core/avatar_profiles.py', z.namelist())
+            # These modules are imported directly by app/main.py at startup.
+            required_runtime = {
+                'app/core/playback_output.py',
+                'app/core/audio_health.py',
+                'app/core/audio_liveness.py',
+                'app/core/failure_classifier.py',
+                'app/core/reconnect_backoff.py',
+                'app/core/reconnect_requests.py',
+                'app/core/runtime_shutdown.py',
+                'app/core/supervisor_errors.py',
+            }
+            self.assertTrue(required_runtime <= set(z.namelist()))
+            self.assertTrue(required_runtime <= set(EXTRA))
             for extension in EXTRA:
                 self.assertIn(extension, z.namelist(), extension)
             self.assertIn(b'..\\.venv', z.read('Launch-BATMAN.cmd'))

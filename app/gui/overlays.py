@@ -4,6 +4,7 @@ Split out of ui.py in Mark LVII; behaviour unchanged."""
 from __future__ import annotations
 
 import json
+import html
 import math
 import os
 import platform
@@ -27,7 +28,7 @@ from PyQt6.QtGui import (
     QPen, QPixmap, QRadialGradient, QShortcut,
 )
 from PyQt6.QtWidgets import (
-    QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
+    QApplication, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QInputDialog,
     QListWidget, QListWidgetItem, QMessageBox, QMainWindow, QPushButton, QScrollArea, QSizePolicy, QSplitter,
     QGraphicsScene, QGraphicsView, QGraphicsPixmapItem,
     QStackedWidget, QTextEdit, QVBoxLayout, QWidget, QProgressBar, QSlider,
@@ -48,6 +49,10 @@ class SetupOverlay(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setAccessibleName("BATMAN first-run setup")
+        self.setAccessibleDescription(
+            "Initial setup for BATMAN. Choose an operating system and either configure a Gemini API key or continue with a local model."
+        )
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setStyleSheet(f"""
             SetupOverlay {{
@@ -75,17 +80,27 @@ class SetupOverlay(QWidget):
             w.setStyleSheet(f"color: {color}; background: transparent;")
             return w
 
-        layout.addWidget(_lbl("◈  INITIALISATION REQUIRED", 13, True))
-        layout.addWidget(_lbl("Configure J.A.R.V.I.S. before first boot.", 9, color=C.PRI_DIM))
+        title = _lbl("◈  INITIALISATION REQUIRED", 13, True)
+        title.setAccessibleName("First-run setup heading")
+        layout.addWidget(title)
+        subtitle = _lbl("Configure BATMAN before first boot.", 9, color=C.PRI_DIM)
+        subtitle.setAccessibleName("First-run setup instructions")
+        layout.addWidget(subtitle)
         layout.addSpacing(6)
 
         sep = QFrame(); sep.setFrameShape(QFrame.Shape.HLine)
         sep.setStyleSheet(f"color: {C.BORDER};"); layout.addWidget(sep)
         layout.addSpacing(4)
 
-        layout.addWidget(_lbl("GEMINI API KEY", 8, color=C.TEXT_DIM,
-                               align=Qt.AlignmentFlag.AlignLeft))
+        key_label = _lbl("GEMINI API KEY", 8, color=C.TEXT_DIM,
+                         align=Qt.AlignmentFlag.AlignLeft)
+        key_label.setAccessibleName("Gemini API key field label")
+        layout.addWidget(key_label)
         self._key_input = QLineEdit()
+        self._key_input.setAccessibleName("Gemini API key")
+        self._key_input.setAccessibleDescription(
+            "Optional cloud-provider credential. The value is hidden while typing. Leave this empty to use the local-model option."
+        )
         self._key_input.setEchoMode(QLineEdit.EchoMode.Password)
         self._key_input.setPlaceholderText("AIza…")
         self._key_input.setFont(hud_font(10))
@@ -104,16 +119,29 @@ class SetupOverlay(QWidget):
         sep2.setStyleSheet(f"color: {C.BORDER};"); layout.addWidget(sep2)
         layout.addSpacing(4)
 
-        layout.addWidget(_lbl("OPERATING SYSTEM", 8, color=C.TEXT_DIM,
-                               align=Qt.AlignmentFlag.AlignLeft))
+        os_label = _lbl("OPERATING SYSTEM", 8, color=C.TEXT_DIM,
+                        align=Qt.AlignmentFlag.AlignLeft)
+        os_label.setAccessibleName("Operating system selection heading")
+        layout.addWidget(os_label)
         det_name = {"windows": "Windows", "mac": "macOS", "linux": "Linux"}[detected]
-        layout.addWidget(_lbl(f"Auto-detected: {det_name}", 8, color=C.ACC2,
-                               align=Qt.AlignmentFlag.AlignLeft))
+        detected_label = _lbl(f"Auto-detected: {det_name}", 8, color=C.ACC2,
+                               align=Qt.AlignmentFlag.AlignLeft)
+        detected_label.setAccessibleName("Detected operating system")
+        detected_label.setAccessibleDescription(
+            "Operating system detected automatically. You can choose a different option below."
+        )
+        layout.addWidget(detected_label)
+        self._detected_label = detected_label
 
         os_row = QHBoxLayout(); os_row.setSpacing(6)
         self._os_btns: dict[str, QPushButton] = {}
         for key, label in [("windows","⊞  Windows"),("mac","  macOS"),("linux","🐧  Linux")]:
             btn = QPushButton(label)
+            btn.setAccessibleName(f"Select {label.strip(' ⊞🐧')}")
+            btn.setAccessibleDescription(
+                f"Choose {label.strip(' ⊞🐧')} as the operating system for this BATMAN installation."
+            )
+            btn.setCheckable(True)
             btn.setFont(hud_font(9, QFont.Weight.Bold))
             btn.setFixedHeight(32)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -124,7 +152,19 @@ class SetupOverlay(QWidget):
         self._sel(detected)
         layout.addSpacing(12)
 
+        self._status_label = _lbl(
+            "", 8, color=C.RED, align=Qt.AlignmentFlag.AlignLeft
+        )
+        self._status_label.setAccessibleName("First-run setup validation status")
+        self._status_label.setAccessibleDescription("No setup validation message.")
+        self._status_label.setWordWrap(True)
+        layout.addWidget(self._status_label)
+
         init_btn = QPushButton("▸  INITIALISE SYSTEMS")
+        init_btn.setAccessibleName("Initialize BATMAN")
+        init_btn.setAccessibleDescription(
+            "Save the Gemini API key and operating system selection, then complete first-run setup."
+        )
         init_btn.setFont(hud_font(10, QFont.Weight.Bold))
         init_btn.setFixedHeight(36)
         init_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -143,6 +183,10 @@ class SetupOverlay(QWidget):
         # Gemini is not required. Somebody running a model on their own machine,
         # or out of free quota, has to be able to start without a key.
         local_btn = QPushButton("NO KEY — USE A LOCAL MODEL")
+        local_btn.setAccessibleName("Continue without API key using a local model")
+        local_btn.setAccessibleDescription(
+            "Skip cloud credentials and complete setup with a locally hosted model."
+        )
         local_btn.setFont(hud_font(9, QFont.Weight.Bold))
         local_btn.setFixedHeight(30)
         local_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -160,6 +204,10 @@ class SetupOverlay(QWidget):
         self._sel_os = key
         pal = {"windows":(C.PRI,"#001a22"),"mac":(C.ACC2,"#1a1400"),"linux":(C.GREEN,"#001a0d")}
         for k, btn in self._os_btns.items():
+            btn.setChecked(k == key)
+            btn.setAccessibleDescription(
+                f"{'Selected' if k == key else 'Not selected'}. Choose {k} as the operating system for this BATMAN installation."
+            )
             if k == key:
                 fg, bg = pal[k]
                 btn.setStyleSheet(f"""
@@ -177,6 +225,11 @@ class SetupOverlay(QWidget):
                     QPushButton:hover {{ color: {C.TEXT}; border: 1px solid {C.BORDER_B}; }}
                 """)
 
+    def _set_setup_status(self, text: str, description: str | None = None) -> None:
+        """Keep first-run validation feedback visible and accessible."""
+        self._status_label.setText(text)
+        self._status_label.setAccessibleDescription(description or text or "No setup validation message.")
+
     def _submit(self):
         key = self._key_input.text().strip()
         if not key:
@@ -184,7 +237,13 @@ class SetupOverlay(QWidget):
                 self._key_input.styleSheet() +
                 f" QLineEdit {{ border: 1px solid {C.RED}; }}"
             )
+            self._set_setup_status(
+                "API KEY REQUIRED TO INITIALISE",
+                "The Gemini API key is empty. Enter a key or choose the separate local-model option to continue without cloud credentials.",
+            )
+            self._key_input.setFocus()
             return
+        self._set_setup_status("", "API key supplied. First-run setup is being submitted.")
         self.done.emit(key, self._sel_os)
 
 
@@ -204,6 +263,11 @@ class HueWheel(QWidget):
         super().__init__(parent)
         self.setFixedSize(148, 148)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setAccessibleName("UI hue color wheel")
+        self.setAccessibleDescription(
+            "Choose the interface hue. Use Left/Right or Up/Down to adjust; hold Shift for larger steps; press Enter or Space to preview the selected color."
+        )
         self._hue  = 0.53
         self._drag = False
         self.set_color(initial_hex)
@@ -217,6 +281,35 @@ class HueWheel(QWidget):
         if c.isValid() and c.hsvHueF() >= 0:
             self._hue = c.hsvHueF()
             self.update()
+            self._sync_accessible_description()
+
+    def _sync_accessible_description(self):
+        self.setAccessibleDescription(
+            f"Current color {self.color()}. Use Left/Right or Up/Down to adjust hue; hold Shift for larger steps; press Enter or Space to commit the color."
+        )
+
+    def keyPressEvent(self, event):
+        key = event.key()
+        step = 10.0 / 360.0 if event.modifiers() & Qt.KeyboardModifier.ShiftModifier else 1.0 / 360.0
+        if key in (Qt.Key.Key_Left, Qt.Key.Key_Down):
+            self._hue = (self._hue - step) % 1.0
+        elif key in (Qt.Key.Key_Right, Qt.Key.Key_Up):
+            self._hue = (self._hue + step) % 1.0
+        elif key == Qt.Key.Key_Home:
+            self._hue = 0.0
+        elif key == Qt.Key.Key_End:
+            self._hue = 359.0 / 360.0
+        elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.hue_committed.emit(self.color())
+            event.accept()
+            return
+        else:
+            super().keyPressEvent(event)
+            return
+        self.update()
+        self._sync_accessible_description()
+        self.hue_picked.emit(self.color())
+        event.accept()
 
     # ── geometry helpers ─────────────────────────────────────────────────────
     def _ring_rect(self) -> QRectF:
@@ -268,12 +361,14 @@ class HueWheel(QWidget):
         self._drag = True
         self._hue  = self._hue_from_pos(e.position())
         self.update()
+        self._sync_accessible_description()
         self.hue_picked.emit(self.color())
 
     def mouseMoveEvent(self, e):
         if self._drag:
             self._hue = self._hue_from_pos(e.position())
             self.update()
+            self._sync_accessible_description()
             self.hue_picked.emit(self.color())
 
     def mouseReleaseEvent(self, e):
@@ -291,6 +386,10 @@ class PersonaLibraryDialog(QDialog):
         self.setWindowTitle("BATMAN · PERSONA LIBRARY")
         self.setModal(True)
         self.setMinimumSize(680, 520)
+        self.setAccessibleName("Persona library")
+        self.setAccessibleDescription(
+            "Search, create, edit, import, detach and manage reusable assistant Personas without changing avatar, voice, identity or memory."
+        )
         self.setStyleSheet(f"QDialog {{ background: {C.BG}; color: {C.TEXT}; }}")
         self._persona_id = None
         self._source_preset_id = ""
@@ -301,6 +400,7 @@ class PersonaLibraryDialog(QDialog):
         root.setSpacing(8)
 
         title = QLabel("PERSONA LIBRARY  /  SAVED CHARACTERS")
+        title.setAccessibleName("Saved Persona library")
         title.setFont(hud_font(12, QFont.Weight.Bold))
         title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         root.addWidget(title)
@@ -314,6 +414,8 @@ class PersonaLibraryDialog(QDialog):
         root.addWidget(note)
 
         self.search_input = QLineEdit()
+        self.search_input.setAccessibleName("Search saved Personas")
+        self.search_input.setAccessibleDescription("Filter the saved Persona list by name.")
         self.search_input.setObjectName("searchSavedPersonas")
         self.search_input.setPlaceholderText("Search saved personas…")
         self.search_input.setStyleSheet(
@@ -324,12 +426,16 @@ class PersonaLibraryDialog(QDialog):
 
         preset_row = QHBoxLayout()
         self.preset_picker = QComboBox()
+        self.preset_picker.setAccessibleName("Choose built-in Persona preset")
+        self.preset_picker.setAccessibleDescription("Select a built-in Persona preset to copy into your editable library.")
         self.preset_picker.setObjectName("builtInPersonaPicker")
         self.preset_picker.addItem("IMPORT A BUILT-IN PRESET…", "")
         from core.persona_presets import list_persona_presets
         for preset in list_persona_presets():
             self.preset_picker.addItem(f"{preset.display_name} — {preset.summary}", preset.id)
         self.import_preset_button = QPushButton("COPY TO LIBRARY")
+        self.import_preset_button.setAccessibleName("Copy built-in Persona to library")
+        self.import_preset_button.setAccessibleDescription("Copy the selected built-in preset into the editor so it can be customized and saved.")
         self.import_preset_button.setObjectName("copyBuiltInPersona")
         self.import_preset_button.setFixedHeight(30)
         self.import_preset_button.setStyleSheet(
@@ -343,6 +449,8 @@ class PersonaLibraryDialog(QDialog):
 
         columns = QHBoxLayout()
         self.persona_list = QListWidget()
+        self.persona_list.setAccessibleName("Saved Personas")
+        self.persona_list.setAccessibleDescription("Select a saved Persona to view and edit its name, description and instructions.")
         self.persona_list.setObjectName("savedPersonaList")
         self.persona_list.setMinimumWidth(190)
         self.persona_list.setStyleSheet(
@@ -354,12 +462,18 @@ class PersonaLibraryDialog(QDialog):
 
         editor = QVBoxLayout()
         self.name_input = QLineEdit()
+        self.name_input.setAccessibleName("Persona name")
+        self.name_input.setAccessibleDescription("Enter the display name for this saved Persona.")
         self.name_input.setObjectName("savedPersonaName")
         self.name_input.setPlaceholderText("Persona name")
         self.description_input = QLineEdit()
+        self.description_input.setAccessibleName("Persona description")
+        self.description_input.setAccessibleDescription("Enter an optional short summary of this Persona.")
         self.description_input.setObjectName("savedPersonaDescription")
         self.description_input.setPlaceholderText("Short description (optional)")
         self.instructions_input = QTextEdit()
+        self.instructions_input.setAccessibleName("Persona behavior instructions")
+        self.instructions_input.setAccessibleDescription("Edit the behavior, tone and working-style instructions saved with this Persona.")
         self.instructions_input.setObjectName("savedPersonaInstructions")
         self.instructions_input.setPlaceholderText("Describe the persona's behavior, tone and working style…")
         self.instructions_input.setAcceptRichText(False)
@@ -375,6 +489,8 @@ class PersonaLibraryDialog(QDialog):
         root.addLayout(columns, 1)
 
         self.status_label = QLabel("Select a saved persona or create a new one.")
+        self.status_label.setAccessibleName("Persona library status")
+        self.status_label.setAccessibleDescription("Reports save, selection, link and delete outcomes for the Persona library.")
         self.status_label.setWordWrap(True)
         self.status_label.setFont(hud_font(8))
         self.status_label.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
@@ -382,17 +498,29 @@ class PersonaLibraryDialog(QDialog):
 
         actions = QHBoxLayout()
         self.new_button = QPushButton("NEW")
+        self.new_button.setAccessibleName("Create new Persona")
+        self.new_button.setAccessibleDescription("Clear the editor and start a new saved Persona.")
         self.new_button.setObjectName("newSavedPersona")
         self.save_button = QPushButton("SAVE")
+        self.save_button.setAccessibleName("Save Persona")
+        self.save_button.setAccessibleDescription("Save the current Persona name, description and behavior instructions.")
         self.save_button.setObjectName("saveSavedPersona")
         self.delete_button = QPushButton("DELETE")
+        self.delete_button.setAccessibleName("Delete saved Persona")
+        self.delete_button.setAccessibleDescription("Delete the selected library entry after confirmation; linked assistant instruction copies are preserved.")
         self.delete_button.setObjectName("deleteSavedPersona")
         self.detach_button = QPushButton("DETACH LINKS")
+        self.detach_button.setAccessibleName("Detach linked assistants")
+        self.detach_button.setAccessibleDescription("Detach assistants linked to this Persona while preserving their copied instructions.")
         self.detach_button.setObjectName("detachLinkedAssistants")
         self.detach_button.setEnabled(False)
         self.use_button = QPushButton("USE PERSONA")
+        self.use_button.setAccessibleName("Use selected Persona")
+        self.use_button.setAccessibleDescription("Return the selected saved Persona to the assistant profile editor.")
         self.use_button.setObjectName("useSavedPersona")
         self.close_button = QPushButton("CLOSE")
+        self.close_button.setAccessibleName("Close Persona library")
+        self.close_button.setAccessibleDescription("Close the saved Persona library.")
         for button in (self.new_button, self.save_button, self.delete_button,
                        self.detach_button, self.use_button, self.close_button):
             button.setFont(hud_font(8, QFont.Weight.Bold))
@@ -417,11 +545,35 @@ class PersonaLibraryDialog(QDialog):
         self.close_button.clicked.connect(self.reject)
         self._refresh_list()
 
+    def _set_status(self, text: str, description: str | None = None) -> None:
+        """Keep visible Persona Library outcomes and their spoken status synchronized."""
+        self.status_label.setText(text)
+        self.status_label.setAccessibleDescription(description or text)
+
     def _filter_personas(self, query):
         query = query.casefold().strip()
         for index in range(self.persona_list.count()):
             item = self.persona_list.item(index)
             item.setHidden(bool(query) and query not in item.text().casefold())
+        self._refresh_persona_filter_accessibility()
+
+    def _refresh_persona_filter_accessibility(self) -> None:
+        """Describe the live saved-Persona search result count to assistive technology."""
+        total = self.persona_list.count()
+        visible = sum(
+            1 for index in range(total)
+            if not self.persona_list.item(index).isHidden()
+        )
+        query = self.search_input.text().strip()
+        if query:
+            description = f"{visible} of {total} saved Personas match the search {query!r}."
+        elif total:
+            description = f"{total} saved Personas are available. Search filters the list by name."
+        else:
+            description = (
+                "No saved Personas are available. Create a new Persona or import a built-in preset."
+            )
+        self.persona_list.setAccessibleDescription(description)
 
     def _ask_unsaved_changes(self):
         box = QMessageBox(self)
@@ -480,7 +632,7 @@ class PersonaLibraryDialog(QDialog):
         self.name_input.setText(preset.display_name)
         self.description_input.setText(preset.summary)
         self.instructions_input.setPlainText(preset.persona)
-        self.status_label.setText(
+        self._set_status(
             f"BUILT-IN COPY · {preset.display_name} · Edit it, then SAVE to create your own copy."
         )
 
@@ -492,6 +644,17 @@ class PersonaLibraryDialog(QDialog):
         for persona in list_saved_personas():
             item = QListWidgetItem(persona.name)
             item.setData(Qt.ItemDataRole.UserRole, persona.id)
+            item.setData(Qt.ItemDataRole.AccessibleTextRole, persona.name)
+            source = (
+                f"built-in preset {persona.source_preset_id}"
+                if persona.source_preset_id else "custom or imported library entry"
+            )
+            summary = persona.description.strip() or "No short description is saved."
+            item.setData(
+                Qt.ItemDataRole.AccessibleDescriptionRole,
+                f"Saved Persona {persona.name}. {summary} Source: {source}. "
+                "Select to edit its behavior instructions. Persona data does not change the assistant avatar, voice, identity or memory.",
+            )
             self.persona_list.addItem(item)
             if persona.id == select_id:
                 selected = item
@@ -502,6 +665,7 @@ class PersonaLibraryDialog(QDialog):
             self.persona_list.setCurrentRow(0)
         else:
             self._new_persona()
+        self._refresh_persona_filter_accessibility()
 
     def _load_selected(self, current, _previous=None):
         if current is None:
@@ -519,7 +683,7 @@ class PersonaLibraryDialog(QDialog):
         self.description_input.setText(persona.description)
         self.instructions_input.setPlainText(persona.instructions)
         self._loaded_snapshot = self._current_snapshot()
-        self.status_label.setText(
+        self._set_status(
             f"SAVED · {persona.id}" +
             (f" · SOURCE: {persona.source_preset_id}" if persona.source_preset_id else "")
         )
@@ -536,12 +700,12 @@ class PersonaLibraryDialog(QDialog):
             linked = profiles_using_persona(self._persona_id)
         except (ValueError, OSError, RuntimeError) as exc:
             self.detach_button.setEnabled(False)
-            self.status_label.setText(f"PERSONA USAGE UNAVAILABLE · {exc}")
+            self._set_status(f"PERSONA USAGE UNAVAILABLE · {exc}")
             return
         self.detach_button.setEnabled(bool(linked))
         if linked:
             names = ", ".join(profile.display_name for profile in linked)
-            self.status_label.setText(
+            self._set_status(
                 f"SAVED · {self._persona_id} · LINKED ASSISTANTS: {names}"
             )
 
@@ -572,7 +736,7 @@ class PersonaLibraryDialog(QDialog):
             detached = unlink_profiles_using_persona(self._persona_id)
             self.detach_button.setEnabled(False)
             names = ", ".join(profile.display_name for profile in detached)
-            self.status_label.setText(
+            self._set_status(
                 f"DETACHED · {names} · COPIED INSTRUCTIONS PRESERVED"
             )
         except (ValueError, OSError, RuntimeError) as exc:
@@ -589,7 +753,7 @@ class PersonaLibraryDialog(QDialog):
         self.name_input.clear()
         self.description_input.clear()
         self.instructions_input.clear()
-        self.status_label.setText("NEW PERSONA · Save to add it to your library.")
+        self._set_status("NEW PERSONA · Save to add it to your library.")
 
     def _save_persona(self):
         from core.persona_library import save_persona
@@ -603,7 +767,7 @@ class PersonaLibraryDialog(QDialog):
             )
             self._loaded_snapshot = self._current_snapshot()
             self._refresh_list(saved.id)
-            self.status_label.setText(f"SAVED · {saved.name}")
+            self._set_status(f"SAVED · {saved.name}")
             return True
         except (ValueError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, "Persona not saved", str(exc))
@@ -644,7 +808,7 @@ class PersonaLibraryDialog(QDialog):
             delete_saved_persona(self._persona_id)
             self._persona_id = None
             self._refresh_list()
-            self.status_label.setText("PERSONA DELETED · Assistant and avatar data unchanged.")
+            self._set_status("PERSONA DELETED · Assistant and avatar data unchanged.")
         except (ValueError, OSError, RuntimeError) as exc:
             QMessageBox.warning(self, "Persona not deleted", str(exc))
 
@@ -672,6 +836,8 @@ class CreateProfileDialog(QDialog):
         self.setWindowTitle("BATMAN · CREATE ASSISTANT")
         self.setModal(True)
         self.setFixedWidth(440)
+        self.setAccessibleName("Create assistant profile")
+        self.setAccessibleDescription("Create a separate assistant profile with its own stable ID, display name and editable Persona instructions.")
         self.setStyleSheet(f"QDialog {{ background: {C.BG}; color: {C.TEXT}; }}")
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 18, 18, 18)
@@ -701,7 +867,7 @@ class CreateProfileDialog(QDialog):
         note = label(
             "Create a separate identity, persona and memory. The new assistant "
             "appears in the selector and task panel after restart. Custom profiles "
-            "cannot be deleted in this version.",
+            "can be removed later from the assistant selector after reviewing their stored data.",
             8, color=C.TEXT_DIM, align=Qt.AlignmentFlag.AlignLeft,
         )
         note.setWordWrap(True)
@@ -710,6 +876,8 @@ class CreateProfileDialog(QDialog):
         root.addWidget(label("STABLE PROFILE ID", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self.id_input = QLineEdit()
+        self.id_input.setAccessibleName("Stable assistant profile ID")
+        self.id_input.setAccessibleDescription("Enter a unique stable ID using the supported profile ID format.")
         self.id_input.setObjectName("customProfileId")
         self.id_input.setPlaceholderText("e.g. scout")
         self.id_input.setMaxLength(32)
@@ -719,6 +887,8 @@ class CreateProfileDialog(QDialog):
         root.addWidget(label("DISPLAY NAME", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self.name_input = QLineEdit()
+        self.name_input.setAccessibleName("Assistant display name")
+        self.name_input.setAccessibleDescription("Enter the display name shown for this assistant profile.")
         self.name_input.setObjectName("customProfileName")
         self.name_input.setPlaceholderText("e.g. SCOUT")
         self.name_input.setMaxLength(64)
@@ -729,6 +899,8 @@ class CreateProfileDialog(QDialog):
                             align=Qt.AlignmentFlag.AlignLeft))
         from core.persona_presets import list_persona_presets, get_persona_preset
         self.preset_input = QComboBox()
+        self.preset_input.setAccessibleName("Assistant Persona preset")
+        self.preset_input.setAccessibleDescription("Choose a built-in Persona preset or keep custom instructions.")
         self.preset_input.setObjectName("personaPreset")
         self.preset_input.addItem("Custom persona", "")
         for preset in list_persona_presets():
@@ -739,6 +911,8 @@ class CreateProfileDialog(QDialog):
         root.addWidget(label("PERSONA / CHARACTER (EDITABLE)", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self.persona_input = QTextEdit()
+        self.persona_input.setAccessibleName("Assistant Persona instructions")
+        self.persona_input.setAccessibleDescription("Describe how this assistant thinks, communicates and works. The text remains editable.")
         self.persona_input.setObjectName("customProfilePersona")
         self.persona_input.setPlaceholderText(
             "Describe how this assistant thinks, communicates and works…"
@@ -754,12 +928,18 @@ class CreateProfileDialog(QDialog):
         self.selected_persona_id = ""
         self.selected_persona_name = ""
         self.persona_source_label = QLabel("PERSONA SOURCE: CUSTOM TEXT")
+        self.persona_source_label.setAccessibleName("Assistant Persona source status")
+        self.persona_source_label.setAccessibleDescription("Shows whether the assistant instructions come from custom text, a built-in preset or the saved Persona library.")
         self.persona_source_label.setObjectName("personaSourceStatus")
         self.persona_source_label.setWordWrap(True)
         self.persona_source_label.setStyleSheet(
             f"color: {C.TEXT_DIM}; background: transparent;"
         )
         root.addWidget(self.persona_source_label)
+        self._set_persona_source_status(
+            "PERSONA SOURCE: CUSTOM TEXT",
+            "The assistant uses the editable custom Persona instructions currently entered in this dialog.",
+        )
         self.persona_input.textChanged.connect(self._mark_persona_custom)
 
         def apply_selected_preset(index):
@@ -768,14 +948,17 @@ class CreateProfileDialog(QDialog):
                 self.persona_input.setPlainText(get_persona_preset(preset_id).persona)
                 self.selected_persona_id = ""
                 self.selected_persona_name = ""
-                self.persona_source_label.setText(
-                    f"PERSONA SOURCE: BUILT-IN PRESET · {get_persona_preset(preset_id).display_name} "
-                    "(copied as editable instructions)"
+                preset_name = get_persona_preset(preset_id).display_name
+                self._set_persona_source_status(
+                    f"PERSONA SOURCE: BUILT-IN PRESET · {preset_name} (copied as editable instructions)",
+                    f"The current instructions were copied from built-in Persona preset {preset_name}. They remain editable custom text; the preset itself is not linked as a saved library reference.",
                 )
 
         self.preset_input.currentIndexChanged.connect(apply_selected_preset)
 
         self.library_button = QPushButton("OPEN SAVED PERSONA LIBRARY")
+        self.library_button.setAccessibleName("Open saved Persona library")
+        self.library_button.setAccessibleDescription("Choose a saved Persona and copy its instructions into this new assistant profile.")
         self.library_button.setObjectName("openPersonaLibrary")
         self.library_button.setFont(hud_font(8))
         self.library_button.setFixedHeight(28)
@@ -785,9 +968,13 @@ class CreateProfileDialog(QDialog):
 
         buttons = QHBoxLayout()
         cancel = QPushButton("CANCEL")
+        cancel.setAccessibleName("Cancel assistant profile creation")
+        cancel.setAccessibleDescription("Close this dialog without creating the assistant profile.")
         cancel.setObjectName("cancelCreateProfile")
         cancel.clicked.connect(self.reject)
         save = QPushButton("CREATE ASSISTANT")
+        save.setAccessibleName("Create assistant profile")
+        save.setAccessibleDescription("Create the assistant profile using the entered stable ID, display name and Persona instructions.")
         save.setObjectName("confirmCreateProfile")
         save.clicked.connect(self.accept)
         for button in (cancel, save):
@@ -799,10 +986,18 @@ class CreateProfileDialog(QDialog):
         buttons.addWidget(save)
         root.addLayout(buttons)
 
+    def _set_persona_source_status(self, text: str, description: str) -> None:
+        """Keep the visible Persona source and its spoken explanation in sync."""
+        self.persona_source_label.setText(text)
+        self.persona_source_label.setAccessibleDescription(description)
+
     def _mark_persona_custom(self):
         self.selected_persona_id = ""
         self.selected_persona_name = ""
-        self.persona_source_label.setText("PERSONA SOURCE: CUSTOM TEXT")
+        self._set_persona_source_status(
+            "PERSONA SOURCE: CUSTOM TEXT",
+            "The assistant uses editable custom Persona instructions. No built-in preset or saved library reference is currently selected.",
+        )
 
     def _open_persona_library(self):
         dialog = PersonaLibraryDialog(self)
@@ -812,9 +1007,9 @@ class CreateProfileDialog(QDialog):
             self.preset_input.setCurrentIndex(0)
             self.selected_persona_id = persona.id
             self.selected_persona_name = persona.name
-            self.persona_source_label.setText(
-                f"PERSONA SOURCE: SAVED LIBRARY · {persona.name} "
-                "(saved library reference is stored with this assistant profile)"
+            self._set_persona_source_status(
+                f"PERSONA SOURCE: SAVED LIBRARY · {persona.name} (saved reference)",
+                f"The instructions were copied from saved Persona {persona.name}. Its library reference ID {persona.id} is retained with this new assistant profile; the copied instructions remain editable.",
             )
 
     def persona_reference(self):
@@ -842,6 +1037,10 @@ class CustomizeOverlay(QWidget):
                  profile_id="", parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAccessibleName("Customize assistant")
+        self.setAccessibleDescription(
+            "Edit the active assistant name, user display name, Persona instructions, voice and interface color. Persona and avatar remain separate."
+        )
         self.setStyleSheet(f"""
             CustomizeOverlay {{
                 background: rgba(0, 6, 10, 245);
@@ -872,6 +1071,8 @@ class CustomizeOverlay(QWidget):
         lay.addWidget(_lbl("ASSISTANT NAME", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self._name_input = QLineEdit(assistant_name)
+        self._name_input.setAccessibleName("Assistant display name")
+        self._name_input.setAccessibleDescription("Set the display name shown for the active assistant profile.")
         self._name_input.setFont(hud_font(10))
         self._name_input.setFixedHeight(32)
         self._name_input.setStyleSheet(_fs)
@@ -881,6 +1082,8 @@ class CustomizeOverlay(QWidget):
         lay.addWidget(_lbl("YOUR NAME  (leave blank for default sir / efendim)", 8,
                             color=C.TEXT_DIM, align=Qt.AlignmentFlag.AlignLeft))
         self._user_input = QLineEdit(user_name)
+        self._user_input.setAccessibleName("User display name")
+        self._user_input.setAccessibleDescription("Optional name BATMAN uses when addressing you. Leave blank for the default form of address.")
         self._user_input.setPlaceholderText("e.g.  Tony   (leave blank for auto)")
         self._user_input.setFont(hud_font(10))
         self._user_input.setFixedHeight(32)
@@ -891,6 +1094,8 @@ class CustomizeOverlay(QWidget):
         lay.addWidget(_lbl("PERSONA / CHARACTER STYLE", 8, color=C.TEXT_DIM,
                             align=Qt.AlignmentFlag.AlignLeft))
         self._persona_input = QTextEdit(persona)
+        self._persona_input.setAccessibleName("Assistant Persona instructions")
+        self._persona_input.setAccessibleDescription("Edit the assistant behavior, tone and working style. Persona instructions do not change the avatar, voice, identity or memory.")
         self._persona_input.setPlaceholderText(
             "Describe the assistant's character, tone and working style…"
         )
@@ -907,6 +1112,8 @@ class CustomizeOverlay(QWidget):
         self.selected_persona_id = persona_ref or ""
         self.selected_persona_name = ""
         self._persona_source_label = QLabel("PERSONA SOURCE: CUSTOM TEXT")
+        self._persona_source_label.setAccessibleName("Persona source status")
+        self._persona_source_label.setAccessibleDescription("Shows whether the current instructions are custom text or linked to a saved Persona library entry.")
         self._persona_source_label.setWordWrap(True)
         self._persona_source_label.setStyleSheet(
             f"color: {C.TEXT_DIM}; background: transparent;"
@@ -914,6 +1121,8 @@ class CustomizeOverlay(QWidget):
         lay.addWidget(self._persona_source_label)
         self._persona_input.textChanged.connect(self._mark_persona_custom)
         self._persona_library_btn = QPushButton("OPEN PERSONA LIBRARY")
+        self._persona_library_btn.setAccessibleName("Open Persona library")
+        self._persona_library_btn.setAccessibleDescription("Choose a saved Persona and copy its instructions into the active assistant profile.")
         self._persona_library_btn.setObjectName("openPersonaLibrary")
         self._persona_library_btn.setFixedHeight(26)
         self._persona_library_btn.setFont(hud_font(8))
@@ -924,6 +1133,8 @@ class CustomizeOverlay(QWidget):
         )
         self._persona_library_btn.clicked.connect(self._open_persona_library)
         self._persona_unlink_btn = QPushButton("UNLINK")
+        self._persona_unlink_btn.setAccessibleName("Unlink saved Persona reference")
+        self._persona_unlink_btn.setAccessibleDescription("Detach the saved Persona reference while keeping the current instruction text as a safe editable copy.")
         self._persona_unlink_btn.setObjectName("unlinkPersonaReference")
         self._persona_unlink_btn.setFixedHeight(26)
         self._persona_unlink_btn.setFont(hud_font(8))
@@ -955,6 +1166,8 @@ class CustomizeOverlay(QWidget):
         voice_row = QHBoxLayout(); voice_row.setSpacing(4)
         for _v in AVAILABLE_VOICES:
             b = QPushButton(_v)
+            b.setAccessibleName(f"Choose assistant voice {_v}")
+            b.setAccessibleDescription(f"Set {_v} as the active assistant voice. Selecting a voice rebuilds the Live session when changes are applied.")
             b.setCheckable(True)
             b.setFixedHeight(28)
             b.setFont(hud_font(8, QFont.Weight.Bold))
@@ -1022,6 +1235,8 @@ class CustomizeOverlay(QWidget):
                                color=C.TEXT_DIM, align=Qt.AlignmentFlag.AlignLeft))
         clr_hdr.addStretch()
         df_btn = QPushButton("DEFAULT")
+        df_btn.setAccessibleName("Reset interface color to default")
+        df_btn.setAccessibleDescription("Restore the default interface accent color.")
         df_btn.setFixedSize(64, 20)
         df_btn.setFont(hud_font(7, QFont.Weight.Bold))
         df_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1039,6 +1254,7 @@ class CustomizeOverlay(QWidget):
         self._initial_color = (ui_color or DEFAULT_UI_COLOR).strip().lower()
         self._sel_color     = self._initial_color
         self.on_preview     = None   # callable(hex) — live preview; MainWindow wires it
+        self._save_error = False  # synchronous save callback may keep this editor open
 
         self._wheel = HueWheel(self._sel_color)
         wheel_row = QHBoxLayout()
@@ -1048,6 +1264,8 @@ class CustomizeOverlay(QWidget):
         self._wheel.hue_committed.connect(self._on_wheel_commit)
 
         self._hex_input = QLineEdit(self._sel_color)
+        self._hex_input.setAccessibleName("Interface accent color hexadecimal value")
+        self._hex_input.setAccessibleDescription("Enter a six-digit hexadecimal color such as #00d4ff. This field is the keyboard alternative to dragging the hue wheel.")
         self._hex_input.setPlaceholderText("#00d4ff   (custom hex colour)")
         self._hex_input.setFont(hud_font(10))
         self._hex_input.setFixedHeight(28)
@@ -1059,6 +1277,8 @@ class CustomizeOverlay(QWidget):
         btn_row = QHBoxLayout(); btn_row.setSpacing(8)
 
         save_btn = QPushButton("▸  APPLY CHANGES")
+        save_btn.setAccessibleName("Apply assistant customization")
+        save_btn.setAccessibleDescription("Save the assistant name, user display name, Persona instructions, voice and interface color.")
         save_btn.setFixedHeight(34)
         save_btn.setFont(hud_font(9, QFont.Weight.Bold))
         save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1073,6 +1293,8 @@ class CustomizeOverlay(QWidget):
         btn_row.addWidget(save_btn)
 
         cancel_btn = QPushButton("CANCEL")
+        cancel_btn.setAccessibleName("Cancel assistant customization")
+        cancel_btn.setAccessibleDescription("Discard unsaved customization and restore the previous live color preview.")
         cancel_btn.setFixedHeight(34)
         cancel_btn.setFont(hud_font(9))
         cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1261,6 +1483,10 @@ class CustomizeOverlay(QWidget):
         name = self._name_input.text().strip()
         user = self._user_input.text().strip()
         persona = self._persona_input.toPlainText().strip()
+        # The connected MainWindow slot runs synchronously. It marks this flag
+        # when validation/persistence fails, allowing the user to correct the
+        # same form instead of losing unsaved edits.
+        self._save_error = False
         if self._profile_id:
             try:
                 from core.profile_tts_voice_store import (
@@ -1278,7 +1504,8 @@ class CustomizeOverlay(QWidget):
             name, user, self._sel_color or DEFAULT_UI_COLOR, self._sel_voice,
             persona, self.selected_persona_id
         )
-        self.hide()
+        if not self._save_error:
+            self.hide()
 
 
 class PluginManagerOverlay(QWidget):
@@ -1296,6 +1523,12 @@ class PluginManagerOverlay(QWidget):
                 border-radius: 0px;
             }}
         """)
+        self.setAccessibleName("Plugin manager")
+        self.setAccessibleDescription(
+            "Review discovered plugins, identify built-in or unavailable entries, and enable or disable valid optional plugins."
+        )
+        self.setAccessibleName("Confirm sensitive action")
+        self.setAccessibleDescription(f"Confirm or cancel this action: {title}. {detail}".strip())
         self.setFixedWidth(self._OW)
 
         lay = QVBoxLayout(self)
@@ -1303,6 +1536,7 @@ class PluginManagerOverlay(QWidget):
         lay.setSpacing(6)
 
         hdr = QLabel("🧩  PLUGIN MANAGER")
+        hdr.setAccessibleName("Plugin manager")
         hdr.setFont(hud_font(12, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         lay.addWidget(hdr)
@@ -1327,6 +1561,8 @@ class PluginManagerOverlay(QWidget):
             rl.addLayout(self._build_row(p))
         rl.addStretch()
         sc = QScrollArea()
+        sc.setAccessibleName("Discovered plugins")
+        sc.setAccessibleDescription("Scroll through available plugins and their current availability or enabled state.")
         sc.setWidget(rows)
         sc.setWidgetResizable(True)
         sc.setFrameShape(QFrame.Shape.NoFrame)
@@ -1339,6 +1575,8 @@ class PluginManagerOverlay(QWidget):
 
         lay.addSpacing(4)
         close_btn = QPushButton("CLOSE")
+        close_btn.setAccessibleName("Close plugin manager")
+        close_btn.setAccessibleDescription("Close the plugin manager without changing plugin states.")
         close_btn.setFixedHeight(30)
         close_btn.setFont(hud_font(9))
         close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1362,6 +1600,8 @@ class PluginManagerOverlay(QWidget):
 
         label_text = p["name"] if p["valid"] else f"{p['name']}  (⚠ {p['file']})"
         lbl = QLabel(label_text)
+        lbl.setAccessibleName(f"Plugin: {p['name']}")
+        lbl.setAccessibleDescription(p.get("description", "") if p["valid"] else p.get("error", "Plugin is unavailable."))
         lbl.setFont(hud_font(8))
         lbl.setStyleSheet(f"color: {C.TEXT if p['valid'] else C.TEXT_DIM}; background: transparent;")
         lbl.setToolTip(p["description"] if p["valid"] else p["error"])
@@ -1373,6 +1613,8 @@ class PluginManagerOverlay(QWidget):
         btn.setFont(hud_font(7, QFont.Weight.Bold))
         if p.get("builtin"):
             btn.setText("BUILT IN")
+            btn.setAccessibleName(f"Built-in plugin {p['name']}")
+            btn.setAccessibleDescription("This plugin is built into BATMAN and cannot be disabled here.")
             btn.setEnabled(False)
             lbl.setText(p["name"])
             btn.setStyleSheet(f"""
@@ -1383,6 +1625,8 @@ class PluginManagerOverlay(QWidget):
             """)
         elif not p["valid"]:
             btn.setText("BROKEN")
+            btn.setAccessibleName(f"Unavailable plugin {p['name']}")
+            btn.setAccessibleDescription(f"Plugin is unavailable: {p.get('error', 'validation failed')}")
             btn.setEnabled(False)
             btn.setStyleSheet(f"""
                 QPushButton {{
@@ -1391,13 +1635,19 @@ class PluginManagerOverlay(QWidget):
                 }}
             """)
         else:
+            btn.setAccessibleName(f"Enable or disable plugin {p['name']}")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            self._style_toggle(btn, p["enabled"])
+            self._style_toggle(btn, p["enabled"], p["name"])
             btn.clicked.connect(lambda _, name=p["name"], b=btn: self._toggle(name, b))
         row.addWidget(btn)
         return row
 
-    def _style_toggle(self, btn: QPushButton, enabled: bool):
+    def _style_toggle(self, btn: QPushButton, enabled: bool, name: str = ""):
+        if name:
+            state = "enabled" if enabled else "disabled"
+            btn.setAccessibleDescription(
+                f"Plugin {name} is currently {state}. Activate to {'disable' if enabled else 'enable'} it."
+            )
         if enabled:
             btn.setText("ON")
             btn.setStyleSheet(f"""
@@ -1421,7 +1671,7 @@ class PluginManagerOverlay(QWidget):
         from memory.config_manager import get_plugin_enabled, save_plugin_enabled
         new_val = not get_plugin_enabled(name)
         save_plugin_enabled(name, new_val)
-        self._style_toggle(btn, new_val)
+        self._style_toggle(btn, new_val, name)
 
 
 class _HudOverlay(QWidget):
@@ -1469,6 +1719,8 @@ class ConfirmBanner(_HudOverlay):
                 border-radius: 0px;
             }}
         """)
+        self.setAccessibleName("Confirm sensitive action")
+        self.setAccessibleDescription(f"Confirm or cancel this action: {title}. {detail}".strip())
         self.setFixedWidth(self._OW)
 
         lay = QVBoxLayout(self)
@@ -1476,11 +1728,13 @@ class ConfirmBanner(_HudOverlay):
         lay.setSpacing(8)
 
         hdr = QLabel("⚠  CONFIRM")
+        hdr.setAccessibleName("Sensitive action confirmation")
         hdr.setFont(hud_font(11, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.ACC}; background: transparent;")
         lay.addWidget(hdr)
 
         ttl = QLabel(title)
+        ttl.setAccessibleName("Action requiring confirmation")
         ttl.setWordWrap(True)
         ttl.setFont(hud_font(10, QFont.Weight.Bold))
         ttl.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
@@ -1488,6 +1742,7 @@ class ConfirmBanner(_HudOverlay):
 
         if detail:
             dtl = QLabel(detail)
+            dtl.setAccessibleName("Confirmation details")
             dtl.setWordWrap(True)
             dtl.setFont(hud_font(8))
             dtl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
@@ -1496,6 +1751,8 @@ class ConfirmBanner(_HudOverlay):
         row = QHBoxLayout(); row.setSpacing(8)
 
         yes = QPushButton("▸  CONFIRM")
+        yes.setAccessibleName("Confirm sensitive action")
+        yes.setAccessibleDescription(f"Approve the action described above: {title}.")
         yes.setFixedHeight(32)
         yes.setFont(hud_font(9, QFont.Weight.Bold))
         yes.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1508,6 +1765,8 @@ class ConfirmBanner(_HudOverlay):
         row.addWidget(yes)
 
         no = QPushButton("CANCEL")
+        no.setAccessibleName("Cancel sensitive action")
+        no.setAccessibleDescription("Reject this confirmation and leave the requested action unapproved.")
         no.setFixedHeight(32)
         no.setFont(hud_font(9))
         no.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1536,6 +1795,11 @@ class PermissionBanner(_HudOverlay):
         super().__init__(parent)
         self.request_id = request_id
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAccessibleName("Assistant data sharing approval")
+        self.setAccessibleDescription(
+            f"Review a request to share data: {title}. {detail} "
+            + ("A permanent grant is limited to this named assistant pair and data category." if allow_always else "This permission is per-operation only; permanent approval is unavailable.")
+        )
         self.setFixedWidth(self._OW)
         self.setStyleSheet(f"""
             PermissionBanner {{
@@ -1548,15 +1812,18 @@ class PermissionBanner(_HudOverlay):
         lay.setContentsMargins(18, 14, 18, 14)
         lay.setSpacing(8)
         hdr = QLabel("◈  ASSISTANT DATA SHARING")
+        hdr.setAccessibleName("Assistant data sharing request")
         hdr.setFont(hud_font(10, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         lay.addWidget(hdr)
         ttl = QLabel(title)
+        ttl.setAccessibleName("Requested data sharing action")
         ttl.setWordWrap(True)
         ttl.setFont(hud_font(10, QFont.Weight.Bold))
         ttl.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
         lay.addWidget(ttl)
         dtl = QLabel(detail)
+        dtl.setAccessibleName("Data sharing request details")
         dtl.setWordWrap(True)
         dtl.setFont(hud_font(8))
         dtl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
@@ -1565,6 +1832,8 @@ class PermissionBanner(_HudOverlay):
             note = QLabel("ALWAYS ALLOW applies only to this named assistant and this permission category. You can revoke it in PERMISSIONS.")
         else:
             note = QLabel("This category is always per-operation. A permanent grant is unavailable.")
+        note.setAccessibleName("Permission duration and scope notice")
+        note.setAccessibleDescription("Explains whether permanent approval is available and its assistant-pair and category limits.")
         note.setWordWrap(True)
         note.setFont(hud_font(7))
         note.setStyleSheet(f"color: {C.AMB}; background: transparent;")
@@ -1572,6 +1841,8 @@ class PermissionBanner(_HudOverlay):
         row = QHBoxLayout()
         row.setSpacing(7)
         once = QPushButton("ALLOW ONCE")
+        once.setAccessibleName("Allow this data sharing operation once")
+        once.setAccessibleDescription("Approve only this single operation. Do not create a persistent permission grant.")
         once.setObjectName("permissionAllowOnce")
         once.setFixedHeight(32)
         once.setFont(hud_font(8, QFont.Weight.Bold))
@@ -1581,6 +1852,8 @@ class PermissionBanner(_HudOverlay):
         row.addWidget(once)
         if allow_always:
             always = QPushButton("ALWAYS ALLOW")
+            always.setAccessibleName("Always allow this assistant pair and data category")
+            always.setAccessibleDescription("Create a persistent grant limited to this named sender, recipient and data category. It does not grant device or filesystem access.")
             always.setObjectName("permissionAlwaysAllow")
             always.setFixedHeight(32)
             always.setFont(hud_font(8, QFont.Weight.Bold))
@@ -1589,6 +1862,8 @@ class PermissionBanner(_HudOverlay):
             always.clicked.connect(lambda: self.answered.emit(self.request_id, "always"))
             row.addWidget(always)
         deny = QPushButton("DENY")
+        deny.setAccessibleName("Deny data sharing request")
+        deny.setAccessibleDescription("Reject this request. No data sharing permission is granted.")
         deny.setObjectName("permissionDeny")
         deny.setFixedHeight(32)
         deny.setFont(hud_font(8))
@@ -1601,12 +1876,142 @@ class PermissionBanner(_HudOverlay):
         deny.setFocus()
 
 
+class ResourcePermissionBanner(_HudOverlay):
+    """Human-only approval for one exact operating-system resource operation."""
+    answered = pyqtSignal(str, str)
+    _OW = 520
+
+    def __init__(self, request_id: str, profile_id: str, resource_type: str,
+                 operation: str, resource_id: str, title: str, detail: str,
+                 allow_always: bool, parent=None):
+        super().__init__(parent)
+        self.request_id = request_id
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAccessibleName("Operating system resource permission")
+        self.setAccessibleDescription(
+            f"Review {operation} access to this {resource_type} for assistant {profile_id}. "
+            f"Resource: {resource_id}. {title}. {detail} "
+            + ("Persistent approval is available only for exact-resource read/list access."
+               if allow_always else "This operation can only be approved once.")
+        )
+        self.setFixedWidth(self._OW)
+        self.setStyleSheet(f"""
+            ResourcePermissionBanner {{
+                background: rgba(14, 8, 2, 252);
+                border: 1px solid {C.ACC};
+                border-radius: 0px;
+            }}
+        """)
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(18, 14, 18, 14)
+        lay.setSpacing(8)
+        hdr = QLabel("⚠  DEVICE RESOURCE ACCESS")
+        hdr.setAccessibleName("Device resource access request")
+        hdr.setFont(hud_font(10, QFont.Weight.Bold))
+        hdr.setStyleSheet(f"color: {C.ACC}; background: transparent;")
+        lay.addWidget(hdr)
+
+        scope = QLabel(f"{profile_id.upper()}  ·  {resource_type.upper()} / {operation.upper()}")
+        scope.setAccessibleName("Resource permission scope")
+        scope.setWordWrap(True)
+        scope.setFont(hud_font(8, QFont.Weight.Bold))
+        scope.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+        lay.addWidget(scope)
+
+        target = QLabel(resource_id)
+        target.setAccessibleName("Exact resource identity")
+        target.setWordWrap(True)
+        target.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        target.setFont(hud_font(7))
+        target.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        lay.addWidget(target)
+
+        ttl = QLabel(title)
+        ttl.setAccessibleName("Requested resource operation")
+        ttl.setWordWrap(True)
+        ttl.setFont(hud_font(10, QFont.Weight.Bold))
+        ttl.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
+        lay.addWidget(ttl)
+
+        dtl = QLabel(detail)
+        dtl.setAccessibleName("Exact resource details")
+        dtl.setWordWrap(True)
+        dtl.setFont(hud_font(8))
+        dtl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+        lay.addWidget(dtl)
+
+        note_text = (
+            "ALWAYS ALLOW applies only to this exact resource and read/list operation. "
+            "You can revoke it in the resource permissions manager."
+            if allow_always else
+            "This operation is one-time only. No persistent grant can be created."
+        )
+        note = QLabel(note_text)
+        note.setAccessibleName("Resource permission duration and scope notice")
+        note.setAccessibleDescription(note_text)
+        note.setWordWrap(True)
+        note.setFont(hud_font(7))
+        note.setStyleSheet(f"color: {C.AMB}; background: transparent;")
+        lay.addWidget(note)
+
+        row = QHBoxLayout()
+        row.setSpacing(7)
+        once = QPushButton("ALLOW ONCE")
+        once.setAccessibleName("Allow this resource operation once")
+        once.setAccessibleDescription("Approve only this exact operation one time.")
+        once.setObjectName("resourcePermissionAllowOnce")
+        once.setFixedHeight(32)
+        once.setFont(hud_font(8, QFont.Weight.Bold))
+        once.setCursor(Qt.CursorShape.PointingHandCursor)
+        once.setStyleSheet(f"QPushButton {{ color: {C.GREEN}; background: transparent; border: 1px solid {C.GREEN}; border-radius: 3px; }} QPushButton:hover {{ background: rgba(0,255,136,35); }}")
+        once.clicked.connect(lambda: self.answered.emit(self.request_id, "once"))
+        row.addWidget(once)
+        if allow_always:
+            always = QPushButton("ALWAYS ALLOW")
+            always.setAccessibleName("Always allow this exact resource read operation")
+            always.setAccessibleDescription("Create a persistent grant for this exact resource and read/list operation only.")
+            always.setObjectName("resourcePermissionAlwaysAllow")
+            always.setFixedHeight(32)
+            always.setFont(hud_font(8, QFont.Weight.Bold))
+            always.setCursor(Qt.CursorShape.PointingHandCursor)
+            always.setStyleSheet(f"QPushButton {{ color: {C.PRI}; background: transparent; border: 1px solid {C.PRI}; border-radius: 3px; }} QPushButton:hover {{ background: rgba(0,212,255,35); }}")
+            always.clicked.connect(lambda: self.answered.emit(self.request_id, "always"))
+            row.addWidget(always)
+        deny = QPushButton("DENY")
+        deny.setAccessibleName("Deny operating system resource access")
+        deny.setAccessibleDescription("Reject this request. No resource access is granted.")
+        deny.setObjectName("resourcePermissionDeny")
+        deny.setFixedHeight(32)
+        deny.setFont(hud_font(8))
+        deny.setCursor(Qt.CursorShape.PointingHandCursor)
+        deny.setStyleSheet(f"QPushButton {{ color: {C.TEXT_MED}; background: transparent; border: 1px solid {C.BORDER}; border-radius: 3px; }} QPushButton:hover {{ color: {C.TEXT}; border-color: {C.RED}; }}")
+        deny.clicked.connect(lambda: self.answered.emit(self.request_id, "deny"))
+        row.addWidget(deny)
+        lay.addLayout(row)
+        deny.setDefault(True)
+        deny.setFocus()
+
+    def _do_close(self):
+        """Replacing the prompt is a denial, never implicit approval."""
+        self.answered.emit(self.request_id, "deny")
+        self.hide()
+
+    def closeEvent(self, event):
+        """Escape/window close is also a denial, never an implicit approval."""
+        if self.isVisible():
+            self.answered.emit(self.request_id, "deny")
+        super().closeEvent(event)
+
+
 class PermissionManagerOverlay(_HudOverlay):
     """Inspect and revoke assistant-pair-scoped persistent sharing grants."""
     _OW = 500
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._status_message = "No permission changes have been made in this session."
+        self.setAccessibleName("Permission manager")
+        self.setAccessibleDescription("Review persistent assistant-to-assistant data sharing grants and revoke individual grants.")
         self.setFixedWidth(self._OW)
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(18, 14, 18, 14)
@@ -1621,23 +2026,53 @@ class PermissionManagerOverlay(_HudOverlay):
             elif item.layout() is not None:
                 self._clear_layout(item.layout())
 
+    def _revoke_grant(self, sender: str, recipient: str, scope: str) -> None:
+        """Revoke one selected grant and retain an accessible outcome across rebuild."""
+        from core.permissions import revoke_grant
+        try:
+            revoked = revoke_grant(sender, recipient, scope)
+        except (ValueError, OSError, RuntimeError) as exc:
+            self._status_message = (
+                f"Could not revoke {scope.replace('_', ' ')} permission from "
+                f"{sender} to {recipient}. Error: {type(exc).__name__}."
+            )
+        else:
+            self._status_message = (
+                f"Revoked {scope.replace('_', ' ')} permission from {sender} to {recipient}."
+                if revoked else
+                f"No permission change: the {scope.replace('_', ' ')} grant from {sender} to {recipient} was not found."
+            )
+        QTimer.singleShot(0, self._rebuild)
+
     def _rebuild(self):
         self._clear_layout(self._layout)
-        from core.permissions import list_grants, revoke_grant
+        from core.permissions import list_grants
         from core.assistant_profiles import initialize_profiles
         profiles = initialize_profiles()
         grants = list_grants()
         hdr = QLabel("◈  PERMISSION MANAGER")
+        hdr.setAccessibleName("Permission manager")
         hdr.setFont(hud_font(11, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         self._layout.addWidget(hdr)
         info = QLabel("Persistent grants are limited to one sender assistant, one recipient assistant and one data category. They do not grant device or filesystem access. Private adult-fantasy data can never receive a permanent grant.")
+        info.setAccessibleName("Persistent permission scope and safety limits")
+        info.setAccessibleDescription("Explains assistant-pair and category scope and confirms that device, filesystem and private adult-fantasy data are excluded.")
         info.setWordWrap(True)
         info.setFont(hud_font(7))
         info.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
         self._layout.addWidget(info)
+        status = QLabel(self._status_message)
+        status.setAccessibleName("Permission manager action status")
+        status.setAccessibleDescription(self._status_message)
+        status.setWordWrap(True)
+        status.setFont(hud_font(8))
+        status.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        self._layout.addWidget(status)
         if not grants:
             empty = QLabel("No persistent sharing grants.")
+            empty.setAccessibleName("No persistent permissions")
+            empty.setAccessibleDescription("There are currently no saved assistant-to-assistant sharing grants.")
             empty.setFont(hud_font(9))
             empty.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
             self._layout.addWidget(empty)
@@ -1647,10 +2082,14 @@ class PermissionManagerOverlay(_HudOverlay):
             row_host = QWidget(self)
             row = QHBoxLayout(row_host)
             label = QLabel(f"{sender} → {recipient}  ·  {grant['scope'].replace('_', ' ').upper()}", row_host)
+            label.setAccessibleName(f"Persistent grant: {sender} to {recipient}")
+            label.setAccessibleDescription(f"Allows {sender} to share {grant['scope'].replace('_', ' ')} data with {recipient}.")
             label.setFont(hud_font(8, QFont.Weight.DemiBold))
             label.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
             row.addWidget(label, 1)
             revoke = QPushButton("REVOKE", row_host)
+            revoke.setAccessibleName(f"Revoke {sender} to {recipient} {grant['scope']} permission")
+            revoke.setAccessibleDescription("Immediately remove this specific persistent data-sharing grant.")
             revoke.setObjectName("permissionRevokeGrant")
             revoke.setFixedHeight(26)
             revoke.setFont(hud_font(7, QFont.Weight.Bold))
@@ -1658,16 +2097,206 @@ class PermissionManagerOverlay(_HudOverlay):
             revoke.setStyleSheet(f"QPushButton {{ color: {C.RED}; background: transparent; border: 1px solid {C.BORDER}; border-radius: 3px; }} QPushButton:hover {{ border-color: {C.RED}; }}")
             revoke.clicked.connect(
                 lambda _=False, a=grant["sender"], r=grant["recipient"], s=grant["scope"]:
-                    (revoke_grant(a, r, s), QTimer.singleShot(0, self._rebuild))
+                    self._revoke_grant(a, r, s)
             )
             self._layout.addWidget(row_host)
         close = QPushButton("CLOSE")
+        close.setAccessibleName("Close permission manager")
+        close.setAccessibleDescription("Close the permission manager without changing any remaining grants.")
         close.setFixedHeight(30)
         close.setFont(hud_font(8))
         close.setCursor(Qt.CursorShape.PointingHandCursor)
         close.clicked.connect(self.hide)
         self._layout.addWidget(close)
         self.adjustSize()
+
+
+class ResourcePermissionManagerOverlay(_HudOverlay):
+    """Inspect and revoke persistent OS-resource grants, separate from P030 sharing."""
+    _OW = 640
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._status_message = "No resource permission changes have been made."
+        self._load_error = ""
+        self.setAccessibleName("Operating system resource permissions manager")
+        self.setAccessibleDescription(
+            "Review exact-resource operating-system grants for each assistant and revoke them individually. "
+            "This manager is separate from assistant-to-assistant data-sharing permissions."
+        )
+        self.setFixedWidth(self._OW)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(18, 14, 18, 14)
+        root.setSpacing(8)
+
+        header = QLabel("◈  RESOURCE ACCESS MANAGER")
+        header.setAccessibleName("Operating system resource access manager")
+        header.setFont(hud_font(11, QFont.Weight.Bold))
+        header.setStyleSheet(f"color: {C.PRI}; background: transparent;")
+        root.addWidget(header)
+
+        note = QLabel(
+            "These are persistent, exact-resource read/list grants only. "
+            "Writes, deletes, link opens and phone-app launches are one-time approvals. "
+            "This list does not include temporary approvals or assistant-to-assistant data sharing."
+        )
+        note.setAccessibleName("Resource grant scope and limitations")
+        note.setWordWrap(True)
+        note.setFont(hud_font(7))
+        note.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+        root.addWidget(note)
+
+        self.status_label = QLabel(self._status_message)
+        self.status_label.setAccessibleName("Resource permission manager status")
+        self.status_label.setAccessibleDescription(self._status_message)
+        self.status_label.setWordWrap(True)
+        self.status_label.setFont(hud_font(8))
+        self.status_label.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        root.addWidget(self.status_label)
+
+        self.scroll = QScrollArea(self)
+        self.scroll.setAccessibleName("Persistent operating system resource grants")
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.rows_host = QWidget(self.scroll)
+        self.rows_layout = QVBoxLayout(self.rows_host)
+        self.rows_layout.setContentsMargins(2, 2, 2, 2)
+        self.rows_layout.setSpacing(7)
+        self.scroll.setWidget(self.rows_host)
+        root.addWidget(self.scroll, 1)
+
+        close = QPushButton("CLOSE")
+        close.setAccessibleName("Close resource permission manager")
+        close.setAccessibleDescription("Close without changing any remaining resource grants.")
+        close.setFixedHeight(30)
+        close.setFont(hud_font(8))
+        close.setCursor(Qt.CursorShape.PointingHandCursor)
+        close.clicked.connect(self.hide)
+        root.addWidget(close)
+        self._rebuild()
+
+    def _clear_rows(self):
+        while self.rows_layout.count():
+            item = self.rows_layout.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+            elif item.layout() is not None:
+                while item.layout().count():
+                    child = item.layout().takeAt(0)
+                    if child.widget() is not None:
+                        child.widget().deleteLater()
+
+    def _set_status(self, message: str, *, error: bool = False):
+        self._status_message = message
+        self.status_label.setText(message)
+        self.status_label.setAccessibleDescription(message)
+        self.status_label.setStyleSheet(
+            f"color: {C.RED if error else C.TEXT_DIM}; background: transparent;"
+        )
+
+    def _revoke_grant(self, grant: dict):
+        from core.resource_permission_requests import revoke_grant
+        try:
+            revoked = revoke_grant(
+                grant["profile"], grant["resource_type"],
+                grant["operation"], grant["resource_id"],
+            )
+        except Exception as exc:
+            self._set_status(
+                f"Could not revoke this resource grant ({type(exc).__name__}). "
+                "The stored grant file was not intentionally replaced.",
+                error=True,
+            )
+        else:
+            self._set_status(
+                "Resource grant revoked."
+                if revoked else
+                "No change: this exact resource grant was not found.",
+            )
+        self._rebuild(preserve_status=True)
+
+    def _rebuild(self, preserve_status: bool = False):
+        from core.resource_permission_requests import list_grants
+        self._clear_rows()
+        try:
+            grants = list_grants()
+            self._load_error = ""
+        except Exception as exc:
+            grants = []
+            self._load_error = (
+                f"Resource grant store could not be safely read ({type(exc).__name__}). "
+                "No access is inferred and no stored data was changed."
+            )
+        if self._load_error:
+            self._set_status(self._load_error, error=True)
+            return
+        if not preserve_status:
+            self._set_status(self._status_message)
+        if not grants:
+            empty = QLabel("No persistent operating-system resource grants.")
+            empty.setAccessibleName("No persistent resource grants")
+            empty.setAccessibleDescription(
+                "There are no saved exact-resource read/list grants. One-time approvals are not stored here."
+            )
+            empty.setWordWrap(True)
+            empty.setFont(hud_font(9))
+            empty.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+            self.rows_layout.addWidget(empty)
+        try:
+            from core.assistant_profiles import initialize_profiles
+            profiles = initialize_profiles()
+        except Exception:
+            profiles = {}
+        for index, grant in enumerate(grants):
+            row_host = QWidget(self.rows_host)
+            row = QHBoxLayout(row_host)
+            row.setContentsMargins(6, 6, 6, 6)
+            row.setSpacing(8)
+            details = QVBoxLayout()
+            profile = profiles.get(grant["profile"])
+            display_name = getattr(profile, "display_name", grant["profile"])
+            scope = QLabel(
+                f"{display_name} ({grant['profile']})  ·  "
+                f"{grant['resource_type'].upper()} / {grant['operation'].upper()}",
+                row_host,
+            )
+            scope.setAccessibleName(f"Resource grant scope {index + 1}")
+            scope.setFont(hud_font(8, QFont.Weight.Bold))
+            scope.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
+            details.addWidget(scope)
+            identity = QLabel(grant["resource_id"], row_host)
+            identity.setAccessibleName(f"Exact resource identity {index + 1}")
+            identity.setAccessibleDescription(
+                f"Persistent {grant['operation']} permission for this exact resource only."
+            )
+            identity.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            identity.setWordWrap(True)
+            identity.setFont(hud_font(7))
+            identity.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
+            details.addWidget(identity)
+            row.addLayout(details, 1)
+            revoke = QPushButton("REVOKE", row_host)
+            revoke.setAccessibleName(
+                f"Revoke {grant['profile']} {grant['resource_type']} {grant['operation']} grant"
+            )
+            revoke.setAccessibleDescription(
+                "Remove this exact persistent operating-system resource permission."
+            )
+            revoke.setObjectName("resourcePermissionRevokeGrant")
+            revoke.setFixedHeight(28)
+            revoke.setFont(hud_font(7, QFont.Weight.Bold))
+            revoke.setCursor(Qt.CursorShape.PointingHandCursor)
+            revoke.setStyleSheet(
+                f"QPushButton {{ color: {C.RED}; background: transparent; "
+                f"border: 1px solid {C.BORDER}; border-radius: 3px; }}"
+                f"QPushButton:hover {{ border-color: {C.RED}; }}"
+            )
+            revoke.clicked.connect(
+                lambda _=False, selected=dict(grant): self._revoke_grant(selected)
+            )
+            row.addWidget(revoke)
+            self.rows_layout.addWidget(row_host)
+        self.rows_layout.addStretch(1)
 
 
 class AudioDeviceOverlay(_HudOverlay):
@@ -1695,11 +2324,13 @@ class AudioDeviceOverlay(_HudOverlay):
     # thread and the worker must not touch them even to pass them along.
     _level_seen = pyqtSignal(int)          # 0-100, while recording
     _test_result = pyqtSignal(str, bool)   # sentence, was it good
+    _routing_result = pyqtSignal(object)   # plain route snapshot from worker
 
     _OW = 460
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, get_health=None):
         super().__init__(parent)
+        self._get_health = get_health
         from core.audio_devices import list_devices, DEFAULT_LABEL
         from memory.config_manager import get_input_device, get_output_device
 
@@ -1711,6 +2342,10 @@ class AudioDeviceOverlay(_HudOverlay):
                 border-radius: 0px;
             }}
         """)
+        self.setAccessibleName("Audio device settings")
+        self.setAccessibleDescription(
+            "Choose microphone and speaker devices, test live input, inspect audio routing and adjust output volume."
+        )
         self.setFixedWidth(self._OW)
 
         lay = QVBoxLayout(self)
@@ -1718,6 +2353,7 @@ class AudioDeviceOverlay(_HudOverlay):
         lay.setSpacing(6)
 
         hdr = QLabel("🎧  AUDIO DEVICES")
+        hdr.setAccessibleName("Audio devices")
         hdr.setFont(hud_font(12, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         lay.addWidget(hdr)
@@ -1748,6 +2384,10 @@ class AudioDeviceOverlay(_HudOverlay):
             lay.addWidget(cap)
 
             box = QComboBox()
+            box.setAccessibleName("Microphone device" if kind == "input" else "Speaker device")
+            box.setAccessibleDescription(
+                "Choose the microphone BATMAN listens to." if kind == "input" else
+                "Choose the output device BATMAN speaks through.")
             box.setFont(hud_font(9))
             box.setFixedHeight(30)
             box.setStyleSheet(_combo_css)
@@ -1780,6 +2420,10 @@ class AudioDeviceOverlay(_HudOverlay):
             btn_row = QHBoxLayout(); btn_row.setSpacing(6)
             btn_row.addWidget(box, 1)
             test = QPushButton("TEST")
+            test.setAccessibleName("Test microphone input" if kind == "input" else "Test speaker output")
+            test.setAccessibleDescription(
+                "Record a short microphone sample and report whether live input is detected." if kind == "input" else
+                "Play a short speaker test and report whether output is working.")
             test.setFixedSize(64, 30)
             test.setFont(hud_font(8, QFont.Weight.Bold))
             test.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1792,6 +2436,10 @@ class AudioDeviceOverlay(_HudOverlay):
             # "I saw no sign of anything" — correctly, since nothing on screen
             # responded to the user's voice.
             meter = QProgressBar()
+            meter.setAccessibleName("Microphone input level" if kind == "input" else "Speaker test progress")
+            meter.setAccessibleDescription(
+                "Shows the live microphone signal level during the input test." if kind == "input" else
+                "Shows progress while the speaker output test is running.")
             meter.setRange(0, 100)
             meter.setValue(0)
             meter.setTextVisible(False)
@@ -1804,6 +2452,8 @@ class AudioDeviceOverlay(_HudOverlay):
             lay.addWidget(meter)
 
             result = QLabel("")
+            result.setAccessibleName("Microphone test result" if kind == "input" else "Speaker test result")
+            result.setAccessibleDescription("Reports the outcome of the live device test.")
             result.setWordWrap(True)
             result.setFont(hud_font(7))
             result.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
@@ -1826,6 +2476,61 @@ class AudioDeviceOverlay(_HudOverlay):
         lay.addSpacing(4)
         self._out_box = _row("SPEAKERS — what JARVIS talks through",
                              "output", get_output_device())
+
+        # ── Live routing dashboard ───────────────────────────────────────────
+        # Topology inspection is cheap, but it still calls the host audio API.
+        # Keep it off Qt's thread and never open/probe a stream here: the live
+        # conversation may own an exclusive endpoint already.
+        route_sep = QFrame(); route_sep.setFrameShape(QFrame.Shape.HLine)
+        route_sep.setStyleSheet(f"color: {C.BORDER}; margin: 3px 0;")
+        lay.addWidget(route_sep)
+
+        route_hdr = QLabel("LIVE ROUTING STATUS")
+        route_hdr.setFont(hud_font(8, QFont.Weight.Bold))
+        route_hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
+        lay.addWidget(route_hdr)
+
+        self._route_input = QLabel("MIC  •  Checking endpoint…")
+        self._route_input.setAccessibleName("Microphone routing status")
+        self._route_input.setAccessibleDescription("Shows the configured and active microphone endpoint and fallback state.")
+        self._route_output = QLabel("SPK  •  Checking endpoint…")
+        self._route_output.setAccessibleName("Speaker routing status")
+        self._route_output.setAccessibleDescription("Shows the configured and active speaker endpoint and fallback state.")
+        self._route_health = QLabel("RUNTIME  •  Waiting for stream metrics…")
+        self._route_health.setAccessibleName("Audio runtime health")
+        self._route_health.setAccessibleDescription("Shows recent microphone and speaker stream activity.")
+        for route_label in (self._route_input, self._route_output, self._route_health):
+            route_label.setWordWrap(True)
+            route_label.setFont(hud_font(7))
+            route_label.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+            lay.addWidget(route_label)
+
+        route_actions = QHBoxLayout(); route_actions.setSpacing(6)
+        self._route_refresh = QPushButton("REFRESH ROUTING")
+        self._route_refresh.setAccessibleName("Refresh audio routing status")
+        self._route_refresh.setAccessibleDescription("Recheck which microphone and speaker endpoints are configured and available.")
+        self._route_refresh.setFixedHeight(26)
+        self._route_refresh.setFont(hud_font(7, QFont.Weight.Bold))
+        self._route_refresh.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._route_refresh.setStyleSheet(_test_css)
+        self._route_refresh.clicked.connect(self._refresh_routing)
+        route_actions.addWidget(self._route_refresh)
+        route_hint = QLabel("Topology only — TEST checks live signal.")
+        route_hint.setWordWrap(True)
+        route_hint.setFont(hud_font(6))
+        route_hint.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+        route_actions.addWidget(route_hint, 1)
+        lay.addLayout(route_actions)
+
+        self._routing_busy = False
+        self._routing_result.connect(self._on_routing_result)
+        self._routing_timer = QTimer(self)
+        self._routing_timer.setInterval(4000)
+        self._routing_timer.timeout.connect(self._refresh_routing)
+        self._routing_timer.start()
+        self._in_box.currentIndexChanged.connect(self._refresh_routing)
+        self._out_box.currentIndexChanged.connect(self._refresh_routing)
+        self._refresh_routing()
 
         # ── Output volume, beside the output device ──────────────────────────
         #
@@ -1853,6 +2558,8 @@ class AudioDeviceOverlay(_HudOverlay):
 
             vrow = QHBoxLayout(); vrow.setSpacing(8)
             self._vol = QSlider(Qt.Orientation.Horizontal)
+            self._vol.setAccessibleName("Speaker output volume")
+            self._vol.setAccessibleDescription("Adjust the volume of the selected speaker device from zero to one hundred percent.")
             self._vol.setRange(0, 100)
             self._vol.setValue(int(_vol_now))
             self._vol.setFixedHeight(22)
@@ -1864,6 +2571,8 @@ class AudioDeviceOverlay(_HudOverlay):
                 f"QSlider::handle:horizontal {{ background: {C.PRI}; width: 10px; "
                 f"margin: -5px 0; border-radius: 5px; }}")
             self._vol_lbl = QLabel(f"{int(_vol_now)}%")
+            self._vol_lbl.setAccessibleName("Speaker output volume value")
+            self._vol_lbl.setAccessibleDescription("Current output volume percentage for the selected speaker device.")
             self._vol_lbl.setFont(hud_font(8))
             self._vol_lbl.setFixedWidth(40)
             self._vol_lbl.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
@@ -1890,6 +2599,8 @@ class AudioDeviceOverlay(_HudOverlay):
 
         row = QHBoxLayout(); row.setSpacing(8)
         ok = QPushButton("▸  APPLY")
+        ok.setAccessibleName("Apply audio device settings")
+        ok.setAccessibleDescription("Save the selected microphone and speaker devices and reconnect the session if required.")
         ok.setFixedHeight(32)
         ok.setFont(hud_font(9, QFont.Weight.Bold))
         ok.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1902,6 +2613,8 @@ class AudioDeviceOverlay(_HudOverlay):
         row.addWidget(ok)
 
         cancel = QPushButton("CLOSE")
+        cancel.setAccessibleName("Close audio device settings")
+        cancel.setAccessibleDescription("Close audio device settings without applying the current selections.")
         cancel.setFixedHeight(32)
         cancel.setFont(hud_font(9))
         cancel.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1913,6 +2626,116 @@ class AudioDeviceOverlay(_HudOverlay):
         cancel.clicked.connect(self.hide)
         row.addWidget(cancel)
         lay.addLayout(row)
+
+    def _refresh_routing(self):
+        """Refresh configured and fallback endpoints without opening streams."""
+        if self._routing_busy:
+            return
+        self._routing_busy = True
+        self._route_refresh.setEnabled(False)
+        input_name = self._in_box.currentData() or ""
+        output_name = self._out_box.currentData() or ""
+
+        def _work():
+            from core.audio_devices import routing_status
+            try:
+                result = {
+                    "input": routing_status(input_name, "input"),
+                    "output": routing_status(output_name, "output"),
+                    "health": self._get_health() if callable(self._get_health) else None,
+                    "error": "",
+                }
+            except Exception as exc:
+                result = {"input": None, "output": None, "health": None,
+                          "error": str(exc)}
+            self._routing_result.emit(result)
+
+        threading.Thread(target=_work, daemon=True,
+                         name="audio-routing-status").start()
+
+    def _on_routing_result(self, result):
+        """Render a worker-produced route snapshot on the GUI thread."""
+        self._routing_busy = False
+        self._route_refresh.setEnabled(True)
+        if result.get("error"):
+            message = f"ROUTING STATUS UNAVAILABLE  •  {result['error']}"
+            self._route_input.setText("MIC  •  " + message)
+            self._route_output.setText("SPK  •  " + message)
+            for label in (self._route_input, self._route_output):
+                label.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+            return
+
+        for kind, label, prefix in (
+            ("input", self._route_input, "MIC"),
+            ("output", self._route_output, "SPK"),
+        ):
+            route = result.get(kind) or {}
+            state = route.get("state", "unavailable")
+            target = route.get("target", "Unknown endpoint")
+            api = route.get("host_api", "—")
+            configured = route.get("configured", "System default")
+            if state == "fallback":
+                status = "FALLBACK — saved device missing"
+                color = "#ffb45e"
+            elif state == "unavailable":
+                status = "NO ENDPOINT AVAILABLE"
+                color = "#ff6b6b"
+            elif state == "system-default":
+                status = "SYSTEM DEFAULT"
+                color = C.ACC2
+            else:
+                status = "SELECTED DEVICE PRESENT"
+                color = C.PRI
+            label.setText(
+                f"{prefix}  •  {status}\n"
+                f"Target: {target}  |  API: {api}\n"
+                f"Saved choice: {configured}"
+            )
+            label.setStyleSheet(f"color: {color}; background: transparent;")
+
+        health = result.get("health")
+        if not isinstance(health, dict):
+            self._route_health.setText("RUNTIME  •  Stream metrics unavailable")
+            self._route_health.setStyleSheet(
+                f"color: {C.TEXT_DIM}; background: transparent;")
+        else:
+            mic_age = health.get("input_age_s")
+            out_age = health.get("output_age_s")
+            mic_seen = "not yet" if mic_age is None else f"{mic_age:.1f}s ago"
+            out_seen = "not yet" if out_age is None else f"{out_age:.1f}s ago"
+            self._route_health.setText(
+                f"RUNTIME  •  MIC callbacks {health.get('input_callbacks', 0)} "
+                f"/ overflows {health.get('input_overflows', 0)} "
+                f"/ last {mic_seen}\n"
+                f"SPK writes {health.get('output_writes', 0)} "
+                f"/ errors {health.get('output_errors', 0)} "
+                f"/ last {out_seen}\n"
+                f"Reconnects {health.get('reconnects', 0)} "
+                f"/ fallbacks {health.get('fallbacks', 0)}"
+            )
+            degraded = (
+                health.get("input_overflows", 0)
+                or health.get("input_underflows", 0)
+                or health.get("output_errors", 0)
+                or health.get("fallbacks", 0)
+            )
+            self._route_health.setStyleSheet(
+                f"color: {'#ffb45e' if degraded else C.TEXT_DIM}; "
+                "background: transparent;")
+            last_error = str(health.get("last_error") or "").strip()
+            if last_error:
+                self._route_health.setToolTip(last_error)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if hasattr(self, "_routing_timer"):
+            self._routing_timer.start()
+            self._refresh_routing()
+
+    def hideEvent(self, event):
+        if hasattr(self, "_routing_timer"):
+            self._routing_timer.stop()
+        super().hideEvent(event)
 
     def _apply_volume(self):
         """Set the system output volume from the slider, off the Qt thread.
@@ -2050,6 +2873,10 @@ class MemoryOverlay(_HudOverlay):
                 border-radius: 0px;
             }}
         """)
+        self.setAccessibleName("Assistant memory viewer")
+        self.setAccessibleDescription(
+            "Inspect facts stored for the active assistant profile, review their category and update date, and remove individual saved facts."
+        )
         self.setFixedWidth(self._OW)
 
         self._lay = QVBoxLayout(self)
@@ -2123,11 +2950,23 @@ class MemoryOverlay(_HudOverlay):
         before = self.geometry()
         self._clear_layout()
 
-        from memory.memory_manager import all_entries_for_ui, memory_path_for_profile
+        from memory.memory_manager import memory_review_snapshot, MemoryReviewError
         from core.runtime_identity import runtime_profile
         profile = runtime_profile()
+        try:
+            snapshot = memory_review_snapshot(profile.id)
+            rows = snapshot["facts"]
+            sessions = snapshot["sessions"]
+            store = snapshot["path"]
+            review_error = ""
+        except MemoryReviewError as exc:
+            rows, sessions = [], []
+            store = None
+            review_error = str(exc)
 
         hdr = QLabel(f"🧠  WHAT {profile.display_name.upper()} REMEMBERS")
+        hdr.setAccessibleName(f"Memory for {profile.display_name}")
+        hdr.setAccessibleDescription("Shows saved facts for the currently active assistant profile only.")
         hdr.setFont(hud_font(12, QFont.Weight.Bold))
         hdr.setStyleSheet(f"color: {C.PRI}; background: transparent;")
         self._lay.addWidget(hdr)
@@ -2136,26 +2975,95 @@ class MemoryOverlay(_HudOverlay):
         sep.setStyleSheet(f"color: {C.BORDER}; margin: 2px 0;")
         self._lay.addWidget(sep)
 
-        rows = all_entries_for_ui()
+        if review_error:
+            cap = QLabel("MEMORY REVIEW BLOCKED — " + html.escape(review_error))
+            cap.setAccessibleName("Memory review blocked because the stored file is invalid")
+            cap.setWordWrap(True)
+            cap.setFont(hud_font(8, QFont.Weight.Bold))
+            cap.setStyleSheet(f"color: {C.RED}; background: transparent;")
+            self._lay.addWidget(cap)
+        else:
+            location = store.relative_to(store.parents[2]).as_posix()
+            cap = QLabel(f"{len(rows)} stored facts · {len(sessions)} session summaries. "
+                         f"Nothing here is sent anywhere; local file: {html.escape(location)}")
+            cap.setAccessibleName("Memory storage and privacy summary")
+            cap.setAccessibleDescription("Reports the number of saved facts and session summaries and the local storage location for this assistant profile.")
+            cap.setWordWrap(True)
+            cap.setFont(hud_font(7))
+            cap.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
+            self._lay.addWidget(cap)
 
-        store = memory_path_for_profile(profile.id)
-        cap = QLabel(f"{len(rows)} stored facts — newest first. "
-                     f"Nothing here is sent anywhere; it lives in "
-                     f"{store.relative_to(store.parents[2]).as_posix()} on this machine.")
-        cap.setWordWrap(True)
-        cap.setFont(hud_font(7))
-        cap.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
-        self._lay.addWidget(cap)
+        quota_error = ""
+        quota_info = None
+        try:
+            from core.assistant_memory_quota import assistant_memory_quota_snapshot
+            quota_info = assistant_memory_quota_snapshot(profile.id, store)
+        except (OSError, ValueError, RuntimeError) as exc:
+            quota_error = str(exc)
+        if quota_info is not None:
+            used_mb = quota_info["used_bytes"] / (1024 ** 2)
+            quota_mb = quota_info["quota_bytes"] / (1024 ** 2)
+            remaining_mb = quota_info["remaining_bytes"] / (1024 ** 2)
+            state = " · WARNING: near quota" if quota_info["warning"] else ""
+            if quota_info["full"]:
+                state = " · FULL: new memory growth is blocked"
+            quota_label = QLabel(
+                f"MEMORY STORAGE · {used_mb:.2f} MB used / {quota_mb:.2f} MB quota · "
+                f"{remaining_mb:.2f} MB remaining{state}"
+            )
+            quota_label.setAccessibleName("Assistant memory quota usage")
+            quota_label.setAccessibleDescription(
+                "Shows measured storage used, configured quota, remaining capacity, and whether the quota warning or full threshold has been reached."
+            )
+            quota_label.setWordWrap(True)
+            quota_label.setFont(hud_font(7, QFont.Weight.Bold))
+            quota_label.setStyleSheet(
+                f"color: {C.RED if quota_info['full'] else C.ACC2 if quota_info['warning'] else C.TEXT_DIM}; "
+                "background: transparent;"
+            )
+            self._lay.addWidget(quota_label)
+        elif quota_error:
+            quota_label = QLabel("MEMORY QUOTA STATUS UNAVAILABLE — " + html.escape(quota_error))
+            quota_label.setAccessibleName("Assistant memory quota settings unavailable")
+            quota_label.setWordWrap(True)
+            quota_label.setFont(hud_font(7, QFont.Weight.Bold))
+            quota_label.setStyleSheet(f"color: {C.RED}; background: transparent;")
+            self._lay.addWidget(quota_label)
 
-        if not rows:
+        quota_btn = QPushButton("SET MEMORY QUOTA")
+        quota_btn.setAccessibleName("Set storage quota for this assistant memory")
+        quota_btn.setAccessibleDescription(
+            "Change only this assistant's memory storage ceiling in megabytes. Existing memory is never deleted or trimmed when the quota changes."
+        )
+        quota_btn.setFixedHeight(28)
+        quota_btn.setFont(hud_font(8, QFont.Weight.Bold))
+        quota_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        quota_btn.setStyleSheet(f"""
+            QPushButton {{ background: transparent; color: {C.ACC2};
+                border: 1px solid {C.BORDER}; border-radius: 3px; }}
+            QPushButton:hover {{ color: {C.TEXT}; border-color: {C.BORDER_B}; }}
+        """)
+        quota_btn.clicked.connect(
+            lambda: self._set_memory_quota(profile.id, profile.display_name,
+                                           quota_info["quota_bytes"] if quota_info else None)
+        )
+        self._lay.addWidget(quota_btn)
+
+        if review_error:
+            pass
+        elif not rows and not sessions:
             empty = QLabel("Nothing stored yet.")
+            empty.setAccessibleName("No saved memory facts")
+            empty.setAccessibleDescription("The active assistant profile has no saved memory facts.")
             empty.setFont(hud_font(9))
             empty.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
             self._lay.addWidget(empty)
         else:
             scroll = QScrollArea()
+            scroll.setAccessibleName("Saved memory facts")
+            scroll.setAccessibleDescription("Scroll through saved facts and session summaries for the active assistant. Each row includes a control to remove only that selected item after confirmation.")
             scroll.setWidgetResizable(True)
-            scroll.setFixedHeight(min(420, 34 * len(rows) + 10))
+            scroll.setFixedHeight(min(420, 34 * (len(rows) + len(sessions)) + 30))
             scroll.setStyleSheet(
                 f"QScrollArea {{ border: 1px solid {C.BORDER}; border-radius: 3px; "
                 f"background: transparent; }}"
@@ -2167,19 +3075,27 @@ class MemoryOverlay(_HudOverlay):
 
             for r in rows:
                 line = QHBoxLayout(); line.setSpacing(6)
-                txt = QLabel(f"<b>{r['key'].replace('_', ' ')}</b> "
-                             f"<span style='color:{C.TEXT_MED}'>— {r['value']}</span>")
+                safe_key = html.escape(str(r["key"]).replace("_", " "))
+                safe_value = html.escape(str(r["value"]))
+                txt = QLabel(f"<b>{safe_key}</b> "
+                             f"<span style='color:{C.TEXT_MED}'>— {safe_value}</span>")
+                txt.setAccessibleName(f"Saved fact: {r['key'].replace('_', ' ')}")
+                txt.setAccessibleDescription(f"Saved memory value: {r['value']}")
                 txt.setWordWrap(True)
                 txt.setFont(hud_font(8))
                 txt.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
                 line.addWidget(txt, 1)
 
-                meta = QLabel(f"{r['category'][:4]} · {r['updated'] or '—'}")
+                meta = QLabel(f"{html.escape(str(r['category'])[:4])} · {html.escape(str(r['updated'] or '—'))}")
+                meta.setAccessibleName(f"Memory category and update date for {r['key']}")
+                meta.setAccessibleDescription(f"Category: {r['category']}. Last updated: {r['updated'] or 'unknown'}")
                 meta.setFont(hud_font(7))
                 meta.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
                 line.addWidget(meta)
 
                 rm = QPushButton("✕")
+                rm.setAccessibleName(f"Forget saved memory fact {r['key']}")
+                rm.setAccessibleDescription(f"Remove the saved fact {r['key']} from the {r['category']} memory category for this assistant profile.")
                 rm.setFixedSize(20, 20)
                 rm.setFont(hud_font(8, QFont.Weight.Bold))
                 rm.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2190,18 +3106,78 @@ class MemoryOverlay(_HudOverlay):
                     QPushButton:hover {{ color: {C.RED}; border-color: {C.RED}; }}
                 """)
                 rm.clicked.connect(
-                    lambda _=False, c=r["category"], k=r["key"]: self._forget(c, k))
+                    lambda _=False, c=r["category"], k=r["key"], p=profile.id,
+                           fp=r["fingerprint"]: self._forget(c, k, p, fp))
                 line.addWidget(rm)
 
                 holder = QWidget()
                 holder.setLayout(line)
                 ilay.addWidget(holder)
 
+            if sessions:
+                session_title = QLabel("SESSION HISTORY")
+                session_title.setAccessibleName("Saved session summaries")
+                session_title.setFont(hud_font(8, QFont.Weight.Bold))
+                session_title.setStyleSheet(f"color: {C.ACC2}; background: transparent;")
+                ilay.addWidget(session_title)
+                for session in sessions:
+                    line = QHBoxLayout()
+                    line.setSpacing(6)
+                    date_text = html.escape(str(session["date"] or "Undated"))
+                    summary_text = html.escape(str(session["summary"]))
+                    summary_label = QLabel(
+                        f"<b>{date_text}</b> — "
+                        f"<span style='color:{C.TEXT_MED}'>{summary_text}</span>"
+                    )
+                    summary_label.setAccessibleName(f"Session summary {session['index'] + 1}")
+                    summary_label.setAccessibleDescription(str(session["summary"]))
+                    summary_label.setWordWrap(True)
+                    summary_label.setFont(hud_font(8))
+                    summary_label.setStyleSheet(f"color: {C.TEXT}; background: transparent;")
+                    line.addWidget(summary_label, 1)
+                    remove_session = QPushButton("✕")
+                    remove_session.setAccessibleName(f"Forget session summary {session['index'] + 1}")
+                    remove_session.setAccessibleDescription("Remove only this selected session summary after confirmation.")
+                    remove_session.setFixedSize(20, 20)
+                    remove_session.setFont(hud_font(8, QFont.Weight.Bold))
+                    remove_session.setCursor(Qt.CursorShape.PointingHandCursor)
+                    remove_session.setToolTip("Forget this session summary")
+                    remove_session.setStyleSheet(f"""
+                        QPushButton {{ background: transparent; color: {C.TEXT_DIM};
+                            border: 1px solid {C.BORDER}; border-radius: 3px; }}
+                        QPushButton:hover {{ color: {C.RED}; border-color: {C.RED}; }}
+                    """)
+                    remove_session.clicked.connect(
+                        lambda _=False, p=profile.id, idx=session["index"],
+                               fp=session["fingerprint"]: self._forget_session(p, idx, fp)
+                    )
+                    line.addWidget(remove_session)
+                    holder = QWidget()
+                    holder.setLayout(line)
+                    ilay.addWidget(holder)
             ilay.addStretch()
             scroll.setWidget(inner)
             self._lay.addWidget(scroll)
 
+        export_btn = QPushButton("EXPORT MEMORY JSON")
+        export_btn.setAccessibleName("Export this assistant's complete memory as a local JSON file")
+        export_btn.setAccessibleDescription(
+            "Choose a local destination for a verified copy of this assistant profile's complete memory. Existing files are never overwritten and no data is uploaded."
+        )
+        export_btn.setFixedHeight(30)
+        export_btn.setFont(hud_font(9, QFont.Weight.Bold))
+        export_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        export_btn.setStyleSheet(f"""
+            QPushButton {{ background: transparent; color: {C.ACC2};
+                border: 1px solid {C.BORDER}; border-radius: 3px; }}
+            QPushButton:hover {{ color: {C.TEXT}; border-color: {C.BORDER_B}; }}
+        """)
+        export_btn.clicked.connect(lambda: self._export_memory(profile.id, profile.display_name))
+        self._lay.addWidget(export_btn)
+
         close = QPushButton("CLOSE")
+        close.setAccessibleName("Close assistant memory viewer")
+        close.setAccessibleDescription("Close the memory viewer without changing saved facts.")
         close.setFixedHeight(30)
         close.setFont(hud_font(9))
         close.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2219,13 +3195,93 @@ class MemoryOverlay(_HudOverlay):
         # got it right: _settle is idempotent.
         QTimer.singleShot(0, lambda g=before: self._settle(g))
 
-    def _forget(self, category: str, key: str):
-        from memory.memory_manager import forget
-        forget(key, category)
-        # Rebuild on the NEXT event-loop turn, not inside this click handler.
-        # The rebuild destroys the very ✕ button that emitted this signal, and
-        # Qt is entitled to touch the sender after a slot returns; tearing it
-        # down mid-emission is how a widget ends up half-alive on screen.
+    def _set_memory_quota(self, profile_id: str, display_name: str, current_bytes=None):
+        from core.assistant_memory_quota import set_assistant_memory_quota
+
+        current_mb = max(0.01, (current_bytes or 10 * 1024 * 1024) / (1024 ** 2))
+        value, accepted = QInputDialog.getDouble(
+            self, f"{display_name} memory quota",
+            "Maximum memory storage for this assistant (MB):",
+            current_mb, 0.01, 102400.0, 2, step=0.25,
+        )
+        if not accepted:
+            return
+        try:
+            set_assistant_memory_quota(profile_id, int(value * 1024 * 1024))
+        except (OSError, ValueError, RuntimeError) as exc:
+            QMessageBox.warning(self, "Memory quota was not changed", str(exc))
+            return
+        QMessageBox.information(
+            self, "Memory quota updated",
+            f"{display_name} now has a {value:,.2f} MB memory quota. "
+            "Existing memory was not deleted, trimmed, or overwritten."
+        )
+        self._rebuild()
+
+    def _export_memory(self, profile_id: str, display_name: str):
+        from memory.memory_manager import memory_path_for_profile_readonly
+        from core.memory_export import export_memory_file, MemoryExportError
+
+        source = memory_path_for_profile_readonly(profile_id)
+        suggested = f"batman-memory-{profile_id}.json"
+        destination, _ = QFileDialog.getSaveFileName(
+            self, f"Export {display_name} memory", str(source.parent / suggested),
+            "JSON files (*.json)"
+        )
+        if not destination:
+            return
+        try:
+            result = export_memory_file(source, destination)
+        except (OSError, ValueError, MemoryExportError) as exc:
+            QMessageBox.warning(self, "Memory export not completed", str(exc))
+            return
+        QMessageBox.information(
+            self, "Memory export verified",
+            f"Complete memory export saved locally.\n"
+            f"Bytes: {result['bytes']:,}\nSHA-256: {result['sha256']}\n"
+            "No data was uploaded. The original memory was not changed."
+        )
+
+    def _forget(self, category: str, key: str, profile_id: str, fingerprint: str):
+        from memory.memory_manager import delete_reviewed_memory_fact, MemoryReviewError
+        answer = QMessageBox.question(
+            self, "Confirm memory deletion",
+            f"Delete only the saved fact '{html.escape(str(key))}' from {html.escape(str(category))} for this assistant? "
+            "This cannot be undone from the memory viewer.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            deleted = delete_reviewed_memory_fact(profile_id, category, key, fingerprint)
+        except (MemoryReviewError, OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Memory was not deleted", html.escape(str(exc)))
+            QTimer.singleShot(0, self._rebuild)
+            return
+        if not deleted:
+            QMessageBox.information(self, "Memory changed", "That fact is no longer present. The review has been refreshed.")
+        QTimer.singleShot(0, self._rebuild)
+
+    def _forget_session(self, profile_id: str, index: int, fingerprint: str):
+        from memory.memory_manager import delete_reviewed_session_summary, MemoryReviewError
+        answer = QMessageBox.question(
+            self, "Confirm session deletion",
+            "Delete only this session summary for the selected assistant? "
+            "Other session history will be preserved.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            deleted = delete_reviewed_session_summary(profile_id, index, fingerprint)
+        except (MemoryReviewError, OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Session was not deleted", html.escape(str(exc)))
+            QTimer.singleShot(0, self._rebuild)
+            return
+        if not deleted:
+            QMessageBox.information(self, "Session changed", "That session summary is no longer present. The review has been refreshed.")
         QTimer.singleShot(0, self._rebuild)
 
 
@@ -2274,6 +3330,8 @@ class ClipboardPanel(QWidget):
                 border-radius: 0px;
             }}
         """)
+        self.setAccessibleName("Clipboard quick actions")
+        self.setAccessibleDescription("Review a short preview of copied text and send it to the active assistant for translation, summarization, explanation or grammar correction.")
         self.setFixedWidth(self._W)
         self._clip_text = ""
 
@@ -2283,10 +3341,14 @@ class ClipboardPanel(QWidget):
 
         hdr = QHBoxLayout(); hdr.setSpacing(4)
         icon_lbl = QLabel("◈  CLIPBOARD DETECTED")
+        icon_lbl.setAccessibleName("Clipboard text detected")
+        icon_lbl.setAccessibleDescription("A preview of copied text is available for one of the quick assistant actions.")
         icon_lbl.setFont(hud_font(7, QFont.Weight.Bold))
         icon_lbl.setStyleSheet(f"color: {C.ACC2}; background: transparent;")
         hdr.addWidget(icon_lbl); hdr.addStretch()
         x_btn = QPushButton("✕")
+        x_btn.setAccessibleName("Dismiss clipboard quick actions")
+        x_btn.setAccessibleDescription("Close this clipboard panel without sending the copied text to the assistant.")
         x_btn.setFixedSize(16, 16)
         x_btn.setFont(hud_font(8))
         x_btn.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent; border: none;")
@@ -2296,6 +3358,8 @@ class ClipboardPanel(QWidget):
         lay.addLayout(hdr)
 
         self._preview = QLabel()
+        self._preview.setAccessibleName("Copied text preview")
+        self._preview.setAccessibleDescription("Shows a shortened preview of the copied text. The quick action sends the selected text excerpt to the active assistant.")
         self._preview.setFont(hud_font(8))
         self._preview.setStyleSheet(f"""
             color: {C.TEXT}; background: {C.PANEL2};
@@ -2316,6 +3380,13 @@ class ClipboardPanel(QWidget):
             ("FIX",       "Fix grammar and spelling: {text}"),
         ]:
             b = QPushButton(label)
+            b.setAccessibleName(f"{label.title()} copied text")
+            b.setAccessibleDescription(
+                {"TRANSLATE": "Send the copied text to the active assistant and ask for an English translation.",
+                 "SUMMARISE": "Send the copied text to the active assistant and ask for a concise summary.",
+                 "EXPLAIN": "Send the copied text to the active assistant and ask for an explanation.",
+                 "FIX": "Send the copied text to the active assistant and ask for grammar and spelling corrections."}[label]
+            )
             b.setFixedHeight(22)
             b.setFont(hud_font(7, QFont.Weight.Bold))
             b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2369,6 +3440,8 @@ class PluginSettingsOverlay(QWidget):
             }}
         """)
         self._sections = sections or []
+        self.setAccessibleName("Plugin settings")
+        self.setAccessibleDescription("Configure optional plugin settings, save plugin values and run plugin-specific connection or validation actions.")
         self._widgets: dict[tuple, object] = {}    # (namespace, key) -> input widget
         self._types:   dict[tuple, str]    = {}     # (namespace, key) -> field type
         self._status_labels: dict[str, QLabel] = {} # namespace -> status QLabel
@@ -2382,18 +3455,25 @@ class PluginSettingsOverlay(QWidget):
         root.setContentsMargins(22, 16, 22, 16)
         root.setSpacing(8)
 
-        root.addWidget(self._lbl("⚙  PLUGIN SETTINGS", 12, True))
+        heading = self._lbl("⚙  PLUGIN SETTINGS", 12, True)
+        heading.setAccessibleName("Plugin settings")
+        root.addWidget(heading)
         sep = QFrame(); sep.setFrameShape(QFrame.Shape.HLine)
         sep.setStyleSheet(f"color: {C.BORDER}; margin: 2px 0;")
         root.addWidget(sep)
 
         if not self._sections:
-            root.addWidget(self._lbl(
+            empty = self._lbl(
                 "No configurable plugins are installed.\nDrop a plugin that needs "
                 "settings (like the 3D-printer suite) into the plugins folder and "
-                "it will show up here.", 9, color=C.TEXT_DIM))
+                "it will show up here.", 9, color=C.TEXT_DIM)
+            empty.setAccessibleName("No configurable plugins")
+            empty.setAccessibleDescription("There are no installed plugins that declare settings for this panel.")
+            root.addWidget(empty)
         else:
             scroll = QScrollArea()
+            scroll.setAccessibleName("Plugin settings sections")
+            scroll.setAccessibleDescription("Scroll through the configuration fields for each installed plugin.")
             scroll.setWidgetResizable(True)
             scroll.setFrameShape(QFrame.Shape.NoFrame)
             scroll.setStyleSheet("QScrollArea { background: transparent; }")
@@ -2412,6 +3492,8 @@ class PluginSettingsOverlay(QWidget):
         btn_row = QHBoxLayout(); btn_row.setSpacing(8)
         if self._sections:
             save_btn = QPushButton("▸  SAVE")
+            save_btn.setAccessibleName("Save all plugin settings")
+            save_btn.setAccessibleDescription("Save the current values for every plugin section shown in this panel.")
             save_btn.setFixedHeight(34)
             save_btn.setFont(hud_font(9, QFont.Weight.Bold))
             save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2424,6 +3506,8 @@ class PluginSettingsOverlay(QWidget):
             btn_row.addWidget(save_btn)
 
         close_btn = QPushButton("CLOSE")
+        close_btn.setAccessibleName("Close plugin settings")
+        close_btn.setAccessibleDescription("Close plugin settings without saving unsaved field changes.")
         close_btn.setFixedHeight(34)
         close_btn.setFont(hud_font(9))
         close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2452,7 +3536,10 @@ class PluginSettingsOverlay(QWidget):
         values = sec.get("values") or {}
 
         form.addSpacing(4)
-        form.addWidget(self._lbl(title, 10, True, C.PRI))
+        section_heading = self._lbl(title, 10, True, C.PRI)
+        section_heading.setAccessibleName(f"Plugin settings section: {title}")
+        section_heading.setAccessibleDescription(f"Configuration fields for plugin {title}.")
+        form.addWidget(section_heading)
 
         for field in fields:
             if not isinstance(field, dict) or not field.get("key"):
@@ -2463,10 +3550,14 @@ class PluginSettingsOverlay(QWidget):
             default = field.get("default")
             stored  = values.get(key, default)
 
-            form.addWidget(self._lbl(label.upper(), 8, color=C.TEXT_DIM))
+            field_label = self._lbl(label.upper(), 8, color=C.TEXT_DIM)
+            field_label.setAccessibleName(f"{title} setting label: {label}")
+            form.addWidget(field_label)
 
             if ftype == "choice":
                 w = QComboBox()
+                w.setAccessibleName(f"{title} — {label}")
+                w.setAccessibleDescription(str(field.get("description") or f"Choose a value for {label} in {title}."))
                 w.addItems([str(o) for o in field.get("options", [])])
                 w.setFont(hud_font(9))
                 w.setFixedHeight(30)
@@ -2480,14 +3571,20 @@ class PluginSettingsOverlay(QWidget):
             elif ftype == "toggle":
                 w = QPushButton()
                 w.setCheckable(True)
+                w.setAccessibleName(f"{title} — {label}")
                 w.setChecked(bool(stored))
                 w.setFixedHeight(28)
                 w.setFont(hud_font(8, QFont.Weight.Bold))
                 w.setCursor(Qt.CursorShape.PointingHandCursor)
-                self._style_toggle(w)
-                w.toggled.connect(lambda _=False, b=w: self._style_toggle(b))
+                self._style_toggle(w, f"{title} — {label}")
+                w.toggled.connect(lambda _=False, b=w, n=f"{title} — {label}": self._style_toggle(b, n))
             else:  # text / password
                 w = QLineEdit("" if stored is None else str(stored))
+                w.setAccessibleName(f"{title} — {label}")
+                w.setAccessibleDescription(
+                    str(field.get("description") or
+                        (f"Enter the secret value for {label} in {title}. Input is masked." if ftype == "password" else f"Enter {label} for {title}."))
+                )
                 w.setFont(hud_font(10))
                 w.setFixedHeight(30)
                 w.setStyleSheet(self._fs)
@@ -2496,6 +3593,10 @@ class PluginSettingsOverlay(QWidget):
                 if ftype == "password":
                     w.setEchoMode(QLineEdit.EchoMode.Password)
 
+            if not w.accessibleName():
+                w.setAccessibleName(f"{title} — {label}")
+            if ftype == "toggle":
+                self._style_toggle(w, f"{title} — {label}")
             self._widgets[(ns, key)] = w
             self._types[(ns, key)]   = ftype
             form.addWidget(w)
@@ -2505,6 +3606,8 @@ class PluginSettingsOverlay(QWidget):
         if isinstance(action, dict) and callable(action.get("run")):
             form.addSpacing(2)
             ab = QPushButton(str(action.get("label") or "TEST"))
+            ab.setAccessibleName(f"Run {action.get('label') or 'test'} for {title}")
+            ab.setAccessibleDescription(str(action.get("description") or f"Save this plugin section and run its configured validation action for {title}."))
             ab.setFixedHeight(30)
             ab.setFont(hud_font(8, QFont.Weight.Bold))
             ab.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2517,6 +3620,8 @@ class PluginSettingsOverlay(QWidget):
             form.addWidget(ab)
 
         status = self._lbl("", 8, color=C.TEXT_DIM)
+        status.setAccessibleName(f"Plugin status: {title}")
+        status.setAccessibleDescription(f"Reports save and test results for plugin {title}.")
         self._status_labels[ns] = status
         form.addWidget(status)
 
@@ -2524,8 +3629,11 @@ class PluginSettingsOverlay(QWidget):
         line.setStyleSheet(f"color: {C.BORDER}; margin: 4px 0;")
         form.addWidget(line)
 
-    def _style_toggle(self, btn: QPushButton):
+    def _style_toggle(self, btn: QPushButton, label: str = "Plugin setting"):
         on = btn.isChecked()
+        state = "on" if on else "off"
+        btn.setAccessibleName(label)
+        btn.setAccessibleDescription(f"{label} is currently {state}. Activate to turn it {'off' if on else 'on'}.")
         btn.setText("ON" if on else "OFF")
         if on:
             btn.setStyleSheet(f"QPushButton {{ background: {C.PRI_GHO}; color: {C.PRI}; "
@@ -2561,6 +3669,7 @@ class PluginSettingsOverlay(QWidget):
                 lbl = self._status_labels.get(ns)
                 if lbl:
                     lbl.setText("Saved ✓")
+                    lbl.setAccessibleDescription(f"Settings for plugin {ns} were saved successfully.")
                     lbl.setStyleSheet(f"color: {C.PRI}; background: transparent;")
 
     def _run_action(self, ns: str):
@@ -2576,6 +3685,7 @@ class PluginSettingsOverlay(QWidget):
         lbl = self._status_labels.get(ns)
         if lbl:
             lbl.setText("Testing…")
+            lbl.setAccessibleDescription(f"Validation action for plugin {ns} is running.")
             lbl.setStyleSheet(f"color: {C.TEXT_DIM}; background: transparent;")
 
         def worker():
@@ -2596,6 +3706,7 @@ class PluginSettingsOverlay(QWidget):
         if not lbl:
             return
         lbl.setText(msg)
+        lbl.setAccessibleDescription(f"Plugin {ns} test result: {msg}")
         color = C.PRI if ok else "#ff6b6b"
         lbl.setStyleSheet(f"color: {color}; background: transparent;")
 
@@ -2612,6 +3723,8 @@ class RemoteKeyOverlay(QWidget):
                  bind_error: str = ""):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setAccessibleName("Remote phone pairing")
+        self.setAccessibleDescription("Connect a phone to BATMAN using the short-lived QR code or the selectable manual URL and pairing key. The key expires automatically.")
         self.setStyleSheet(f"""
             RemoteKeyOverlay {{
                 background: rgba(0, 4, 12, 0.95);
@@ -2638,13 +3751,17 @@ class RemoteKeyOverlay(QWidget):
             w.setWordWrap(True)
             return w
 
-        lay.addWidget(_lbl("◈  REMOTE ACCESS", 12, True))
+        heading = _lbl("◈  REMOTE ACCESS", 12, True)
+        heading.setAccessibleName("Remote phone access")
+        lay.addWidget(heading)
         sep = QFrame(); sep.setFrameShape(QFrame.Shape.HLine)
         sep.setStyleSheet(f"color: {C.BORDER}; margin: 1px 0;")
         lay.addWidget(sep)
 
         # ── QR code ───────────────────────────────────────────────────────────
         self._qr_label = QLabel()
+        self._qr_label.setAccessibleName("Phone pairing QR code")
+        self._qr_label.setAccessibleDescription("Scan this QR code with the phone camera to open the temporary remote pairing page. Treat the code as private until it expires.")
         self._qr_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._qr_label.setFixedSize(176, 176)
         self._qr_label.setStyleSheet(
@@ -2677,7 +3794,10 @@ class RemoteKeyOverlay(QWidget):
         # cannot be reached and does not explain why is the single most
         # frustrating failure this app has.
         if bind_error:
-            lay.addWidget(_lbl("⚠  " + bind_error, 8, color="#f4b942"))
+            bind_warning = _lbl("⚠  " + bind_error, 8, color="#f4b942")
+            bind_warning.setAccessibleName("Remote pairing connection error")
+            bind_warning.setAccessibleDescription(f"Remote pairing could not start: {bind_error}")
+            lay.addWidget(bind_warning)
 
         try:
             from dashboard.server import blocking_firewall_rules
@@ -2692,6 +3812,10 @@ class RemoteKeyOverlay(QWidget):
                 + ", ".join(sorted({n for n, _ in _blocked}))
                 + " under Windows Defender Firewall → Inbound Rules.",
                 8, color="#f4b942")
+            warn.setAccessibleName("Windows firewall blocking remote pairing")
+            warn.setAccessibleDescription(
+                "Incoming phone connections are blocked by Windows Firewall. Review the named inbound rules or restart and approve the Windows access prompt."
+            )
             lay.addWidget(warn)
 
         sep2 = QFrame(); sep2.setFrameShape(QFrame.Shape.HLine)
@@ -2702,6 +3826,8 @@ class RemoteKeyOverlay(QWidget):
                            align=Qt.AlignmentFlag.AlignLeft))
 
         self._url_lbl = QLabel(self._manual_url)
+        self._url_lbl.setAccessibleName("Manual phone pairing URL")
+        self._url_lbl.setAccessibleDescription("Selectable fallback address to open on the phone when the QR code cannot be scanned.")
         self._url_lbl.setFont(hud_font(8))
         self._url_lbl.setStyleSheet(f"color: {C.PRI_DIM}; background: transparent;")
         self._url_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -2710,6 +3836,8 @@ class RemoteKeyOverlay(QWidget):
         lay.addWidget(self._url_lbl)
 
         self._key_lbl = QLabel(key)
+        self._key_lbl.setAccessibleName("Temporary phone pairing key")
+        self._key_lbl.setAccessibleDescription("Enter this one-time key on the phone pairing page. Keep it private; it expires automatically and can be replaced with New Key.")
         self._key_lbl.setFont(hud_font(28, QFont.Weight.Bold))
         self._key_lbl.setStyleSheet(f"""
             color: {C.ACC};
@@ -2723,6 +3851,8 @@ class RemoteKeyOverlay(QWidget):
         lay.addWidget(self._key_lbl)
 
         self._timer_lbl = QLabel()
+        self._timer_lbl.setAccessibleName("Phone pairing key expiry and connection status")
+        self._timer_lbl.setAccessibleDescription("Shows how long the temporary pairing key remains valid or whether the phone has connected.")
         self._timer_lbl.setFont(hud_font(8))
         self._timer_lbl.setStyleSheet(f"color: {C.TEXT_MED}; background: transparent;")
         self._timer_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -2730,6 +3860,8 @@ class RemoteKeyOverlay(QWidget):
 
         btn_row = QHBoxLayout(); btn_row.setSpacing(8)
         new_btn = QPushButton("NEW KEY")
+        new_btn.setAccessibleName("Generate a new phone pairing key")
+        new_btn.setAccessibleDescription("Replace the current temporary key and QR code with a new short-lived pairing credential.")
         new_btn.setFixedHeight(32)
         new_btn.setFont(hud_font(8, QFont.Weight.Bold))
         new_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2744,6 +3876,8 @@ class RemoteKeyOverlay(QWidget):
         btn_row.addWidget(new_btn)
 
         close_btn = QPushButton("DISMISS")
+        close_btn.setAccessibleName("Dismiss remote phone pairing")
+        close_btn.setAccessibleDescription("Close the pairing panel and stop its visible countdown.")
         close_btn.setFixedHeight(32)
         close_btn.setFont(hud_font(8, QFont.Weight.Bold))
         close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -2806,6 +3940,7 @@ class RemoteKeyOverlay(QWidget):
         remaining = max(0, int(self._expiry - time.time()))
         m, s = divmod(remaining, 60)
         self._timer_lbl.setText(f"Key expires in  {m:02d}:{s:02d}")
+        self._timer_lbl.setAccessibleDescription(f"Temporary phone pairing key expires in {m} minutes and {s} seconds.")
         if remaining == 0:
             self._do_close()
 
@@ -2813,6 +3948,7 @@ class RemoteKeyOverlay(QWidget):
         """Call from any thread when a phone successfully connects."""
         self._ctimer.stop()
         self._key_lbl.setText("CONNECTED")
+        self._key_lbl.setAccessibleDescription("Phone successfully connected. The one-time pairing key is no longer active.")
         self._key_lbl.setStyleSheet(f"""
             color: {C.GREEN};
             background: rgba(34,197,94,0.08);
@@ -2827,6 +3963,7 @@ class RemoteKeyOverlay(QWidget):
             "color: #00ff88; background: #001a0d; border-radius: 10px;"
         )
         self._timer_lbl.setText("Phone connected — JARVIS ready")
+        self._timer_lbl.setAccessibleDescription("Phone connected successfully; the pairing countdown has stopped.")
         self._timer_lbl.setStyleSheet(f"color: {C.GREEN}; background: transparent;")
 
     def _refresh_key(self):
@@ -2840,6 +3977,7 @@ class RemoteKeyOverlay(QWidget):
                 self._manual_url     = manual or url
                 self._url_lbl.setText(self._manual_url)
                 self._key_lbl.setText(key)
+                self._key_lbl.setAccessibleDescription("A new one-time phone pairing key was generated. Keep it private; it expires automatically.")
                 self._auto_login_url = auto
                 self._update_qr(auto or url)
                 self._expiry = time.time() + 600

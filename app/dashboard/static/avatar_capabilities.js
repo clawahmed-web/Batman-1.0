@@ -87,6 +87,9 @@ export function inspectBatmanVrmCapabilities(vrm) {
       eyeColor: materialMatches.eyes.length > 0,
       skinColor: materialMatches.skin.length > 0,
       outfitColor: materialMatches.outfit.length > 0,
+      proceduralBodyMotion: bones.includes("hips") && bones.includes("spine") &&
+        bones.includes("chest") && bones.includes("head") &&
+        bones.includes("leftUpperArm") && bones.includes("rightUpperArm"),
       hairMeshReplacement: false,
       outfitMeshReplacement: false
     }
@@ -107,6 +110,7 @@ export function renderBatmanVrmCapabilities(container, report) {
     "Unavailable: " + (unavailable.join(", ") || "none"),
     "Humanoid bones: " + (report.bones.join(", ") || "none detected"),
     "Expressions: " + (report.expressions.join(", ") || "none detected"),
+    "Procedural body motion: " + (report.supports.proceduralBodyMotion ? "supported humanoid rig" : "required bones not detected"),
     "Meshes: " + (report.meshes.join(", ") || "unnamed"),
     "Materials: " + (report.materials.join(", ") || "unnamed")
   ];

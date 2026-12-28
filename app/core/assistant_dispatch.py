@@ -139,6 +139,18 @@ class AssistantDispatcher:
         with self._locks[profile_id]:
             self._histories.pop(profile_id, None)
 
+    def forget_profile_context(self, profile_id: str) -> bool:
+        """Discard one removed profile's volatile delegation context after tasks stop."""
+        if not isinstance(profile_id, str) or not profile_id.strip():
+            raise ValueError("A profile ID is required")
+        lock = self._locks.get(profile_id)
+        if lock is None:
+            return self._histories.pop(profile_id, None) is not None
+        with lock:
+            removed = self._histories.pop(profile_id, None) is not None
+            self._locks.pop(profile_id, None)
+            return removed
+
     def context_size(self, profile_id: str) -> int:
         if profile_id not in initialize_profiles():
             raise ValueError("Unknown assistant profile")

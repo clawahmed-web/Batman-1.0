@@ -25,6 +25,16 @@ class AgentTaskBoardTests(unittest.TestCase):
         self.runtime = FakeRuntime()
         self.board = AgentTaskBoard(self.runtime, "jarvis")
 
+    def test_cancel_queued_delegates_to_runtime_and_returns_count(self):
+        class QueueRuntime(FakeRuntime):
+            def cancel_queued(self):
+                return 3
+        board = AgentTaskBoard(QueueRuntime(), "jarvis")
+        self.assertEqual(board.cancel_queued(), 3)
+        class LegacyRuntime(FakeRuntime):
+            pass
+        self.assertEqual(AgentTaskBoard(LegacyRuntime(), "jarvis").cancel_queued(), 0)
+
     def test_submit_routes_text_task_through_runtime(self):
         ticket = self.board.submit("edith", "  Summarize this  ")
         self.assertIs(ticket, self.runtime.ticket)
@@ -61,14 +71,15 @@ class AgentTaskBoardTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.board.retry("task-001")
 
-    def test_cleanup_removes_only_old_terminal_tasks(self):
+    def test_cleanup_stale_is_a_compatibility_noop_and_preserves_task(self):
         self.board.submit("edith", "Do work")
         self.runtime.ticket.status = "completed"
         self.runtime.ticket.future.set_result("Finished")
         recipient, ticket, task, _created = self.board._tickets["task-001"]
         self.board._tickets["task-001"] = (recipient, ticket, task, 0.0)
-        self.assertEqual(self.board.cleanup_stale(max_age_seconds=1), 1)
-        self.assertEqual(self.board.snapshots(), ())
+        self.assertEqual(self.board.cleanup_stale(max_age_seconds=1), 0)
+        self.assertEqual(len(self.board.snapshots()), 1)
+        self.assertEqual(self.board.snapshots()[0].task_id, "task-001")
 
     def test_batch_id_is_shared_by_fanout_tickets_and_persisted_as_metadata(self):
         import tempfile

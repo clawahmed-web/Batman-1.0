@@ -23,7 +23,13 @@ import psutil
 # Before any Qt import: Qt's video backend prints signed stream URLs otherwise.
 os.environ.setdefault("QT_LOGGING_RULES", "qt.multimedia.*=false")
 
+from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtWidgets import QApplication
+# QtWebEngine (the live avatar studio view) only imports when shared GL contexts
+# were requested before the QApplication exists; do it here, at import time,
+# because gui.avatar_creator is imported lazily once the app is already running.
+if QApplication.instance() is None:
+    QApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts, True)
 
 from gui import hud as _gui_hud
 from gui import metrics as _gui_metrics
@@ -48,6 +54,8 @@ class _RootShim:
         self._app = app
     def mainloop(self):
         self._app.exec()
+    def quit(self):
+        self._app.quit()
     def protocol(self, *_):
         pass
 
@@ -97,14 +105,28 @@ def _apply_ui_scale() -> None:
         os.environ["QT_SCALE_FACTOR"] = f"{scale:.2f}"
 
 
+class _AppQuitBridge(QObject):
+    """Marshal process-wide Qt quit requests onto the GUI event thread."""
+    requested = pyqtSignal()
+
+    def __init__(self, app: QApplication):
+        super().__init__(app)
+        self.requested.connect(app.quit, Qt.ConnectionType.QueuedConnection)
+
+
 class JarvisUI:
     def __init__(self, face_path: str, size=None):
         _apply_ui_scale()
         self._app = QApplication.instance() or QApplication(sys.argv)
         self._app.setStyle("Fusion")
+        self._quit_bridge = _AppQuitBridge(self._app)
         self._win = MainWindow(face_path)
         self.root = _RootShim(self._app)
         self._win.show()
+
+    def request_app_quit(self) -> None:
+        """Queue QApplication.quit on its owning GUI thread from any worker."""
+        self._quit_bridge.requested.emit()
 
     @property
     def muted(self) -> bool:
@@ -159,6 +181,14 @@ class JarvisUI:
     def on_audio_device_change(self, cb):
         self._win.on_audio_device_change = cb
 
+    @property
+    def get_audio_health(self):
+        return self._win.get_audio_health
+
+    @get_audio_health.setter
+    def get_audio_health(self, cb):
+        self._win.get_audio_health = cb
+
     def show_confirm(self, title: str, detail: str) -> None:
         """Thread-safe: raise the irreversible-action gate. Called from action
         handlers running in executor threads, so it goes through a signal."""
@@ -177,6 +207,20 @@ class JarvisUI:
 
     def hide_permission(self) -> None:
         self._win._permission_hide_sig.emit()
+
+    def show_resource_permission(self, request_id: str, profile_id: str,
+                                  resource_type: str, operation: str,
+                                  resource_id: str, title: str, detail: str,
+                                  allow_always: bool) -> None:
+        """Raise a separate OS-resource permission prompt from any worker thread."""
+        self._win._resource_permission_sig.emit(
+            str(request_id), str(profile_id), str(resource_type), str(operation),
+            str(resource_id), str(title)[:120], str(detail)[:500],
+            bool(allow_always)
+        )
+
+    def hide_resource_permission(self) -> None:
+        self._win._resource_permission_hide_sig.emit()
 
     @property
     def get_plugins(self):
@@ -250,12 +294,21 @@ class JarvisUI:
     def on_push_to_talk(self, cb):
         self._win.on_push_to_talk = cb
 
-    def push_visemes(self, frames, hop: float, at: float) -> None:
-        """Thread-safe: post a schedule of (level, openness, width) mouth frames
-        for JARVIS's own speech. `at` is the wall-clock time the batch begins to
-        sound, not the time of the call. See HudCanvas.push_visemes()."""
+    def push_visemes(self, frames, hop: float, at: float, generation=None) -> None:
+        """Thread-safe: post speaker-timed mouth frames to the HUD.
+
+        Preserve the playback generation supplied by the audio loop. The HUD
+        rejects stale generations after interruption/session replacement.
+        """
         try:
-            self._win.hud.push_visemes(frames, hop, at)
+            self._win.push_visemes(frames, hop, at, generation)
+        except Exception:
+            pass
+
+    def clear_visemes(self, generation=None) -> None:
+        """Thread-safe: clear mouth schedules and invalidate older deliveries."""
+        try:
+            self._win.clear_visemes(generation)
         except Exception:
             pass
 
@@ -268,9 +321,62 @@ class JarvisUI:
     def write_log(self, text: str):
         self._win._log_sig.emit(text)
 
-    def wait_for_api_key(self):
-        while not self._win._ready:
+    def set_runtime_restart_handler(self, callback) -> None:
+        """Install the main-thread restart request handler."""
+        self._win.on_runtime_restart = callback
+
+    def set_profile_restart_handler(self, callback) -> None:
+        """Install the graceful profile-apply restart handler."""
+        self._win.on_profile_restart = callback
+
+    def set_profile_restart_enabled(self, enabled: bool) -> None:
+        """Restore the profile-apply action after a failed shutdown/handoff."""
+        self._win._profile_restart_enabled_sig.emit(bool(enabled))
+
+    def set_runtime_close_handler(self, callback) -> None:
+        """Install the close handler; MainWindow invokes it on the Qt thread."""
+        self._win.on_runtime_close = callback
+
+    def set_runtime_shutdown_retry_handler(self, callback) -> None:
+        """Install the explicit retry action for a pending ordinary shutdown."""
+        self._win.on_runtime_shutdown_retry = callback
+
+    def set_runtime_shutdown_retry_enabled(self, enabled: bool) -> None:
+        self._win._runtime_shutdown_retry_btn.setEnabled(bool(enabled))
+
+    def show_runtime_shutdown_retry(self) -> None:
+        self._win._show_runtime_shutdown_retry()
+
+    def close_window(self) -> None:
+        """Close the Qt window only after owned runtime resources are quiescent."""
+        self._win.allow_runtime_close()
+        self._win.close()
+
+    def allow_runtime_close(self) -> None:
+        """Allow a close event after runtime cleanup or a stopped-runtime failure."""
+        self._win.allow_runtime_close()
+
+    def set_runtime_restart_enabled(self, enabled: bool) -> None:
+        """Re-enable the restart action after a failed process handoff."""
+        self._win._runtime_restart_btn.setEnabled(bool(enabled))
+
+    def report_runtime_failure(self, error: BaseException) -> None:
+        """Show a safe stopped-runtime notice and expose a guarded restart action.
+
+        Raw exception text is never copied into the HUD; provider errors may
+        contain request details or credentials. The terminal keeps the traceback.
+        """
+        error_type = type(error).__name__[:80]
+        self.set_state("SLEEPING")
+        self.write_log(
+            f"ERR: Assistant runtime stopped ({error_type}). Automatic retry is paused."
+        )
+        self._win._runtime_failure_sig.emit(error_type)
+
+    def wait_for_api_key(self, stop_event=None) -> bool:
+        while not self._win._ready and not (stop_event and stop_event.is_set()):
             time.sleep(0.1)
+        return bool(self._win._ready)
 
     def show_content(self, title: str, text: str):
         """Thread-safe: display content in the panel below the HUD."""

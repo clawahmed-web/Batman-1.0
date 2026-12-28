@@ -1,0 +1,49 @@
+name: BATMAN P208.130 Adult Fantasy Mode repair entry
+on:
+  push:
+    branches:
+      - feat/adult-mode-repair-entry
+    paths:
+      - "alpha/repair_mode.py"
+      - "tests/test_p208_130_adult_mode_repair_entry.py"
+      - ".github/workflows/p208-130-adult-mode-repair-entry.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "alpha/repair_mode.py"
+      - "tests/test_p208_130_adult_mode_repair_entry.py"
+      - ".github/workflows/p208-130-adult-mode-repair-entry.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adult-mode-repair-entry:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the pinned Argon2 dependency
+        run: python -m pip install "argon2-cffi==25.1.0" "argon2-cffi-bindings==26.2.0"
+      - name: Compile application and tests
+        run: python -m compileall -q app tests alpha
+      - name: Run the repair entry tests three times
+        working-directory: app
+        env:
+          PYTHONPATH: .
+          PYTHONUTF8: "1"
+        shell: bash
+        run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s ../tests -p "test_p208_130_adult_mode_repair_entry.py" -v
+          done

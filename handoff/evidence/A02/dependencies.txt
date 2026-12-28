@@ -1,4 +1,6 @@
 annotated-doc==0.0.7
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
 annotated-types==0.8.0
 anyio==4.16.0
 av==19.1.0
@@ -52,7 +54,7 @@ pyasn1==0.6.5
 pyasn1_modules==0.4.2
 PyAutoGUI==0.9.54
 pycaw==20260927
-pycparser==3.12
+pycparser==3.11
 pydantic==2.14.4
 pydantic_core==2.50.5
 PyGetWindow==0.0.9

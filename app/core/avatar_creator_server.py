@@ -15,8 +15,9 @@ from core.paths import config_dir
 
 
 class _LocalAvatarHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, preview_file=None, model_store=None, appearance_store=None, asset_catalog=None, **kwargs):
+    def __init__(self, *args, preview_file=None, studio_file=None, model_store=None, appearance_store=None, asset_catalog=None, **kwargs):
         self.preview_file = Path(preview_file)
+        self.studio_file = Path(studio_file) if studio_file else None
         self.model_store = model_store
         self.appearance_store = appearance_store
         self.asset_catalog = asset_catalog
@@ -79,6 +80,36 @@ class _LocalAvatarHandler(SimpleHTTPRequestHandler):
                 return
             self._send_bytes(payload, "model/gltf-binary")
             return
+        if parsed.path == "/studio/body/avatar_real.glb":
+            body_file = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "avatar" / "avatar_real.glb"
+            if not body_file.is_file():
+                self.send_error(404)
+                return
+            self._send_bytes(body_file.read_bytes(), "model/gltf-binary")
+            return
+        if parsed.path.startswith("/studio/body/skins/") and parsed.path.endswith(".jpg"):
+            skins_dir = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "avatar" / "skins"
+            skin_file = skins_dir / unquote(parsed.path[len("/studio/body/skins/"):])
+            if not skin_file.is_file() or skin_file.parent != skins_dir:
+                self.send_error(404)
+                return
+            self._send_bytes(skin_file.read_bytes(), "image/jpeg")
+            return
+        if parsed.path.startswith("/studio/body/draco/"):
+            draco_dir = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "avatar" / "draco"
+            draco_file = draco_dir / unquote(parsed.path[len("/studio/body/draco/"):])
+            if not draco_file.is_file() or draco_file.parent != draco_dir:
+                self.send_error(404)
+                return
+            content_type = "application/wasm" if draco_file.suffix == ".wasm" else "text/javascript; charset=utf-8"
+            self._send_bytes(draco_file.read_bytes(), content_type)
+            return
+        if parsed.path in ("/studio/", "/studio/index.html"):
+            if self.studio_file is None or not self.studio_file.is_file():
+                self.send_error(404)
+                return
+            self._send_bytes(self.studio_file.read_bytes(), "text/html; charset=utf-8")
+            return
         if parsed.path == "/preview/":
             if not self.preview_file.is_file():
                 self.send_error(404)
@@ -140,10 +171,14 @@ class AvatarCreatorServer:
         preview_file = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "avatar_preview.html"
         if not preview_file.is_file():
             raise RuntimeError("The local VRM preview page is missing.")
+        studio_file = Path(__file__).resolve().parents[1] / "dashboard" / "static" / "avatar_studio.html"
+        if not studio_file.is_file():
+            raise RuntimeError("The live avatar studio page is missing.")
         handler = partial(
             _LocalAvatarHandler,
             directory=str(web_root),
             preview_file=preview_file,
+            studio_file=studio_file,
             model_store=self.model_store,
             appearance_store=self.appearance_store,
             asset_catalog=self.asset_catalog,
@@ -154,6 +189,12 @@ class AvatarCreatorServer:
         self._thread = Thread(target=server.serve_forever, name="BatmanAvatarCreator", daemon=True)
         self._thread.start()
         return self.url
+
+    def studio_url(self) -> str:
+        """The live hologram studio: the bundled body, no VRM needed."""
+        if self._server is None:
+            raise RuntimeError("Start the local avatar server before opening the studio.")
+        return f"http://127.0.0.1:{self._server.server_port}/studio/"
 
     def preview_url(self, profile_id: str) -> str:
         if self._server is None:

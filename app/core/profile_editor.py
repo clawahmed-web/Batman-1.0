@@ -46,6 +46,12 @@ def edit_profile(profile_id, *, display_name=_UNSET, persona=_UNSET, persona_ref
         if persona_ref is not _UNSET:
             changes['persona_ref'] = persona_ref
         updated = validate_profile(replace(old, **changes))
+        if any(
+            existing.id != updated.id
+            and existing.display_name.casefold() == updated.display_name.casefold()
+            for existing in profiles.values()
+        ):
+            raise ValueError("Assistant display name is already in use")
         if updated != old:
             profiles[profile_id] = updated
             save_profiles(config_dir() / 'batman_profiles.json', profiles)

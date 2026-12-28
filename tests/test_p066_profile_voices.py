@@ -90,7 +90,7 @@ class ProfileVoiceIsolationTests(unittest.TestCase):
         source = (Path(__file__).resolve().parents[1] / "app" / "gui" / "window.py").read_text(encoding="utf-8")
         self.assertIn("from memory.config_manager import get_voice", source)
         self.assertIn("            get_voice(),", source)
-        self.assertIn("Profile voice save failed", source)
+        self.assertIn("ERR: Customize partially saved", source)
         overlay = (Path(__file__).resolve().parents[1] / "app" / "gui" / "overlays.py").read_text(encoding="utf-8")
         self.assertIn('"PROFILE VOICE"', overlay)
 
