@@ -127,6 +127,7 @@ class ProfileRemovalTransitionFailureTests(unittest.TestCase):
                 OSError, "without descriptor-safe rmtree support"
             ):
                 self.service.recover_pending_cleanup("custom_one")
+            # Unsupported platforms must retain the exact review evidence.
             self.assertTrue(quarantine.is_dir())
             self.assertTrue(journal.is_file())
             self.assertEqual(

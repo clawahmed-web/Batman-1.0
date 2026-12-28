@@ -253,3 +253,24 @@ Active branch: `qa/p208-explicit-local-session-store`, PR #228. These are test a
 | YES | `handoff/P208-inherited-test-repair.md` | `09f5d0e523824e9f86d412cc4fa23fb63e187445` |
 
 CI run 51370461392 passed compileall and the 54-test session/persistence regression suite three times on Ubuntu and Windows. The initial failing runs 51073209860 and 51075197629 are retained as historical evidence; the failures were a whitespace-sensitive source assertion and an AST test variable typo.
+## P208.80 exact continuation assets — 23 December 2026
+
+Active branch: `qa/p208-80-recovery-review-readiness`, child of P208.79 / PR #315. P208.80 is not merged to main. Git blob hashes below identify the exact current branch assets after parent reconciliation and the passing cross-platform CI run 51368369281.
+
+| Verified | Path | Git blob SHA-1 |
+|---|---|---|
+| YES | `app/gui/window.py` | `cce4c04b8ec3d40bc8fafd9974a51119ad7d9cba` |
+| YES | `tests/test_p208_69_removal_transition_failures.py` | `5f702ee108159c174b1547eaeb9dfd525887b194` |
+| YES | `tests/test_p208_80_recovery_review_readiness.py` | `4c174bac80efa98e18ee8be734aa43122450f5cf` |
+| YES | `.github/workflows/p208-80-recovery-review-readiness.yml` | `07bd4b563ff93ef38619a9ecaa570770ae07b9db` |
+| YES | `handoff/P208.80-recovery-review-readiness.md` | `dafd26021309df15727146ba1163ba38424d93c8` |
+| YES | `HANDOFF.md` | `34c808e581933af5c8508d1c8917756c7ffca5a6` |
+| YES | `NEXT_PATCH.md` | `cd372cfe8d92f171db1096ee7e2ee7b886f80fbd` |
+| YES | `PATCHES.md` | `5f4c05e63ff852025e06b3e4d6a064cd64e1f378` |
+| YES | `PROJECT_STATUS.md` | `41b5d98da2ea06496d5f618db40c14d5989144d4` |
+
+Validation: run 51368369281 passed Ubuntu and Windows, including P208.69 transition-failure tests now explicitly invoked by the P208.80 workflow. Windows capability-dependent skips are documented in the P208.80 handoff. No merge or force-push was performed.
+
+| Verified | Path | Git blob SHA-1 |
+|---|---|---|
+| YES | `handoff/IMPORT-VERIFICATION.md` | `79b2d0833f25fefcb57a15e066a6de5dd24ee07d` |

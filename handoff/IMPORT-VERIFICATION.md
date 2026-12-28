@@ -85,3 +85,10 @@ This continuation does not modify the historical 16 Dec 2026 imported-source man
 ## P208 continuation verification — 2026-12-23
 
 P208 branch `qa/p208-explicit-local-session-store`, PR #228. Corrected inherited test commit `88b66626457e338b66f9a7653fe2e92a66ef7951` passed run 51370461392 on Ubuntu and Windows: compileall and 54 session/persistence regression tests, repeated three times per platform. P202's profile-scoped delete source assertion now tolerates multiline formatting; P206's AST comprehension now references the bound class variable. No runtime source changed in this repair. Exact blob hashes are in the P208 section of `CONTENTS_CHECKLIST.md`.
+## P208.80 branch continuation verification — 2026-12-23
+
+- Current branch: `qa/p208-80-recovery-review-readiness`; Draft PR #316 stacked on P208.79 / #315.
+- Validated implementation/workflow commit: `bc94fe33a78b4f447b7461e2fce4a67e8a37e2a3`. Subsequent commit `d79e9372c670bcb758edf7762ec445a275afed86` updates only the exact file-hash manifest.
+- Run 51368369281 passed on Ubuntu and Windows. The workflow runs P208.80, P208.79, P208.71, P208.77, P208.10, P208.68, P208.69, P208.76, P208.75 and P208.74; all ten suites passed on both platforms (65 tests per platform). Windows skips one capability-dependent test in P208.77 and one in P208.76; safe evidence retention remains tested.
+- The prior branch overlap with P208.79 was resolved by restoring the exact parent version of `test_p208_69_removal_transition_failures.py`; the P208.80 workflow now explicitly runs that suite. PR #316 is mergeable. No force-push or merge was performed.
+- This verification does not imply native Windows desktop acceptance or installer validation.
