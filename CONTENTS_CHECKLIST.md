@@ -242,3 +242,14 @@ Mainline reconciliation: three P208.43–P208.45 handoff files were copied from 
 
 | YES | `app/core/resource_permission_requests.py` | `76aa17140b34744479d63626af9302356d80b3c6` |
 | YES | `tests/test_p208_85_resource_permission_requests.py` | `be949360f14d254b11c2c74a0978badac822294e` |
+## P208 inherited P202/P206 test repair — 23 December 2026
+
+Active branch: `qa/p208-explicit-local-session-store`, PR #228. These are test and handoff assets only; no runtime code changed in this repair.
+
+| Verified | Path | Git blob SHA-1 |
+|---|---|---|
+| YES | `tests/test_p202_conversation_ui.py` | `be1ccd9011d3cf422365e9df3e7208657bb4c4ba` |
+| YES | `tests/test_p206_session_capacity.py` | `51dd20da55c01a13e05b710ac5ad18d0ca89e4ed` |
+| YES | `handoff/P208-inherited-test-repair.md` | `09f5d0e523824e9f86d412cc4fa23fb63e187445` |
+
+CI run 51370461392 passed compileall and the 54-test session/persistence regression suite three times on Ubuntu and Windows. The initial failing runs 51073209860 and 51075197629 are retained as historical evidence; the failures were a whitespace-sensitive source assertion and an AST test variable typo.
