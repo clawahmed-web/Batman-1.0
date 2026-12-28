@@ -1522,22 +1522,6 @@ These CI results verify the focused UI contract tests, not visual acceptance on 
 - Follow-up head: `acf538d9754c50f7d8cac7a4f7f4194cd92c8c24`. Exact-head A03, P045, P027–P030, P105 and Windows source-Alpha checks have been triggered; results are pending.
 - Keep draft until all exact-head required checks pass. CI is not owner-device acceptance.
 
-## P115 — profile-registry expansion compatibility (merged)
-- **Merged:** PR #106; squash commit `99d196b6f7ce4a4450d058088c4be69488c454a7`.
-- All 34 exact-head GitHub check runs passed on `27a36827c7528866995b7d77f8f9c2f6cd1b2c8b`.
-- P034 task-recipient expectations now derive from the live registry, excluding the sender.
-- Windows source-Alpha and portable clean-launch smoke validate the seven stable built-in profile IDs rather than fixed profile counts.
-- A03 Windows x64 portable package built successfully; extracted package launched successfully in three fresh installations, with visible ALFRED UI, isolated bundled runtime checks, all seven profile IDs and clean exit.
-- CI does not replace owner-device acceptance.
-
-## P114 — per-assistant Edge TTS voice routing (refreshed branch; validation pending)
-- Original PR #105 became divergent after P115 merged. Its implementation has been carried to `qa/p114-edge-tts-mainline-refresh`, based on the P115 merge commit.
-- Adds isolated Edge TTS voice preferences per stable assistant profile; Gemini Live preferences remain in their existing store.
-- The active assistant's override is resolved at utterance time. Clearing an override restores the provider default.
-- Customize Assistant exposes a profile-specific voice selector and speech-preview action; concurrent panels share catalogue prefetch.
-- Focused tests cover profile isolation, custom profiles, validation, corrupt-file preservation, callback fan-out and pipeline routing.
-- New exact-head CI is required before merge. Physical speaker playback and owner-device acceptance remain unverified.
-- See [handoff/P114.md](handoff/P114.md).
 ## P117 — preserve dynamic VRM avatar motion (candidate)
 - Removes the experimental static Pose selector and manual bone-rotation overrides from Avatar Studio and the local preview.
 - Preserves the VRM runtime update and facial expression hooks. Before P118, the preview's procedural body movement was limited to subtle head/chest offsets; `vrm.update(delta)` alone did not prove a full-body idle animation or imported motion clip.
@@ -2409,3 +2393,17 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - P239 reserves Windows Drive consent and interactive control; Drive remains disabled until real consent UI, takeover and emergency Stop are implemented and Windows-tested.
 - P240 covers Windows/Arabic/privacy/real-world acceptance. Default is Dry-run; no automatic install/update; BATMAN permissions remain authoritative.
 - P209–P230 numbering is preserved. See `handoff/FREEFALL-PATCH-ROADMAP.md` and `research/FREEFALL_INTEGRATION_ASSESSMENT.md`. Planning only; P231 has not started.
+## P208.17 — storage audit freshness and active-root scope (22 December 2026)
+- Branch: `qa/p208-17-storage-audit-freshness`, stacked on P208.16 / PR #248.
+- Added an explicit **REFRESH STORAGE MEASUREMENTS** control to Manage Storage. It rescans the configured Conversations, Archive and Backups roots on demand and updates the usage, remaining quota, reservation, item-count and category figures from the P208.16 single-pass audit.
+- Every refresh displays a local, timezone-aware measurement timestamp. The refresh control is restored in a `finally` path even if inventory refresh raises, avoiding a permanently stuck control.
+- The storage summary now explicitly states its scope: only currently configured active roots are counted. Retained old migration sources outside those roots are not silently added to active Library quota totals.
+- Existing delete/archive flows already refresh the complete inventory after their operation; verified export refreshes measured usage without changing original inventory because export is copy-only. The explicit control lets the user rescan after external filesystem changes as well.
+- Added regression checks for the refresh control, timestamp, active-root scope and error recovery. Ubuntu/Windows CI repeats storage review, quota, migration, archive and recovery suites three times.
+- Exact-head CI and manual GUI acceptance remain pending. No local test run is claimed.
+- Known boundary: external processes can change files at any time; displayed figures are a timestamped complete scan, not a filesystem lock or a live byte counter.
+- Next: build an explicit per-root reconciliation report against migration manifests and show source-retained/destination-active relationships without double-counting either root.
+
+- Refresh-button hardening: the control is disabled during a synchronous scan to prevent duplicate requests, and re-enabled in `finally` even if inventory enumeration fails.
+
+- Failed-refresh safety: if inventory enumeration fails, the dialog retains the last completed measurement but explicitly marks it stale and warns the user not to treat it as current; the refresh control is still re-enabled in `finally`.

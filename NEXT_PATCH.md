@@ -90,11 +90,6 @@ No new capabilities, resource mutations, Windows file access, ACL claims, or net
 - P103 and P109 workflows on that reviewed head completed successfully; unrelated P104/P105/P107/P108 and Windows portable packaging workflows were still queued/in progress. They are not P113 acceptance evidence.
 - Next after P113: inspect actual provider/assistant lifecycle and implement per-assistant voice preferences only where the current runtime supports a safe, testable switch; add a real speech preview action. Keep Persona and Avatar data models separate.
 
-## Current continuation — 20 December 2026 (mainline refresh)
-- P115 profile-registry compatibility is merged to main as PR #106, squash commit `99d196b6f7ce4a4450d058088c4be69488c454a7`. Its exact-head 34/34 checks passed, including three fresh Windows portable clean launches.
-- P114 per-assistant Edge TTS voice routing was refreshed onto `qa/p114-edge-tts-mainline-refresh`, based on the P115 merge commit. The old PR #105 is retained for history; validate and review the refreshed branch before opening/merging its replacement PR.
-- Required P114 acceptance: exact-head Ubuntu/Windows catalogue and synthesis smoke, profile-scoped routing/store tests, real UI capture, P105 compatibility, A02/A03 Windows package checks. Owner-device speaker playback remains a separate acceptance step.
-- Do not begin P116 until P114 is integrated or explicitly parked. Then review current main and select the next user-facing gap. Preserve the separation between Persona and Avatar, and between BATMAN the application and the selectable assistant identities.
 ## P116 — candidate in progress
 - Branch: `qa/p116-rocky-persona-refinement`.
 - Refines the existing Rocky Persona preset toward an inventive nonhuman engineer and collaborative problem-solver, preserving the stable `rocky-inspired` ID.
@@ -486,3 +481,186 @@ No new capabilities, resource mutations, Windows file access, ACL claims, or net
 - The sequence is provider contract → MCP lifecycle → Dry-run → BATMAN permission broker → app-scoped Background → task recovery → settings/status UI → multi-assistant conflict control → deferred Windows Drive consent → Windows/Arabic acceptance.
 - Do not start P231 ahead of active P208 dependency reconciliation and interface/permission prerequisites. Drive stays disabled until P239 is implemented and accepted.
 - Full plan: `handoff/FREEFALL-PATCH-ROADMAP.md`.
+
+
+## P208.4 — crash-safe profile deletion and transcript clearing (candidate, 22 December 2026)
+- Branch: `qa/p208-4-transactional-profile-delete-v2`, stacked on the latest P208.3 / PR #234 head.
+- Profile-store deletion now commits a per-profile tombstone before removing the primary and backup snapshots. If either unlink fails or the process stops midway, restore checks the tombstone first and cannot resurrect an old transcript from a surviving copy.
+- A future explicit save reactivates the profile only after removing stale primary/backup files; the tombstone is removed before the new snapshot is committed, so interrupted reactivation remains fail-closed rather than reviving deleted data.
+- Added regressions for interrupted backup removal, tombstone precedence, and clean reactivation with fresh data.
+- Dedicated Ubuntu/Windows workflow compiles the application and repeats the P200–P208.4 persistence/conversation suites three times. The P208.3 recovery test module now contains 29 focused test cases, including P208.4 deletion/clear failure and restart scenarios, including deletion superseding an interrupted clear with or without surviving snapshots, clear-marker cleanup failure after both snapshots commit, deletion-marker precedence when clear-marker cleanup fails, unreadable privacy-marker metadata failing closed, dangling privacy-marker symlinks, deleted-profile tombstone isolation, and stale-marker recovery.
+- Exact-head CI and owner-device Windows acceptance are pending. Merge order: P208 → P208.1 → P208.2 → P208.3 → P208.4.
+
+- Privacy-clear hardening: a separate `.json.clearing` marker now hides both snapshots while an explicit history clear commits the empty backup and primary. If the process stops between writes, a fresh store returns an empty history instead of exposing an older transcript. The marker is removed only after both snapshots are committed; failed pre-commit writes attempt rollback and retain the marker if rollback cannot be verified.
+- Added restart/interruption coverage for a clear operation stopped after the backup update, plus assertions that successful clear updates both copies before removing the marker.
+
+- Recovery follow-up: the first explicit save after an interrupted clear completes a fresh dual-snapshot commit and removes the clear marker without restoring the old transcript; a dedicated regression covers this path.
+
+- Additional boundary coverage: a failed clear-marker commit leaves both prior snapshots untouched, and a marker for one assistant profile cannot hide another profile's sessions.
+
+
+## P208.6 — verified selected storage-item transfer (22 December 2026)
+- Branch: `qa/p208-6-selected-item-transfer`, stacked on P208.5 / PR #237. Keep the dependency order; do not merge this branch ahead of P208.5 and its persistence parents.
+- Added `StorageItemTransferService` for an explicitly selected regular file from configured managed roots. The caller must provide the exact source and destination; the service never chooses or deletes items automatically.
+- Copy/move validates absolute paths, rejects symlinked path components and non-regular sources, checks destination free space, optionally reserves destination quota, stages in the destination directory, verifies size and SHA-256, and publishes without overwriting an existing destination.
+- Move removes the original only after verified publication. If source removal fails, both copies remain and the result reports that the source was retained. Failures before publication preserve the original and clean staging files.
+- Added 13 focused regression methods for copy, move, overwrite refusal, traversal, managed-root boundaries, symlinks, quota exhaustion, source mutation and failed publication. A dedicated Ubuntu/Windows workflow compiles the app and repeats this suite three times.
+- Scope boundary: this patch adds the tested transfer engine only. The Manage Storage UI does not yet expose item-level copy/move/export actions; that integration remains a required follow-up. No exact-head CI result is claimed until GitHub Actions completes.
+
+
+## P208.7 — Manage Storage archive inventory and selected-file export (22 December 2026)
+- Branch: `qa/p208-7-storage-review-export-ui`, stacked on P208.6 / PR #238. Merge order remains P208.5 → P208.6 → P208.7 after each exact-head validation succeeds.
+- Manage Storage now lists each readable archived conversation as an individually selectable item, including its title, assistant identity and measured file size.
+- Added an explicit export action for selected archived conversation files and recovery backup files. The user chooses the destination folder; export uses the P208.6 verified copy service and never moves or deletes the managed original. Existing destination files are not overwritten.
+- Active conversation rows are not treated as files and cannot be passed to the export action. Archive selections are excluded from delete controls in this dialog to avoid accidentally treating archive records as live sessions or recovery backups.
+- Usage summaries now include measured folder-level breakdowns for each configured storage root.
+- Added six focused UI regression checks and a dedicated Ubuntu/Windows compile + repeated test workflow.
+- Scope boundary: this UI exports archive and recovery files only. Moving live conversation snapshots or configured backup roots requires a transactional root migration, not moving an individual file and leaving the application pointing at a missing path. Exact-head CI and owner-device GUI/external-drive acceptance remain pending.
+
+
+## P208.8 — collision-safe storage export identities (22 December 2026)
+- Branch: `qa/p208-8-export-collision-safety`, stacked on P208.7 / PR #239. Dependency chain remains P208.5 → P208.6 → P208.7 → P208.8; do not merge out of order.
+- Exported filenames are now namespaced by item kind and assistant profile. Archived conversations also include their stable session ID, preventing same-title or same-basename archive items from colliding at the destination.
+- Filenames are bounded to a conservative 240-character limit while preserving the source extension. Invalid or ambiguous export identities are rejected.
+- Export now displays the SHA-256 digest returned by the verified transfer service for every successfully copied item. The operation remains copy-only; originals are retained and pre-existing destination files are never overwritten.
+- The UI rejects duplicate normalized destination names within one selection before attempting a second copy. Per-item failures remain visible in the result summary; successful copies are not rolled back because another selected item failed.
+- Added six focused source-level regression checks and a repeated Ubuntu/Windows workflow covering P208.6, P208.7 and P208.8.
+- Scope boundary: no live conversation/session file is moved by this patch. Exact-head CI and manual GUI/external-drive acceptance remain pending; no local test run is claimed.
+
+### P208.8 validation refinement
+- Extracted export filename generation into `app/core/storage_export.py` so it can be tested independently of the PyQt desktop layer.
+- Replaced source-text-only checks with functional unit tests for same-basename archive collisions, profile/type namespacing, extension preservation, bounded names, identity sanitization and invalid inputs. Added a UI integration contract check for use of the core helper and copy-only SHA-256 reporting.
+- Updated the P208.8 workflow path filters to include the extracted core helper. These tests have been authored but have not yet run in GitHub Actions or locally.
+
+
+## P208.9 — explicit archive deletion in Manage Storage (22 December 2026)
+- Branch: `qa/p208-9-archive-delete-management`, stacked on P208.8 / PR #240. Keep dependency order P208.5 → P208.6 → P208.7 → P208.8 → P208.9.
+- Added a dedicated `DELETE SELECTED ARCHIVED COPIES` action. It is enabled only when every selected row is an archived conversation; it cannot be combined with active sessions or recovery backups.
+- Deletion requires a second explicit confirmation. The confirmation warns that the archive copy is permanent and advises exporting first. The live conversation and recovery backup are not deleted by this archive-only action.
+- Before deletion, the UI validates the selected archive path against the configured archive root plus the exact profile/session identity, applies the configured archive quota accounting, and delegates to `ConversationArchiveStore.delete(..., confirmed=True)`, which rejects symlinked archive entries and enforces the confirmation contract.
+- The review result reports archived-copy deletions separately from active conversation and recovery-backup deletions. Added eight UI safety checks and a repeated Ubuntu/Windows workflow that also runs the existing functional archive-store deletion tests and prior transfer/export regressions.
+- Exact-head CI and manual GUI acceptance remain pending; no local test run is claimed.
+
+
+## Next required work — P208.10 custom assistant lifecycle removal (planned, not implemented)
+Source audit found that `core/profile_editor.py` exposes create/edit only; the profile registry has no custom-profile removal operation. Do not add a simple registry pop or delete the profile's files in isolation.
+- Allow removal of user-created profiles only; all built-in identities remain protected.
+- Refuse removal while that profile has active responses, open windows, or running delegated tasks.
+- Inventory profile-owned live conversations, archived copies, primary/recovery snapshots, task history, Persona references, avatar model/metadata and HUD selection before any destructive action.
+- Require an explicit user-selected disposition for each data category: archive/export/retain where supported. Never silently discard conversation or task history.
+- Verify an export/archive copy before removing the corresponding source snapshot; use a durable removal journal/tombstone so interrupted operations cannot resurrect a deleted profile or orphan hidden data.
+- Unlink saved Persona references while preserving copied instructions; do not delete a shared Persona. Remove only the selected profile's avatar/HUD data after a verified disposition.
+- Commit registry removal last, with rollback/recovery behavior and tests for failures at every stage. This work is not part of P208.9 and must not be claimed complete.
+
+
+## P208.10 — guarded custom assistant profile lifecycle service (22 December 2026)
+- Branch: `qa/p208-10-custom-profile-lifecycle`, stacked on P208.9 / PR #241. Dependency order remains P208.5 → P208.6 → P208.7 → P208.8 → P208.9 → P208.10.
+- Added `app/core/profile_lifecycle.py` with a measurable per-profile inventory and a guarded removal service. Built-in assistant IDs are explicitly protected; the active assistant cannot be removed; confirmation, a runtime/window/worker quiescence guard, a delegated-task/history disposition guard, and a recovery-backup disposition guard are mandatory.
+- Before any live deletion, the service reads and validates the primary snapshot and recovery snapshots without following symlinks. It archives and re-opens every distinct conversation it can verify, including conversations present only in a recovery snapshot. Conflicting live-registry/primary versions fail closed; backup-version conflicts must be handled by the explicit backup disposition guard.
+- Recovery backup files are not silently treated as disposable. If present, the caller must confirm they were exported/retained elsewhere or explicitly approved for deletion before the service can proceed.
+- After archive verification, live sessions are removed behind the existing durable session-store tombstone. The profile-owned avatar directory is staged into a uniquely named quarantine, HUD selection is disabled, and the profile registry entry is committed last. On pre-commit failure, archived sessions are restored and the avatar/HUD state is rolled back; incomplete rollback retains a recovery journal.
+- Shared Persona library entries are never deleted. The removed profile's Persona reference disappears with the profile record; the shared Persona itself remains untouched. Avatar quarantine cleanup has a path-confined recovery method for post-commit cleanup interruptions.
+- Added functional lifecycle tests for built-in protection, active-profile guard, runtime/task/backup guards, inventory measurements, verified archiving, backup-only conversations, rollback, Persona preservation and quarantine recovery. Ubuntu/Windows CI repeats lifecycle plus P208.6–P208.9 storage regressions three times.
+- Scope boundary: this patch provides the core service and tests; it does not yet connect a Delete Assistant control to the desktop UI or supply the runtime/task guard callbacks. That is a separate integration patch. Exact-head CI and manual Windows GUI acceptance remain pending; no local test run is claimed.
+- Next: P208.11 wires a profile inventory/review screen and explicit user choices for recovery-backup export/retention/deletion, then connects the runtime-window and delegated-task guards. Do not expose destructive UI until these callbacks are backed by real runtime/task state.
+
+
+## P208.11 — custom assistant removal review and desktop integration (22 December 2026)
+- Branch: `qa/p208-11-profile-removal-ui`, stacked on P208.10 / PR #242. Dependency order remains P208.5 → P208.6 → P208.7 → P208.8 → P208.9 → P208.10 → P208.11.
+- Added a guarded remove control beside the assistant selector. It is disabled for built-in profiles and for the saved/current runtime assistant. Users must switch away and restart before removing that profile. Conversations must be opened once so the configured stores and session registry are available.
+- The review prompt reports live/archived conversation counts, primary/recovery snapshot sizes, avatar size, task/share counts and active task/share counts. Removal remains explicit and defaults to No.
+- Runtime guard rejects open conversation windows, the selected/runtime profile, an active avatar HUD binding, and in-memory active task tickets. TaskHistoryStore now inventories metadata where the profile is either sender or recipient, including result shares; active tasks/shares block removal. Terminal task metadata is exported to a new user-selected JSON file, parsed and SHA-256 verified; original SQLite records are retained.
+- Recovery backups are copied to a user-selected folder outside managed conversation/backup roots using the verified transfer service. Every copy returns a SHA-256 receipt; the originals remain until the profile-removal transaction commits.
+- After commit, the app unregisters the removed assistant from AgentHub, clears its volatile delegation context, closes stale task/conversation hubs, refreshes the live session registry's allowed profile catalog, and removes the selector entry. Shared Persona records remain untouched.
+- Added task/share inventory/export tests, desktop guard-wiring tests and runtime registry/dispatcher cleanup tests. Ubuntu/Windows CI repeats P208.6–P208.11 regression suites three times.
+- Scope boundary: exact-head CI and actual Windows desktop/manual external-drive acceptance are still pending. No local test run is claimed. Do not treat the UI as accepted until those checks finish.
+- Next: verify exact-head workflows and then continue the broader task-history retention/export integration and the remaining P208 storage root migration work.
+
+### P208.11 review refinement
+- The removal review now includes measured archived-conversation bytes as well as primary/recovery snapshot and avatar sizes.
+- Removing an inactive custom profile is signal-blocked while the selector item is removed; the saved active assistant is then reselected. This prevents the combo-box index change from silently switching BATMAN's configured assistant.
+- Latest UI head includes the selector-state guard and archive-size inventory. Its exact-head Ubuntu/Windows workflow must be rechecked after this commit.
+
+
+## P208.12 — storage migration runtime rebind and failure visibility (22 December 2026)
+- Branch: `qa/p208-12-storage-migration-runtime`, stacked on P208.11 / PR #243. Dependency order: P208.5 → P208.6 → P208.7 → P208.8 → P208.9 → P208.10 → P208.11 → P208.12.
+- Audited the existing `StorageMigrationService`: it already stages the full copy beside the destination, rejects overlapping/symlink paths, checks free space and quotas, verifies every regular file by size/SHA-256/source stability, atomically publishes the new root, switches settings only after verification, and retains the old source.
+- Hardened the settings-activation failure message to identify the verified destination path. If the copy was published but settings persistence fails, the old root remains active and retained; the verified destination is explicitly identified for review rather than hidden behind a generic error.
+- The desktop now clears both the session registry and its cached `AssistantSessionStore` after conversation/backup root changes. Reopening Conversations constructs fresh adapters against the committed roots, preventing the main window from holding an old session-store object.
+- Migration success feedback now reports verified file count, copied bytes, new path and retained old path. Archive-only root migration receives its own confirmation instead of silently returning to the settings screen.
+- Added migration regressions for successful copy/switch/source retention, existing/overlapping destination rejection, symlink rejection, source mutation during copy, settings activation failure, archive/backup root migrations and runtime adapter rebind/feedback. Ubuntu/Windows CI repeats migration plus P208.6–P208.11 regressions three times.
+- Exact-head CI and manual external-drive/Windows acceptance remain pending; no local test run is claimed.
+- Follow-up: add recovery tooling for a verified destination left behind after settings activation failure, then test the full migration flow with live app restart/reopen and quota usage reconciliation.
+
+
+## P208.13 — interrupted storage migration recovery journal (22 December 2026)
+- Branch: `qa/p208-13-migration-recovery-journal`, stacked on P208.12 / PR #244.
+- If the destination copy has been fully verified and published but the settings store refuses activation, BATMAN now writes a durable recovery record beside the settings file. The record contains a random recovery ID, storage category, original and destination roots, and a per-file inventory (relative path, size, mtime and SHA-256).
+- Added a read-only pending-recovery inventory and an explicit resolution API. The user may activate the verified copy or discard only that copy; the original configured root is retained in both cases.
+- Recovery revalidates both roots, rejects symlink traversal, checks that the configured source is still the recorded source, compares the destination's complete file inventory and SHA-256 values, and enforces the current quota before activation. Modified or ambiguous copies are left untouched for manual review.
+- Added a desktop review action in Storage Settings. It lists pending copies and asks the user to choose activation, discard, or cancel. Discard requires a separate destructive confirmation whose default is No.
+- Added regression coverage for journal creation, listing, activation, discard, tampering, changed configured roots, invalid actions/IDs, and UI confirmation. Added Ubuntu/Windows CI with three repeated runs of P208.6–P208.13 regression suites.
+- No local test run or successful exact-head CI is claimed. Manual external-drive and GUI acceptance remain deferred.
+- Safety boundary: if the recovery journal itself cannot be written, the migration error explicitly warns the user to preserve both folders. The tool does not attempt speculative cleanup.
+- Next: consolidate repeated test coverage and add a settings-level recovery audit/report so a user can export the recovery record before resolving it.
+
+
+### P208.13 hardening addendum
+- Recovery journal directories/files are created with restrictive POSIX permissions where supported (directory 0700, record 0600); journal identity and every inventory entry now require an exact schema and valid SHA-256 format.
+- Recovery resolution refuses destinations overlapping another configured storage category or the application settings location.
+- The destructive confirmation names the exact destination path before the user approves discard.
+
+
+## P208.14 — complete source inventory consistency before migration publish (22 December 2026)
+- Branch: `qa/p208-14-source-inventory-consistency`, stacked on P208.13 / PR #245.
+- Fixed a race in verified storage migration: a new source file created after the initial inventory could previously be omitted even though all files in the original inventory passed SHA-256 checks.
+- The migration now records each verified source digest, rescans the entire source tree after copying and before publishing, and compares the complete relative-path/size/mtime inventory. It rehashes the final source files against the digests verified during copy.
+- New files, removed files, renamed paths, late symlink directories/files, and changed file contents abort before destination publication; the staging folder is cleaned and settings remain on the original root.
+- Added tests for a late-arriving file, a file removed during copy, and a stable inventory that still migrates successfully. Ubuntu/Windows CI repeats P208.6–P208.14 regressions three times.
+- Exact-head CI and manual external-drive acceptance remain pending. No local test run is claimed.
+- Known boundary: without locking the source filesystem, an external process can still mutate the source after the final scan. The patch narrows the race window and rejects all changes observed before publication; stronger cross-process write coordination remains a future enhancement.
+
+- Includes the P208.13 follow-up guard that rejects nested recovery source/destination paths, with a regression proving a nested destination cannot be used as a deletion target.
+
+
+## P208.15 — synchronize runtime after migration recovery activation (22 December 2026)
+- Branch: `qa/p208-15-recovery-runtime-sync`, stacked on P208.14 / PR #246.
+- Fixed a lifecycle gap in the P208.13 recovery UI: activating a verified destination updated the settings file, but the open settings dialog and owning main window could continue holding the old in-memory roots.
+- After an explicit recovery activation (or confirmation that the destination is already active), the dialog reloads the authoritative settings document, refreshes all path/quota/warning controls and its current-settings model, then closes with Accepted status. This intentionally routes through the existing main-window settings-accepted path, which rebuilds conversation/backup adapters and invalidates the archive store when its root changed.
+- Discard remains inside the dialog and does not alter settings or force a runtime rebind.
+- Added a regression check for the activation → settings reload → dialog model refresh → accepted-close ordering.
+- Added Ubuntu/Windows CI, compileall, and three repeated runs of the P208.5 quota/migration/archive tests plus P208.6–P208.15 migration/recovery regressions.
+- Exact-head CI and manual GUI acceptance are pending. No local test run is claimed.
+- Next: validate storage usage across all configured roots after recovery and ensure the review screen refreshes measurements after each explicit operation.
+
+- Follow-up hardening: if the post-activation settings reload fails transiently after the service has confirmed a successful save, the dialog derives the single activated root from the verified recovery record and still closes as Accepted. This guarantees the main window's existing adapter-rebuild path is invoked instead of leaving stale in-memory roots. The user is warned to re-open settings to verify the other persisted preferences.
+
+
+## P208.16 — single-pass storage quota audit (22 December 2026)
+- Branch: `qa/p208-16-single-pass-storage-audit`, stacked on P208.15 / PR #247.
+- Added immutable `StorageAudit`, combining measured quota usage, reserved bytes, category totals, sorted item inventory and item count from one filesystem scan.
+- Existing `snapshot()`, `inventory()`, and `usage_by_category()` remain compatible and delegate to the unified audit result.
+- Updated Manage Storage so each configured root is scanned once per refresh. Usage, remaining quota, reserved bytes, item count and top-level folder breakdown now come from the same measurement instead of two independent scans that could disagree during writes.
+- A configured archive/backup root with a legacy null quota now uses the same effective fallback as the runtime stores (conversation quota) instead of being mislabeled as not configured.
+- An incomplete/unreadable scan is explicitly shown as unavailable; the UI does not present partial measurements as authoritative.
+- Added tests for one-scan accounting, category totals matching measured usage, reservation accounting, fail-closed scans, and the review UI's unified audit usage. Ubuntu/Windows CI repeats quota/migration/archive/export/recovery suites three times.
+- Exact-head CI and manual GUI acceptance remain pending. No local test run is claimed.
+- Next: add a refreshable all-roots audit summary after explicit export/delete/restore actions and reconcile measured bytes against each migration manifest without counting retained old roots as active Library usage.
+
+- The P208.15 recovery activation fallback and its regression coverage are included in this stacked branch as well: if settings save succeeded but a follow-up read fails, the dialog still submits the verified new root to the main-window adapter rebuild path.
+
+
+## P208.17 — storage audit freshness and active-root scope (22 December 2026)
+- Branch: `qa/p208-17-storage-audit-freshness`, stacked on P208.16 / PR #248.
+- Added an explicit **REFRESH STORAGE MEASUREMENTS** control to Manage Storage. It rescans the configured Conversations, Archive and Backups roots on demand and updates the usage, remaining quota, reservation, item-count and category figures from the P208.16 single-pass audit.
+- Every refresh displays a local, timezone-aware measurement timestamp. The refresh control is restored in a `finally` path even if inventory refresh raises, avoiding a permanently stuck control.
+- The storage summary now explicitly states its scope: only currently configured active roots are counted. Retained old migration sources outside those roots are not silently added to active Library quota totals.
+- Existing delete/archive flows already refresh the complete inventory after their operation; verified export refreshes measured usage without changing original inventory because export is copy-only. The explicit control lets the user rescan after external filesystem changes as well.
+- Added regression checks for the refresh control, timestamp, active-root scope and error recovery. Ubuntu/Windows CI repeats storage review, quota, migration, archive and recovery suites three times.
+- Exact-head CI and manual GUI acceptance remain pending. No local test run is claimed.
+- Known boundary: external processes can change files at any time; displayed figures are a timestamped complete scan, not a filesystem lock or a live byte counter.
+- Next: build an explicit per-root reconciliation report against migration manifests and show source-retained/destination-active relationships without double-counting either root.
+
+- Refresh-button hardening: the control is disabled during a synchronous scan to prevent duplicate requests, and re-enabled in `finally` even if inventory enumeration fails.
+
+- Failed-refresh safety: if inventory enumeration fails, the dialog retains the last completed measurement but explicitly marks it stale and warns the user not to treat it as current; the refresh control is still re-enabled in `finally`.

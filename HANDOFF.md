@@ -2618,3 +2618,17 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Default Dry-run; Background only for explicitly selected apps after opt-in and Windows validation. Drive remains disabled until a real consent/takeover/Stop UI is tested.
 - No automatic Freefall download/install/update and no vendored upstream source. See `handoff/FREEFALL-PATCH-ROADMAP.md`.
 - Planning only; no live desktop control or binary execution claimed. P231 has not started.
+## P208.17 — storage audit freshness and active-root scope (22 December 2026)
+- Branch: `qa/p208-17-storage-audit-freshness`, stacked on P208.16 / PR #248.
+- Added an explicit **REFRESH STORAGE MEASUREMENTS** control to Manage Storage. It rescans the configured Conversations, Archive and Backups roots on demand and updates the usage, remaining quota, reservation, item-count and category figures from the P208.16 single-pass audit.
+- Every refresh displays a local, timezone-aware measurement timestamp. The refresh control is restored in a `finally` path even if inventory refresh raises, avoiding a permanently stuck control.
+- The storage summary now explicitly states its scope: only currently configured active roots are counted. Retained old migration sources outside those roots are not silently added to active Library quota totals.
+- Existing delete/archive flows already refresh the complete inventory after their operation; verified export refreshes measured usage without changing original inventory because export is copy-only. The explicit control lets the user rescan after external filesystem changes as well.
+- Added regression checks for the refresh control, timestamp, active-root scope and error recovery. Ubuntu/Windows CI repeats storage review, quota, migration, archive and recovery suites three times.
+- Exact-head CI and manual GUI acceptance remain pending. No local test run is claimed.
+- Known boundary: external processes can change files at any time; displayed figures are a timestamped complete scan, not a filesystem lock or a live byte counter.
+- Next: build an explicit per-root reconciliation report against migration manifests and show source-retained/destination-active relationships without double-counting either root.
+
+- Refresh-button hardening: the control is disabled during a synchronous scan to prevent duplicate requests, and re-enabled in `finally` even if inventory enumeration fails.
+
+- Failed-refresh safety: if inventory enumeration fails, the dialog retains the last completed measurement but explicitly marks it stale and warns the user not to treat it as current; the refresh control is still re-enabled in `finally`.
