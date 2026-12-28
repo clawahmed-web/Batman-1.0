@@ -5032,14 +5032,23 @@ class MainWindow(QMainWindow):
             return False
 
     def _open_adult_mode_studio(self) -> None:
-        """Unlock first, then open the mode's own screen."""
+        """Unlock first, then offer the mode's own screens."""
         from core import adult_mode
         from gui.adult_mode_dialog import unlock_for_use
-        from gui.adult_mode_studio import AdultModeStudio
 
         if not adult_mode.is_unlocked() and not unlock_for_use(self):
             return
-        AdultModeStudio(parent=self).exec()
+        from PyQt6.QtWidgets import QMenu
+        from gui.adult_mode_screens import adult_mode_screens
+
+        menu = QMenu(self)
+        for label, opener in adult_mode_screens():
+            menu.addAction(label, opener(self))
+        button = getattr(self, "_adult_mode_button", None)
+        if button is not None:
+            menu.exec(button.mapToGlobal(button.rect().bottomLeft()))
+        else:  # pragma: no cover - only when the button is missing
+            menu.exec()
 
     def _open_permission_manager(self):
         cw = self.centralWidget()
