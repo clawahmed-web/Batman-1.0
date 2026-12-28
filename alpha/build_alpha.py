@@ -88,6 +88,7 @@ EXTRA = (
     'app/gui/adult_mode_world_builder.py',
     'app/gui/adult_mode_character_creator.py',
     'app/gui/adult_mode_story_reader.py',
+    'app/gui/adult_mode_screens.py',
     'app/core/resource_capabilities.py',
     'app/core/resource_file_access.py',
     'app/core/resource_permission_requests.py',

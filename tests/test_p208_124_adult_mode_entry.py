@@ -30,7 +30,11 @@ class EntryPointTests(unittest.TestCase):
     def test_the_button_opens_the_studio(self):
         source = self._source()
         self.assertIn("self._adult_mode_button.clicked.connect(self._open_adult_mode_studio)", source)
-        self.assertIn("from gui.adult_mode_studio import AdultModeStudio", source)
+        # P208.131 moved the screen list out of the window: the button now opens the
+        # mode's menu, and the studio is one of the screens that menu offers.
+        self.assertIn("from gui.adult_mode_screens import adult_mode_screens", source)
+        screens = (WINDOW.parent / "adult_mode_screens.py").read_text(encoding="utf-8")
+        self.assertIn("from gui.adult_mode_studio import AdultModeStudio", screens)
 
     def test_the_studio_is_opened_only_after_unlocking(self):
         source = self._source()
