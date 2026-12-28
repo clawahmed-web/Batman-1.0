@@ -22,6 +22,15 @@ class PersonaPresetCatalogTests(unittest.TestCase):
                 self.assertFalse(hasattr(preset, "avatar"))
                 self.assertFalse(hasattr(preset, "model_path"))
 
+    def test_rocky_preset_captures_inventive_nonhuman_engineer_traits(self):
+        rocky = get_persona_preset("rocky-inspired")
+        self.assertIn("alien engineer", rocky.summary.lower())
+        self.assertIn("scientific curiosity", rocky.persona.lower())
+        self.assertIn("nonhuman engineer", rocky.persona.lower())
+        self.assertIn("testable solutions", rocky.persona.lower())
+        self.assertIn("teamwork", rocky.persona.lower())
+        self.assertIn("without relying on copied dialogue or catchphrases", rocky.persona.lower())
+
     def test_unknown_preset_is_rejected(self):
         with self.assertRaises(KeyError):
             get_persona_preset("not-a-real-preset")

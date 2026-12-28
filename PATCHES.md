@@ -2379,3 +2379,11 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Inherited persistence-integrity fix: malformed/stale profile rows and non-canonical stored resource identities fail closed; later approval/revoke operations cannot silently discard unrecognized rows. Added dedicated regressions.
 
 - P208.87 prerequisite found: the live action and plugin dispatch paths do not pass a trusted assistant profile ID. Propagate `runtime_profile().id` before connecting OS-resource adapters.
+## P116 — Rocky Persona preset refinement (candidate)
+- Refines the existing `rocky-inspired` preset as an inventive nonhuman engineer and loyal teammate, with scientific curiosity, testable problem-solving, adaptive communication and collaboration.
+- Keeps the stable preset ID unchanged so existing saved references remain valid.
+- Adds regression coverage for the defining high-level traits.
+- Persona-only change: assistant identity, voice, avatar and memory remain separate and untouched.
+- See [handoff/P116.md](handoff/P116.md). Exact-head CI pending; no merge or owner-device acceptance claimed.
+
+- Expanded P116 acceptance: P072 catalog/dialog and P091 saved-library import tests cover the Rocky copy-edit-save path and import/edit/save for Zero Two, Shrek and Darwin. Saved records retain source-preset provenance and remain independent of avatar state. Existing workflows run on Ubuntu and Windows.
