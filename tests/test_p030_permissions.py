@@ -12,7 +12,11 @@ from core import permissions
 
 class AssistantPermissionTests(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        # A Windows handle can outlive the test by a moment, and the cleanup then
+        # fails with "directory is not empty" on a folder that is only this test's
+        # scratch space. The folder is disposable, so the cleanup is allowed to
+        # leave it behind rather than fail a build for it.
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.addCleanup(patch.stopall)
