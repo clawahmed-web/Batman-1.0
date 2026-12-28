@@ -52,6 +52,21 @@ MODE_KEYS = (
     "adult_mode.models_need_file",
     "adult_mode.models_refused",
     "adult_mode.models_agreed",
+    "adult_mode.world_title",
+    "adult_mode.world_locked",
+    "adult_mode.world_existing",
+    "adult_mode.world_id",
+    "adult_mode.world_name",
+    "adult_mode.world_locations",
+    "adult_mode.world_factions",
+    "adult_mode.world_laws",
+    "adult_mode.world_timeline",
+    "adult_mode.world_timeline_hint",
+    "adult_mode.world_save",
+    "adult_mode.world_archive",
+    "adult_mode.world_saved",
+    "adult_mode.world_archived",
+    "adult_mode.world_refused",
 )
 
 ARABIC = re.compile(r"[\u0600-\u06FF]")
