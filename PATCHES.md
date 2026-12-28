@@ -2387,3 +2387,9 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - See [handoff/P116.md](handoff/P116.md). Exact-head CI pending; no merge or owner-device acceptance claimed.
 
 - Expanded P116 acceptance: P072 catalog/dialog and P091 saved-library import tests cover the Rocky copy-edit-save path and import/edit/save for Zero Two, Shrek and Darwin. Saved records retain source-preset provenance and remain independent of avatar state. Existing workflows run on Ubuntu and Windows.
+## Approved Freefall Computer Use integration stream — P231–P240
+- Freefall is approved as a separately versioned MCP Computer Use backend within BATMAN, not as a separate product or vendored source fork.
+- P231–P238 cover provider contract, MCP lifecycle, Dry-run, BATMAN-owned permission broker, app-scoped Background, task monitoring/recovery, settings UI and multi-assistant conflict control.
+- P239 reserves Windows Drive consent and interactive control; Drive remains disabled until real consent UI, takeover and emergency Stop are implemented and Windows-tested.
+- P240 covers Windows/Arabic/privacy/real-world acceptance. Default is Dry-run; no automatic install/update; BATMAN permissions remain authoritative.
+- P209–P230 numbering is preserved. See `handoff/FREEFALL-PATCH-ROADMAP.md` and `research/FREEFALL_INTEGRATION_ASSESSMENT.md`. Planning only; P231 has not started.

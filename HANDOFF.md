@@ -2612,3 +2612,9 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - P208.85/P208.86 resource grant storage now rejects stale/malformed rows and non-canonical identities without rewriting original bytes; see P208.85 and P208.86 handoffs.
 
 - P208.87 must first propagate trusted runtime profile identity through action/plugin dispatch; no OS-resource adapter is safe until this is done. Independent assistant conversation windows remain text-only.
+## Approved Freefall Computer Use stream (23 December 2026)
+- Freefall integration is approved as BATMAN patches P231–P240; existing P209–P230 numbering remains untouched.
+- BATMAN retains authority over permissions, confirmations, assistant/session isolation, task lifecycle, privacy and audit. Freefall is a replaceable MCP backend.
+- Default Dry-run; Background only for explicitly selected apps after opt-in and Windows validation. Drive remains disabled until a real consent/takeover/Stop UI is tested.
+- No automatic Freefall download/install/update and no vendored upstream source. See `handoff/FREEFALL-PATCH-ROADMAP.md`.
+- Planning only; no live desktop control or binary execution claimed. P231 has not started.

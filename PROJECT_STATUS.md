@@ -1224,3 +1224,7 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
   194 requirement rows — 38 implemented, 82 partial, 64 not started, 10 governance.
 - Where the specification and the patch list disagree, the specification decides. A
   requirement that exists only in the patch list still counts.
+## Approved Freefall integration stream (23 December 2026)
+- User approved integrating Freefall as a Computer Use backend within BATMAN's patch roadmap, not as a separate project.
+- Reserved P231–P240 while preserving P209–P230. Plan covers provider/MCP adapter, Dry-run, BATMAN permission broker, app-scoped Background, task recovery, UI, multi-assistant conflicts, deferred Drive consent and Windows acceptance.
+- BATMAN remains authoritative for permissions and privacy. No live Freefall execution or Windows acceptance is claimed. See `handoff/FREEFALL-PATCH-ROADMAP.md`.
