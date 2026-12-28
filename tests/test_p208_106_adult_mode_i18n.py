@@ -86,6 +86,23 @@ MODE_KEYS = (
     "adult_mode.character_archived",
     "adult_mode.character_refused",
     "adult_mode.character_age_needed",
+    "adult_mode.reader_title",
+    "adult_mode.reader_locked",
+    "adult_mode.reader_sessions",
+    "adult_mode.reader_empty",
+    "adult_mode.reader_you",
+    "adult_mode.reader_narrator",
+    "adult_mode.reader_character",
+    "adult_mode.reader_checkpoint",
+    "adult_mode.reader_mark",
+    "adult_mode.reader_branch",
+    "adult_mode.reader_branch_button",
+    "adult_mode.reader_export",
+    "adult_mode.reader_need_label",
+    "adult_mode.reader_marked",
+    "adult_mode.reader_need_branch",
+    "adult_mode.reader_branched",
+    "adult_mode.reader_refused",
 )
 
 ARABIC = re.compile(r"[\u0600-\u06FF]")

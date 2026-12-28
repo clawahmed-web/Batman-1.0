@@ -88,5 +88,22 @@
   "adult_mode.character_saved": "Saved.",
   "adult_mode.character_archived": "Archived. The record is kept.",
   "adult_mode.character_refused": "Not saved",
-  "adult_mode.character_age_needed": "the age has to be a number of years"
+  "adult_mode.character_age_needed": "the age has to be a number of years",
+  "adult_mode.reader_title": "Adult Fantasy Mode story",
+  "adult_mode.reader_locked": "Adult Fantasy Mode is locked. Unlock it to read the story.",
+  "adult_mode.reader_sessions": "Sessions",
+  "adult_mode.reader_empty": "This session has nothing in it yet.",
+  "adult_mode.reader_you": "You",
+  "adult_mode.reader_narrator": "Narrator",
+  "adult_mode.reader_character": "Character",
+  "adult_mode.reader_checkpoint": "Checkpoint label",
+  "adult_mode.reader_mark": "Mark this place",
+  "adult_mode.reader_branch": "New branch id",
+  "adult_mode.reader_branch_button": "Branch from the checkpoint",
+  "adult_mode.reader_export": "Export this session",
+  "adult_mode.reader_need_label": "Give the checkpoint a label first.",
+  "adult_mode.reader_marked": "Marked.",
+  "adult_mode.reader_need_branch": "A branch needs the checkpoint label and a new id.",
+  "adult_mode.reader_branched": "Branched. The original is untouched.",
+  "adult_mode.reader_refused": "Not done"
 }
