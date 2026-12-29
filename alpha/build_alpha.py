@@ -128,8 +128,9 @@ EXTRA = (
     # Offline Mode: the queue that waits for the network, and what works without it.
     'app/core/offline_queue.py',
     'app/core/offline_capabilities.py',
-    # Performance: what one feature costs, measured per feature.
+    # Performance: what one feature costs, measured per feature, and Lite Mode.
     'app/core/feature_resources.py',
+    'app/core/lite_mode.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
