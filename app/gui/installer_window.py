@@ -2,9 +2,14 @@
 
 The window does not decide anything on its own. It shows the payload the installer
 carries, asks for the model agreements the plan requires, installs into the per-user
-folder, and can run the repair on an existing copy - all through the modules that
-already hold the rules (``core.installer``, ``core.installer_consent``,
-``core.installer_repair``).
+folder, updates an existing copy, and can run the repair - all through the modules
+that already hold the rules (``core.installer``, ``core.installer_consent``,
+``core.installer_repair``, ``core.installer_update``).
+
+The three buttons are three different things and the window keeps them apart: INSTALL
+is for a folder with no copy in it, UPDATE moves an existing copy to the version this
+installer carries (keeping every replaced file under ``old/<version>/``), and REPAIR
+fixes a copy in place without changing its version.
 
 Every action reports its outcome in the window itself, including the ones that
 changed nothing, so a silent failure cannot look like success.
@@ -19,6 +24,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core import installer, installer_consent as consent, installer_repair as repair
+from core import installer_update as update
 
 
 class InstallerWindow(QDialog):
@@ -64,6 +70,9 @@ class InstallerWindow(QDialog):
         self._install_button = QPushButton("INSTALL")
         self._install_button.clicked.connect(self.install)
         buttons.addWidget(self._install_button)
+        self._update_button = QPushButton("UPDATE THIS COPY")
+        self._update_button.clicked.connect(self.apply_update)
+        buttons.addWidget(self._update_button)
         self._repair_button = QPushButton("REPAIR AN EXISTING COPY")
         self._repair_button.clicked.connect(self.repair)
         buttons.addWidget(self._repair_button)
@@ -92,9 +101,18 @@ class InstallerWindow(QDialog):
             total += entry["size"]
             lines.append(f"{entry['component']}: {entry['path']} ({entry['size'] / 1024:.0f} KB)")
         self._contents.setPlainText("\n".join(lines))
-        self._status.setText(
-            f"{len(manifest['files'])} file(s), {total / (1024 ** 2):.1f} MB, version {self._version}."
-        )
+        notes = [f"{len(manifest['files'])} file(s), {total / (1024 ** 2):.1f} MB, "
+                 f"version {self._version}."]
+        installed = update.installed_version(self._target)
+        if installed is not None and installed != self._version:
+            notes.append(
+                f"This folder holds version {installed}. UPDATE moves it to {self._version}; "
+                "REPAIR only fixes it and keeps its version."
+            )
+        if update.journal_state(self._target) == "unfinished":
+            notes.append("The last update did not finish. Run REPAIR before using this copy.")
+        self._status.setText("\n".join(notes))
+        self._update_button.setEnabled(installed is not None)
         # A refresh must not throw away an answer the user already gave.
         ticked = {sha for sha, box in self._agreements.items() if box.isChecked()}
         for checkbox in self._agreements.values():
@@ -122,6 +140,14 @@ class InstallerWindow(QDialog):
 
     def install(self) -> dict:
         """Record the agreements, then install. A refusal is shown, never swallowed."""
+        installed = update.installed_version(self._target)
+        if installed is not None and installed != self._version:
+            self._last_result = {"ok": False, "reason": "the folder already holds another version"}
+            self._status.setText(
+                f"Nothing was installed: this folder already holds version {installed}. "
+                f"Press UPDATE to move it to {self._version}, or REPAIR to fix it where it is."
+            )
+            return self._last_result
         terms = self.model_terms()
         accepted = [term for term in terms if self._agreements.get(term["sha256"]) is not None
                     and self._agreements[term["sha256"]].isChecked()]
@@ -139,9 +165,37 @@ class InstallerWindow(QDialog):
             self._status.setText(f"Nothing was installed: {exc}")
             return self._last_result
         self._last_result = {"ok": True, **result}
+        self.refresh()
         self._status.setText(
             f"Installed {result['files_written']} file(s) into {result['target']}."
         )
+        return self._last_result
+
+    def apply_update(self) -> dict:
+        """Move an existing copy to the version this installer carries, keeping the old files."""
+        current = update.installed_version(self._target)
+        if current is None:
+            self._last_result = {"ok": False, "reason": "there is no install in this folder yet"}
+            self._status.setText(
+                "Nothing was updated: there is no finished install in this folder yet. Press INSTALL."
+            )
+            return self._last_result
+        try:
+            result = update.update(self._target, self._payload, version=self._version)
+        except (update.UpdateError, installer.InstallError) as exc:
+            self._last_result = {"ok": False, "reason": str(exc)}
+            self._status.setText(f"Nothing was updated: {exc}")
+            return self._last_result
+        self._last_result = {"ok": True, **result}
+        if result.get("noop"):
+            message = f"Nothing to update: this copy is already version {current}."
+        else:
+            message = (
+                f"Updated {current} to {result['version']}: {result['files_written']} file(s) written, "
+                f"{len(result['kept'])} replaced file(s) kept in old/{current}."
+            )
+        self.refresh()
+        self._status.setText(message)
         return self._last_result
 
     def repair(self) -> dict:
@@ -165,6 +219,10 @@ class InstallerWindow(QDialog):
             return "Nothing was done."
         if not self._last_result.get("ok"):
             return f"Failed: {self._last_result.get('reason', 'unknown')}"
+        if "journal" in self._last_result:
+            if self._last_result.get("noop"):
+                return f"Already version {self._last_result['version']}; nothing to update."
+            return f"Updated to {self._last_result['version']}."
         if "files_written" in self._last_result:
             return f"Installed into {self._last_result['target']}."
         return f"Repaired {len(self._last_result.get('restored', []))} file(s)."
