@@ -1,0 +1,65 @@
+name: BATMAN installer patch 9 - build the one-file EXE
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "alpha/build_installer.py"
+      - ".github/workflows/installer-10-build-exe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      PYTHONUTF8: "1"
+      SOURCE_DATE_EPOCH: "1767225600"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies and PyInstaller
+        run: |
+          python -m pip install "PyQt6>=6.6,<7" "argon2-cffi==25.1.0" "argon2-cffi-bindings==26.2.0" "psutil>=5.9,<8" "pyinstaller==6.11.1"
+      - name: Write the build plan and the spec
+        run: python alpha/build_installer.py --source . --version ci --plan build/plan.json --spec build/batman.spec --summary
+      - name: Build the one-file EXE
+        run: python -m PyInstaller --noconfirm --clean --distpath dist --workpath build/work build/batman.spec
+      - name: Record what came out
+        shell: bash
+        run: |
+          set -e
+          test -f dist/BATMAN.exe
+          size=$(stat -c %s dist/BATMAN.exe)
+          echo "EXE bytes: $size"
+          python - <<'PY'
+          import hashlib, json, pathlib
+          exe = pathlib.Path("dist/BATMAN.exe")
+          digest = hashlib.sha256(exe.read_bytes()).hexdigest()
+          plan = json.loads(pathlib.Path("build/plan.json").read_text(encoding="utf-8"))
+          body = {
+              "exe": exe.name,
+              "bytes": exe.stat().st_size,
+              "sha256": digest,
+              "plan_digest": plan["digest"],
+              "files_in_payload": len(plan["files"]),
+              "version": plan["version"],
+          }
+          pathlib.Path("dist/build-record.json").write_text(json.dumps(body, indent=2), encoding="utf-8")
+          print(json.dumps(body, indent=2))
+          assert body["bytes"] > 20 * 1024 * 1024, "the one-file EXE is smaller than 20 MB - the payload is probably missing"
+          PY
+      - name: Upload the EXE and its record
+        uses: actions/upload-artifact@v4
+        with:
+          name: batman-onefile-exe
+          path: |
+            dist/BATMAN.exe
+            dist/build-record.json
+          retention-days: 7
