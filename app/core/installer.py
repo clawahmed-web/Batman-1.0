@@ -33,14 +33,25 @@ class InstallError(RuntimeError):
     """The install cannot go ahead, and nothing has been written."""
 
 
+def _home() -> Path:
+    """The user's home folder, without trusting that the environment has one."""
+    profile = os.environ.get("USERPROFILE") or os.environ.get("HOME")
+    if profile:
+        return Path(profile)
+    try:
+        return Path.home()
+    except RuntimeError:
+        return Path(os.getcwd())
+
+
 def default_target() -> Path:
     """The per-user install folder. No admin rights, no system paths."""
     local = os.environ.get("LOCALAPPDATA")
     if local:
         return Path(local) / APP_FOLDER
     if sys.platform.startswith("win"):
-        return Path.home() / "AppData" / "Local" / APP_FOLDER
-    return Path.home() / ".local" / "share" / APP_FOLDER
+        return _home() / "AppData" / "Local" / APP_FOLDER
+    return _home() / ".local" / "share" / APP_FOLDER
 
 
 def _inside(root: Path, path: Path) -> Path:

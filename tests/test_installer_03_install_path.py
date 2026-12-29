@@ -23,9 +23,14 @@ class InstallPathTests(unittest.TestCase):
     def test_the_default_target_is_a_per_user_folder(self):
         with patch.dict("os.environ", {"LOCALAPPDATA": str(self.base / "local")}):
             self.assertEqual(installer.default_target(), self.base / "local" / "BATMAN")
-        with patch.dict("os.environ", {}, clear=True):
-            self.assertEqual(installer.default_target().name, "BATMAN")
-            self.assertNotIn("Program Files", str(installer.default_target()))
+        # No LOCALAPPDATA: fall back to the home folder, never to a system folder.
+        without = {key: value for key, value in __import__("os").environ.items()
+                   if key != "LOCALAPPDATA"}
+        with patch.dict("os.environ", without, clear=True):
+            target = installer.default_target()
+            self.assertEqual(target.name, "BATMAN")
+            self.assertNotIn("Program Files", str(target))
+            self.assertNotIn("System32", str(target))
 
     def test_a_plan_lists_every_payload_file_and_writes_nothing(self):
         plan = installer.plan(self.payload, self.target, version="1.0")

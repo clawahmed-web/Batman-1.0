@@ -91,7 +91,9 @@ def build(root, entries=None, *, version: str = "1.0", components=COMPONENTS) ->
         paths = [_inside(root, _relative(item)) for item in entries]
     files = []
     for path in sorted(paths):
-        relative = _relative(os.path.relpath(path, root))
+        # posix relative paths, because a Windows backslash in a manifest would make
+        # the same install unreadable on Linux and vice versa
+        relative = _relative(Path(path).resolve().relative_to(root.resolve()).as_posix())
         if relative == MANIFEST_NAME:
             continue
         component = "app"
@@ -207,7 +209,7 @@ def unowned(root, manifest: dict) -> list[str]:
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
-        relative = _relative(os.path.relpath(path, root))
+        relative = _relative(Path(path).resolve().relative_to(root.resolve()).as_posix())
         if relative == MANIFEST_NAME or relative in owned:
             continue
         found.append(relative)

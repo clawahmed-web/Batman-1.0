@@ -14,7 +14,7 @@ class ManifestTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         (self.root / "app").mkdir()
-        (self.root / "app" / "main.py").write_text("print('batman')\n", encoding="utf-8")
+        (self.root / "app" / "main.py").write_text("print('batman')\n", encoding="utf-8", newline="\n")
         (self.root / "model").mkdir()
         (self.root / "model" / "level-a.gguf").write_bytes(b"\x00" * 4096)
         (self.root / "readme.txt").write_text("hello\n", encoding="utf-8")
