@@ -2632,3 +2632,13 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Refresh-button hardening: the control is disabled during a synchronous scan to prevent duplicate requests, and re-enabled in `finally` even if inventory enumeration fails.
 
 - Failed-refresh safety: if inventory enumeration fails, the dialog retains the last completed measurement but explicitly marks it stale and warns the user not to treat it as current; the refresh control is still re-enabled in `finally`.
+## 20 December 2026 — Development operating model
+
+- New operating model drafted on branch `process/4-hour-delivery-model`: `docs/DEVELOPMENT_OPERATING_MODEL.md`.
+- Planning capacity: four focused engineering hours per active development day, allocated 60% implementation, 25% tests/debugging/regression, 15% review/integration/documentation.
+- This is a planning target, not a claim of continuous agent execution or guaranteed unattended daily work.
+- Progress is now reported by capability state: implemented, CI-verified on latest PR head, merged, and owner-device accepted. Patch count is not completion percentage.
+- Independent lanes may run in parallel only with explicit ownership/interfaces; shared files, dependent work, integration and release remain gated.
+- Every patch requires focused tests, current-head CI review, truthful evidence, and handoff updates. No PR is called shipped before merge.
+- P082 remains open in PR #60 at the time of this handoff; do not start dependent follow-up work from an assumed merged state.
+- Process documentation is awaiting review/merge via PR; it is not yet part of main.
