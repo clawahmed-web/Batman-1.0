@@ -19,6 +19,214 @@ All applicable tests and compile checks passed.
 
 ## Boundaries
 No new capabilities, resource mutations, Windows file access, ACL claims, or network-filesystem guarantees. P208.97 CI is pending.
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
+## Integrated baseline
+- Mainline latest merged patch: P173 / PR #188, merge `3897e717cb3512d610367d952af8e246619622f3`.
+- Current main ref: `f3d4e08e668efb025b3884c23f9bf7355248a785`; latest commit removes an accidentally published unmerged P203 handoff.
+- P174–P199 remain an ordered interface/accessibility stack.
+- P200–P207 remain an ordered interactive-conversation stack.
+- P208 / PR #228 is open on `qa/p208-explicit-local-session-store`, head `8278656832d644ba4d6c6c3430e6a787c16a0456`, based on P207 / PR #227.
+- P208.1 / PR #230 is open on `qa/p208-1-session-store-validation`, stacked on P208.
+- P208 and P208.1 exact-head Ubuntu/Windows workflows are queued; no green claim is made.
+- P208 persistence remains opt-in and plaintext; startup restore and automatic transcript writes are not enabled.
+
+## Next steps
+1. Complete exact-head CI for P174–P208 and repair failures before merging in dependency order.
+2. Validate P208.1 on its exact head after P208 prerequisites pass.
+3. Preserve merge order: P174–P199 → P200–P207 → P208 → P208.1.
+4. After P208.1 acceptance, design explicit persistence settings, retention controls, restore confirmation and registry integration as separately reviewed work.
+5. Keep the full-product roadmap active. Do not start Autonomous Self-Development Engine before interface completion and explicit user acceptance.
+6. Keep owner-device Windows/Linux GUI, screen-reader, physical audio, Android and browser/WebGL/VRM acceptance separate from automated CI.
+7. Use PR #231 as the reconciled P209–P230 post-engine backlog; do not execute it before the engine gate.
+
+---
+
+# BATMAN 1.0 — verified continuation (22 December 2026)
+
+## Mainline
+- P170 / PR #181 merged; 43/43 exact-head workflows passed.
+- P171 / PR #182 merged as `3fb47aa12937e7dc2643058e70b20694e6b08149`; 52/52 exact-head workflows passed.
+- P172 / PR #184 merged as `dc82c57c98f9f36f3f830419c8ced603ed197e20`; 54/54 exact-head workflows passed.
+
+## Active sequence
+- P173: `qa/p173-provider-panel-accessibility-clean`, based directly on main. Adds accessible metadata to engine modes, provider selectors, dynamic fields, provider actions and status output.
+- P174: audio device panel accessibility, stacked on P173.
+- Preserve P173 → P174 order. Merge P173 first, then rebase/retarget P174 to main and validate its exact head.
+- P001–P200 cover the entire BATMAN product, not only the interface. Continue through the full product roadmap after these interface patches.
+
+## Acceptance boundaries
+- Continue code and automated tests without waiting for physical-device sessions.
+- Windows GUI, physical audio, Android pairing and browser/WebGL/VRM visual acceptance remain separate deferred gates.
+- Do not declare the interface complete until its code-level requirements are audited and implemented. Do not start the Autonomous Self-Development Engine before interface completion and user acceptance.
+- P200 is not an automatic completion certificate; add patches if verified product gaps remain.
+
+> Historical status snapshots below are retained for traceability and superseded by this verified continuation block.
+
+# BATMAN 1.0 — current continuation pointer (22 December 2026)
+
+## Verified state
+- P168 PR #179 merged into `main` as `d6a8a910008dbd960d0b5a35fe94bd788936b65d`.
+- Exact-head PR checks: 53/53 completed successfully, no failures or pending checks.
+- P169 is active on `qa/p169-audio-reconnect-feedback`: guarded reconnect callback handling for audio-device/provider apply actions, truthful success/failure/unavailable logging, focused tests and Ubuntu/Windows CI ×3.
+
+## Current sequence
+1. Complete P169 exact-head Ubuntu/Windows workflow and broad compatibility checks.
+2. Merge only after all required checks pass on the exact head.
+3. Keep physical microphone/speaker acceptance distinct from CI; continue from source/test-backed interface gaps.
+4. Keep Autonomous Self-Development Engine deferred until interface completion and user acceptance.
+
+---
+
+# BATMAN 1.0 — next patch pointer (22 December 2026)
+
+## Verified state
+- Mainline P167: `e0e8c1e260623b41373f64a69795435c21144d09`; 49 successful exact-head workflows, including Windows portable build and three clean GUI launches; one unrelated workflow cancelled, no failures.
+- P168 PR #179 is based directly on main and contains only ten P168 files. It combines partial-save errors into one warning, suppresses success logs for partial outcomes, catches unexpected profile- and voice-store exceptions, and defers accent persistence if voice saving fails. Exact-head checks pending.
+
+## Current sequence
+1. Complete P168 exact-head Ubuntu/Windows and compatibility checks; merge only after all required checks succeed.
+2. Keep owner-device GUI acceptance distinct from CI.
+3. Continue the next source/test-backed interface gap.
+
+---
+
+# BATMAN 1.0 — next patch pointer (22 December 2026)
+
+## Verified state
+- Mainline P166: `0a3d46f4620792e64cdca1183226e79181e3eb0`; 58/58 exact-head workflows passed, including the Windows portable build and three clean launches.
+- P167 PR #178 exact head `cc285e9c76dba93194439d743ed24555350e06ff`: 15 workflow successes, 11 in progress, 23 queued, one unrelated cancelled, no failures at last check. Focused Ubuntu passed; focused Windows pending. P106 Windows retry passed; Ubuntu retry queued.
+- P168 PR #179 is stacked on P167. It aggregates all partial-save failures into one clear warning and suppresses success logs when any setting failed. It also defers accent persistence after voice failure so Cancel does not create a runtime/config mismatch. Tests and dedicated Ubuntu/Windows workflow committed; exact-head checks pending.
+
+## Current sequence
+1. Finish P167 exact-head CI, then merge only after every required check succeeds.
+2. Retarget P168 to main and rerun all exact-head checks.
+3. Keep owner-device GUI acceptance distinct from CI; continue from source/test-backed interface gaps.
+
+---
+
+# BATMAN 1.0 — next patch pointer (22 December 2026)
+
+## Verified state
+- Mainline P166: `0a3d46f4620792e64cdca1183226e79181e3eb0`; 58/58 exact-head workflows passed, including Windows portable build and three clean desktop launches.
+- P167 PR #178 is now based directly on main. It preserves Customize after voice or user-name/UI-accent persistence failures and reports partial saves. Focused Ubuntu/Windows tests passed on the prior identical tree; new exact-head PR checks are pending.
+- A P106 broad compatibility run exposed an existing intermittent temporary-directory cleanup race in `tests/test_p030_permissions.py`; the failed Ubuntu job needs a rerun after its Windows job finishes.
+
+## Current sequence
+1. Complete P167 exact-head CI and resolve/rerun the P106 test-cleanup flake.
+2. Merge P167 only after exact-head checks pass.
+3. Continue the next source/test-backed interface gap; keep manual Windows GUI acceptance distinct from CI.
+
+---
+
+# BATMAN 1.0 — next patch pointer (22 December 2026)
+
+## Verified state
+- Mainline P165: `386a376498ec685f891530a70607a02c93f8bd88`.
+- P166 PR #177 head: `bc464188295e8325bbc9ac816b50a58c7e6cb407`; focused Ubuntu/Windows workflow passed. 57/58 exact-head workflows passed; A03 Windows x64 portable Alpha remains in progress. No current failures.
+- P167 branch `qa/p167-customize-partial-save-recovery` is stacked on P166. It handles voice and user-name/UI-accent persistence failures so the Customize form does not silently close after partial save. Dedicated tests, workflow and handoff are committed.
+
+## Current sequence
+1. Finish the final P166 A03 Windows packaging workflow and merge PR #177 only after all exact-head workflows succeed.
+2. Retarget P167 to main and rerun its exact-head Ubuntu/Windows regression workflow.
+3. Keep owner-device GUI acceptance separate from CI; continue only from source/test-backed interface gaps.
+
+---
+
+# BATMAN 1.0 — next patch pointer (22 December 2026)
+
+## Verified state
+- P164 and P165 are merged into main; latest main commit is `386a376498ec685f891530a70607a02c93f8bd88`.
+- P164 passed 49/49 exact-head workflows.
+- P165 passed 25/25 exact-head workflows.
+- P166 PR #177 is active on `qa/p166-customize-validation-recovery`, head `88458bcb5f238727d9f6fa9ffe3e3c7fb001f9c1`, based directly on main.
+- P166 fixes the Customize form closing after a rejected profile save. Focused Ubuntu/Windows workflow passed; broader exact-head checks are still running.
+
+## Current patch
+**P166 — recover from Customize validation errors without losing edits.**
+
+## Required gates
+- Complete relevant P166 exact-head Ubuntu/Windows and compatibility checks.
+- Manual Windows test: duplicate name warning, form retention, correction/save, and Cancel accent rollback.
+- Merge only after required CI passes.
+- Keep owner-device acceptance separate from CI.
+
+---
+
+# BATMAN 1.0 — next patch pointer (22 December 2026)
+
+## Verified state
+- P164 merged into main as `2df79340707655737df84f2a38d618a735f716ad` after 49/49 exact-head workflows passed.
+- P165 PR #176 is retargeted to main; branch head `1a3ba390ddb7f424626c935194fce7416535510c`. Its focused workflow passed on the previous stacked base; retargeted exact-head validation is pending.
+- P166 is active on `qa/p166-customize-validation-recovery`, stacked on P165. It prevents the Customize form from closing after a rejected profile save and preserves unsaved user inputs.
+
+## Current patch
+**P166 — recover from Customize validation errors without losing edits.**
+
+## Required gates
+- P165 exact-head Ubuntu/Windows CI and profile/Persona/restart compatibility.
+- P166 exact-head Ubuntu/Windows CI; repeat relevant regressions three times and compile sources.
+- Manual Windows test: duplicate name warning, form retention, correction/save, and Cancel accent rollback.
+- Preserve P165 → P166 order. No force-push.
+
+---
+
+# BATMAN 1.0 — next patch and continuation
+
+## Verified baseline — 22 December 2026
+- Main: P163 at `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`.
+- P164 is open as PR #175 at `2a6367a42ae6933a59383825216792b7d88577b5`; its dedicated workflow passed, while several broad compatibility workflows were pending at the audit snapshot.
+- P165 is active on `qa/p165-profile-registry-name-invariant`, based on P164. It adds a registry-level guard against duplicate assistant display names and regression tests.
+- P165 exact-head CI is pending. Preserve the P164 → P165 dependency order.
+- The approved roadmap is 200 patches; no fixed interface-only patch count is documented. User-facing interface acceptance is incomplete; Autonomous Self-Development Engine remains deferred.
+
+## Current patch
+**P165 — enforce unique assistant display names at registry persistence.** Prevent direct callers from writing duplicate names even when they bypass the profile editor; reject before touching the registry file.
+
+## Required delivery gates
+- Run P165 and P164/P071/P067/P163 compatibility suites on Ubuntu and Windows three times.
+- Compile all Python sources; inspect exact-head workflow results.
+- Merge only after P164 is integrated and P165 is rebased/retargeted without force-pushing.
+- Keep CI, packaged-build validation and owner-device acceptance separate.
+
+---
+
+# BATMAN 1.0 — next patch and continuation
+
+## Verified baseline — 22 December 2026
+- Main head: `30c11fd60b3cbe2b7afa8229cafd160b15adc6f2`; latest merged patch: P163.
+- P163 PR #174 merged after all 48 exact-head pull-request workflows passed with zero failures, including P163 Ubuntu/Windows focused tests, A02, A03 and P027–P030 actual UI capture.
+- P163 ensures active assistant profile edits (display name, Persona instructions and saved Persona reference) correctly expose APPLY & RESTART by comparing the full persisted Profile with the process-frozen snapshot.
+- P164 is active on `qa/p164-profile-edit-name-uniqueness`: align edit-time assistant display-name validation with creation-time validation. Duplicate names are compared case-insensitively, the profile being edited is excluded, and failed edits must not persist any field.
+- No fixed interface-only patch count is documented. Use the approved 200-patch roadmap and verify every feature in source and tests.
+- User-facing interface acceptance is not complete. Autonomous Self-Development Engine remains deferred.
+
+## Current patch
+**P164 — enforce unique assistant display names during edits.** Reject a rename that collides with any other built-in or custom profile, preserve the current profile's own name when editing its other fields, and leave storage unchanged on rejection.
+
+## Required delivery gates
+- Separate source implementation, executable tests, compile/lint, build, exact-head CI, merge and owner-device acceptance.
+- Maintain a numbered patch handoff with objective, changed files, test evidence, limitations and rollback.
+- Update PATCHES.md, NEXT_PATCH.md, HANDOFF.md and PROJECT_STATUS.md.
+- Preserve Persona/Avatar/assistant identity separation, independent task contexts and explicit approval for sensitive actions.
+
+> Historical ledger below: retain for traceability; the dated status snapshots below are superseded by the verified continuation block above.
+
+> Historical ledger below: retain for traceability; the dated status snapshots below are superseded by the verified continuation block above.\n\n# BATMAN 1.0 — current continuation pointer (21 December 2026)
+
+> This current-state block supersedes the older P120–P155 planning notes below where they conflict. Historical verification instructions are retained for traceability.
+
+- Current repository: `clawahmed-web/Batman-1.0`, branch `main`.
+- P154 + P155 are merged through PR #162 at `4b3991a08797c1da80f06846e2ab23c08f6b1e28`.
+- A03 Windows portable clean-launch passed three fresh extraction/launch cycles.
+- A04 run `50854080607`: integration and Ollama/Qwen3 jobs both completed successfully. Arabic required retry after an initial read timeout; physical RTX 3050 performance is not yet measured.
+- Do not select P156 from stale notes. Inspect current integrated UI/VRM implementation and executable tests first; the current avatar path already includes dynamic VRM update, audio-driven visemes, generation guards, avatar replacement cleanup and pagehide teardown.
+- Next acceptance work is real Android/Windows device testing: microphone/speaker, interruption, dashboard cleanup, representative VRM rendering and latency. Do not claim CI as physical-device acceptance.
+- Keep Persona, Avatar and assistant identity distinct. Keep the VRM animation runtime authoritative; do not add static pose controls or manual bone overrides.
+- Autonomous Self-Development Engine remains deferred until the user-facing interface is complete and accepted.
+
+---
+
 # BATMAN 1.0 — current handoff (20 December 2026)
 
 ## Verified mainline
