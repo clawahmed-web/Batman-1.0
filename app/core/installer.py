@@ -51,11 +51,25 @@ def _inside(root: Path, path: Path) -> Path:
     return resolved
 
 
-def plan(payload_root, target=None, *, version: str = "1.0", upgrade: bool = False) -> dict:
+COMPONENTS = ("app", "assets", "models")
+
+
+def _component(relative: str) -> str:
+    """Which component a payload path belongs to, from its top folder."""
+    top = relative.split("/", 1)[0]
+    return top if top in COMPONENTS else "app"
+
+
+def plan(payload_root, target=None, *, version: str = "1.0", upgrade: bool = False,
+         acceptance=None) -> dict:
     """What an install would write, without writing anything.
 
     Returns ``{"target", "version", "files", "install_version", "upgrade"}`` where
     ``files`` is the manifest entry list in payload order.
+
+    Model files are not installed on a nod: every model the payload carries has to
+    appear in ``acceptance`` (the SHA-256 the user was shown and agreed to). Without
+    that, the plan is refused, so a bundle can never smuggle a model past the gate.
     """
     payload_root = Path(payload_root)
     if not payload_root.is_dir():
@@ -77,10 +91,19 @@ def plan(payload_root, target=None, *, version: str = "1.0", upgrade: bool = Fal
             "size": _inside(payload_root, path).stat().st_size,
             "sha256": install_manifest.file_digest(path),
             "version": version,
-            "component": "app",
+            "component": _component(relative),
         })
     if not entries:
         raise InstallError("the payload is empty")
+
+    accepted = set(acceptance or ())
+    refused = [entry["path"] for entry in entries
+               if entry["component"] == "models" and entry["sha256"] not in accepted]
+    if refused:
+        raise InstallError(
+            "these model files were not accepted by the user, so nothing is installed: "
+            + ", ".join(refused)
+        )
 
     installed_version = None
     manifest_path = target / install_manifest.MANIFEST_NAME
@@ -135,6 +158,10 @@ def apply(install_plan: dict, payload_root) -> dict:
     }
 
 
-def install(payload_root, target=None, *, version: str = "1.0", upgrade: bool = False) -> dict:
+def install(payload_root, target=None, *, version: str = "1.0", upgrade: bool = False,
+            acceptance=None) -> dict:
     """Plan and apply in one call, which is what the installer's button does."""
-    return apply(plan(payload_root, target, version=version, upgrade=upgrade), payload_root)
+    return apply(
+        plan(payload_root, target, version=version, upgrade=upgrade, acceptance=acceptance),
+        payload_root,
+    )
