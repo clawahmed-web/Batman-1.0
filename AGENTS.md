@@ -10,3 +10,4 @@
 
 ## Release and roadmap priority
 See ALPHA_ROADMAP.md and the verified continuation block at the top of NEXT_PATCH.md. A01–A04 are completed automation gates; A05 is implemented with restart-to-apply limits; A06 resumes the approved 200-patch feature plan. Preserve the distinction between CI, packaged-build, and owner-device acceptance. Do not start the Autonomous Self-Development Engine before the user-facing interface is complete and accepted.
+- **مفيش جدول تواريخ ميت:** أي جدول مواعيد في الريبو بيتحدّث في نفس اليوم اللي يتغير فيه المعدل اللي اتحسب عليه، أو بيتشال. الجدول snapshot مش وعد.
