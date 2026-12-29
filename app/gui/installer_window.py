@@ -6,6 +6,9 @@ folder, updates an existing copy, and can run the repair - all through the modul
 that already hold the rules (``core.installer``, ``core.installer_consent``,
 ``core.installer_repair``, ``core.installer_update``).
 
+Every action that changes the folder writes one audit entry naming the actor (the
+user) and the executor (this window), so the log answers "who asked and who did it".
+
 The buttons are different things and the window keeps them apart: INSTALL is for a
 folder with no copy in it, UPDATE moves an existing copy to the version this installer
 carries (keeping every replaced file and a full backup under ``old/<version>/``),
@@ -24,7 +27,7 @@ from PyQt6.QtWidgets import (
     QCheckBox, QDialog, QHBoxLayout, QLabel, QPushButton, QTextEdit, QVBoxLayout,
 )
 
-from core import install_backup, installer, installer_consent as consent
+from core import audit_log, install_backup, installer, installer_consent as consent
 from core import installer_repair as repair
 from core import installer_update as update
 
@@ -153,6 +156,8 @@ class InstallerWindow(QDialog):
         installed = update.installed_version(self._target)
         if installed is not None and installed != self._version:
             self._last_result = {"ok": False, "reason": "the folder already holds another version"}
+            self._audit("install", "refused", reason="another version is installed",
+                        installed=installed, carried=self._version)
             self._status.setText(
                 f"Nothing was installed: this folder already holds version {installed}. "
                 f"Press UPDATE to move it to {self._version}, or REPAIR to fix it where it is."
@@ -175,6 +180,8 @@ class InstallerWindow(QDialog):
             self._status.setText(f"Nothing was installed: {exc}")
             return self._last_result
         self._last_result = {"ok": True, **result}
+        self._audit("install", "done", files_written=result["files_written"],
+                    version=self._version)
         self.refresh()
         self._status.setText(
             f"Installed {result['files_written']} file(s) into {result['target']}."
@@ -217,6 +224,8 @@ class InstallerWindow(QDialog):
             self._status.setText(f"Nothing was backed up: {exc}")
             return self._last_result
         self._last_result = {"ok": True, **result}
+        self._audit("backup", "done", version=result["version"], files=result["files"],
+                    destination=result["destination"])
         self.refresh()
         self._status.setText(
             f"Backed up {result['files']} file(s), {result['bytes'] / (1024 ** 2):.1f} MB, "
@@ -241,6 +250,8 @@ class InstallerWindow(QDialog):
             self._status.setText(f"Nothing was restored: {exc}")
             return self._last_result
         self._last_result = {"ok": True, **result}
+        self._audit("restore", "done", version=result["version"],
+                    files_restored=result["files_restored"])
         self.refresh()
         message = (f"Restored {result['files_restored']} file(s) of version {result['version']} "
                    f"from {snapshot}.")
@@ -265,6 +276,9 @@ class InstallerWindow(QDialog):
             self._status.setText(f"Nothing was updated: {exc}")
             return self._last_result
         self._last_result = {"ok": True, **result}
+        self._audit("update", "noop" if result.get("noop") else "done",
+                    from_version=current, to_version=result["version"],
+                    files_written=result["files_written"])
         if result.get("noop"):
             message = f"Nothing to update: this copy is already version {current}."
         else:
@@ -285,11 +299,29 @@ class InstallerWindow(QDialog):
             self._status.setText(f"Repair cannot run: {exc}")
             return self._last_result
         self._last_result = {"ok": True, **result}
+        self._audit("repair", "done", restored=len(result["restored"]),
+                    not_restored=len(result["not-restored"]))
         self._status.setText(
             f"Repair restored {len(result['restored'])} file(s); "
             f"{len(result['not-restored'])} reported. Report: {result['report']}"
         )
         return self._last_result
+
+    # ---- the audit trail ------------------------------------------------------
+
+    def audit_path(self) -> Path:
+        return self._target / audit_log.LOG_NAME
+
+    def _audit(self, action: str, outcome: str, **details) -> None:
+        """Record who asked and who did it. A log that cannot be written is shown, never fatal."""
+        if not self._target.is_dir():
+            return
+        try:
+            audit_log.append(self.audit_path(), actor="user", executor="installer-window",
+                             action=action, outcome=outcome, target=str(self._target),
+                             details=details)
+        except audit_log.AuditError as exc:
+            self._status.setText(f"{self._status.text()}\nThe audit entry was not written: {exc}")
 
     def summary(self) -> str:
         """One line for the caller after the window closes."""
