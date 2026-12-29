@@ -76,6 +76,22 @@ class BuildPlanTests(unittest.TestCase):
         for item in body["files"]:
             self.assertIn(item["path"], text)
 
+    def test_the_spec_names_no_path_with_a_backslash(self):
+        """A backslash in the spec is an escape sequence, and broke the build on Windows."""
+        body = build_installer.plan(self.root, version="1.0")
+        text = build_installer.spec_text(body)
+        self.assertNotIn("\\", text)
+        compile(text, "batman.spec", "exec")
+
+    def test_the_spec_finds_the_tree_from_where_it_was_written(self):
+        """The build writes the spec to build/, and the payload lives one level up."""
+        body = build_installer.plan(self.root, version="1.0")
+        text = build_installer.spec_text(body)
+        self.assertIn("ROOT = os.path.dirname(os.path.abspath(SPECPATH))", text)
+        self.assertIn("_src('app/main.py')", text)
+        self.assertIn("pathex=[_src('app')]", text)
+        self.assertNotIn("    ['app/main.py'],", text)
+
     def test_writing_the_plan_twice_gives_identical_files(self):
         body = build_installer.plan(self.root, version="1.0")
         one = build_installer.write_plan(self.root / "plan-1.json", body)
