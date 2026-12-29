@@ -32,6 +32,24 @@ class BuildPlanTests(unittest.TestCase):
         with self.assertRaises(build_installer.BuildError):
             build_installer.payload(self.root)
 
+    def test_compiled_python_is_not_payload(self):
+        """A tree that has been run in must give the same payload as a fresh one."""
+        cache = self.root / "app" / "__pycache__"
+        cache.mkdir()
+        (cache / "main.cpython-312.pyc").write_bytes(b"\x00" * 16)
+        (self.root / "app" / "stray.pyc").write_bytes(b"\x00" * 8)
+        files = build_installer.payload(self.root)
+        self.assertEqual([item["path"] for item in files],
+                         ["app/gui/window.py", "app/main.py", "assets/icon.png", "models/level-a.gguf"])
+
+    def test_the_plan_does_not_change_when_a_cache_appears(self):
+        before = build_installer.plan(self.root, version="1.0")
+        cache = self.root / "app" / "__pycache__"
+        cache.mkdir()
+        (cache / "main.cpython-312.pyc").write_bytes(b"\x00" * 16)
+        after = build_installer.plan(self.root, version="1.0")
+        self.assertEqual(before["digest"], after["digest"])
+
     def test_an_empty_payload_is_refused(self):
         empty = Path(self.temp.name) / "empty"
         (empty / "app").mkdir(parents=True)

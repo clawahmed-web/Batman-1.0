@@ -37,6 +37,8 @@ ENTRY_SCRIPT = "app/main.py"
 APP_NAME = "BATMAN"
 PAYLOAD_COMPONENTS = ("app", "assets", "models")
 DEFAULT_EPOCH = 1767225600  # 2026-01-01T00:00:00Z, fixed so timestamps do not drift
+SKIPPED_FOLDER = "__pycache__"
+SKIPPED_SUFFIXES = (".pyc", ".pyo")
 
 
 class BuildError(RuntimeError):
@@ -52,7 +54,14 @@ def _inside(source: Path, path: Path) -> Path:
 
 
 def payload(source_root, components=PAYLOAD_COMPONENTS) -> list[dict]:
-    """Every file of every component, sorted, with its size and hash."""
+    """Every file of every component, sorted, with its size and hash.
+
+    Compiled Python is not payload: ``__pycache__`` folders and ``.pyc``/``.pyo``
+    files are skipped, so a tree that has been run in carries exactly the same
+    payload as a fresh checkout and two builds of the same source agree. They are
+    also the wrong thing to ship - the interpreter makes its own on first import,
+    and a stale one can shadow the source it came from.
+    """
     source = Path(source_root)
     if not (source / ENTRY_SCRIPT).is_file():
         raise BuildError(f"the entry script is missing: {ENTRY_SCRIPT}")
@@ -63,6 +72,8 @@ def payload(source_root, components=PAYLOAD_COMPONENTS) -> list[dict]:
             continue
         for path in sorted(folder.rglob("*")):
             if not path.is_file() or path.is_symlink():
+                continue
+            if SKIPPED_FOLDER in path.parts or path.suffix in SKIPPED_SUFFIXES:
                 continue
             resolved = _inside(source, path)
             files.append({
