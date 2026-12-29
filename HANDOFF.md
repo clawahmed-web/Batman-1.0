@@ -2642,3 +2642,15 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Every patch requires focused tests, current-head CI review, truthful evidence, and handoff updates. No PR is called shipped before merge.
 - P082 remains open in PR #60 at the time of this handoff; do not start dependent follow-up work from an assumed merged state.
 - Process documentation is awaiting review/merge via PR; it is not yet part of main.
+## 20 December 2026 · Mainline reconciliation through P082
+
+- Verified `main` at `7640b393670fd0be9801a758467ba2ecbe875e2d`; PR #60 (P082) is merged.
+- P077–P082 are merged in the current mainline. See the reconciled status in `PATCHES.md` for exact capability boundaries.
+- P077: rigid GLB attachment bound to assistant profile + exact VRM/asset hashes + explicit allowlisted humanoid anchor. No skinned-mesh retargeting.
+- P078–P079: preview selection/attach/remove controls and validated bounded transforms.
+- P080: size-ratio heuristic only; not collision detection.
+- P081–P082: opt-in world-space bounds helper, now exclusive to the selected accessory and refreshed/cleaned up on selection changes/removal.
+- P082 Linux and Windows focused accessory regression suites passed ×3 on the PR head before merge.
+- PR #61 (`process/4-hour-delivery-model`) remains open; its four-hour allocation is a planning target, not a claim of continuous execution.
+- Owner-PC visual acceptance remains outstanding. Do not present unrelated LOOK/JARVIS/MARK captures as BATMAN evidence.
+- Next implementation patch is P083. Select its scope only after inspecting the current UI and tests; require Linux/Windows latest-head CI before merge and actual BATMAN capture before claiming a visible UI milestone.

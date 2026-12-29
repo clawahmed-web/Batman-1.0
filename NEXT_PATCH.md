@@ -56,6 +56,61 @@ No new capabilities, resource mutations, Windows file access, ACL claims, or net
 - CI/offscreen tests are automated evidence, not owner-device visual acceptance.
 - Windows Alpha and portable build CI are not proof of installation or acceptance on the owner's PC.
 - Keep implementation, CI verification, merge, packaged-build validation and owner-device acceptance separate.
+# Current mainline — P082 merged (20 December 2026)
+
+- `main`: `7640b393670fd0be9801a758467ba2ecbe875e2d`.
+- PR #60 / P082 is merged. Linux and Windows accessory regression suites passed ×3 on its tested head.
+- P077–P082 merged status and capability limits are reconciled in `PATCHES.md` and `HANDOFF.md` on branch `docs/reconcile-p077-p082-mainline`.
+- PR #61 (four-hour delivery operating model) remains open and separate from runtime work.
+- **Next implementation: P083 — not started.** The current accessory pipeline supports rigid GLB attachments with explicit model/profile/hash mapping, transform controls, heuristic fit diagnostics and selected-only bounds. It does not support skinned-mesh retargeting or collision detection.
+- P083 scope must be selected from inspected current source/UI behavior; do not infer acceptance from patch numbering. Require focused Linux and Windows tests on the latest PR head before merge.
+- Owner-device visual acceptance remains outstanding. No new BATMAN UI change is being claimed by this documentation reconciliation.
+
+---
+
+# BATMAN P082 — in review (20 December 2026)
+
+- P080 merged: `195927ac9b992216dc0c17bb51ee8843fe54ede5`.
+- P081 merged: `3df3601b276c22b01d3bc97a566c2a25d531d45c`; its Linux and Windows accessory regression suites passed three repetitions each.
+- P082 corrects the overlay to show bounds for the current selection only; selection changes clear stale helpers and refresh the selected accessory.
+- P082 PR and CI pending. Require Linux and Windows success before merging.
+- Branch: `qa/p082-selected-accessory-overlay`.
+
+# BATMAN P081 — in review (20 December 2026)
+
+- P080 PR #58 merged to main as `195927ac9b992216dc0c17bb51ee8843fe54ede5`; Linux and Windows CI both passed, with the accessory suite repeated three times on each platform.
+- P081 adds an opt-in world-space bounds overlay for the selected accessory, refreshed during animation and disposed on removal.
+- P081 does not claim collision detection or guaranteed visual fit. PR and CI are pending.
+- Branch: `qa/p081-accessory-bounds-overlay`. Require Linux and Windows success before merging.
+
+# Current mainline status — 19 December 2026
+
+Runtime code head at this reconciliation: `1af5edf4af58045b10bd6a438278eaee1171f0d5` (P070). This documentation update does not change runtime code.
+
+## Merged patches
+- P052 — actual Qwen3 4B acceptance: PR #40, merge `d41fc84d`.
+- P064 — aspect-aware VRM camera fit: PR #37, merge `ad33c228`.
+- P065 — accurate per-profile memory disclosure: PR #39, merge `18e640e4`.
+- P066 — per-assistant Gemini Live voice preferences: PR #41, merge `557e7f5f`.
+- P067 — persona editing in Customize: PR #42, merge `d853d59f`.
+- P068 — include profile voice store in source/portable Windows packages: PR #43, merge `652fa4be`.
+- P069 — cross-assistant concurrent delegation and memory-isolation acceptance: PR #45, merge `44cf088f`.
+- P070 — multi-recipient task panel acceptance: PR #46, merge `1af5edf4`.
+
+## Final mainline CI gates — all passed
+- A02 Source Alpha: [run 50526179561](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50526179561) — success. Three regression passes, source package, three fresh installs and three actual desktop UI launches.
+- A03 Portable Alpha: [run 50526179571](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50526179571) — success. Portable x64 bundle, checksums and three clean launches with normal exit.
+- A04 integration and actual local Qwen3: [run 50524993837](https://github.com/clawahmed-web/Batman-1.0/actions/runs/50524993837) — success. Provider/audio/memory/approval/plugin fixtures and authenticated phone-audio WebSocket tests passed three times; actual local `qwen3:4b` passed all nine prompts across three trials. Ollama cloud was disabled.
+- P069 cross-assistant concurrency tests passed; EDITH and FRIDAY ran simultaneously on separate workers, with profile-specific memory markers kept isolated.
+- P070 actual Qt task-panel test passed three times: a pending EDITH task and a pending FRIDAY task remained separately visible while each awaited its own approval.
+- P066/P067 actual Qt captures passed; each assistant's Gemini Live voice and persona can be customized independently. Persona and profile changes remain restart-to-apply.
+- P068 fixed the clean-install failure caused by the omitted `app/core/profile_voice_store.py` packaging entry. Both source and portable packages now include the module.
+
+## Product boundaries
+- Concurrent delegated tasks across different assistants are supported and tested; each task remains behind its own P030 consent gate.
+- Full live desktop profile switching and multiple interactive desktop sessions are not enabled. Profile/persona changes apply after restart.
+- P066 voice selection applies to Gemini Live prebuilt voices. Local-model TTS remains provider-dependent.
+- Phone-audio WebSocket CI is not a physical Android-to-Windows device test. Owner-device microphone, speaker, pairing and real-world acceptance remain outstanding.
 
 ## Next
 - Complete P105 exact-head Ubuntu/Windows UI and runtime regressions.

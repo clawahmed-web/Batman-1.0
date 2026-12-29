@@ -2407,3 +2407,15 @@ Source audit found that `core/profile_editor.py` exposes create/edit only; the p
 - Refresh-button hardening: the control is disabled during a synchronous scan to prevent duplicate requests, and re-enabled in `finally` even if inventory enumeration fails.
 
 - Failed-refresh safety: if inventory enumeration fails, the dialog retains the last completed measurement but explicitly marks it stale and warns the user not to treat it as current; the refresh control is still re-enabled in `finally`.
+## Mainline reconciliation — 20 December 2026 (authoritative through P082)
+
+The entries above P077–P082 contain stale candidate labels and malformed escaped newlines. The following merged status supersedes those historical labels:
+
+- **P077 — merged:** rigid GLB accessory attachment using an explicit descriptor bound to assistant profile, exact VRM SHA-256, asset SHA-256, and an allowlisted humanoid anchor. Skinned/morph-target meshes are rejected; cloned resources are detached/disposed safely.
+- **P078 — merged:** accessory selection, explicit anchor selection, local asset serving, and attachment/removal controls in the VRM preview.
+- **P079 — merged:** validates the selected humanoid anchor and applies bounded position/rotation/scale mapping transforms.
+- **P080 — merged:** adds conservative size-ratio fit diagnostics. This is a heuristic, not mesh collision detection or guaranteed fit.
+- **P081 — merged:** adds an opt-in world-space bounding-box overlay for the selected accessory, refreshed during animation and cleaned up on removal.
+- **P082 — merged:** restricts the overlay to the currently selected attached accessory; selection changes clear stale helpers and refresh the new selection. Linux and Windows focused accessory regression suites passed three repetitions each before merge.
+
+P082 merge commit: `7640b393670fd0be9801a758467ba2ecbe875e2d` (PR #60). These features do not claim arbitrary hair/clothing mesh replacement, skinned accessory retargeting, collision detection, or owner-device visual acceptance.
