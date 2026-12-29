@@ -134,6 +134,8 @@ EXTRA = (
     # Security Center: what each tool is allowed to touch, and what a URL may carry.
     'app/core/capabilities.py',
     'app/core/transport_security.py',
+    # Notifications: priority, quiet hours and channels.
+    'app/core/notification_policy.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
