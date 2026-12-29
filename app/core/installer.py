@@ -62,13 +62,10 @@ def _inside(root: Path, path: Path) -> Path:
     return resolved
 
 
-COMPONENTS = ("app", "assets", "models")
-
-
 def _component(relative: str) -> str:
     """Which component a payload path belongs to, from its top folder."""
     top = relative.split("/", 1)[0]
-    return top if top in COMPONENTS else "app"
+    return install_manifest.FOLDER_COMPONENTS.get(top, "app")
 
 
 def plan(payload_root, target=None, *, version: str = "1.0", upgrade: bool = False,
@@ -109,7 +106,7 @@ def plan(payload_root, target=None, *, version: str = "1.0", upgrade: bool = Fal
 
     accepted = set(acceptance or ())
     refused = [entry["path"] for entry in entries
-               if entry["component"] == "models" and entry["sha256"] not in accepted]
+               if entry["component"] == "model" and entry["sha256"] not in accepted]
     if refused:
         raise InstallError(
             "these model files were not accepted by the user, so nothing is installed: "

@@ -24,7 +24,7 @@ class ModelGateTests(unittest.TestCase):
             "version": 1,
             "files": [
                 {"path": "app/main.py", "size": 16, "sha256": "a" * 64, "component": "app"},
-                {"path": "models/level-a.gguf", "size": 2048, "sha256": "b" * 64, "component": "models"},
+                {"path": "models/level-a.gguf", "size": 2048, "sha256": "b" * 64, "component": "model"},
             ],
         }
 

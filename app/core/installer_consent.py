@@ -49,7 +49,7 @@ def terms_from_manifest(manifest: dict, sources: dict | None = None) -> list[dic
     sources = sources or {}
     found = []
     for entry in manifest.get("files", []):
-        if entry.get("component") != "models":
+        if entry.get("component") != "model":
             continue
         name = Path(entry["path"]).name
         meta = sources.get(name, {})

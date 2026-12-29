@@ -23,6 +23,13 @@ from pathlib import Path
 MANIFEST_NAME = "install-manifest.json"
 MANIFEST_VERSION = 1
 COMPONENTS = ("app", "lib", "model", "asset")
+# A folder may be named in the plural (assets/, models/); the manifest records the
+# canonical singular so one install reads the same everywhere.
+FOLDER_COMPONENTS = {
+    "app": "app", "lib": "lib",
+    "model": "model", "models": "model",
+    "asset": "asset", "assets": "asset",
+}
 CHUNK = 1024 * 1024
 
 # What a verification found for one entry.
@@ -96,11 +103,10 @@ def build(root, entries=None, *, version: str = "1.0", components=COMPONENTS) ->
         relative = _relative(Path(path).resolve().relative_to(root.resolve()).as_posix())
         if relative == MANIFEST_NAME:
             continue
-        component = "app"
-        for name in components:
-            if relative.startswith(f"{name}/"):
-                component = name
-                break
+        top = relative.split("/", 1)[0]
+        component = FOLDER_COMPONENTS.get(top, "app")
+        if component not in components:
+            component = "app"
         files.append({
             "path": relative,
             "size": path.stat().st_size,
