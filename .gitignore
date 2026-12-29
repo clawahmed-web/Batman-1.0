@@ -12,3 +12,7 @@ Workspace/
 patch-backups/
 custom_avatars/
 *.log
+
+# installer build output (alpha/build_installer.py writes here)
+/build/
+/dist/
