@@ -20,7 +20,20 @@ from pathlib import Path
 
 from core import adult_mode_crypto as crypto, audit_log, secrets_store
 
+# The vault seals with AES-256-GCM, so these tests need the encryption library. The
+# main CI job runs the whole suite before it installs app/requirements.txt, so the
+# library is genuinely absent there; the security-02 workflow installs it and runs
+# these tests three times on both systems, which is where they must pass.
+try:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: F401
+    HAVE_CRYPTO = True
+except Exception:  # pragma: no cover - depends on the environment
+    HAVE_CRYPTO = False
 
+NEEDS_CRYPTO = "cryptography is not installed here; the security-02 workflow installs it"
+
+
+@unittest.skipUnless(HAVE_CRYPTO, NEEDS_CRYPTO)
 class SecretsStoreTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -107,6 +120,7 @@ class SecretsStoreTests(unittest.TestCase):
         self.assertFalse((self.base / secrets_store.FILE_NAME).exists())
 
 
+@unittest.skipUnless(HAVE_CRYPTO, NEEDS_CRYPTO)
 class TheAppReadsTheVaultFirstTests(unittest.TestCase):
     """A key in the vault wins over the same key sitting in api_keys.json."""
 
