@@ -96,7 +96,48 @@ def save_api_keys(gemini_api_key: str) -> None:
         data.pop("local_only", None)     # a key given is a choice to use Gemini again
     _write_config(data)
 
+#: Where the vault's key comes from. Tests set it; ``None`` means the system key store.
+VAULT_SOURCE = None
+
+
+def vault():
+    """The secrets vault for this install, or None when there is none it can open.
+
+    A vault that cannot be opened is treated as absent, not as an error: the app keeps
+    working on the file it had, and the vault is the upgrade rather than a dependency.
+    """
+    from core import adult_mode_crypto as crypto, audit_log, secrets_store
+    path = CONFIG_DIR / secrets_store.FILE_NAME
+    if not path.is_file():
+        return None
+    source = VAULT_SOURCE
+    if source is None:
+        if os.name != "nt":
+            return None
+        source = crypto.SystemKeySource(CONFIG_DIR / "vault.key")
+    try:
+        store = secrets_store.SecretsStore(path, source=source,
+                                          audit_path=CONFIG_DIR / audit_log.LOG_NAME)
+        store.names()
+        return store
+    except Exception:
+        return None
+
+
 def load_api_keys() -> dict:
+    """The settings from the file, with anything the vault holds taking precedence."""
+    data = _read_api_keys_file()
+    store = vault()
+    if store is not None:
+        for name in store.names():
+            try:
+                data[name] = store.get(name)
+            except Exception:
+                continue
+    return data
+
+
+def _read_api_keys_file() -> dict:
     if not CONFIG_FILE.exists():
         return {}
     for attempt in range(3):
