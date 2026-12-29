@@ -6,10 +6,11 @@ folder, updates an existing copy, and can run the repair - all through the modul
 that already hold the rules (``core.installer``, ``core.installer_consent``,
 ``core.installer_repair``, ``core.installer_update``).
 
-The three buttons are three different things and the window keeps them apart: INSTALL
-is for a folder with no copy in it, UPDATE moves an existing copy to the version this
-installer carries (keeping every replaced file under ``old/<version>/``), and REPAIR
-fixes a copy in place without changing its version.
+The buttons are different things and the window keeps them apart: INSTALL is for a
+folder with no copy in it, UPDATE moves an existing copy to the version this installer
+carries (keeping every replaced file and a full backup under ``old/<version>/``),
+REPAIR fixes a copy in place without changing its version, and BACK UP / RESTORE THE
+LAST BACKUP take and put back a whole snapshot.
 
 Every action reports its outcome in the window itself, including the ones that
 changed nothing, so a silent failure cannot look like success.
@@ -23,7 +24,8 @@ from PyQt6.QtWidgets import (
     QCheckBox, QDialog, QHBoxLayout, QLabel, QPushButton, QTextEdit, QVBoxLayout,
 )
 
-from core import installer, installer_consent as consent, installer_repair as repair
+from core import install_backup, installer, installer_consent as consent
+from core import installer_repair as repair
 from core import installer_update as update
 
 
@@ -76,6 +78,12 @@ class InstallerWindow(QDialog):
         self._repair_button = QPushButton("REPAIR AN EXISTING COPY")
         self._repair_button.clicked.connect(self.repair)
         buttons.addWidget(self._repair_button)
+        self._backup_button = QPushButton("BACK UP THIS COPY")
+        self._backup_button.clicked.connect(self.back_up)
+        buttons.addWidget(self._backup_button)
+        self._restore_button = QPushButton("RESTORE THE LAST BACKUP")
+        self._restore_button.clicked.connect(self.restore_backup)
+        buttons.addWidget(self._restore_button)
         self._close_button = QPushButton("CLOSE")
         self._close_button.clicked.connect(self.accept)
         buttons.addWidget(self._close_button)
@@ -113,6 +121,8 @@ class InstallerWindow(QDialog):
             notes.append("The last update did not finish. Run REPAIR before using this copy.")
         self._status.setText("\n".join(notes))
         self._update_button.setEnabled(installed is not None)
+        self._backup_button.setEnabled(installed is not None)
+        self._restore_button.setEnabled(self.latest_backup() is not None)
         # A refresh must not throw away an answer the user already gave.
         ticked = {sha for sha, box in self._agreements.items() if box.isChecked()}
         for checkbox in self._agreements.values():
@@ -171,6 +181,74 @@ class InstallerWindow(QDialog):
         )
         return self._last_result
 
+    def backups(self) -> list[Path]:
+        """Every snapshot inside this install, newest first.
+
+        The snapshot a restore takes of the state it replaces is not offered: it
+        exists so nothing is lost, not so the next restore can undo the last one.
+        """
+        root = self._target / install_backup.OLD_FOLDER
+        if not root.is_dir():
+            return []
+        found = []
+        for path in root.rglob(install_backup.SNAPSHOT_NAME):
+            if not path.is_file():
+                continue
+            try:
+                record = install_backup.read(path.parent)
+            except install_backup.BackupError:
+                continue
+            label = record.get("label") or ""
+            if str(label).startswith("taken automatically"):
+                continue
+            found.append((str(record.get("created") or ""), path.parent))
+        return [folder for _, folder in sorted(found, reverse=True)]
+
+    def latest_backup(self) -> Path | None:
+        found = self.backups()
+        return found[0] if found else None
+
+    def back_up(self) -> dict:
+        """Take a full snapshot of the copy in this folder, inside old/ so it stays with it."""
+        try:
+            result = install_backup.create(self._target)
+        except install_backup.BackupError as exc:
+            self._last_result = {"ok": False, "reason": str(exc)}
+            self._status.setText(f"Nothing was backed up: {exc}")
+            return self._last_result
+        self._last_result = {"ok": True, **result}
+        self.refresh()
+        self._status.setText(
+            f"Backed up {result['files']} file(s), {result['bytes'] / (1024 ** 2):.1f} MB, "
+            f"version {result['version']} to {result['destination']}."
+        )
+        return self._last_result
+
+    def restore_backup(self) -> dict:
+        """Put the newest backup back, keeping the state it replaces."""
+        snapshot = self.latest_backup()
+        if snapshot is None:
+            self._last_result = {"ok": False, "reason": "there is no backup in this folder"}
+            self._status.setText(
+                "Nothing was restored: there is no backup in this folder yet. "
+                "Press BACK UP THIS COPY first."
+            )
+            return self._last_result
+        try:
+            result = install_backup.restore(snapshot, self._target)
+        except install_backup.BackupError as exc:
+            self._last_result = {"ok": False, "reason": str(exc)}
+            self._status.setText(f"Nothing was restored: {exc}")
+            return self._last_result
+        self._last_result = {"ok": True, **result}
+        self.refresh()
+        message = (f"Restored {result['files_restored']} file(s) of version {result['version']} "
+                   f"from {snapshot}.")
+        if result["pre_restore"]:
+            message += f" What it replaced is kept in {result['pre_restore']}."
+        self._status.setText(message)
+        return self._last_result
+
     def apply_update(self) -> dict:
         """Move an existing copy to the version this installer carries, keeping the old files."""
         current = update.installed_version(self._target)
@@ -219,6 +297,10 @@ class InstallerWindow(QDialog):
             return "Nothing was done."
         if not self._last_result.get("ok"):
             return f"Failed: {self._last_result.get('reason', 'unknown')}"
+        if "files_restored" in self._last_result:
+            return f"Restored version {self._last_result['version']}."
+        if "snapshot" in self._last_result:
+            return f"Backed up version {self._last_result['version']}."
         if "journal" in self._last_result:
             if self._last_result.get("noop"):
                 return f"Already version {self._last_result['version']}; nothing to update."
