@@ -110,6 +110,21 @@ EXTRA = (
     'app/gui/storage_settings_dialog.py',
     'app/gui/task_storage_review_dialog.py',
     'app/providers/tts_edge.py',
+    # The installer, its manifest and the rules around it.
+    'app/core/install_manifest.py',
+    'app/core/installer_consent.py',
+    'app/core/installer_parts.py',
+    'app/core/installer_repair.py',
+    'app/core/installer_update.py',
+    'app/core/install_backup.py',
+    'app/core/component_update.py',
+    'app/core/user_data.py',
+    'app/gui/installer_window.py',
+    # Security Center: the audit log and the secrets vault.
+    'app/core/audit_log.py',
+    'app/core/secrets_store.py',
+    # Imported by the profile voice settings, and it was missing from the alpha.
+    'app/core/profile_tts_voice_store.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
@@ -150,6 +165,33 @@ def allowed_path(value):
     return p
 
 
+PACKAGED_FOLDERS = (
+    'app/actions', 'app/agents', 'app/core', 'app/dashboard', 'app/gui', 'app/memory',
+    'app/providers',
+)
+
+
+def unpackaged_modules(root, names):
+    """Modules that exist in the tree but would not be in the alpha.
+
+    The alpha's file list is the upstream manifest plus EXTRA, so a new module is
+    silently left out until someone remembers to add it - and the smoke run then dies
+    on an import that only exists in the source tree. The build refuses to produce a
+    zip that leaves a module behind instead.
+    """
+    root = Path(root)
+    missing = []
+    for folder in PACKAGED_FOLDERS:
+        directory = root / folder
+        if not directory.is_dir():
+            continue
+        for path in sorted(directory.glob('*.py')):
+            relative = path.relative_to(root).as_posix()
+            if relative not in names:
+                missing.append(relative)
+    return missing
+
+
 def build(root, output):
     root = Path(root).resolve()
     output = Path(output).resolve()
@@ -157,6 +199,13 @@ def build(root, output):
     names = sorted({entry['path'] for entry in manifest['files']} | set(EXTRA))
     if not {'app/main.py', 'app/LICENSE', 'app/requirements.txt'} <= set(names):
         raise ValueError('Incomplete upstream manifest')
+    missing = unpackaged_modules(root, set(names))
+    if missing:
+        raise ValueError(
+            'These modules exist in the tree but would be missing from the alpha: '
+            + ', '.join(missing)
+            + ' - add them to EXTRA, or the smoke install fails on an import the source tree has.'
+        )
     payload = {}
     for name in names:
         p = allowed_path(name)
