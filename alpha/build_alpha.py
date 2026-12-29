@@ -125,6 +125,9 @@ EXTRA = (
     'app/core/secrets_store.py',
     # Imported by the profile voice settings, and it was missing from the alpha.
     'app/core/profile_tts_voice_store.py',
+    # Offline Mode: the queue that waits for the network, and what works without it.
+    'app/core/offline_queue.py',
+    'app/core/offline_capabilities.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
