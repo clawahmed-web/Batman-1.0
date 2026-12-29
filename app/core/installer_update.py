@@ -14,6 +14,9 @@ rules are stricter.
   look at the install, which is why the manifest is still written last.
 * If the version is the same, there is nothing to update and the caller is told so
   instead of copying files for no reason.
+* The user's own files - settings, memory, keys - are never written over by a
+  payload, and before anything is copied they go into
+  ``old/<version>/user-data/`` so a rollback keeps them.
 """
 from __future__ import annotations
 
@@ -22,7 +25,7 @@ import os
 import shutil
 from pathlib import Path
 
-from core import install_manifest, installer
+from core import install_manifest, installer, user_data
 
 JOURNAL_NAME = "update-journal.json"
 OLD_FOLDER = "old"
@@ -65,6 +68,7 @@ def plan(target, payload_root, *, version: str) -> dict:
     manifest = install_manifest.read(target / install_manifest.MANIFEST_NAME)
     existing = {item["path"]: item for item in manifest.get("files", [])}
     new, replaced, unchanged = [], [], []
+    user_data.assert_untouched(entry["path"] for entry in base["files"])
     for entry in base["files"]:
         before = existing.get(entry["path"])
         if before is None:
@@ -91,7 +95,7 @@ def apply(update_plan: dict, payload_root) -> dict:
     payload_root = Path(payload_root)
     if update_plan["noop"]:
         return {"target": str(target), "version": update_plan["to_version"], "files_written": 0,
-                "kept": [], "journal": None, "noop": True}
+                "kept": [], "user_data": [], "journal": None, "noop": True}
     journal_path = target / JOURNAL_NAME
     journal = {
         "from_version": update_plan["from_version"],
@@ -103,6 +107,8 @@ def apply(update_plan: dict, payload_root) -> dict:
     journal_path.write_text(json.dumps(journal, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
                             encoding="utf-8")
     old_root = target / OLD_FOLDER / str(update_plan["from_version"])
+    preserved = user_data.safety_copy(target, old_root / "user-data")
+    journal["user_data"] = preserved
     kept = []
     for relative in update_plan["replaced"]:
         source = target / relative
@@ -124,6 +130,7 @@ def apply(update_plan: dict, payload_root) -> dict:
         "version": update_plan["to_version"],
         "files_written": result["files_written"],
         "kept": kept,
+        "user_data": preserved,
         "journal": str(journal_path),
         "noop": False,
     }
