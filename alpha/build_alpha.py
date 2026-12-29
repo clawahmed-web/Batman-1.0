@@ -131,6 +131,8 @@ EXTRA = (
     # Performance: what one feature costs, measured per feature, and Lite Mode.
     'app/core/feature_resources.py',
     'app/core/lite_mode.py',
+    # Security Center: what each tool is allowed to touch.
+    'app/core/capabilities.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
