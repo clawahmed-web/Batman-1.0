@@ -17,6 +17,9 @@ rules are stricter.
 * The user's own files - settings, memory, keys - are never written over by a
   payload, and before anything is copied they go into
   ``old/<version>/user-data/`` so a rollback keeps them.
+* A whole copy of the install as it is now goes into
+  ``old/<version>/full-backup/`` before anything is copied. Replaced files alone
+  cannot put a version back; the backup can.
 """
 from __future__ import annotations
 
@@ -25,7 +28,7 @@ import os
 import shutil
 from pathlib import Path
 
-from core import install_manifest, installer, user_data
+from core import install_backup, install_manifest, installer, user_data
 
 JOURNAL_NAME = "update-journal.json"
 OLD_FOLDER = "old"
@@ -95,7 +98,7 @@ def apply(update_plan: dict, payload_root) -> dict:
     payload_root = Path(payload_root)
     if update_plan["noop"]:
         return {"target": str(target), "version": update_plan["to_version"], "files_written": 0,
-                "kept": [], "user_data": [], "journal": None, "noop": True}
+                "kept": [], "user_data": [], "backup": None, "journal": None, "noop": True}
     journal_path = target / JOURNAL_NAME
     journal = {
         "from_version": update_plan["from_version"],
@@ -109,6 +112,15 @@ def apply(update_plan: dict, payload_root) -> dict:
     old_root = target / OLD_FOLDER / str(update_plan["from_version"])
     preserved = user_data.safety_copy(target, old_root / "user-data")
     journal["user_data"] = preserved
+    backup = None
+    try:
+        backup = install_backup.create(target, old_root / "full-backup",
+                                       label=f"taken before updating to {update_plan['to_version']}")
+    except install_backup.BackupError as exc:
+        # A backup that cannot be made stops the update: going forward without one
+        # is exactly the state this rule exists to prevent.
+        raise UpdateError(f"the update did not start: no backup could be taken ({exc})") from exc
+    journal["backup"] = backup["destination"]
     kept = []
     for relative in update_plan["replaced"]:
         source = target / relative
@@ -131,6 +143,7 @@ def apply(update_plan: dict, payload_root) -> dict:
         "files_written": result["files_written"],
         "kept": kept,
         "user_data": preserved,
+        "backup": backup["destination"] if backup else None,
         "journal": str(journal_path),
         "noop": False,
     }
