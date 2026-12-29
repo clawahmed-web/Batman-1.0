@@ -1,138 +1,140 @@
-"""
-MARK XL — Dependency auto-installer.
+"""Install the payload into a per-user folder, in one step, with no internet.
 
-Called automatically on first launch and after engine reconfiguration.
-Installs only the packages that are actually missing, then exits cleanly.
+An install is a plan and then an apply, so the user can be shown exactly what will
+be written before anything is:
+
+* the target is a per-user folder (``LOCALAPPDATA/BATMAN`` on Windows,
+  ``~/.local/share/BATMAN`` elsewhere) - never a system folder, so no elevation;
+* every file is copied from the payload that came with the installer; nothing is
+  downloaded, and this module imports nothing that can reach the network;
+* the install writes ``install-manifest.json`` last, so an interrupted install has
+  no manifest and Repair treats it as an unfinished install rather than a broken
+  one;
+* a copy that already holds another version is refused unless the caller says
+  ``upgrade=True``, so an install never downgrades silently.
+
+Files that are not in the manifest belong to the user. They are never overwritten
+by a copy the payload does not contain, and never deleted.
 """
 from __future__ import annotations
 
-import importlib.util
-import platform
-import subprocess
+import os
+import shutil
 import sys
-from typing import Callable
+from pathlib import Path
 
-# ── Package lists ─────────────────────────────────────────────────────────
-# Each entry: (import_name, pip_package_name)
+from core import install_manifest
 
-_CORE: list[tuple[str, str]] = [
-    ("psutil",             "psutil"),
-    ("PIL",                "pillow"),
-    ("sounddevice",        "sounddevice"),
-    ("numpy",              "numpy"),
-    ("requests",           "requests"),
-    ("bs4",                "beautifulsoup4"),
-    ("ddgs",               "ddgs"),
-    ("pyautogui",          "pyautogui"),
-    ("pyperclip",          "pyperclip"),
-    ("pygetwindow",        "pygetwindow"),
-    ("mss",                "mss"),
-    ("cv2",                "opencv-python"),
-    ("soundfile",          "soundfile"),
-    ("miniaudio",          "miniaudio"),
-    ("send2trash",         "send2trash"),
-    ("pptx",               "python-pptx"),
-    ("youtube_transcript_api", "youtube-transcript-api"),
-]
-
-# Windows-only (pywinauto, pycaw, win10toast, comtypes)
-_WINDOWS: list[tuple[str, str]] = [
-    ("comtypes",   "comtypes"),
-    ("pycaw",      "pycaw"),
-    ("win10toast", "win10toast"),
-    ("pywinauto",  "pywinauto"),
-]
-
-# STT engine packages
-_STT: dict[str, list[tuple[str, str]]] = {
-    "whisper": [("faster_whisper", "faster-whisper")],
-    "vosk":    [("vosk",           "vosk")],
-}
-
-# TTS engine packages
-_TTS: dict[str, list[tuple[str, str]]] = {
-    "edgetts":    [("edge_tts", "edge-tts")],
-    # kokoro>=0.9 dropped AlbertModel/AutoModel from transformers — version pin is critical
-    "kokoro":     [("kokoro",   "kokoro>=0.9"), ("soundfile", "soundfile")],
-    "elevenlabs": [],   # uses only requests, already in core
-}
+APP_FOLDER = "BATMAN"
+PAYLOAD_FOLDER = "payload"
 
 
-# ── Helpers ───────────────────────────────────────────────────────────────
-
-def _available(module: str) -> bool:
-    """Return True if the module can be imported (no actual import)."""
-    return importlib.util.find_spec(module) is not None
+class InstallError(RuntimeError):
+    """The install cannot go ahead, and nothing has been written."""
 
 
-def _pip(package: str, log: Callable | None = None) -> bool:
-    if log:
-        log(f"SYS: pip install {package} …")
-    result = subprocess.run(
-        [
-            sys.executable, "-m", "pip", "install", package,
-            "--quiet", "--disable-pip-version-check",
-        ],
-        capture_output=True,
-    )
-    ok = result.returncode == 0
-    if not ok and log:
-        stderr = result.stderr.decode(errors="replace").strip()
-        log(f"ERR: {package} install failed — {stderr[:140]}")
-    return ok
+def default_target() -> Path:
+    """The per-user install folder. No admin rights, no system paths."""
+    local = os.environ.get("LOCALAPPDATA")
+    if local:
+        return Path(local) / APP_FOLDER
+    if sys.platform.startswith("win"):
+        return Path.home() / "AppData" / "Local" / APP_FOLDER
+    return Path.home() / ".local" / "share" / APP_FOLDER
 
 
-# ── Public API ────────────────────────────────────────────────────────────
+def _inside(root: Path, path: Path) -> Path:
+    root = root.resolve()
+    resolved = path.resolve()
+    if resolved != root and root not in resolved.parents:
+        raise InstallError(f"path escapes its root: {path}")
+    return resolved
 
-def install_for_config(config: dict, log: Callable | None = None) -> None:
+
+def plan(payload_root, target=None, *, version: str = "1.0", upgrade: bool = False) -> dict:
+    """What an install would write, without writing anything.
+
+    Returns ``{"target", "version", "files", "install_version", "upgrade"}`` where
+    ``files`` is the manifest entry list in payload order.
     """
-    Install all missing packages required by *config*.
+    payload_root = Path(payload_root)
+    if not payload_root.is_dir():
+        raise InstallError(f"the payload folder is missing: {payload_root}")
+    target = Path(target) if target is not None else default_target()
+    payload_root = payload_root.resolve()
+    if target.resolve() == payload_root or payload_root in target.resolve().parents:
+        raise InstallError("the install target cannot be inside the payload")
 
-    Blocking — always call from a background thread.
-    Progress is reported via the optional *log* callback (receives a str).
-    """
-    stt = config.get("stt_engine", "whisper").lower()
-    tts = config.get("tts_engine", "edgetts").lower()
+    entries = []
+    for path in sorted(payload_root.rglob("*")):
+        if not path.is_file() or path.is_symlink():
+            continue
+        relative = path.relative_to(payload_root).as_posix()
+        if relative == install_manifest.MANIFEST_NAME:
+            continue
+        entries.append({
+            "path": relative,
+            "size": _inside(payload_root, path).stat().st_size,
+            "sha256": install_manifest.file_digest(path),
+            "version": version,
+            "component": "app",
+        })
+    if not entries:
+        raise InstallError("the payload is empty")
 
-    needed: list[tuple[str, str]] = list(_CORE)
-    needed += _STT.get(stt, [])
-    needed += _TTS.get(tts, [])
-    if platform.system() == "Windows":
-        needed += _WINDOWS
-
-    # Deduplicate (preserve order, key = pip name)
-    seen: set[str] = set()
-    unique: list[tuple[str, str]] = []
-    for mod, pkg in needed:
-        if pkg not in seen:
-            seen.add(pkg)
-            unique.append((mod, pkg))
-
-    missing = [(mod, pkg) for mod, pkg in unique if not _available(mod)]
-
-    if not missing:
-        if log:
-            log("SYS: All dependencies already installed ✓")
-        return
-
-    pkg_names = ", ".join(p for _, p in missing)
-    if log:
-        log(f"SYS: Installing {len(missing)} package(s): {pkg_names}")
-
-    for _mod, pkg in missing:
-        _pip(pkg, log)
-
-    # Playwright: install the package + download Chromium browser
-    if not _available("playwright"):
-        _pip("playwright", log)
-        if log:
-            log("SYS: Downloading Playwright browser (Chromium, ~150 MB — one-time)…")
-        subprocess.run(
-            [sys.executable, "-m", "playwright", "install", "chromium"],
-            capture_output=True,
+    installed_version = None
+    manifest_path = target / install_manifest.MANIFEST_NAME
+    if manifest_path.is_file():
+        try:
+            existing = install_manifest.read(manifest_path)
+        except install_manifest.ManifestError:
+            existing = None
+        if existing is not None:
+            installed_version = next(
+                (item.get("version") for item in existing.get("files", []) if item.get("version")),
+                None,
+            )
+    if installed_version is not None and installed_version != version and not upgrade:
+        raise InstallError(
+            f"this folder already holds version {installed_version}; "
+            f"installing {version} over it needs upgrade=True"
         )
-        if log:
-            log("SYS: Playwright browser ready.")
+    return {
+        "target": str(target),
+        "version": version,
+        "install_version": installed_version,
+        "upgrade": bool(installed_version is not None),
+        "files": entries,
+    }
 
-    if log:
-        log("SYS: All dependencies ready ✓")
+
+def apply(install_plan: dict, payload_root) -> dict:
+    """Carry out a plan: copy every payload file, then write the manifest last."""
+    payload_root = Path(payload_root)
+    target = Path(install_plan["target"])
+    target.mkdir(parents=True, exist_ok=True)
+    written = 0
+    for entry in install_plan["files"]:
+        source = _inside(payload_root, payload_root / entry["path"])
+        destination = target / entry["path"]
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        temporary = destination.with_suffix(destination.suffix + ".part")
+        shutil.copyfile(source, temporary)
+        os.replace(temporary, destination)
+        written += 1
+    manifest = {
+        "version": install_manifest.MANIFEST_VERSION,
+        "files": install_plan["files"],
+    }
+    install_manifest.write(target / install_manifest.MANIFEST_NAME, manifest)
+    return {
+        "target": str(target),
+        "version": install_plan["version"],
+        "files_written": written,
+        "manifest": str(target / install_manifest.MANIFEST_NAME),
+    }
+
+
+def install(payload_root, target=None, *, version: str = "1.0", upgrade: bool = False) -> dict:
+    """Plan and apply in one call, which is what the installer's button does."""
+    return apply(plan(payload_root, target, version=version, upgrade=upgrade), payload_root)
