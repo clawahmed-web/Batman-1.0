@@ -9,6 +9,15 @@ from __future__ import annotations
 
 import json
 import sys
+from pathlib import Path
+
+# The scripts in this folder are run as ``python alpha/<script>.py`` from the
+# repository root, and also imported by the tests. Python puts ``alpha/`` on the
+# path in the first case and ``app/`` in the second, so ``from core import ...``
+# only worked one way. Put ``app/`` on the path here, once, before the import.
+_APP_DIR = Path(__file__).resolve().parent.parent / "app"
+if str(_APP_DIR) not in sys.path:
+    sys.path.insert(0, str(_APP_DIR))
 
 from core import adult_mode_repair as repair
 
