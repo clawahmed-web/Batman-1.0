@@ -171,6 +171,8 @@ EXTRA = (
     'app/core/rig_check.py',
     # Resources: which task gets the machine, and nobody waits for ever.
     'app/core/resource_scheduler.py',
+    # Developer platform: tokens, versions, and reports without secrets.
+    'app/core/api_auth.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
