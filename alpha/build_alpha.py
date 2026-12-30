@@ -165,6 +165,8 @@ EXTRA = (
     'app/core/universal_search.py',
     # A workspace per project: its own folder, its own conversations.
     'app/core/project_workspace.py',
+    # Self-development: read the tree, and never plan work on main.
+    'app/core/dev_engine.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
