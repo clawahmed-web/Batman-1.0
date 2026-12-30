@@ -157,6 +157,8 @@ EXTRA = (
     'app/core/vision_estimates.py',
     # Explicit mode studio: body, outfits, poses, scenes, and the slots the user fills.
     'app/core/adult_mode_studio.py',
+    # Freefall: driving mode says less and puts off what can wait.
+    'app/core/drive_mode.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
