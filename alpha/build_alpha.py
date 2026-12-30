@@ -186,6 +186,8 @@ EXTRA = (
     'app/core/dev_model.py',
     # The person's world as facts with origins, never a guess promoted to a fact.
     'app/core/knowledge_graph.py',
+    # The twin: how the app should be, compared with how it is.
+    'app/core/digital_twin.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
