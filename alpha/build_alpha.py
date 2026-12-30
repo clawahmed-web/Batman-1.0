@@ -148,6 +148,8 @@ EXTRA = (
     'app/core/plugin_manager.py',
     # Models: which one answers, and never a cloud model for a private task.
     'app/core/model_router.py',
+    # Freefall: a multi-step task that stops the moment it is told to.
+    'app/core/task_plan.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
