@@ -154,6 +154,8 @@ EXTRA = (
     'app/core/assistant_control.py',
     # Vision: what the camera thinks it sees, and how sure it is.
     'app/core/vision_estimates.py',
+    # Explicit mode studio: body, outfits, poses, scenes, and the slots the user fills.
+    'app/core/adult_mode_studio.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
