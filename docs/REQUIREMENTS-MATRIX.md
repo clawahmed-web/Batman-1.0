@@ -339,7 +339,7 @@
 | Personal Knowledge Graph | مش بدأ | — |
 | Digital Twin | مش بدأ | — |
 | Predictive Monitoring | جزئي | `trend_forecast.py`: توقّع متى سلسلة قياسات توصل للحد (انحدار بسيط)، وبيقول الثقة، وبيرجع «مش بيانات كافية» بدل تخمين؛ الربط بمصدر القياسات لسه |
-| Smart Resource Scheduler | مش بدأ | — |
+| Smart Resource Scheduler | جزئي | `app/core/resource_scheduler.py`: ميزانية المعالج والرام والكارت، منع تجاوزها، مهمة مستحيلة بتترفض مش بتستنى، واللي مش لاقي مكان بيقول ناقصه إيه، والأولوية بتتدرّج مع الانتظار واللي استنى أطول بيسبق عند التساوي (١٤ تست)؛ الربط بمحرك المهام لسه |
 | Cross-Device Continuity | مش بدأ | — |
 | AI Quality Evaluation | مش بدأ | — |
 | Prompt and Persona Studio | جزئي | `persona_library.py` |

@@ -169,6 +169,8 @@ EXTRA = (
     'app/core/dev_engine.py',
     # Avatar: a skeleton is checked before the model is trusted.
     'app/core/rig_check.py',
+    # Resources: which task gets the machine, and nobody waits for ever.
+    'app/core/resource_scheduler.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
