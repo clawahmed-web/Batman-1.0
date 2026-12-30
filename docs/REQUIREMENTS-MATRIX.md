@@ -63,6 +63,7 @@
 | تخصيص الألوان والخلفيات والشفافية والترتيب وأحجام النوافذ | جزئي | `hud.py` (رسم)، بلا شاشة تخصيص كاملة |
 | دمج Avatar داخل الواجهة | منفّذ | `app/gui/overlays.py`، `avatar_creator.py` |
 | دعم Mouse وKeyboard وTouch وVoice وCamera وHand Tracking | جزئي | فأرة وكيبورد وصوت موجودة؛ اللمس والكاميرا والجستشرز لا |
+| الشخصية تصغر لزاوية الشاشة والنتايج تفتح صفحات تفاعلية | مش بدأ | طلب أحمد ٣٠ ديسمبر: الشخصية المختارة (أفاتار/هولوجرام) تصغر وتقف يمين الشاشة، والنتايج تفتح صفحات فيها كلام وصور والإجابات تفاعلية؛ **بعد** باتش التحكم في الجهاز، وأول جزء فيه ربط التحكم بالصفحات (فتح/تبديل/مسح) |
 | وضع Lite منخفض الموارد | جزئي | `app/core/lite_mode.py` بيقرر الوضع من موارد الجهاز؛ الربط بالواجهة لسه |
 
 ## ٦. الصوت والتفاعل
@@ -361,9 +362,10 @@
 | D: Plugins وExternal API Bridge وDry-run | جزئي | `action_loader.py` |
 | E: Android وQR وCloud وTelegram وWake-on-LAN | جزئي | `cloud.py` |
 | F: Camera Vision وHand Tracking وHUD | جزئي | `cameras.py` فقط |
-| G: Explicit Mode | مش بدأ | — |
-| H: Workflow Builder وControl Center وOffline Mode | مش بدأ | — |
-| I: Self-Development Engine | مش بدأ | — |
+| G: Explicit Mode | جزئي | الوحدات موجودة (`adult_mode*.py` + 34 سويت بوابة)؛ الناقص واجهة الموافقة على الجهاز وربط الحلقة |
+| H: Workflow Builder وControl Center وOffline Mode | جزئي | `workflow_model.py`، `status_board.py`، `offline_queue.py` |
+| I: Self-Development Engine | جزئي | `dev_engine.py` + `dev_propose.py` + `dev_apply.py` + `dev_loop.py` + `device_action.py` + `state_snapshot.py` |
+| J: الشخصية تصغر لزاوية الشاشة والنتايج تفتح صفحات (بعد باتش التحكم في الجهاز) | مش بدأ | طلب أحمد ٣٠ ديسمبر ١١:٢٦ م: لما يسأل عن حد، الشخصية (أفاتار أو هولوجرام) تصغر وتقف في زاوية الشاشة اليمين، والنتايج تفتح صفحات فيها كلام وصور، والإجابات تبقى تفاعلية. **متعمّد تأجيلها**: أول حاجة فيها ربط التحكم بالصفحات (فتح/تبديل/مسح) وبعدها شكل الشخصية وحركتها |
 
 ## ٣١. معايير القبول والاختبار
 
