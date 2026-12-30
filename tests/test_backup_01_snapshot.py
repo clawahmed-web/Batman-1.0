@@ -124,7 +124,9 @@ class RestoreTests(Base):
         second = Path(self.temp.name) / "snapshots" / "two"
         snapshot.create(self.root, second, snapshot_id="two")
         found = snapshot.list_snapshots(Path(self.temp.name) / "snapshots")
-        self.assertEqual([item.id for item in found], ["one", "two"])
+        # Newest first: the second snapshot is taken after the first, and its time carries
+        # microseconds so two snapshots in the same second still order.
+        self.assertEqual([item.id for item in found], ["two", "one"])
         self.assertEqual(snapshot.list_snapshots(Path(self.temp.name) / "nothing"), [])
 
 

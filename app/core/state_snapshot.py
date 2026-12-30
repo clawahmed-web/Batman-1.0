@@ -51,6 +51,13 @@ class Snapshot:
                 "skipped": self.skipped}
 
 
+def _stamp() -> str:
+    """A time with microseconds, so two snapshots taken in the same second still order."""
+    seconds = time.time()
+    return (time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(seconds))
+            + f".{int(seconds % 1 * 1_000_000):06d}Z")
+
+
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as handle:
@@ -82,7 +89,7 @@ def create(source, destination, *, snapshot_id: str | None = None) -> Snapshot:
         shutil.copy2(path, target)
         files[relative] = _sha256(target)
     manifest = Snapshot(id=identifier, root=str(source.resolve()),
-                        at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                        at=_stamp(),
                         files=files, skipped=skipped)
     destination.mkdir(parents=True, exist_ok=True)
     (destination / MANIFEST_NAME).write_text(
@@ -163,4 +170,4 @@ def list_snapshots(folder) -> list:
                 found.append(load(path))
             except SnapshotError:
                 continue
-    return sorted(found, key=lambda item: item.at, reverse=True)
+    return sorted(found, key=lambda item: (item.at, item.id), reverse=True)
