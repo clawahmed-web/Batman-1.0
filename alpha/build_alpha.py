@@ -144,6 +144,8 @@ EXTRA = (
     'app/core/plugin_sdk.py',
     # Predictive Monitoring: a forecast that says when not to trust it.
     'app/core/trend_forecast.py',
+    # Developer Platform: installing a plugin, and taking it out without losing data.
+    'app/core/plugin_manager.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
