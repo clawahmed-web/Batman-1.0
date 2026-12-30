@@ -153,5 +153,14 @@ class LogTests(Base):
         self.assertEqual(rows[0]["outcome"], dev_loop.NOT_SURE)
 
 
+class StopTests(Base):
+    def test_a_stopped_loop_does_nothing_at_all(self):
+        machine = self.agreed()
+        machine.stopped = True
+        result = self.run_loop(lambda prompt: answer(), machine, dry_run=False)
+        self.assertEqual(result["outcome"], dev_loop.STOPPED)
+        self.assertNotIn("engine/greeting", git(self.repo, "branch", "--list"))
+
+
 if __name__ == "__main__":
     unittest.main()

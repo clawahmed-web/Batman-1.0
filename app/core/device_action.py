@@ -82,6 +82,7 @@ class Machine:
         self.approved: set = set()
         self.log_path = Path(log_path) if log_path else None
         self.executor = executor
+        self.stopped = False
 
     # --- agreeing ---------------------------------------------------------
 
@@ -90,8 +91,25 @@ class Machine:
         self.session_agreed = True
 
     def agree(self, action: Action) -> None:
-        """Agree to one changing action, by the exact thing it says it will do."""
+        """Agree to one changing action, by the exact thing it says it will do.
+
+        This is called from ``decide``, which is called from the screen a person is looking
+        at. Nothing in the loop calls it, so a model cannot agree on the person's behalf.
+        """
         self.approved.add(_fingerprint(action))
+
+    def decide(self, action: Action, answer: str, *, by: str = "person") -> dict:
+        """Record what the person chose on the approval screen: yes, no, or stop."""
+        answer = str(answer or "").strip().lower()
+        if answer not in ("approve", "reject", "stop"):
+            raise DeviceError(f"{answer!r} is not one of the three answers a person can give")
+        if answer == "approve":
+            self.agree(action)
+        if answer == "stop":
+            self.stopped = True
+        entry = {"decision": answer, "by": by, "action": action.as_dict(), "at": _now()}
+        self._log(entry)
+        return entry
 
     def allowed(self, action: Action) -> tuple:
         if action.kind in READING:

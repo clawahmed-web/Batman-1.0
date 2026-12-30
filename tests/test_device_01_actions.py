@@ -155,5 +155,37 @@ class DoingTests(unittest.TestCase):
         self.assertIn("because", said)
 
 
+class DecisionTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.log = Path(self.temp.name) / "device.jsonl"
+
+    def test_agreeing_on_the_screen_allows_that_action_and_is_recorded(self):
+        machine = device.Machine(log_path=self.log)
+        command = action(kind="run_command", what="run the tests", where="repo", why="check")
+        record = machine.decide(command, "approve")
+        self.assertEqual(record["decision"], "approve")
+        self.assertTrue(machine.allowed(command)[0])
+        self.assertEqual(device.history(self.log)[0]["decision"], "approve")
+
+    def test_refusing_leaves_the_action_impossible(self):
+        machine = device.Machine(log_path=self.log)
+        command = action(kind="run_command", what="run the tests", where="repo", why="check")
+        machine.decide(command, "reject")
+        self.assertFalse(machine.allowed(command)[0])
+
+    def test_stopping_marks_the_whole_loop_stopped(self):
+        machine = device.Machine(log_path=self.log)
+        command = action(kind="run_command", what="run the tests", where="repo", why="check")
+        machine.decide(command, "stop")
+        self.assertTrue(machine.stopped)
+        self.assertFalse(machine.allowed(command)[0])
+
+    def test_an_answer_that_is_not_one_of_the_three_is_refused(self):
+        with self.assertRaises(device.DeviceError):
+            device.Machine().decide(action(), "yes please")
+
+
 if __name__ == "__main__":
     unittest.main()

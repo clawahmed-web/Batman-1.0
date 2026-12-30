@@ -85,6 +85,7 @@ EXTRA = (
     'app/gui/adult_mode_lock.py',
     'app/gui/adult_mode_studio.py',
     'app/gui/adult_mode_body.py',
+    'app/gui/device_approval.py',
     'app/gui/adult_mode_model_screen.py',
     'app/gui/adult_mode_world_builder.py',
     'app/gui/adult_mode_character_creator.py',
@@ -181,6 +182,8 @@ EXTRA = (
     'app/core/device_action.py',
     # The loop: problem, proposal, agreement, branch, tests, report.
     'app/core/dev_loop.py',
+    # The model the loop asks: the app's own client.
+    'app/core/dev_model.py',
 )
 LAUNCHER = r'''@echo off
 setlocal

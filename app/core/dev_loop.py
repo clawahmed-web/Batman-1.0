@@ -15,7 +15,8 @@ The rules:
   command - just the list of what would happen;
 * the real run applies on a branch of the engine's own, runs the tests, keeps the branch
   when they pass and throws it away when they do not;
-* every ending is a word a person can read: green, red, not sure, or waiting for them.
+* every ending is a word a person can read: green, red, not sure, waiting for them, or
+  stopped - and stopping is checked before every step, not after the work is done.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ GREEN = "green"
 RED = "red"
 NOT_SURE = "not_sure"
 NEEDS_AGREEMENT = "needs_agreement"
+STOPPED = "stopped"
 
 
 def run_loop(problem: str, *, files, ask, branch: str, machine: device_action.Machine,
@@ -39,6 +41,10 @@ def run_loop(problem: str, *, files, ask, branch: str, machine: device_action.Ma
 
     def step(name: str, detail: str, **extra) -> None:
         steps.append(dict({"step": name, "detail": detail}, **extra))
+
+    if getattr(machine, "stopped", False):
+        return _finish(STOPPED, steps, log_path, problem=problem,
+                       reason="the person stopped the loop")
 
     try:
         proposal = dev_propose.propose(problem, files=files, ask=ask, branch=branch,
@@ -54,6 +60,9 @@ def run_loop(problem: str, *, files, ask, branch: str, machine: device_action.Ma
         why="to see whether the change works")
     allowed, reason = machine.allowed(test_action)
     step("agree", reason, allowed=allowed)
+    if getattr(machine, "stopped", False):
+        return _finish(STOPPED, steps, log_path, problem=problem,
+                       reason="the person stopped the loop")
     if not allowed:
         return _finish(NEEDS_AGREEMENT, steps, log_path, problem=problem,
                        question=device_action.describe(test_action), reason=reason)
