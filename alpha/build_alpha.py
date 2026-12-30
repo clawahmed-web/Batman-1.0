@@ -173,6 +173,8 @@ EXTRA = (
     'app/core/resource_scheduler.py',
     # Developer platform: tokens, versions, and reports without secrets.
     'app/core/api_auth.py',
+    # Self-development: apply a patch on its own branch, and let the tests decide.
+    'app/core/dev_apply.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
