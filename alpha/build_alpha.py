@@ -161,6 +161,8 @@ EXTRA = (
     'app/core/drive_mode.py',
     # Autonomous tasks: how far the assistant may go on its own, per task.
     'app/core/autonomy.py',
+    # One search box, with the mode's own records kept out of it.
+    'app/core/universal_search.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
