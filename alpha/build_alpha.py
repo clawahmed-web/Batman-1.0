@@ -138,6 +138,8 @@ EXTRA = (
     'app/core/notification_policy.py',
     # Workflow Builder: the workflow itself, checked before it runs.
     'app/core/workflow_model.py',
+    # Control Center: one board over assistants, devices, models and resources.
+    'app/core/status_board.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
