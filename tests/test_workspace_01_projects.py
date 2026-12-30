@@ -98,7 +98,7 @@ class ClosingTests(unittest.TestCase):
     def test_closing_moves_the_folder_into_old_and_keeps_the_files(self):
         closed = self.books.archive("batman")
         self.assertTrue(closed.archived)
-        self.assertIn("/old/", closed.root)
+        self.assertEqual(Path(closed.root).parent.name, ws.OLD_DIR_NAME)
         self.assertTrue((Path(closed.root) / "notes.md").is_file())
         self.assertEqual(self.books.files("batman"), ["notes.md"])
 
