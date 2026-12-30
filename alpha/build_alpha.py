@@ -136,6 +136,8 @@ EXTRA = (
     'app/core/transport_security.py',
     # Notifications: priority, quiet hours and channels.
     'app/core/notification_policy.py',
+    # Workflow Builder: the workflow itself, checked before it runs.
+    'app/core/workflow_model.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
