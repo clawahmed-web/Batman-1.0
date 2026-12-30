@@ -177,6 +177,8 @@ EXTRA = (
     'app/core/dev_apply.py',
     # Self-development: the model writes the change, and a bad one is refused.
     'app/core/dev_propose.py',
+    # The machine: what may be done on it, and what must be agreed first.
+    'app/core/device_action.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
