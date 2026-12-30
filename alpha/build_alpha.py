@@ -150,6 +150,8 @@ EXTRA = (
     'app/core/model_router.py',
     # Freefall: a multi-step task that stops the moment it is told to.
     'app/core/task_plan.py',
+    # Assistants: stopping, retrying, and copying settings without a surprise.
+    'app/core/assistant_control.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
