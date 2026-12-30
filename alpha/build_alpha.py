@@ -140,6 +140,8 @@ EXTRA = (
     'app/core/workflow_model.py',
     # Control Center: one board over assistants, devices, models and resources.
     'app/core/status_board.py',
+    # Developer Platform: the plugin manifest and its template.
+    'app/core/plugin_sdk.py',
 )
 LAUNCHER = r'''@echo off
 setlocal

@@ -328,7 +328,7 @@
 
 | البند | الحالة | الدليل من الكود |
 |---|---|---|
-| API وSDK وPlugin Templates وDocumentation وDeveloper Console | مش بدأ | لا يوجد SDK |
+| API وSDK وPlugin Templates وDocumentation وDeveloper Console | جزئي | `plugin_sdk.py`: مانيفست إضافة بيتحقق (اسم/نسخة/مدخل/صلاحيات من نفس قاموس الأدوات، والمدخل لازم جوه فولدر الإضافة، والصلاحيات الخطرة بتحتاج `approval`)، وقالب جاهز بيتكتب بـ`scaffold`؛ الـAPI والـSDK والكونسول لسه |
 | مصادقة API وإدارة الإصدارات وتقارير الأخطاء | مش بدأ | — |
 
 ## ٢٩. تحسينات مقترحة
