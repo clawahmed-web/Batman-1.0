@@ -163,6 +163,8 @@ EXTRA = (
     'app/core/autonomy.py',
     # One search box, with the mode's own records kept out of it.
     'app/core/universal_search.py',
+    # A workspace per project: its own folder, its own conversations.
+    'app/core/project_workspace.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
