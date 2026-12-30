@@ -188,6 +188,8 @@ EXTRA = (
     'app/core/knowledge_graph.py',
     # The twin: how the app should be, compared with how it is.
     'app/core/digital_twin.py',
+    # Backup and rollback: a copy that is checked before it is needed.
+    'app/core/state_snapshot.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
