@@ -192,6 +192,8 @@ EXTRA = (
     'app/core/state_snapshot.py',
     # The mode locks itself when left, and never opens itself.
     'app/core/adult_mode_autolock.py',
+    # Memory that cannot be talked into things.
+    'app/core/memory_guard.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
