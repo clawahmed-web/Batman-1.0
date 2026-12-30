@@ -184,6 +184,8 @@ EXTRA = (
     'app/core/dev_loop.py',
     # The model the loop asks: the app's own client.
     'app/core/dev_model.py',
+    # The person's world as facts with origins, never a guess promoted to a fact.
+    'app/core/knowledge_graph.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
