@@ -179,6 +179,8 @@ EXTRA = (
     'app/core/dev_propose.py',
     # The machine: what may be done on it, and what must be agreed first.
     'app/core/device_action.py',
+    # The loop: problem, proposal, agreement, branch, tests, report.
+    'app/core/dev_loop.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
