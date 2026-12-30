@@ -152,6 +152,8 @@ EXTRA = (
     'app/core/task_plan.py',
     # Assistants: stopping, retrying, and copying settings without a surprise.
     'app/core/assistant_control.py',
+    # Vision: what the camera thinks it sees, and how sure it is.
+    'app/core/vision_estimates.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
