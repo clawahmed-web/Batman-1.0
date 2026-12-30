@@ -190,6 +190,8 @@ EXTRA = (
     'app/core/digital_twin.py',
     # Backup and rollback: a copy that is checked before it is needed.
     'app/core/state_snapshot.py',
+    # The mode locks itself when left, and never opens itself.
+    'app/core/adult_mode_autolock.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
