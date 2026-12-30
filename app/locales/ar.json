@@ -90,5 +90,21 @@
   "adult_mode.reader_marked": "اتعلّم.",
   "adult_mode.reader_need_branch": "الفرع محتاج اسم الـcheckpoint ومعرّف جديد.",
   "adult_mode.reader_branched": "اتفرّع. الأصل ما اتلمسش.",
-  "adult_mode.reader_refused": "ما اتعملش"
+  "adult_mode.reader_refused": "ما اتعملش",
+  "adult_mode.body_title": "الجسم واللبس",
+  "adult_mode.body_locked": "الوضع مقفول. افتحه عشان تفتح الشاشة دي.",
+  "adult_mode.body_character": "الشخصية",
+  "adult_mode.body_part": "جزء الجسم",
+  "adult_mode.body_apply": "طبّق القيم دي",
+  "adult_mode.body_applied": "القيم اتسجلت على {part}",
+  "adult_mode.body_outfits": "اللبس: اضغط على طبقة تنزلها أو ترجعها",
+  "adult_mode.body_slots": "خانات انت اللي بتملاها",
+  "adult_mode.body_slot_hint": "اكتب هنا. مفيش حاجة بتتبعت غير اللي انت كاتبه.",
+  "adult_mode.body_save_slot": "احفظ الخانة دي",
+  "adult_mode.body_slot_saved": "الخانة اتحفظت: {slot}",
+  "adult_mode.body_save": "احفظ الكل",
+  "adult_mode.body_saved": "اتحفظ",
+  "adult_mode.body_need_character": "اختار شخصية الأول",
+  "adult_mode.body_need_part": "اختار جزء من الجسم الأول",
+  "adult_mode.body_need_backend": "مفيش موديل مربوط بالوضع لسه"
 }

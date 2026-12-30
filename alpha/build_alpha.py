@@ -84,6 +84,7 @@ EXTRA = (
     'app/gui/adult_mode_dialog.py',
     'app/gui/adult_mode_lock.py',
     'app/gui/adult_mode_studio.py',
+    'app/gui/adult_mode_body.py',
     'app/gui/adult_mode_model_screen.py',
     'app/gui/adult_mode_world_builder.py',
     'app/gui/adult_mode_character_creator.py',
