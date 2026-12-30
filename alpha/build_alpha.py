@@ -146,6 +146,8 @@ EXTRA = (
     'app/core/trend_forecast.py',
     # Developer Platform: installing a plugin, and taking it out without losing data.
     'app/core/plugin_manager.py',
+    # Models: which one answers, and never a cloud model for a private task.
+    'app/core/model_router.py',
 )
 LAUNCHER = r'''@echo off
 setlocal

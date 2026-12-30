@@ -116,7 +116,7 @@
 |---|---|---|
 | طبقة Provider مستقلة عن Persona | منفّذ | `app/providers/` |
 | دعم Qwen3 4B محليًا وGemini Live ومزودين عبر API | منفّذ | `llm_client.py`، `app/providers/audio.py` |
-| Model Router حسب نوع المهمة والتكلفة والخصوصية | مش بدأ | لا يوجد كود توجيه |
+| Model Router حسب نوع المهمة والتكلفة والخصوصية | جزئي | `app/core/model_router.py`: بيختار النموذج بنوع المهمة والتكلفة وحجم السياق، والمهمة الخاصة مبتخرجش من الجهاز (بترجع رفض بالسبب بدل ما تروح للسحابة)؛ الربط بالـ client لسه |
 | إدارة تثبيت النماذج وتحميلها وإيقافها | جزئي | `llm_client.py` |
 | External API Bridge | جزئي | `app/actions/web_search.py` و`browser_control.py` |
 | Fallback آمن عند فشل مزود | جزئي | `failure_classifier.py` |
