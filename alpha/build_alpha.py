@@ -167,6 +167,8 @@ EXTRA = (
     'app/core/project_workspace.py',
     # Self-development: read the tree, and never plan work on main.
     'app/core/dev_engine.py',
+    # Avatar: a skeleton is checked before the model is trusted.
+    'app/core/rig_check.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
