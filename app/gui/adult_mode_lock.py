@@ -10,10 +10,11 @@ cover accepts the mode password only, and it calls ``core.adult_mode`` directly.
 """
 from __future__ import annotations
 
-from PyQt6.QtCore import QEvent, QObject, Qt
+from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
 from PyQt6.QtWidgets import QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
 from core import adult_mode
+from core import adult_mode_autolock as autolock
 from core.i18n import t
 
 
@@ -80,18 +81,45 @@ class AdultModeCover(QWidget):
 
 
 class AdultModeLockGuard(QObject):
-    """Lock the mode when the window leaves the foreground or closes."""
+    """Lock the mode when the window leaves the foreground, closes, or goes quiet.
 
-    def __init__(self, window: QWidget, cover: AdultModeCover | None = None):
+    The window events are watched here; the decision about being idle comes from
+    ``core.adult_mode_autolock``, so the rule that says how long a person may be away is in
+    one place and can be tested without a window.
+    """
+
+    def __init__(self, window: QWidget, cover: AdultModeCover | None = None,
+                 policy: autolock.AutoLock | None = None, tick_ms: int = 30000):
         super().__init__(window)
         self._window = window
         self._cover = cover
+        self._policy = policy
+        self._timer = None
+        self._tick_ms = tick_ms
 
     def attach(self) -> None:
         self._window.installEventFilter(self)
+        if self._policy is not None:
+            self._timer = QTimer(self)
+            self._timer.setInterval(max(1000, int(self._tick_ms)))
+            self._timer.timeout.connect(self.check_idle)
+            self._timer.start()
 
     def detach(self) -> None:
         self._window.removeEventFilter(self)
+        if self._timer is not None:
+            self._timer.stop()
+            self._timer = None
+
+    def check_idle(self) -> bool:
+        """Ask the policy whether the mode has been left alone long enough to lock."""
+        if self._policy is None:
+            return False
+        decision = self._policy.tick()
+        if decision["lock"]:
+            self.lock_now()
+            return True
+        return False
 
     def lock_now(self) -> None:
         try:
@@ -113,4 +141,11 @@ class AdultModeLockGuard(QObject):
             QEvent.Type.Close,
         ):
             self.lock_now()
+            return False
+        if self._policy is not None and event.type() in (
+            QEvent.Type.MouseButtonPress,
+            QEvent.Type.KeyPress,
+            QEvent.Type.Wheel,
+        ):
+            self._policy.seen()
         return False
