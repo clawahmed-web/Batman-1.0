@@ -159,6 +159,8 @@ EXTRA = (
     'app/core/adult_mode_studio.py',
     # Freefall: driving mode says less and puts off what can wait.
     'app/core/drive_mode.py',
+    # Autonomous tasks: how far the assistant may go on its own, per task.
+    'app/core/autonomy.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
