@@ -4,13 +4,13 @@ on:
     branches: [main]
     paths:
       - "app/core/assistant_control.py"
-      - "tests/test_freefall_01_assistant_control.py"
+      - "tests/test_assistants_01_control.py"
       - ".github/workflows/assistants-01-control.yml"
   pull_request:
     branches: [main]
     paths:
       - "app/core/assistant_control.py"
-      - "tests/test_freefall_01_assistant_control.py"
+      - "tests/test_assistants_01_control.py"
       - ".github/workflows/assistants-01-control.yml"
   workflow_dispatch:
 
@@ -44,5 +44,5 @@ jobs:
         shell: bash
         run: |
           for run in 1 2 3; do
-            python -m unittest discover -s ../tests -p "test_freefall_01_assistant_control.py" -v
+            python -m unittest discover -s ../tests -p "test_assistants_01_control.py" -v
           done
