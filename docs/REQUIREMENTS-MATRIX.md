@@ -337,7 +337,7 @@
 |---|---|---|
 | Personal Knowledge Graph | مش بدأ | — |
 | Digital Twin | مش بدأ | — |
-| Predictive Monitoring | مش بدأ | — |
+| Predictive Monitoring | جزئي | `trend_forecast.py`: توقّع متى سلسلة قياسات توصل للحد (انحدار بسيط)، وبيقول الثقة، وبيرجع «مش بيانات كافية» بدل تخمين؛ الربط بمصدر القياسات لسه |
 | Smart Resource Scheduler | مش بدأ | — |
 | Cross-Device Continuity | مش بدأ | — |
 | AI Quality Evaluation | مش بدأ | — |

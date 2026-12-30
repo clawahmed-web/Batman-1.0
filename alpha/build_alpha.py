@@ -142,6 +142,8 @@ EXTRA = (
     'app/core/status_board.py',
     # Developer Platform: the plugin manifest and its template.
     'app/core/plugin_sdk.py',
+    # Predictive Monitoring: a forecast that says when not to trust it.
+    'app/core/trend_forecast.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
