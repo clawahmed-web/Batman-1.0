@@ -175,6 +175,8 @@ EXTRA = (
     'app/core/api_auth.py',
     # Self-development: apply a patch on its own branch, and let the tests decide.
     'app/core/dev_apply.py',
+    # Self-development: the model writes the change, and a bad one is refused.
+    'app/core/dev_propose.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
