@@ -158,12 +158,40 @@ class ActionRegistry:
         rec = self._actions.get(name)
         if rec is None or not rec.valid:
             return f"Action '{name}' is not available."
+        refused = _private_mode_refusal(name, ctx or {})
+        if refused:
+            return refused
         try:
             return _call_handler(rec.handler, parameters, ctx or {}) or "Done."
         except Exception as e:
             self._logger(f"Action '{name}' crashed during run(): {e}")
             traceback.print_exc()
             return f"Tool '{name}' failed: {e}"
+
+
+def _private_mode_refusal(name: str, ctx: dict) -> str:
+    """In the private mode, a tool runs only through the agreement the person opened.
+
+    The gate is the session's toolbox: with the mode unlocked, a tool that was not opened for
+    this session - or that is being called for something other than the one scope it was opened
+    for - is refused here, before any handler sees it. A normal session is untouched.
+    """
+    try:
+        from core import adult_mode
+        unlocked = adult_mode.is_unlocked()
+    except Exception:  # no mode, no gate
+        return ""
+    if not unlocked:
+        return ""
+    toolbox = ctx.get("private_toolbox")
+    if toolbox is None:
+        return ("Action refused: the private mode is open and no tool has been opened for it. "
+                "Open one from the private space screen first.")
+    scope = str(ctx.get("private_scope", "") or "")
+    decision = toolbox.call(name, scope=scope)
+    if decision.get("decision") != "allowed":
+        return f"Action refused in the private mode: {decision.get('why', 'not opened')}"
+    return ""
 
 
 def _call_handler(fn: Callable, parameters: dict, ctx: dict) -> str:
