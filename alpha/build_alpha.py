@@ -208,6 +208,8 @@ EXTRA = (
     'app/core/private_store.py',
     # Memories shown, edited, pinned, exported and deleted per scope - and kept.
     'app/core/memory_view.py',
+    # A long history folded down without dropping canon or where it came from.
+    'app/core/history_compress.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
