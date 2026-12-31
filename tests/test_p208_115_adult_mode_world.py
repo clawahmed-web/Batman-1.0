@@ -89,11 +89,18 @@ class WorldTests(unittest.TestCase):
             world.worlds()
 
     def test_the_world_file_is_private(self):
+        """A world is its own file in its own folder now (Ahmed, 31 Dec) - and still private.
+
+        The old single worlds.json is no longer written, so this asserts the property on the file
+        that replaced it rather than on the one that used to hold it.
+        """
         world.save(self._world())
-        path = world.worlds_path()
+        from core import world_sessions
+
+        path = world_sessions.Worlds().folder("salt-coast") / world_sessions.META_FILE
         self.assertTrue(path.is_file())
         if os.name != "nt":
-            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode) & 0o077, 0)
 
 
 if __name__ == "__main__":

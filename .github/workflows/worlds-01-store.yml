@@ -1,0 +1,53 @@
+name: BATMAN worlds - one store, a folder per world, the old file moved not deleted
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/core/world_sessions.py"
+      - "app/core/adult_mode_world.py"
+      - "tests/test_p209_007_world_store.py"
+      - ".github/workflows/worlds-01-store.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/core/world_sessions.py"
+      - "app/core/adult_mode_world.py"
+      - "tests/test_p209_007_world_store.py"
+      - ".github/workflows/worlds-01-store.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  world-store:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install "PyQt6>=6.6,<7" "argon2-cffi==25.1.0" "argon2-cffi-bindings==26.2.0" "psutil>=5.9,<8"
+      - name: The folder store, the private file, and the migration
+        working-directory: app
+        env:
+          PYTHONPATH: ..
+          QT_QPA_PLATFORM: offscreen
+        shell: bash
+        run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s ../tests -p "test_p209_007_world_store.py" -v
+            python -m unittest discover -s ../tests -p "test_p208_115_adult_mode_world.py" -v
+            python -m unittest discover -s ../tests -p "test_p208_141_world_sessions.py" -v
+            python -m unittest discover -s ../tests -p "test_p208_127_adult_mode_world_builder.py" -v
+          done

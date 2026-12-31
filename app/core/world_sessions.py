@@ -48,6 +48,20 @@ class Export:
         return len(self.payload.get("sessions", []))
 
 
+def _write_private(path: Path, text: str) -> None:
+    """Write a file only this account can read.
+
+    A world is private content: the old single worlds.json was written 0600, and moving to a file
+    per world must not quietly loosen that. Same mode, same reasoning.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+        stream.write(text)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
 class Worlds:
     """The worlds of one profile, each in its own folder."""
 
@@ -79,6 +93,36 @@ class Worlds:
                           "sessions": len(self.sessions(folder.name))})
         return found
 
+    def write_world(self, world_id: str, fields: dict) -> dict:
+        """Store one world's fields in its own folder. The folder is the record; there is no index.
+
+        Replacing the same id replaces the fields and keeps the folder - and therefore keeps the
+        sessions inside it, which is the difference between editing a world and starting a new one.
+        """
+        self._check_id(world_id, "a world id")
+        if not isinstance(fields, dict):
+            raise WorldError("a world is a mapping of fields")
+        folder = self.folder(world_id)
+        (folder / SESSIONS_DIR).mkdir(parents=True, exist_ok=True)
+        meta = self._meta(world_id)
+        merged = {**meta, **{key: value for key, value in fields.items() if key != "id"}}
+        merged["id"] = world_id
+        merged.setdefault("created_at", _now())
+        merged["updated_at"] = _now()
+        _write_private(folder / META_FILE,
+                       json.dumps(merged, ensure_ascii=False, sort_keys=True, indent=2))
+        return merged
+
+    def read_world(self, world_id: str) -> dict:
+        """Everything the world's folder says about it, or an error when there is no such world."""
+        folder = self.folder(world_id)
+        if not folder.is_dir():
+            raise WorldError("there is no such world")
+        meta = self._meta(world_id)
+        if not meta:
+            raise WorldError("that world has no record in its folder")
+        return meta
+
     def folder(self, world_id: str) -> Path:
         self._check_id(world_id, "a world id")
         return self.root / world_id
@@ -102,8 +146,7 @@ class Worlds:
         if not folder.is_dir():
             raise WorldError("there is no such world")
         target = folder / SESSIONS_DIR / f"{session_id}.json"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(data, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+        _write_private(target, json.dumps(data, ensure_ascii=False, sort_keys=True))
         return target
 
     def read_session(self, world_id: str, session_id: str) -> dict:

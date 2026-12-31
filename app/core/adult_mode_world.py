@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Mapping, Sequence
@@ -83,7 +84,43 @@ class World:
 
 
 def worlds_path() -> Path:
+    """Where the old single-file world list lived. Read once, to move it, and never written again."""
     return storage.root() / "story" / WORLDS_FILE
+
+
+def _store():
+    """The one world store: a folder per world (core.world_sessions)."""
+    from core import world_sessions
+    return world_sessions.Worlds()
+
+
+def _migrate_once() -> None:
+    """Move the old worlds.json into a folder per world, then put the file where old files go.
+
+    Ahmed's decision of 31 Dec: one store, a file per world, because separate files travel and get
+    backed up. Nothing is deleted - the single file is moved whole into old/worlds/ after its worlds
+    have been written out, and this runs only when that file is still there.
+    """
+    path = worlds_path()
+    if not path.is_file():
+        return
+    store = _store()
+    try:
+        rows = _read()
+    except WorldError:
+        rows = []
+    for row in rows:
+        world_id = row.get("id")
+        if not isinstance(world_id, str) or not _SLUG.fullmatch(world_id):
+            continue
+        try:
+            store.write_world(world_id, {k: v for k, v in row.items() if k != "id"})
+        except (OSError, WorldError):
+            continue
+    destination = storage.root() / "old" / "worlds"
+    destination.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    os.replace(path, destination / f"{WORLDS_FILE}.{stamp}")
 
 
 def _read() -> list[dict]:
@@ -112,29 +149,39 @@ def _write(rows: list[dict]) -> None:
 
 
 def save(world: World) -> World:
-    """Store a world, replacing an earlier version of the same id."""
+    """Store a world in its own folder, replacing an earlier version of the same id."""
     storage.require_unlocked("save a world")
     if not isinstance(world, World):
         raise WorldError("Only a World can be saved")
-    rows = [row for row in _read() if row.get("id") != world.id]
-    rows.append(asdict(world))
-    _write(rows)
+    _migrate_once()
+    fields = asdict(world)
+    fields.pop("id", None)
+    _store().write_world(world.id, fields)
     return world
 
 
 def load(world_id: str) -> World:
     storage.require_unlocked("read a world")
-    for row in _read():
-        if row.get("id") == world_id:
-            known = World.__dataclass_fields__
-            return World(**{key: value for key, value in row.items() if key in known})
-    raise WorldError("That world is not in this profile")
+    _migrate_once()
+    try:
+        row = _store().read_world(world_id)
+    except Exception as exc:                      # noqa: BLE001 — a missing world reads as missing
+        raise WorldError("That world is not in this profile") from exc
+    known = World.__dataclass_fields__
+    return World(**{key: value for key, value in row.items() if key in known})
 
 
 def worlds(include_archived: bool = False) -> list[World]:
     storage.require_unlocked("read the worlds")
+    _migrate_once()
     known = World.__dataclass_fields__
-    rows = [World(**{k: v for k, v in row.items() if k in known}) for row in _read()]
+    rows = []
+    for entry in _store().list():
+        try:
+            row = _store().read_world(entry["id"])
+        except Exception:                          # noqa: BLE001 — one unreadable folder, not the list
+            continue
+        rows.append(World(**{k: v for k, v in row.items() if k in known}))
     rows.sort(key=lambda item: item.name)
     if include_archived:
         return rows
@@ -142,16 +189,18 @@ def worlds(include_archived: bool = False) -> list[World]:
 
 
 def archive(world_id: str) -> World:
-    """Take a world out of use without losing it."""
+    """Take a world out of use without losing it: the folder stays, marked archived."""
     storage.require_unlocked("archive a world")
-    rows = _read()
-    for row in rows:
-        if row.get("id") == world_id:
-            row["archived"] = True
-            _write(rows)
-            known = World.__dataclass_fields__
-            return World(**{k: v for k, v in row.items() if k in known})
-    raise WorldError("That world is not in this profile")
+    _migrate_once()
+    store = _store()
+    try:
+        row = store.read_world(world_id)
+    except Exception as exc:                      # noqa: BLE001 — a missing world reads as missing
+        raise WorldError("That world is not in this profile") from exc
+    row["archived"] = True
+    store.write_world(world_id, {k: v for k, v in row.items() if k != "id"})
+    known = World.__dataclass_fields__
+    return World(**{k: v for k, v in row.items() if k in known})
 
 
 def set_scene(world_id: str, *, location: str, present: Sequence[str] = (), goal: str = "") -> World:
