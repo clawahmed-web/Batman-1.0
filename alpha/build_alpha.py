@@ -234,6 +234,8 @@ EXTRA = (
     'app/core/multimodal.py',
     # The avatar file that leaves the studio, and the check on one before it is trusted.
     'app/core/avatar_export.py',
+    # A dry run that says what would happen, and does none of it.
+    'app/core/plan_preview.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
