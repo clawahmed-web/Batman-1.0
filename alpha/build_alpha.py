@@ -226,6 +226,8 @@ EXTRA = (
     'app/core/continuity.py',
     # More than one person on this machine, with a wall between them.
     'app/core/multi_user.py',
+    # Two things that disagree are said out loud, not picked quietly.
+    'app/core/conflict_manager.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
