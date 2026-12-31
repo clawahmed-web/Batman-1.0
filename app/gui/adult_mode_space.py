@@ -14,6 +14,8 @@ the door.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 from PyQt6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPlainTextEdit, QPushButton,
     QVBoxLayout,
@@ -27,7 +29,8 @@ class AdultModeSpace(QDialog):
     """One screen that says where the person is in the mode and what is there."""
 
     def __init__(self, *, characters=(), worlds=(), sessions=(), memories=(), local=True,
-                 profile_id="", toolbox=None, on_lock=None, on_leave=None, parent=None):
+                 profile_id="", export_folder=None, toolbox=None, on_lock=None,
+                 on_leave=None, parent=None):
         super().__init__(parent)
         self.setWindowTitle(t("adult_mode.space_title"))
         self.setMinimumWidth(560)
@@ -39,6 +42,9 @@ class AdultModeSpace(QDialog):
         self._on_leave = on_leave
         self._toolbox = toolbox
         self._profile = profile_id
+        self._export_folder = Path(export_folder) if export_folder else None
+        self._export_phrase = None
+        self._export_state = None
         self._memory_rows = []
         self._memory_buttons = {}
         self._tools_state = None
@@ -163,6 +169,41 @@ class AdultModeSpace(QDialog):
             row.addWidget(button)
             self._memory_buttons[name] = button
         self._layout.addLayout(row)
+
+        if self._export_folder is not None:
+            exporting = QHBoxLayout()
+            self._export_phrase = QLineEdit()
+            self._export_phrase.setPlaceholderText(t("adult_mode.space_export_hint"))
+            exporting.addWidget(self._export_phrase)
+            button = QPushButton(t("adult_mode.space_export"))
+            button.clicked.connect(self.export_memories)
+            exporting.addWidget(button)
+            self._layout.addLayout(exporting)
+            self._export_state = QLabel("")
+            self._export_state.setWordWrap(True)
+            self._layout.addWidget(self._export_state)
+
+    def export_memories(self) -> bool:
+        """Exporting leaves the app, so it happens only after the person types the phrase."""
+        from core import memory_view, sensitive_action
+
+        if self._export_folder is None or self._export_state is None:
+            return False
+        typed = self._export_phrase.text().strip() if self._export_phrase is not None else ""
+        try:
+            exported = memory_view.export(self._profile)
+            gate = sensitive_action.Gate()
+            confirmation = gate.confirm(exported.action, phrase=typed, by_person=True)
+            target = self._export_folder / "memories.json"
+            memory_view.save(exported, path=target, gate=gate, confirmation=confirmation)
+        except Exception as exc:
+            self._export_state.setText(f"{t('adult_mode.space_export_refused')}: {exc}")
+            return False
+        self._export_state.setText(t("adult_mode.space_export_done", path=str(target)))
+        return True
+
+    def export_state(self) -> str:
+        return self._export_state.text() if self._export_state is not None else ""
 
     def selected_memory(self):
         """The memory the person has selected, as the memory module gave it."""

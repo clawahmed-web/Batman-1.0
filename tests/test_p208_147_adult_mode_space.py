@@ -306,3 +306,60 @@ class MemoryButtonsTests(unittest.TestCase):
     def test_nothing_selected_does_nothing(self):
         self.assertFalse(self.widget.pin_memory())
         self.assertFalse(self.widget.delete_memory())
+
+
+@unittest.skipUnless(adult_mode.available(), "argon2-cffi is not installed")
+class ExportTests(unittest.TestCase):
+    """Exporting leaves the app, so nothing is written until the phrase is typed."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        patcher = patch("core.paths.config_dir", return_value=Path(self.temp.name))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        adult_mode.activate(PASSWORD, confirm_adult=True)
+        from core import adult_mode_memory as memory
+
+        memory.add(memory.MemoryItem(id="fact-one", layer="canon", text="the harbour closed",
+                                     source="the story", profile_id="p1",
+                                     created_at=1_800_000_000.0))
+        self.folder = Path(self.temp.name) / "out"
+        self.widget = AdultModeSpace(profile_id="p1", export_folder=self.folder)
+        self.addCleanup(self.widget.deleteLater)
+
+    def test_nothing_is_written_without_the_phrase(self):
+        self.widget._export_phrase.setText("")
+        self.assertFalse(self.widget.export_memories())
+        self.assertFalse((self.folder / "memories.json").exists())
+        self.assertIn("Not exported", self.widget.export_state())
+
+    def test_the_wrong_phrase_writes_nothing(self):
+        self.widget._export_phrase.setText("please")
+        self.assertFalse(self.widget.export_memories())
+        self.assertFalse((self.folder / "memories.json").exists())
+
+    def test_the_phrase_writes_the_file(self):
+        from core import sensitive_action
+
+        self.widget._export_phrase.setText(sensitive_action.PHRASE)
+        self.assertTrue(self.widget.export_memories())
+        written = self.folder / "memories.json"
+        self.assertTrue(written.is_file())
+        self.assertIn("the harbour closed", written.read_text(encoding="utf-8"))
+
+    def test_the_screen_says_where_it_went(self):
+        from core import sensitive_action
+
+        self.widget._export_phrase.setText(sensitive_action.PHRASE)
+        self.widget.export_memories()
+        self.assertIn("memories.json", self.widget.export_state())
+
+    def test_a_screen_with_no_export_folder_has_no_export_row(self):
+        plain = AdultModeSpace(profile_id="p1")
+        self.addCleanup(plain.deleteLater)
+        self.assertFalse(plain.export_memories())
