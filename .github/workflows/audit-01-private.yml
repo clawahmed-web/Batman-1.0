@@ -44,5 +44,5 @@ jobs:
         shell: bash
         run: |
           for run in 1 2 3; do
-            python -m unittest discover -s ../tests -p "test_p208_134_audit_log.py" -v
+            python -m unittest discover -s ../tests -p "test_p208_134_private_audit.py" -v
           done
