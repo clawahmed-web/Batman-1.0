@@ -69,6 +69,16 @@ class AdultModeStudio(QDialog):
         self._cast.setMaximumHeight(120)
         self._layout.addWidget(self._cast)
 
+        # Whose character is the person's. Default is "I play myself": in this studio the person
+        # types their own line and the assistant answers as the cast, so claiming a character for
+        # them without asking would refuse every turn. The control rule only applies once they say.
+        self._layout.addWidget(QLabel(t("adult_mode.studio_play_as")))
+        self._play_as = QComboBox()
+        self._play_as.addItem(t("adult_mode.studio_play_self"), "")
+        for item in characters.characters():
+            self._play_as.addItem(item.name, item.id)
+        self._layout.addWidget(self._play_as)
+
         self._layout.addWidget(QLabel(t("adult_mode.studio_mode")))
         self._mode = QComboBox()
         for item in modes.modes():
@@ -115,6 +125,15 @@ class AdultModeStudio(QDialog):
         story.create(session_id=session_id, profile_id=self._profile,
                      world_id=world_id, character_ids=tuple(cast))
         self._session_id = session_id
+        # Record the character the person said is theirs, when they said one. Recording nothing is
+        # a real answer: it means "I play myself", and the control rule stays off rather than
+        # guessing whose turn is whose.
+        chosen = self._play_as.currentData() if getattr(self, "_play_as", None) is not None else ""
+        if chosen:
+            try:
+                story.set_person_character(session_id, chosen)
+            except Exception as exc:                # noqa: BLE001 — a session without it still opens
+                print(f"[STUDIO] could not record the person's character: {exc}")
         return session_id
 
     def send_turn(self) -> bool:

@@ -73,6 +73,13 @@ def take_turn(backend, *, session_id: str, character_id: str, user_text: str,
     if decision.action != ambiguity_gate.PROCEED:
         return {"ok": False, "error": decision.reason, "reply": "", "measurement": None,
                 "ask": decision.question, "offer": decision.offer}
+    # Who may write a turn. core.adult_mode_control is the rule; it needs to know which character is
+    # the person's, which the session records. Without that record the rule cannot be applied and the
+    # turn goes ahead as it always did - the fix is to record it, which the studio now does.
+    if session.person_character and character_id == session.person_character:
+        return {"ok": False, "reply": "", "measurement": None,
+                "error": (f"{character_id} is your character. The assistant writes the other "
+                          "characters, not yours.")}
     memories = []
     for layer in PROMPT_LAYERS:
         memories.extend(memory.items(profile_id=session.profile_id, layer=layer))

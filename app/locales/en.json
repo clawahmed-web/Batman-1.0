@@ -177,5 +177,7 @@
   "cost.model": "Model: {model}",
   "cost.no_prices": "No price table is installed, so no cost is shown. A number here would be a guess, and a guess is what people budget on.",
   "cost.refresh": "Read again",
-  "cost.close": "Close"
+  "cost.close": "Close",
+  "adult_mode.studio_play_as": "Who do you play?",
+  "adult_mode.studio_play_self": "I play myself"
 }

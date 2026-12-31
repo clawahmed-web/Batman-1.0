@@ -41,6 +41,9 @@ class StorySession:
     messages: Sequence[dict] = field(default_factory=tuple)
     checkpoints: Sequence[dict] = field(default_factory=tuple)
     parent: str = ""
+    # Which character the person plays. Empty means nobody has said, and the control rule
+    # (core.adult_mode_control) cannot be applied without it - so it refuses rather than guesses.
+    person_character: str = ""
 
     def __post_init__(self):
         if not isinstance(self.id, str) or not _SESSION_ID.fullmatch(self.id):
@@ -67,6 +70,10 @@ class StorySession:
             if not isinstance(item.get("label"), str) or not isinstance(item.get("at"), int):
                 raise StoryError("A checkpoint needs a label and its place in the story")
         object.__setattr__(self, "checkpoints", checkpoints)
+        person = str(self.person_character or "").strip()
+        if person and person not in character_ids:
+            raise StoryError("The character the person plays is one of this story's characters")
+        object.__setattr__(self, "person_character", person)
 
 
 def sessions_root() -> Path:
@@ -146,6 +153,20 @@ def create(*, session_id: str, profile_id: str, world_id: str,
         created_at=float(now if now is not None else time.time()),
     )
     return _write(session)
+
+
+def set_person_character(session_id: str, character_id: str) -> StorySession:
+    """Record which character the person plays, once, and keep it with the session.
+
+    The story engine cannot apply the rule about who may write a turn without knowing whose turn it
+    is. Recording it here is what makes that rule enforceable instead of decorative.
+    """
+    storage.require_unlocked("say which character is the person's")
+    session = load(session_id)
+    wanted = str(character_id or "").strip()
+    if wanted not in session.character_ids:
+        raise StoryError("That character is not in this story")
+    return _write(StorySession(**{**asdict(session), "person_character": wanted}))
 
 
 def append(session_id: str, *, role: str, text: str) -> StorySession:
