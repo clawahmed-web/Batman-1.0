@@ -220,6 +220,8 @@ EXTRA = (
     'app/core/world_sessions.py',
     # What a task costs and where its data goes - or plainly that the cost is unknown.
     'app/core/cost_privacy.py',
+    # Are the answers still good: fixed cases, scored, with regressions named.
+    'app/core/quality_eval.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
