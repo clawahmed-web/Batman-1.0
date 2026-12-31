@@ -240,6 +240,7 @@ EXTRA = (
     'app/gui/corner_companion.py',
     # A search answer turned into pages, split where the text already splits.
     'app/core/search_pages.py',
+    'app/core/browser_tabs.py',
 )
 LAUNCHER = r'''@echo off
 setlocal

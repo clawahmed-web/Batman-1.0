@@ -906,6 +906,20 @@ class JarvisLive:
         return wake_install(logger=lambda m: print(f"[Wake] {m}"),
                             notify=lambda m: self.ui.write_log(f"SYS: {m}"))
 
+    def _open_browser_tabs(self, query: str, text: str) -> None:
+        """Open the answer as real browser tabs, and say so when this machine has no browser.
+
+        Runs off the UI thread and never raises into the caller: a search that answered is a
+        finished search whether or not a browser was there to show it.
+        """
+        try:
+            from core.browser_tabs import open_results
+            result = open_results(query, text)
+            if result.get("mode") != "controlled":
+                print(f"[JARVIS] browser tabs: {result.get('mode')} - {result.get('why', '')}")
+        except Exception as exc:                      # noqa: BLE001 — never break a finished answer
+            print(f"[JARVIS] browser tabs: {exc}")
+
     def _tool_catalog(self) -> list[dict]:
         """Every tool a plugin could route work to: name, description, schema.
 
@@ -1916,6 +1930,17 @@ class JarvisLive:
                             self.ui.show_results(_query or _label, pages)
                     except Exception as exc:
                         print(f"[JARVIS] results pages: {exc}")
+                    # and as real tabs in the browser on this machine - Ahmed's correction of
+                    # 31 Dec: a Wikipedia tab, a pictures tab, opened for real and switchable,
+                    # with the character small in the corner above them. Off the UI thread,
+                    # because starting a browser and waiting for it takes seconds.
+                    try:
+                        from core.browser_tabs import open_results
+                        _open_q, _open_text = _query or _mode, outcome.unwrap(r)
+                        loop.run_in_executor(
+                            None, lambda: self._open_browser_tabs(_open_q, _open_text))
+                    except Exception as exc:
+                        print(f"[JARVIS] browser tabs: {exc}")
 
             else:
                 if self._plugin_registry.has(name):

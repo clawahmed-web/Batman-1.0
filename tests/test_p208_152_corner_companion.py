@@ -157,3 +157,16 @@ class WindowTests(unittest.TestCase):
     def test_no_pages_opens_nothing(self):
         self.assertFalse(self.window.show_results("nothing", []))
         self.assertIsNone(self.window.corner_results())
+
+
+class StaysAboveTheBrowserTests(unittest.TestCase):
+    """The tabs open in his real browser, so the character has to stay visible over it."""
+
+    def test_the_corner_window_stays_on_top(self):
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QApplication
+
+        app = QApplication.instance() or QApplication([])
+        window = CornerCompanion(character="Mira")
+        self.assertTrue(window.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
+        window.close()

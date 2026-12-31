@@ -1,0 +1,60 @@
+name: BATMAN results - real browser tabs open, switch and close
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/core/browser_tabs.py"
+      - "app/main.py"
+      - "tests/test_p209_001_browser_tabs.py"
+      - ".github/workflows/browser-tabs-01.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/core/browser_tabs.py"
+      - "app/main.py"
+      - "tests/test_p209_001_browser_tabs.py"
+      - ".github/workflows/browser-tabs-01.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-tabs:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install "PyQt6>=6.6,<7" "argon2-cffi==25.1.0" "argon2-cffi-bindings==26.2.0" "psutil>=5.9,<8"
+      - name: The tab logic, the addresses it builds, and the honest fallback
+        working-directory: app
+        env:
+          PYTHONPATH: ..
+          QT_QPA_PLATFORM: offscreen
+        shell: bash
+        run: |
+          python -m unittest discover -s ../tests -p "test_p209_001_browser_tabs.py" -v
+      - name: A real Chrome opens, switches and closes tabs (Linux only, headless)
+        if: runner.os == 'Linux'
+        working-directory: app
+        env:
+          PYTHONPATH: ..
+          BATMAN_REAL_BROWSER: "1"
+          BATMAN_BROWSER_PORT: "9334"
+          BATMAN_BROWSER: google-chrome
+        shell: bash
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb
+          xvfb-run -a python -m unittest discover -s ../tests -p "test_p209_001_browser_tabs.py" -v -k RealBrowser

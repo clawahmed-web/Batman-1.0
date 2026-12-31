@@ -51,6 +51,10 @@ class CornerCompanion(QDialog):
     def __init__(self, *, character="", picture="", pages=(), parent=None):
         super().__init__(parent)
         self.setWindowTitle(t("corner.title"))
+        # Ahmed, 31 Dec: the tabs open in his real browser, so the character has to stay visible
+        # over that window - it is the frame the pages are opened from, not something the browser
+        # covers. Always-on-top is what makes that true instead of hopeful.
+        self.setWindowFlags(self.windowFlags() | Qt.WindowType.WindowStaysOnTopHint)
         self._pages = [page if isinstance(page, Page) else Page(**page) for page in (pages or ())]
         self._index = 0 if self._pages else -1
         self._character = str(character or "")
