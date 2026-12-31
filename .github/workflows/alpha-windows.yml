@@ -32,11 +32,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install the test dependencies before the suite runs
+      - name: Install what the suite itself needs before it runs
         shell: pwsh
         run: |
+          # Only argon2: the private gate refuses to open without it, and that refusal was the six
+          # errors in test_p208_151_private_gate. The rest of requirements.txt is installed later,
+          # by the step that packages the app - pulling Qt WebEngine into the test step made a GUI
+          # test take the whole runner down instead.
           python -m pip install --upgrade pip
-          python -m pip install -r app/requirements.txt
+          python -m pip install "argon2-cffi==25.1.0" "argon2-cffi-bindings==26.2.0"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Compile and run regression three times
         shell: pwsh
