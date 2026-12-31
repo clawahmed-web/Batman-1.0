@@ -196,6 +196,8 @@ EXTRA = (
     'app/core/memory_guard.py',
     # Export, delete, upload, transfer: the person types it out.
     'app/core/sensitive_action.py',
+    # Who decides what in a story: their character and the big calls are theirs.
+    'app/core/adult_mode_control.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
