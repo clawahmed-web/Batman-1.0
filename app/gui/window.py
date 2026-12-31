@@ -5146,6 +5146,33 @@ class MainWindow(QMainWindow):
         if self.on_text_command:
             threading.Thread(target=self.on_text_command, args=(txt,), daemon=True).start()
 
+    def show_results(self, query: str, pages, *, character: str = "", picture: str = "") -> bool:
+        """Open result pages in front of the character in the corner.
+
+        The window keeps one of these: a second search replaces the pages instead of stacking
+        windows in the corner. Closing it leaves the character where it is.
+        """
+        from gui.corner_companion import CornerCompanion
+
+        if not pages:
+            return False
+        existing = getattr(self, "_corner_results", None)
+        if existing is not None:
+            try:
+                existing.deleteLater()
+            except RuntimeError:
+                pass
+        name = character or getattr(self, "_character_name", "") or ""
+        window = CornerCompanion(character=name, picture=picture, pages=pages,
+                                 parent=self.centralWidget())
+        window.setWindowTitle(f"Results — {query}" if query else "Results")
+        window.show()
+        self._corner_results = window
+        return True
+
+    def corner_results(self):
+        return getattr(self, "_corner_results", None)
+
     def push_visemes(self, frames, hop: float, at: float, generation=None) -> None:
         """Queue speaker-timed mouth frames for delivery on the Qt GUI thread."""
         try:

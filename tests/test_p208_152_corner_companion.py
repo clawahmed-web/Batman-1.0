@@ -110,3 +110,50 @@ class ScreenTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(Path(__file__).resolve().parents[1].joinpath("app", "gui", "window.py").is_file(),
+                     "the window is not here")
+class WindowTests(unittest.TestCase):
+    """The window can open the results in front of the character, and keeps one of them."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        import tempfile
+
+        from unittest.mock import patch
+
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        patcher = patch("core.paths.config_dir", return_value=Path(self.temp.name))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        try:
+            from gui.window import MainWindow
+        except Exception as exc:  # pragma: no cover - a headless box without Qt multimedia
+            self.skipTest(f"the window cannot be built here: {exc}")
+        try:
+            self.window = MainWindow(None)
+        except Exception as exc:  # pragma: no cover
+            self.skipTest(f"the window cannot be built here: {exc}")
+        self.addCleanup(self.window.deleteLater)
+
+    def test_the_results_open_in_front_of_the_character(self):
+        self.assertTrue(self.window.show_results("دور لي على أحمد زويل",
+                                                 [Page(title="أحمد زويل", text="عالم كيمياء")]))
+        corner = self.window.corner_results()
+        self.assertIsNotNone(corner)
+        self.assertEqual(corner.corner_size(), (CORNER_WIDTH, CORNER_HEIGHT))
+
+    def test_a_second_search_replaces_the_pages_instead_of_stacking_windows(self):
+        self.window.show_results("first", [Page(title="one")])
+        first = self.window.corner_results()
+        self.window.show_results("second", [Page(title="two")])
+        self.assertIsNot(self.window.corner_results(), first)
+
+    def test_no_pages_opens_nothing(self):
+        self.assertFalse(self.window.show_results("nothing", []))
+        self.assertIsNone(self.window.corner_results())
