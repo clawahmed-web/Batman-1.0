@@ -210,6 +210,8 @@ EXTRA = (
     'app/core/memory_view.py',
     # A long history folded down without dropping canon or where it came from.
     'app/core/history_compress.py',
+    # Private titles and previews stay out of Normal Mode, notifications and search.
+    'app/core/private_visibility.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
