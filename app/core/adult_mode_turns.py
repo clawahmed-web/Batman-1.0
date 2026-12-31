@@ -8,6 +8,7 @@ until the user promotes it, so a guess cannot quietly become the story.
 from __future__ import annotations
 
 from core import adult_mode_characters as characters
+from core import ambiguity_gate
 from core import adult_mode_memory as memory
 from core import adult_mode_metrics as metrics
 from core import adult_mode_provider as provider
@@ -45,8 +46,22 @@ def build_prompt(session, story_world, character, memories) -> str:
     return "\n".join(lines)
 
 
+def gate_turn(character, *, by_person: bool):
+    """The age and the agreement, judged before a turn is even built.
+
+    A turn the person typed is their agreement for that turn. A turn nobody asked for is not,
+    and the gate says so instead of taking it.
+    """
+    situation = ambiguity_gate.Situation(
+        character=character.id,
+        age=character.age_years,
+        consent="yes" if by_person else None,
+    )
+    return ambiguity_gate.Gate().judge(situation)
+
+
 def take_turn(backend, *, session_id: str, character_id: str, user_text: str,
-              model_id: str) -> dict:
+              model_id: str, by_person: bool = True) -> dict:
     """Ask for one reply, and keep the turn only when it actually arrived."""
     storage.require_unlocked("take a story turn")
     session = story.load(session_id)
@@ -54,6 +69,10 @@ def take_turn(backend, *, session_id: str, character_id: str, user_text: str,
         raise TurnError("That character is not in this story")
     story_world = worlds.load(session.world_id)
     character = characters.load(character_id)
+    decision = gate_turn(character, by_person=by_person)
+    if decision.action != ambiguity_gate.PROCEED:
+        return {"ok": False, "error": decision.reason, "reply": "", "measurement": None,
+                "ask": decision.question, "offer": decision.offer}
     memories = []
     for layer in PROMPT_LAYERS:
         memories.extend(memory.items(profile_id=session.profile_id, layer=layer))

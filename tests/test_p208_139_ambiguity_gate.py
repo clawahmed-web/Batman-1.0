@@ -107,3 +107,30 @@ class ShapeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TurnGateTests(unittest.TestCase):
+    """The gate runs before a story turn, and a turn nobody asked for is not taken."""
+
+    def character(self):
+        from core import adult_mode_characters as characters
+
+        return characters.Character(
+            id="mira", name="Mira", age_years=31, role="the one he meets",
+            profile_id="p1", traits=("careful",), motives=("to get home",),
+            speech_style="short sentences", knowledge_limits=("the harbour",),
+            relations={}, arc="from fear to trust",
+        )
+
+    def test_a_turn_the_person_typed_goes_ahead(self):
+        from core import adult_mode_turns as turns
+
+        decision = turns.gate_turn(self.character(), by_person=True)
+        self.assertEqual(decision.action, gate.PROCEED)
+
+    def test_a_turn_nobody_asked_for_is_asked_about_instead(self):
+        from core import adult_mode_turns as turns
+
+        decision = turns.gate_turn(self.character(), by_person=False)
+        self.assertEqual(decision.action, gate.CLARIFY)
+        self.assertTrue(decision.question.strip())
