@@ -206,5 +206,14 @@
   "quality.score_line": "Score {score} against a threshold of {threshold}.",
   "quality.no_answer": "There was no answer to score.",
   "quality.missing": "Missing points",
-  "quality.forbidden": "Said what it should not"
+  "quality.forbidden": "Said what it should not",
+  "workspace.title": "Workspace — what you dropped",
+  "workspace.open": "WORKSPACE",
+  "workspace.search_hint": "search the names and the text",
+  "workspace.search": "Search",
+  "workspace.remove": "Take it out",
+  "workspace.close": "Close",
+  "workspace.empty": "Nothing has been dropped here yet.",
+  "workspace.count": "{count} item(s).",
+  "workspace.moved": "Moved to: {path} — nothing was deleted."
 }

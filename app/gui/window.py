@@ -2683,6 +2683,9 @@ class MainWindow(QMainWindow):
         _btn("🎧  AUDIO DEVICES", self._open_audio_devices,
              accessible_name="Open audio devices",
              description="Choose microphone and speaker devices and review audio routing.")
+        _btn("🗂  WORKSPACE", self._open_workspace,
+             accessible_name="Open the workspace",
+             description="The files you dropped, with their measured size, and a way to take one out without deleting it.")
         _btn("✔  CHECK THE LAST ANSWER", self._open_quality,
              accessible_name="Check the last answer",
              description="Score the last reply against the cases you keep, and see what it missed.")
@@ -3619,6 +3622,30 @@ class MainWindow(QMainWindow):
         self._appearance_overlay = ov
         self._centre_overlay(ov)
 
+    def _open_workspace(self) -> None:
+        """Show what has been dropped into the workspace. The screen files nothing on its own."""
+        from gui.workspace_screen import WorkspaceScreen
+        screen = WorkspaceScreen(workspace=self._workspace_store(), parent=self)
+        self._workspace_screen = screen
+        screen.show()
+
+    def _workspace_store(self):
+        """The one workspace of this install, kept with the app's own data."""
+        from core import multimodal
+        from core.paths import config_dir
+        return multimodal.Workspace(Path(config_dir()) / "workspace")
+
+    def _file_into_workspace(self, path) -> None:
+        """File a dropped file. A file that cannot be filed is reported, never half-filed."""
+        try:
+            from gui.workspace_screen import file_into_workspace
+            file_into_workspace(self._workspace_store(), path)
+        except Exception as exc:                          # noqa: BLE001 — the drop still works
+            try:
+                self._log.append_log(f"ERR: workspace — {exc}")
+            except Exception:                              # noqa: BLE001
+                pass
+
     def _open_quality(self) -> None:
         """Score the last reply against the person's own cases. It settles nothing for them."""
         from gui.quality_screen import QualityScreen
@@ -3832,6 +3859,8 @@ class MainWindow(QMainWindow):
     def _on_file_selected(self, path: str):
         self._current_file = path
         p    = Path(path)
+        if p.is_file():
+            self._file_into_workspace(path)
         cat  = _file_category(p)
         icon, _ = _FILE_ICONS.get(cat, _FILE_ICONS["unknown"])
         if cat == "folder":
