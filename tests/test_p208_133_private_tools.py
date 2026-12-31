@@ -97,7 +97,10 @@ class CallingTests(unittest.TestCase):
         self.assertEqual(row["code"], tools.SPENT)
 
     def test_it_expires_on_its_own(self):
-        session = box()
+        # The clock is set before the agreement is opened: a test that opens it on the real
+        # monotonic clock and then moves a fake one is comparing two different clocks, which is
+        # why this passed on a machine whose uptime was short and failed on one whose was not.
+        session = box(now=1_000.0)
         session.grant("file_read", purpose="read", scope="exports", by=tools.PERSON, minutes=1)
         session.now = 1_000.0 + 61
         self.assertEqual(session.available(), ())
