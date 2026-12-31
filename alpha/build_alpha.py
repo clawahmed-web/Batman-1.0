@@ -194,6 +194,8 @@ EXTRA = (
     'app/core/adult_mode_autolock.py',
     # Memory that cannot be talked into things.
     'app/core/memory_guard.py',
+    # Export, delete, upload, transfer: the person types it out.
+    'app/core/sensitive_action.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
