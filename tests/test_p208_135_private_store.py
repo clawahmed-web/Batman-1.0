@@ -114,6 +114,8 @@ class SealedTests(unittest.TestCase):
         with self.assertRaises(crypto.CryptoError):
             other.get(identifier)
 
+    @unittest.skipIf(os.name == "nt", "Windows has no POSIX mode bits; the profile's ACL is the "
+                                      "protection there, and the key is wrapped by DPAPI")
     def test_the_file_is_private_to_the_user(self):
         identifier = self.store.put(record())
         mode = os.stat(self.store.path_of(identifier)).st_mode & 0o777

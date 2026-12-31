@@ -18,6 +18,10 @@ So this store:
 * keeps what it removes: a delete moves the record into ``old/``, it does not unlink it;
 * can be re-keyed, which re-seals every record under the new key and leaves nothing behind
   under the old one.
+
+On Linux the files are 0600 and the folder 0700. Windows has no POSIX mode bits, so there the
+protection is the user profile's own access control plus a key wrapped by DPAPI - the store
+does not claim a permission bit it cannot set.
 """
 from __future__ import annotations
 
