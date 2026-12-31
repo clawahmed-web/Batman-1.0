@@ -180,3 +180,37 @@ def compare(tasks: Sequence[Task], catalog: Catalog) -> list:
     return [{"provider": task.provider, "model": task.model, "cost": advice.cost,
              "leaves_device": advice.leaves_device, "text": advice.text()}
             for task, advice in known + unknown]
+
+# ------------------------------------------------------------------ reading the configured endpoint
+
+_LOCAL_HOSTS = ("localhost", "127.0.0.1", "0.0.0.0", "::1")
+
+
+def is_local(base_url: str) -> bool:
+    """Whether an endpoint is this machine, which is the difference that matters for privacy."""
+    import urllib.parse
+
+    host = (urllib.parse.urlsplit(str(base_url or "")).hostname or "").lower()
+    return host in _LOCAL_HOSTS or host.endswith(".localhost")
+
+
+def advice_for(base_url: str, model: str) -> Advice:
+    """The advice for the model the app is pointed at, from facts and not from guesses.
+
+    No price table ships with the app, so a cloud model comes back with no cost rather than a
+    number; a local one is zero because it runs here. Retention is UNKNOWN for a cloud provider
+    unless something records it, because the app does not know every provider's policy.
+    """
+    import urllib.parse
+
+    host = (urllib.parse.urlsplit(str(base_url or "")).hostname or "").lower() or "unknown"
+    local = is_local(base_url)
+    task = Task(
+        provider=host,
+        model=str(model or "unknown"),
+        input_tokens=0,
+        output_tokens=0,
+        retention=NONE if local else UNKNOWN,
+        local=local,
+    )
+    return advise(task, Catalog())

@@ -13,35 +13,15 @@ Two deliberate silences:
 """
 from __future__ import annotations
 
-import urllib.parse
-
 from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout
 
 from core import cost_privacy
 from core.i18n import t
 
-_LOCAL_HOSTS = ("localhost", "127.0.0.1", "0.0.0.0", "::1")
-
-
-def is_local(base_url: str) -> bool:
-    """Whether the configured endpoint is this machine, which is the difference that matters."""
-    host = (urllib.parse.urlsplit(str(base_url or "")).hostname or "").lower()
-    return host in _LOCAL_HOSTS or host.endswith(".localhost")
-
-
-def advice_for(base_url: str, model: str) -> cost_privacy.Advice:
-    """The advice for the model the app is pointed at, from facts and not from guesses."""
-    host = (urllib.parse.urlsplit(str(base_url or "")).hostname or "").lower() or "unknown"
-    local = is_local(base_url)
-    task = cost_privacy.Task(
-        provider=host,
-        model=str(model or "unknown"),
-        input_tokens=0,
-        output_tokens=0,
-        retention=cost_privacy.NONE if local else cost_privacy.UNKNOWN,
-        local=local,
-    )
-    return cost_privacy.advise(task, cost_privacy.Catalog())
+# The reading of the endpoint and the advice itself live in core.cost_privacy, so they can be tested
+# on a machine with no Qt. This file draws them.
+is_local = cost_privacy.is_local
+advice_for = cost_privacy.advice_for
 
 
 class CostScreen(QDialog):

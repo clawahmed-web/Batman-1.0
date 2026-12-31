@@ -25,15 +25,17 @@ def qt_app():
 
 
 class LocalTests(unittest.TestCase):
+    """Pure logic: it lives in core, so this half runs on a runner with no Qt."""
+
     def test_localhost_is_this_machine(self):
-        from gui.cost_screen import is_local
+        is_local = cost_privacy.is_local
 
         for url in ("http://localhost:11434", "http://127.0.0.1:1234/v1", "http://[::1]:8000"):
             with self.subTest(url=url):
                 self.assertTrue(is_local(url))
 
     def test_a_provider_host_is_not_this_machine(self):
-        from gui.cost_screen import is_local
+        is_local = cost_privacy.is_local
 
         self.assertFalse(is_local("https://api.example.com/v1"))
         self.assertFalse(is_local(""))
@@ -41,15 +43,13 @@ class LocalTests(unittest.TestCase):
 
 class AdviceTests(unittest.TestCase):
     def test_a_local_model_costs_nothing_and_stays_here(self):
-        from gui.cost_screen import advice_for
-
+        advice_for = cost_privacy.advice_for
         advice = advice_for("http://localhost:11434", "llama3")
         self.assertFalse(advice.leaves_device)
         self.assertEqual(advice.cost, 0.0)
 
     def test_a_cloud_model_says_where_it_goes_and_that_the_price_is_unknown(self):
-        from gui.cost_screen import advice_for
-
+        advice_for = cost_privacy.advice_for
         advice = advice_for("https://api.example.com/v1", "some-model")
         self.assertTrue(advice.leaves_device)
         self.assertEqual(advice.where, "api.example.com")
@@ -57,15 +57,13 @@ class AdviceTests(unittest.TestCase):
         self.assertIn("مفيش سعر مسجّل", " ".join(advice.notes))
 
     def test_an_unknown_retention_is_said_in_words_not_guessed(self):
-        from gui.cost_screen import advice_for
-
+        advice_for = cost_privacy.advice_for
         advice = advice_for("https://api.example.com/v1", "some-model")
         self.assertEqual(advice.retention, cost_privacy.UNKNOWN)
         self.assertIn("مدة الاحتفاظ مش معلنة", advice.text())
 
     def test_the_advice_never_invents_a_number(self):
-        from gui.cost_screen import advice_for
-
+        advice_for = cost_privacy.advice_for
         advice = advice_for("https://api.example.com/v1", "some-model")
         self.assertFalse(advice.known())
 
