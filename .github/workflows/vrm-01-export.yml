@@ -1,0 +1,46 @@
+name: BATMAN avatar export - a VRM carries its humanoid map
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/core/avatar_export.py"
+      - "tests/test_p209_010_vrm_export.py"
+      - ".github/workflows/vrm-01-export.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/core/avatar_export.py"
+      - "tests/test_p209_010_vrm_export.py"
+      - ".github/workflows/vrm-01-export.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vrm-export:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The mapping, the file, and the checker
+        working-directory: app
+        env:
+          PYTHONPATH: ..
+        shell: bash
+        run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s ../tests -p "test_p209_010_vrm_export.py" -v
+            python -m unittest discover -s ../tests -p "test_p208_*avatar_export*.py" -v
+          done

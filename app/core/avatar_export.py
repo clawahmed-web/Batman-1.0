@@ -186,3 +186,121 @@ def check_avatar(data: bytes) -> list:
             if not isinstance(joint, int) or joint >= len(nodes):
                 problems.append("a skin joint is not a node")
     return problems
+
+# ------------------------------------------------------------------ the VRM humanoid mapping
+
+# The bone names VRM 0.x requires, and the glTF node each one points at. A VRM without these is a
+# glTF with a mesh: viewers will open it and no avatar rig will drive it. This is the mapping the
+# module used to say it did not write.
+VRM_REQUIRED_BONES = (
+    "hips", "spine", "chest", "neck", "head",
+    "leftUpperLeg", "leftLowerLeg", "leftFoot",
+    "rightUpperLeg", "rightLowerLeg", "rightFoot",
+    "leftUpperArm", "leftLowerArm", "leftHand",
+    "rightUpperArm", "rightLowerArm", "rightHand",
+)
+
+# What a VRM may also carry, and what a viewer will fall back to when it is missing.
+VRM_OPTIONAL_BONES = (
+    "leftShoulder", "rightShoulder", "upperChest", "leftToes", "rightToes",
+    "leftEye", "rightEye", "jaw", "leftThumbProximal", "rightThumbProximal",
+)
+
+
+def humanoid_mapping(bones) -> dict:
+    """The humanBones block for the bones that were given, and the names it cannot place.
+
+    A bone the VRM specification does not name is reported back rather than dropped in silence: an
+    avatar whose "tail" bone vanished looks fine in a viewer and wrong in a game.
+    """
+    if not isinstance(bones, dict) or not bones:
+        raise ExportError("a humanoid map needs bones by their VRM names")
+    known = set(VRM_REQUIRED_BONES) | set(VRM_OPTIONAL_BONES)
+    mapping, unknown = {}, []
+    for name, node in bones.items():
+        key = str(name or "").strip()
+        if key not in known:
+            unknown.append(key)
+            continue
+        if not isinstance(node, int) or isinstance(node, bool) or node < 0:
+            raise ExportError(f"the bone {key} points at a node that is not there")
+        mapping[key] = {"node": node}
+    missing = [name for name in VRM_REQUIRED_BONES if name not in mapping]
+    if missing:
+        raise ExportError("a VRM needs every required bone; missing: " + ", ".join(missing))
+    return {"mapping": mapping, "unknown": unknown}
+
+
+def export_vrm(vertices, faces, bones, *, name: str, title: str = "", author: str = "",
+               material: str = "skin", license_note: str = "") -> bytes:
+    """Write the mesh and its humanoid rig as a VRM 0.x file (a GLB with the VRM extension).
+
+    What is honest about this file: it carries the mesh, a material, one node per bone, the VRM
+    humanoid mapping and the meta block a viewer reads. What it does not carry: skin weights, so the
+    mesh does not deform with the rig yet, and no expressions. Both are stated in the meta's notes
+    rather than left for someone to discover.
+    """
+    data = export_glb(vertices, faces, name=name, material=material, license_note=license_note)
+    original = read_glb(data)
+    document = original["document"]
+    # The mesh's accessors point into this buffer; a VRM built without it is a file whose geometry
+    # reads past the end, which is exactly what check_avatar is there to catch.
+    binary = original["binary"]
+    humanoid = humanoid_mapping(bones)
+
+    base_nodes = len(document.get("nodes", []))
+    for index, bone_name in enumerate(sorted(humanoid["mapping"])):
+        document["nodes"].append({"name": bone_name})
+    # The mapping was written against the caller's node numbers; the nodes were appended after the
+    # mesh node, so they are shifted by where they landed.
+    shifted = {bone: {"node": base_nodes + index}
+               for index, bone in enumerate(sorted(humanoid["mapping"]))}
+    document["scenes"][0]["nodes"] = list(range(len(document["nodes"])))
+
+    document["extensionsUsed"] = ["VRM"]
+    document["extensions"] = {
+        "VRM": {
+            "exporterVersion": "BATMAN avatar export",
+            "specVersion": "0.0",
+            "meta": {
+                "title": str(title or name),
+                "author": str(author or ""),
+                "version": "1",
+                "licenseName": str(license_note or ""),
+                "notes": ("mesh and humanoid rig only: no skin weights, no expressions"),
+            },
+            "humanoid": {"humanBones": shifted},
+        }
+    }
+
+    json_bytes = _pad(json.dumps(document, separators=(",", ":"), sort_keys=True).encode("utf-8"), PAD)
+    total = 12 + 8 + len(json_bytes) + 8 + len(binary)
+    header = struct.pack("<III", MAGIC, VERSION, total)
+    return (header + struct.pack("<II", len(json_bytes), CHUNK_JSON) + json_bytes
+            + struct.pack("<II", len(binary), CHUNK_BIN) + binary)
+
+
+def check_vrm(data: bytes) -> list:
+    """Read a VRM back and name what a viewer would refuse or a rig would not drive."""
+    problems = list(check_avatar(data))
+    try:
+        document = read_glb(data)["document"]
+    except ExportError as exc:
+        return problems + [str(exc)]
+    extension = (document.get("extensions") or {}).get("VRM")
+    if not isinstance(extension, dict):
+        return problems + ["the file carries no VRM extension, so no viewer will see an avatar"]
+    human = (extension.get("humanoid") or {}).get("humanBones")
+    if not isinstance(human, dict) or not human:
+        return problems + ["the VRM extension carries no humanoid bones"]
+    missing = [name for name in VRM_REQUIRED_BONES if name not in human]
+    if missing:
+        problems.append("missing required humanoid bones: " + ", ".join(missing))
+    nodes = document.get("nodes") or []
+    for bone, entry in human.items():
+        index = (entry or {}).get("node")
+        if not isinstance(index, int) or not 0 <= index < len(nodes):
+            problems.append(f"the bone {bone} points at a node that is not in the file")
+    if not isinstance((extension.get("meta") or {}).get("title"), str):
+        problems.append("the VRM meta has no title")
+    return problems

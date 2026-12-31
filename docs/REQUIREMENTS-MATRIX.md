@@ -423,7 +423,7 @@
 |---|---|---|
 | مسار Blender + MPFB2 المجاني موثق خطوة بخطوة | حوكمة | هذا الملف ودليل السبك |
 | مراحل الاستوديو: Import/Validation/Preview/Appearance/Animation/Optimization/Save-Export/Agent Binding | جزئي | `avatar_creator.py` يغطي Import وPreview وAppearance وSave؛ Animation وOptimization وAgent Binding ناقصة |
-| تصدير VRM/GLB من الاستوديو | جزئي | `app/core/avatar_export.py` بيكتب **GLB صحيح** (الهيدر والنسختين والـchunks والـpadding بمحاذاة ٤ بايت) من ميش الاستوديو، و`check_avatar` بيقراه ويسمّي اللي غلط (١٨ تست). **الناقص:** خريطة الـVRM humanoid والـmeta — يعني الملف GLB مش VRM، والوحدة بتقول كده مش بتدّعي غير كده |
+| تصدير VRM/GLB من الاستوديو | منفّذ | `app/core/avatar_export.py` بيكتب **GLB صحيح** (الهيدر والنسختين والـchunks والـpadding بمحاذاة ٤ بايت) من ميش الاستوديو، و`check_avatar` بيقراه ويسمّي اللي غلط (١٨ تست). **بقى VRM مش GLB بس**: `export_vrm` بيكتب خريطة الـhumanoid الكاملة (١٧ عظمة إلزامية) والـmeta، و`check_vrm` بيقرا الملف ويسمّي أي عظمة ناقصة أو بتشاور على نود مش موجود. **اللي بيقوله الملف عن نفسه:** مفيش skin weights ولا expressions، ومكتوب ده في الـmeta. **الناقص:** الميش نفسه لسه لازم ييجي من بره (الاستوديو بيعرض VRM جوه WebEngine) (٩ تستات في `tests/test_p209_010_vrm_export.py`) |
 | فحص Skeleton وMaterials قبل الاعتماد | جزئي | `avatar_export.check_avatar`: بيسمّي الملف اللي مش GLB، والنسخة الغلط، والملف المقطوع، والميش من غير POSITION، والـmaterial اللي مش موجود، والـskin joint اللي مش node، والـaccessor اللي بيقرا بعد آخر الـbuffer — بدل ما يرد «تمام» أو «مش تمام» (١٨ تست) — **الكود موجود ومتست، بس مش موصول بالواجهة لسه** |
 
 ## ٣٧–٣٨. مصفوفة الأولويات وسجل المتطلبات
