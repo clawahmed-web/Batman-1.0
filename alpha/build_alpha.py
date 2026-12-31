@@ -206,6 +206,8 @@ EXTRA = (
     'app/core/private_audit.py',
     # The mode's own store: separate folder, sealed records, key from the system.
     'app/core/private_store.py',
+    # Memories shown, edited, pinned, exported and deleted per scope - and kept.
+    'app/core/memory_view.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
