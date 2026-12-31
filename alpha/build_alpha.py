@@ -228,6 +228,8 @@ EXTRA = (
     'app/core/multi_user.py',
     # Two things that disagree are said out loud, not picked quietly.
     'app/core/conflict_manager.py',
+    # The private space screen: where you are, what is there, where the data goes.
+    'app/gui/adult_mode_space.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
