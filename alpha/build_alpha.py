@@ -200,6 +200,8 @@ EXTRA = (
     'app/core/adult_mode_control.py',
     # No prompt, conversation, password or memory text reaches a log or a crash report.
     'app/core/log_guard.py',
+    # A private session opens with no tools, and the person opens one at a time.
+    'app/core/private_tools.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
