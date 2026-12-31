@@ -6,12 +6,18 @@ character.
 """
 from __future__ import annotations
 
+import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 from core import adult_mode, adult_mode_story as story, adult_mode_turns as turns
+
+# The GUI half needs Qt; the runner that runs the whole tree has none, and every other GUI test there
+# skips rather than fails. control-01-wired installs Qt and runs it for real.
+HAS_QT = importlib.util.find_spec("PyQt6") is not None
+NEEDS_QT = unittest.skipUnless(HAS_QT, "PyQt6 is not installed here; control-01-wired installs it")
 
 
 class FakeBackend:
@@ -38,7 +44,9 @@ class Base(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         adult_mode.activate("correct horse battery", confirm_adult=True)
-        self.addCleanup(lambda: adult_mode.lock())
+        # Locking in cleanup is not tidiness: the mode's open state is global, and a test that
+        # leaves it open changes what every later suite sees.
+        self.addCleanup(adult_mode.lock)
 
 
 class SessionRecordTests(Base):
@@ -110,6 +118,7 @@ class TurnRuleTests(Base):
         self.assertIn("ok", result)
 
 
+@NEEDS_QT
 class StudioChoiceTests(unittest.TestCase):
     """The screen offers the choice and records it; nothing is claimed on the person's behalf."""
 

@@ -26,6 +26,8 @@ class StoreTests(unittest.TestCase):
         patcher = patch("core.paths.config_dir", return_value=self.root)
         patcher.start()
         self.addCleanup(patcher.stop)
+        # The mode's open state is global: leaving it open changes what later suites see.
+        self.addCleanup(adult_mode.lock)
 
     def tearDown(self):
         try:
@@ -78,6 +80,8 @@ class MigrationTests(unittest.TestCase):
         patcher = patch("core.paths.config_dir", return_value=self.root)
         patcher.start()
         self.addCleanup(patcher.stop)
+        # The mode's open state is global: leaving it open changes what later suites see.
+        self.addCleanup(adult_mode.lock)
 
     def test_the_old_single_file_is_imported_and_moved_to_old(self):
         from core import adult_mode as mode
