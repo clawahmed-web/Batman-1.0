@@ -86,6 +86,7 @@
   "adult_mode.space_lock": "Lock now",
   "adult_mode.space_locked": "The private mode is locked. Unlock it to see what is in it.",
   "adult_mode.space_memories": "Memories and their scope",
+  "adult_mode.space_memory_counts": "Memories per scope",
   "adult_mode.space_open": "The private mode is open.",
   "adult_mode.space_sessions": "Sessions in this space",
   "adult_mode.space_title": "Private space",

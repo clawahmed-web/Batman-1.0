@@ -27,7 +27,7 @@ class AdultModeSpace(QDialog):
     """One screen that says where the person is in the mode and what is there."""
 
     def __init__(self, *, characters=(), worlds=(), sessions=(), memories=(), local=True,
-                 toolbox=None, on_lock=None, on_leave=None, parent=None):
+                 profile_id="", toolbox=None, on_lock=None, on_leave=None, parent=None):
         super().__init__(parent)
         self.setWindowTitle(t("adult_mode.space_title"))
         self.setMinimumWidth(560)
@@ -60,6 +60,9 @@ class AdultModeSpace(QDialog):
         self._add_list("characters", t("adult_mode.space_characters"), [str(item) for item in characters])
         self._add_list("worlds", t("adult_mode.space_worlds"), [str(item) for item in worlds])
         self._add_list("sessions", t("adult_mode.space_sessions"), [str(item) for item in sessions])
+        if profile_id:
+            memories, counts = self._memories_of(profile_id)
+            self._layout.addWidget(QLabel(self._counts_line(counts)))
         self._add_list("memories", t("adult_mode.space_memories"),
                        [self._memory_line(item) for item in memories])
 
@@ -135,6 +138,20 @@ class AdultModeSpace(QDialog):
         self._layout.addWidget(label)
         self._layout.addWidget(listing)
         self._lists[name] = listing
+
+    @staticmethod
+    def _memories_of(profile_id: str) -> tuple:
+        """The memories as the memory module shows them, and how many are in each scope."""
+        from core import memory_view
+
+        rows = memory_view.view(profile_id)
+        counts = memory_view.scopes(profile_id)
+        return rows, counts
+
+    @staticmethod
+    def _counts_line(counts: dict) -> str:
+        parts = [f"{scope}: {values['live']}" for scope, values in counts.items()]
+        return t("adult_mode.space_memory_counts") + " — " + ", ".join(parts)
 
     @staticmethod
     def _memory_line(item) -> str:

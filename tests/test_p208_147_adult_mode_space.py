@@ -195,3 +195,50 @@ class ToolsPanelTests(unittest.TestCase):
         plain = AdultModeSpace()
         self.addCleanup(plain.deleteLater)
         self.assertEqual(plain.tools_state(), "")
+
+
+@unittest.skipUnless(adult_mode.available(), "argon2-cffi is not installed")
+class MemoryPanelTests(unittest.TestCase):
+    """With a profile, the screen shows the memories the memory module holds - not a prepared list."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        patcher = patch("core.paths.config_dir", return_value=Path(self.temp.name))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        adult_mode.activate(PASSWORD, confirm_adult=True)
+        from core import adult_mode_memory as memory
+
+        memory.add(memory.MemoryItem(id="fact-one", layer="canon", text="the harbour closed",
+                                     source="the story", profile_id="p1",
+                                     created_at=1_800_000_000.0))
+        memory.add(memory.MemoryItem(id="guess-one", layer="inference", text="he fears water",
+                                     source="the story", profile_id="p1",
+                                     created_at=1_800_000_001.0))
+
+    def screen(self, **kwargs):
+        widget = AdultModeSpace(profile_id="p1", **kwargs)
+        self.addCleanup(widget.deleteLater)
+        return widget
+
+    def test_the_memories_come_from_the_memory_module(self):
+        rows = self.screen().lists()["memories"]
+        self.assertEqual(len(rows), 2)
+        self.assertTrue(any("canon" in row for row in rows))
+        self.assertTrue(any("inference" in row for row in rows))
+
+    def test_the_screen_shows_how_many_are_in_each_scope(self):
+        widget = self.screen()
+        labels = [child.text() for child in widget.findChildren(type(widget._state))
+                  if hasattr(child, "text")]
+        self.assertTrue(any("canon: 1" in text for text in labels))
+
+    def test_a_prepared_list_is_still_used_when_there_is_no_profile(self):
+        widget = AdultModeSpace(memories=[{"scope": "canon", "text": "passed in"}])
+        self.addCleanup(widget.deleteLater)
+        self.assertEqual(len(widget.lists()["memories"]), 1)
