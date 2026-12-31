@@ -204,6 +204,8 @@ EXTRA = (
     'app/core/private_tools.py',
     # Who opened the private mode, who locked it, and who tried to get in.
     'app/core/private_audit.py',
+    # The mode's own store: separate folder, sealed records, key from the system.
+    'app/core/private_store.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
