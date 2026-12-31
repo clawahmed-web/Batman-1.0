@@ -183,6 +183,17 @@ def _private_mode_refusal(name: str, ctx: dict) -> str:
         return ""
     if not unlocked:
         return ""
+    # A normal session is untouched even while the mode is open: the gate is about the private
+    # session's own tools, and refusing every tool in the app because the mode happens to be
+    # unlocked is the gate reaching outside its job. The ctx says which session this is.
+    # `is not None` rather than truthiness: an empty toolbox is still a private session, and a
+    # toolbox with no tools open is falsy.
+    private_session = bool(ctx.get("private_session")
+                           or ctx.get("private_toolbox") is not None
+                           or ctx.get("private_scope")
+                           or str(ctx.get("profile_id", "")).startswith("explicit"))
+    if not private_session:
+        return ""
     toolbox = ctx.get("private_toolbox")
     if toolbox is None:
         return ("Action refused: the private mode is open and no tool has been opened for it. "

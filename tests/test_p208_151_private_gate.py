@@ -41,10 +41,21 @@ class GateTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 1)
 
     def test_with_the_mode_open_and_no_toolbox_it_is_refused(self):
+        """A private session with nothing opened is refused.
+
+        The ctx is what says which session this is. Without it the call is an ordinary one, and the
+        gate leaves it alone even while the mode is open - the mode being unlocked is not the same
+        fact as this session being private, and treating it as one refused every tool in the app.
+        """
         self.unlock()
-        answer = self.registry.run("file_read", {})
+        answer = self.registry.run("file_read", {}, {"private_session": True})
         self.assertIn("refused", answer.lower())
         self.assertEqual(self.calls, [])
+
+    def test_a_normal_session_is_untouched_while_the_mode_is_open(self):
+        self.unlock()
+        self.assertEqual(self.registry.run("file_read", {}), "done")
+        self.assertEqual(len(self.calls), 1)
 
     def test_with_the_mode_open_and_nothing_opened_it_is_refused(self):
         self.unlock()
