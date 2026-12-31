@@ -1,164 +1,143 @@
-"""An audit log that says who asked for a thing and who did it - and can prove it wasn't edited.
+"""The record of who opened the private mode, who locked it, and who tried to get in.
 
-The matrix asks for an audit log that shows the actor and the executor, not just a
-message. A log nobody can tamper with is the other half: an audit trail that can be
-edited proves nothing, so this one is a hash chain.
+The matrix asks for an audit trail of activation, locking and unlock attempts, with no content
+and no secrets in it. Both halves matter: a trail that does not say what happened is useless,
+and a trail that says what the password was is worse than no trail at all.
 
-The rules:
+So the trail holds the event, the time, and the count - never the password, never the prompt,
+never anything that was inside the session. A wrong password is recorded as a wrong password,
+not as what was typed. Repeated failures are counted in a window, and the answer is a lockout
+that says how long is left, because a trail nobody acts on is only a diary.
 
-* every entry names an ``actor`` (who asked), an ``executor`` (what carried it out),
-  an ``action`` and an ``outcome``; an entry missing any of them is refused, not
-  written with a blank;
-* entries are appended as one JSON object per line, and each carries the SHA-256 of
-  the previous line and of itself, so a changed, removed or reordered line is
-  detectable from the file alone;
-* ``verify`` walks the chain from the start and names the first line that does not
-  hold, instead of answering "ok" or "not ok";
-* nothing is deleted: ``rotate`` moves the finished file into ``old/`` with a
-  timestamp and starts a new one, and the chain records where it came from;
-* the file is written append-only and flushed per entry, so a crash loses the entry
-  being written and never the ones before it.
+Reading it is the interface's job: ``tail`` gives the last lines, ``verify`` reads the file back
+and names any line that carried something it should not have.
 """
 from __future__ import annotations
 
-import hashlib
 import json
-import os
-from datetime import datetime, timezone
+import time
 from pathlib import Path
 
-LOG_NAME = "audit-log.jsonl"
-OLD_FOLDER = "old"
-GENESIS = "0" * 64
-REQUIRED = ("actor", "executor", "action", "outcome")
+from core import log_guard
+
+ACTIVATED = "activated"
+DEACTIVATED = "deactivated"
+LOCKED = "locked"
+UNLOCK_OK = "unlock_ok"
+UNLOCK_FAILED = "unlock_failed"
+UNLOCK_BLOCKED = "unlock_blocked"
+SESSION_OPENED = "session_opened"
+SESSION_CLOSED = "session_closed"
+
+EVENTS = (ACTIVATED, DEACTIVATED, LOCKED, UNLOCK_OK, UNLOCK_FAILED, UNLOCK_BLOCKED,
+          SESSION_OPENED, SESSION_CLOSED)
+
+#: Fields the trail is allowed to keep. Everything else is dropped, not cleaned.
+KEPT = ("event", "at", "where", "count", "reason", "device", "session", "minutes")
+
+FAILURES_BEFORE_LOCKOUT = 5
+WINDOW_SECONDS = 600
+LOCKOUT_SECONDS = 900
 
 
 class AuditError(RuntimeError):
-    """The entry cannot be written, or the log does not hold together."""
+    """The trail cannot record what was asked."""
 
 
-def _now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+class Audit:
+    """Append-only lines about the private mode, written through the log cleaner."""
+
+    def __init__(self, path=None, clock=None):
+        self.path = Path(path) if path else None
+        self._clock = clock or time.time
+        self._failures: list = []
+
+    def record(self, event: str, **fields) -> dict:
+        if event not in EVENTS:
+            raise AuditError(f"{event!r} is not an event of the private mode")
+        row = {"event": event, "at": _stamp(self._clock())}
+        for key, value in fields.items():
+            if key in KEPT and key not in ("event", "at"):
+                row[key] = log_guard.clean(value, name=key) if isinstance(value, str) else value
+        if self.path is not None:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with self.path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+        return row
+
+    # -- the attempts that matter ------------------------------------------
+    def unlock_ok(self, **fields) -> dict:
+        return self.record(UNLOCK_OK, **fields)
+
+    def unlock_failed(self, **fields) -> dict:
+        """A wrong password is recorded as a wrong password. Never as what was typed."""
+        now = self._clock()
+        self._failures.append(now)
+        self._failures = [at for at in self._failures if now - at <= WINDOW_SECONDS]
+        row = self.record(UNLOCK_FAILED, count=len(self._failures), **fields)
+        if len(self._failures) >= FAILURES_BEFORE_LOCKOUT:
+            blocked = self.record(UNLOCK_BLOCKED, minutes=LOCKOUT_SECONDS // 60,
+                                  count=len(self._failures), **fields)
+            self._blocked_at = now
+            return blocked
+        return row
+
+    def locked_out(self, *, now: float | None = None) -> int:
+        """Seconds left on a lockout, or zero when there is none."""
+        started = getattr(self, "_blocked_at", None)
+        if started is None:
+            return 0
+        now = self._clock() if now is None else float(now)
+        left = (started + LOCKOUT_SECONDS) - now
+        if left <= 0:
+            self._blocked_at = None
+            self._failures = []
+            return 0
+        return int(left)
+
+    def attempt_unlock(self, *, correct: bool, **fields) -> dict:
+        """One attempt, with the lockout checked before the password is looked at."""
+        left = self.locked_out()
+        if left:
+            return self.record(UNLOCK_BLOCKED, minutes=left // 60 + 1, **fields)
+        return self.unlock_ok(**fields) if correct else self.unlock_failed(**fields)
 
 
-def _canonical(entry: dict) -> bytes:
-    """The bytes a digest is taken over: the entry without its own hash."""
-    body = {key: value for key, value in entry.items() if key != "hash"}
-    return json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+def _stamp(moment: float) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(moment))
 
 
-def _digest(entry: dict) -> str:
-    return hashlib.sha256(_canonical(entry)).hexdigest()
+def tail(path, limit: int = 20) -> list:
+    """The last lines of the trail, newest last, for the interface to show."""
+    rows = read(path)
+    if limit <= 0:
+        raise AuditError("a tail needs a positive length")
+    return rows[-limit:]
 
 
-def _last_hash(path: Path) -> str:
-    """The hash of the last good line, or GENESIS when the log is new."""
-    if not path.is_file():
-        return GENESIS
-    last = GENESIS
-    with open(path, "r", encoding="utf-8") as handle:
-        for line in handle:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                last = json.loads(line).get("hash", GENESIS)
-            except json.JSONDecodeError:
-                # A half-written last line: the chain still ends at the line before it.
-                break
-    return last
-
-
-def append(path, *, actor, executor, action, outcome, target=None, details=None) -> dict:
-    """Add one entry and return it. A blank required field is refused."""
-    values = {"actor": actor, "executor": executor, "action": action, "outcome": outcome}
-    for field in REQUIRED:
-        if not str(values[field] or "").strip():
-            raise AuditError(f"an audit entry needs a {field}")
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    entry = {
-        "ts": _now(),
-        "actor": str(actor).strip(),
-        "executor": str(executor).strip(),
-        "action": str(action).strip(),
-        "outcome": str(outcome).strip(),
-        "target": target,
-        "details": details or {},
-        "previous": _last_hash(path),
-    }
-    entry["hash"] = _digest(entry)
-    with open(path, "a", encoding="utf-8") as handle:
-        handle.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
-        handle.flush()
-        os.fsync(handle.fileno())
-    return entry
-
-
-def read(path) -> list[dict]:
-    """Every entry, in order. A line that is not JSON stops the read."""
-    path = Path(path)
-    if not path.is_file():
+def read(path) -> list:
+    audit_path = Path(path)
+    if not audit_path.is_file():
         return []
-    entries = []
-    with open(path, "r", encoding="utf-8") as handle:
-        for number, line in enumerate(handle, start=1):
-            line = line.strip()
-            if not line:
-                continue
+    rows = []
+    for line in audit_path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
             try:
-                entries.append(json.loads(line))
-            except json.JSONDecodeError as exc:
-                raise AuditError(f"line {number} is not an entry: {exc}") from exc
-    return entries
-
-
-def verify(path) -> dict:
-    """Walk the chain and name the first line that does not hold."""
-    path = Path(path)
-    if not path.is_file():
-        return {"ok": True, "entries": 0, "broken_at": None, "reason": None}
-    previous = GENESIS
-    count = 0
-    with open(path, "r", encoding="utf-8") as handle:
-        for number, line in enumerate(handle, start=1):
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                entry = json.loads(line)
+                rows.append(json.loads(line))
             except json.JSONDecodeError:
-                return {"ok": False, "entries": count, "broken_at": number,
-                        "reason": "the line is not an entry"}
-            if entry.get("previous") != previous:
-                return {"ok": False, "entries": count, "broken_at": number,
-                        "reason": "the previous hash does not match the line before it"}
-            if entry.get("hash") != _digest(entry):
-                return {"ok": False, "entries": count, "broken_at": number,
-                        "reason": "the entry does not match its own hash"}
-            for field in REQUIRED:
-                if not str(entry.get(field) or "").strip():
-                    return {"ok": False, "entries": count, "broken_at": number,
-                            "reason": f"the entry has no {field}"}
-            previous = entry["hash"]
-            count += 1
-    return {"ok": True, "entries": count, "broken_at": None, "reason": None}
+                continue
+    return rows
 
 
-def rotate(path, *, reason: str = "rotation") -> dict:
-    """Move the finished log into old/ and start a new one. Nothing is deleted."""
-    path = Path(path)
-    if not path.is_file() or path.stat().st_size == 0:
-        return {"rotated": False, "reason": "there is nothing to rotate", "kept": None}
-    check = verify(path)
-    if not check["ok"]:
-        raise AuditError(f"the log does not hold together at line {check['broken_at']}: "
-                         f"{check['reason']}; refusing to rotate a log that cannot be trusted")
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    destination = path.parent / OLD_FOLDER / f"{path.stem}-{stamp}{path.suffix}"
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    os.replace(path, destination)
-    first = append(path, actor="system", executor="audit_log", action="log-rotated",
-                   outcome="done", target=str(destination), details={"reason": reason,
-                                                                     "entries": check["entries"]})
-    return {"rotated": True, "kept": str(destination), "entries": check["entries"], "first": first}
+def verify(path) -> list:
+    """Read the trail back and name every line that carries something it must not."""
+    problems = []
+    for number, row in enumerate(read(path), start=1):
+        for key, value in row.items():
+            if key not in KEPT:
+                problems.append({"line": number, "why": f"{key} is not a field of the trail"})
+            if isinstance(value, str) and log_guard.clean_text(value) != value:
+                problems.append({"line": number, "why": f"{key} carries a secret"})
+        if row.get("event") not in EVENTS:
+            problems.append({"line": number, "why": "an event that is not of the private mode"})
+    return problems
