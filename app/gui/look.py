@@ -557,6 +557,13 @@ class _Swatch(QPushButton):
 
 class AppearanceOverlay(QFrame):
     """Every choice about the look, applied as it is made and saved."""
+
+    def set_centre(self, style: str) -> None:
+        """Show `style` as the chosen centre without emitting it back at the window."""
+        try:
+            self._centre.choose(str(style or ""))
+        except (AttributeError, RuntimeError):
+            pass
     look_changed = pyqtSignal(str)        # a LOOK key
     centre_picked = pyqtSignal(str)       # hud_style
     accent_picked = pyqtSignal(str)       # "#rrggbb"

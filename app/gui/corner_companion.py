@@ -27,6 +27,7 @@ from PyQt6.QtWidgets import (
 )
 
 from core.i18n import t
+from gui.theme import current_palette
 
 CORNER_WIDTH = 170
 CORNER_HEIGHT = 210
@@ -109,7 +110,30 @@ class CornerCompanion(QDialog):
         self._layout.addWidget(self._corner, 0, Qt.AlignmentFlag.AlignRight
                                | Qt.AlignmentFlag.AlignTop)
 
+        self._apply_palette()
         self._render()
+
+    # -- colour ------------------------------------------------------------
+    def _apply_palette(self) -> None:
+        """Wear the interface's colours, so changing the accent changes this window too.
+
+        Ahmed, 31 Dec: the corner window looked the same whatever colour the interface was, because
+        it used plain Qt styling and no palette at all. The stylesheet is built from the palette's
+        own hex values, which is also what lets gui.theme.retheme_all_widgets rewrite it live when
+        the accent changes - it replaces those exact strings in every widget's stylesheet.
+        """
+        c = current_palette()
+        self.setStyleSheet(
+            f"QDialog {{ background: {c['BG']}; border: 1px solid {c['BORDER_A']}; }}"
+            f"QLabel {{ color: {c['TEXT']}; }}"
+            f"QScrollArea {{ border: 1px solid {c['BORDER_A']}; background: {c['PANEL']}; }}"
+            f"QPushButton {{ color: {c['TEXT']}; background: {c['PRI_GHO']};"
+            f" border: 1px solid {c['PRI']}; padding: 4px 10px; }}"
+            f"QPushButton:hover {{ background: {c['PRI_DIM']}; color: {c['WHITE']}; }}"
+        )
+        title = self._title.font()
+        title.setBold(True)
+        self._title.setFont(title)
 
     # -- the picture in the corner -----------------------------------------
     def _set_picture(self, picture) -> None:

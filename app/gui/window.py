@@ -3702,11 +3702,33 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(0, self._open_appearance)
 
     def _set_hud_style(self, style: str) -> None:
-        from memory.config_manager import save_hud_style
-        save_hud_style(style)
-        self.hud.hud_style = style
+        """Show the centre the person picked - and if that is the one already showing, move on.
+
+        Ahmed, 31 Dec: he pressed FACE while FACE was already showing and nothing happened. The
+        rule now lives in core.hud_centre.next_style, so a press always lands somewhere.
+        """
+        from core.hud_centre import label, next_style
+        from memory.config_manager import get_hud_style, save_hud_style
+        want = next_style(style, get_hud_style())
+        save_hud_style(want)
+        self.hud.hud_style = want
         self.hud.update()
         self._refresh_hud_btn()
+        try:
+            if self._appearance_overlay is not None:
+                self._appearance_overlay.set_centre(want)
+        except (AttributeError, RuntimeError):
+            pass
+        try:
+            self._log.append_log(f"SYS: HUD centre — {label(want)}")
+        except Exception:                                  # noqa: BLE001 — the log is not the point
+            pass
+        notice = self.hud.centre_notice()
+        if notice:
+            try:
+                self._log.append_log(f"ERR: {notice}")
+            except Exception:                              # noqa: BLE001
+                pass
         QTimer.singleShot(0, self._update_connectors)
 
     def _set_accent(self, hx: str) -> None:

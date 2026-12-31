@@ -64,11 +64,18 @@ class HudCanvas(QWidget):
         # The holographic head that fills the HUD. If it could not be imported
         # we fall back to the old glowing core so the panel is never empty.
         self._avatar = None
+        # Why the face could not be built, in words, so choosing FACE on a machine where it fails
+        # says so instead of quietly drawing the reactor. Ahmed, 31 Dec: a press that looks dead is
+        # the worst outcome, and silence is what made it look dead.
+        self.avatar_error = ""
         if HoloAvatar is not None:
             try:
                 self._avatar = HoloAvatar()
-            except Exception:
+            except Exception as exc:                      # noqa: BLE001 — the panel must still draw
                 self._avatar = None
+                self.avatar_error = f"{type(exc).__name__}: {exc}"
+        else:
+            self.avatar_error = "the face renderer is not in this build"
 
         # The reactor core in three dimensions (gui/reactor.py). The flat ring
         # stack it replaced is kept whole as _paint_core_classic, and it is
@@ -520,6 +527,17 @@ class HudCanvas(QWidget):
         band_t = 30.0
         band_h = max(60.0, sy - 14.0 - band_t)
         return W, H, cx, sy, band_t, band_h
+
+    def centre_notice(self) -> str:
+        """The reason the chosen centre cannot be drawn, or "" when it can.
+
+        The window asks this when someone picks FACE so it can say why nothing changed; the centre
+        itself draws the same sentence, because a person looking at the middle of the screen should
+        not have to open a log to find out.
+        """
+        if str(self.hud_style or "") == "face" and self._avatar is None:
+            return f"FACE is not available: {self.avatar_error or 'the face renderer did not start'}"
+        return ""
 
     def core_geometry(self):
         """(cx, cy, r) of the centrepiece, in this widget's space."""
@@ -994,6 +1012,15 @@ class HudCanvas(QWidget):
             self._paint_atmosphere(p, W, H)
         fw = min(W, H)
 
+        if self.centre_notice():
+            gx, gy, r = self.core_geometry()
+            p.save()
+            p.setPen(qcol(C.TEXT_DIM))
+            p.setFont(px_font(9))
+            box = QRectF(gx - r, gy - 14.0, 2.0 * r, 28.0)
+            p.drawText(box, int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap),
+                       self.centre_notice())
+            p.restore()
         if self.hud_style == "deck":
             gx, gy, r = self.core_geometry()
             self._paint_deck(p, gx, gy, r)
