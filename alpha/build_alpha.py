@@ -224,6 +224,8 @@ EXTRA = (
     'app/core/quality_eval.py',
     # Carry on from the other device without either side losing work.
     'app/core/continuity.py',
+    # More than one person on this machine, with a wall between them.
+    'app/core/multi_user.py',
 )
 LAUNCHER = r'''@echo off
 setlocal

@@ -2,7 +2,7 @@
 
 الأرقام دي من `docs/REQUIREMENTS-MATRIX.md` في نفس الكوميت اللي الملف ده اتعمل فيه، مش من الذاكرة.
 
-**الإجمالي: ٢٣١ بند — ٧٩ منفّذ، ١٢٠ جزئي، ٢١ مش بدأ، ١١ حوكمة.**
+**الإجمالي: ٢٣١ بند — ٨٠ منفّذ، ١٢٠ جزئي، ٢٠ مش بدأ، ١١ حوكمة.**
 
 العمودين الأولين هما اللي إنت طلبته: بنود لسه ما بدأتش، وبنود جزئية. «أهم ٣» اختيار مش ترتيب آلي: البند اللي المستخدم بيشوفه، والبند اللي بيفتح بنود تانية، والبند اللي محتاج جهاز حقيقي. البنود اللي محتاجة جهازك مكتوب جنبها **«جهاز»**، واللي محتاجة قرار منك مكتوب جنبها **«قرار»**.
 
@@ -36,7 +36,7 @@
 | ٢٦. Performance & Compatibility | ٠ | ٤ | ١) Lite Mode مربوط بالواجهة ٢) قياس RAM/CPU/GPU لكل ميزة ٣) دليل أداء للبدء والاستجابة (**جهاز**) |
 | ٢٧. Accessibility | ٠ | ٠ | مغطّى بالكامل |
 | ٢٨. Developer Platform | ٠ | ٢ | ١) API وSDK وتوثيق ٢) مصادقة API وإدارة الإصدارات |
-| ٢٩. تحسينات مقترحة | ٤ | ٧ | ١) Conflict Manager ٢) Multi-User Support ٣) Automation Marketplace — ومعاهم Multi-Modal (Cross-Device Continuity وCost and Privacy Advisor وAI Quality Evaluation خلصوا) |
+| ٢٩. تحسينات مقترحة | ٣ | ٧ | ١) Conflict Manager ٢) Automation Marketplace ٣) Multi-Modal Workspace (Multi-User وCross-Device Continuity وCost and Privacy Advisor وAI Quality Evaluation خلصوا) |
 | ٣٠. خارطة التنفيذ | ١ | ٨ | ١) J: الشخصية تصغر لزاوية الشاشة (**قرار**: مؤجّلة) ٢) G: واجهة Explicit Mode ٣) F: الكاميرا وتتبّع اليد (**جهاز**) |
 | ٣١. معايير القبول | ١ | ٣ | ١) اختبار على النظام والجهاز المستهدف (**جهاز**) ٢) Requirement ID لكل بند ٣) اختبارات أمان صريحة |
 | ٣٢. قواعد GitHub | ٠ | ١ | توثيق كل Patch بالهدف والملفات والاختبارات والنتائج |
