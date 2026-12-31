@@ -1,0 +1,115 @@
+name: BATMAN portable Windows build (no install)
+
+# Ahmed's ask, 31 Dec: something he can download, unzip and run - "شغّلني وادخل اسألني" -
+# without installing Python, and with the real-browser-tabs work inside it.
+#
+# HOW THE PORTABLE FOLDER IS PUT TOGETHER
+#   python.org ships an "embeddable" Python for Windows: a zip of the interpreter with no installer.
+#   Its ._pth file is edited to see Lib\site-packages, the app's own requirements.txt is installed
+#   into that folder, and app/ is copied in beside it. The result is a folder with a python.exe in
+#   it and no trace left on the machine: delete the folder and it is gone.
+#
+# WHY IT ALSO RUNS THE APP BEFORE UPLOADING
+#   A zip that has never been opened is a guess. The same alpha/capture_ui.py the alpha job uses is
+#   run against the portable runtime, so the window really opens, the LOOK/FACE/DONE buttons are
+#   really clicked, and a screenshot of that window comes out of the build.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/windows-portable.yml"
+      - "app/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      PYTHONUTF8: "1"
+      PYTHON_VERSION: "3.12.8"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download the embeddable runtime
+        shell: pwsh
+        run: |
+          $url = "https://www.python.org/ftp/python/$env:PYTHON_VERSION/python-$env:PYTHON_VERSION-embed-amd64.zip"
+          Invoke-WebRequest -Uri $url -OutFile embed.zip
+          Expand-Archive embed.zip -DestinationPath portable/runtime
+          $pth = Get-ChildItem portable/runtime -Filter "python*._pth" | Select-Object -First 1
+          Write-Host "pth: $($pth.Name)"
+          $lines = Get-Content $pth.FullName
+          $lines = $lines | ForEach-Object { if ($_ -eq '#import site') { 'Lib\site-packages'; 'import site' } else { $_ } }
+          if ($lines -notcontains 'Lib\site-packages') { $lines += 'Lib\site-packages'; $lines += 'import site' }
+          Set-Content -Path $pth.FullName -Value $lines -Encoding ascii
+          Get-Content $pth.FullName
+
+      - name: Install the app's dependencies into the portable runtime
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --no-warn-script-location --target portable/runtime/Lib/site-packages -r app/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Copy the app in and write the launcher
+        shell: pwsh
+        run: |
+          Copy-Item app portable/app -Recurse
+          Get-ChildItem portable/app -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+          @'
+          @echo off
+          cd /d "%~dp0"
+          start "" "%~dp0runtime\pythonw.exe" "%~dp0app\main.py"
+          '@ | Set-Content portable/BATMAN.bat -Encoding ascii
+          @'
+          BATMAN - portable build
+          ======================
+          1) Unzip the whole folder anywhere you like (Desktop is fine). Do not move files out of it.
+          2) Double-click BATMAN.bat
+          3) Ask:  دور لي على أحمد زويل
+          4) The answer opens as real tabs in Chrome or Edge, and the character stays small in the
+             corner above them.
+          Needs Chrome or Edge on the machine. The first search starts the browser once on its own
+          profile and takes 5-10 seconds; the browser profile it uses is separate, and your own
+          signed-in Chrome profile is never touched.
+          To remove it: delete the folder. Nothing was installed.
+          '@ | Set-Content portable/README-PORTABLE.txt -Encoding utf8
+
+      - name: Launch the portable app and capture the window
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          & portable/runtime/python.exe alpha/capture_ui.py portable/app evidence/run-1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & portable/runtime/python.exe -c "import sys; sys.path.insert(0, 'portable/app'); import core.browser_tabs as b; print('browser_tabs ok:', b.find_browser() or 'none found on this runner')"
+
+      - name: Zip the portable folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path portable/* -DestinationPath dist/BATMAN-Portable-win64.zip
+          Get-Item dist/BATMAN-Portable-win64.zip | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BATMAN-portable-evidence
+          path: evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: BATMAN-portable-win64
+          path: dist/BATMAN-Portable-win64.zip
+          if-no-files-found: error
