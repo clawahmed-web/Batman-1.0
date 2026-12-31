@@ -21,6 +21,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install the test dependencies before the suite runs
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r app/requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - run: python -m compileall -q app tests windows_alpha
       - run: |
           for run in 1 2 3; do
@@ -35,6 +41,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install the test dependencies before the suite runs
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r app/requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - run: python -m compileall -q tests windows_alpha
       - shell: pwsh
         run: |
