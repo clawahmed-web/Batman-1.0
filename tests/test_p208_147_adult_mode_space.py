@@ -242,3 +242,67 @@ class MemoryPanelTests(unittest.TestCase):
         widget = AdultModeSpace(memories=[{"scope": "canon", "text": "passed in"}])
         self.addCleanup(widget.deleteLater)
         self.assertEqual(len(widget.lists()["memories"]), 1)
+
+
+@unittest.skipUnless(adult_mode.available(), "argon2-cffi is not installed")
+class MemoryButtonsTests(unittest.TestCase):
+    """The buttons on the screen go through the memory module, and the screen shows the result."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        patcher = patch("core.paths.config_dir", return_value=Path(self.temp.name))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        adult_mode.activate(PASSWORD, confirm_adult=True)
+        from core import adult_mode_memory as memory
+
+        memory.add(memory.MemoryItem(id="fact-one", layer="canon", text="the harbour closed",
+                                     source="the story", profile_id="p1",
+                                     created_at=1_800_000_000.0))
+        memory.add(memory.MemoryItem(id="guess-one", layer="inference", text="he fears water",
+                                     source="the story", profile_id="p1",
+                                     created_at=1_800_000_001.0))
+        self.widget = AdultModeSpace(profile_id="p1")
+        self.addCleanup(self.widget.deleteLater)
+
+    def select(self, index=0):
+        self.widget._lists["memories"].setCurrentRow(index)
+
+    def test_pinning_moves_the_memory_to_the_top(self):
+        self.select(1)                     # the inference one
+        self.assertTrue(self.widget.pin_memory())
+        self.assertIn("inference", self.widget.lists()["memories"][0])
+
+    def test_correcting_a_memory_shows_the_correction(self):
+        self.select(0)
+        self.widget._memory_edit.setText("the harbour closed at dawn")
+        self.assertTrue(self.widget.edit_memory())
+        self.assertIn("dawn", self.widget.lists()["memories"][0])
+
+    def test_deleting_takes_it_off_the_screen(self):
+        self.select(0)
+        self.assertTrue(self.widget.delete_memory())
+        self.assertEqual(len(self.widget.lists()["memories"]), 1)
+
+    def test_putting_back_a_deleted_memory_returns_it(self):
+        self.select(0)
+        self.widget.delete_memory()
+        from core import memory_view
+
+        memory_view.restore("fact-one", profile_id="p1")
+        self.widget._refresh_memories()
+        self.assertEqual(len(self.widget.lists()["memories"]), 2)
+
+    def test_a_correction_with_no_text_does_nothing(self):
+        self.select(0)
+        self.widget._memory_edit.setText("   ")
+        self.assertFalse(self.widget.edit_memory())
+
+    def test_nothing_selected_does_nothing(self):
+        self.assertFalse(self.widget.pin_memory())
+        self.assertFalse(self.widget.delete_memory())

@@ -38,6 +38,9 @@ class AdultModeSpace(QDialog):
         self._on_lock = on_lock
         self._on_leave = on_leave
         self._toolbox = toolbox
+        self._profile = profile_id
+        self._memory_rows = []
+        self._memory_buttons = {}
         self._tools_state = None
         self._tool_name = None
         self._tool_scope = None
@@ -62,9 +65,13 @@ class AdultModeSpace(QDialog):
         self._add_list("sessions", t("adult_mode.space_sessions"), [str(item) for item in sessions])
         if profile_id:
             memories, counts = self._memories_of(profile_id)
-            self._layout.addWidget(QLabel(self._counts_line(counts)))
+            self._counts_label = QLabel(self._counts_line(counts))
+            self._layout.addWidget(self._counts_label)
+        self._memory_rows = [dict(item) for item in memories]
         self._add_list("memories", t("adult_mode.space_memories"),
                        [self._memory_line(item) for item in memories])
+        if profile_id:
+            self._build_memory_buttons()
 
         if toolbox is not None:
             self._build_tools()
@@ -139,6 +146,77 @@ class AdultModeSpace(QDialog):
         self._layout.addWidget(listing)
         self._lists[name] = listing
 
+    def _build_memory_buttons(self) -> None:
+        """The person's own handling of a memory: pin it, correct it, take it out, put it back."""
+        row = QHBoxLayout()
+        self._memory_edit = QLineEdit()
+        self._memory_edit.setPlaceholderText(t("adult_mode.space_memory_edit_hint"))
+        row.addWidget(self._memory_edit)
+        for name, label, handler in (
+                ("pin", t("adult_mode.space_memory_pin"), self.pin_memory),
+                ("unpin", t("adult_mode.space_memory_unpin"), self.unpin_memory),
+                ("edit", t("adult_mode.space_memory_edit"), self.edit_memory),
+                ("delete", t("adult_mode.space_memory_delete"), self.delete_memory),
+                ("restore", t("adult_mode.space_memory_restore"), self.restore_memory)):
+            button = QPushButton(label)
+            button.clicked.connect(handler)
+            row.addWidget(button)
+            self._memory_buttons[name] = button
+        self._layout.addLayout(row)
+
+    def selected_memory(self):
+        """The memory the person has selected, as the memory module gave it."""
+        listing = self._lists.get("memories")
+        if listing is None or not self._memory_rows:
+            return None
+        index = listing.currentRow()
+        if index < 0 or index >= len(self._memory_rows):
+            return None
+        return self._memory_rows[index]
+
+    def _refresh_memories(self) -> None:
+        rows, counts = self._memories_of(self._profile)
+        self._memory_rows = rows
+        listing = self._lists.get("memories")
+        if listing is not None:
+            listing.clear()
+            listing.addItems([self._memory_line(item) for item in rows])
+        self._counts_label.setText(self._counts_line(counts))
+
+    def _memory_action(self, action, **kwargs) -> bool:
+        chosen = self.selected_memory()
+        if chosen is None:
+            return False
+        try:
+            action(chosen["id"], profile_id=self._profile, **kwargs)
+        except Exception:
+            return False
+        self._refresh_memories()
+        return True
+
+    def pin_memory(self) -> bool:
+        from core import memory_view
+        return self._memory_action(memory_view.pin, on=True)
+
+    def unpin_memory(self) -> bool:
+        from core import memory_view
+        return self._memory_action(memory_view.pin, on=False)
+
+    def edit_memory(self) -> bool:
+        from core import memory_view
+        text = self._memory_edit.text().strip() if self._memory_edit is not None else ""
+        if not text:
+            return False
+        return self._memory_action(memory_view.edit, text=text, by_person=True)
+
+    def delete_memory(self) -> bool:
+        from core import memory_view
+        return self._memory_action(memory_view.delete)
+
+    def restore_memory(self) -> bool:
+        from core import memory_view
+        return self._memory_action(memory_view.restore)
+
     @staticmethod
     def _memories_of(profile_id: str) -> tuple:
         """The memories as the memory module shows them, and how many are in each scope."""
@@ -147,6 +225,9 @@ class AdultModeSpace(QDialog):
         rows = memory_view.view(profile_id)
         counts = memory_view.scopes(profile_id)
         return rows, counts
+
+    def _store_rows(self, rows) -> None:
+        self._memory_rows = rows
 
     @staticmethod
     def _counts_line(counts: dict) -> str:
