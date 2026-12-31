@@ -212,6 +212,8 @@ EXTRA = (
     'app/core/history_compress.py',
     # Private titles and previews stay out of Normal Mode, notifications and search.
     'app/core/private_visibility.py',
+    # An unclear age or agreement stops the scenario instead of reading it generously.
+    'app/core/ambiguity_gate.py',
 )
 LAUNCHER = r'''@echo off
 setlocal

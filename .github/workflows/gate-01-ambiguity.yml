@@ -1,0 +1,48 @@
+name: BATMAN scenario - unclear age or agreement stops it
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/core/ambiguity_gate.py"
+      - "tests/test_p208_139_ambiguity_gate.py"
+      - ".github/workflows/gate-01-ambiguity.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/core/ambiguity_gate.py"
+      - "tests/test_p208_139_ambiguity_gate.py"
+      - ".github/workflows/gate-01-ambiguity.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ambiguity-gate:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install "PyQt6>=6.6,<7" "argon2-cffi==25.1.0" "argon2-cffi-bindings==26.2.0" "psutil>=5.9,<8"
+      - name: Run the ambiguity gate tests three times
+        working-directory: app
+        env:
+          PYTHONPATH: ..
+        shell: bash
+        run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s ../tests -p "test_p208_139_ambiguity_gate.py" -v
+          done
