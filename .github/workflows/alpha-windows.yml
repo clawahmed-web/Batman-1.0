@@ -35,12 +35,13 @@ jobs:
       - name: Install what the suite itself needs before it runs
         shell: pwsh
         run: |
-          # Only argon2: the private gate refuses to open without it, and that refusal was the six
-          # errors in test_p208_151_private_gate. The rest of requirements.txt is installed later,
-          # by the step that packages the app - pulling Qt WebEngine into the test step made a GUI
-          # test take the whole runner down instead.
+          # The suite's own non-Qt dependencies, and nothing else. argon2 opens the private gate;
+          # cryptography is what adult_mode_crypto seals with (without it seven crypto tests fail
+          # with "the encryption library is not available"); psutil is imported by the app at module
+          # scope. Qt and Qt WebEngine are installed later, by the packaging step - pulling WebEngine
+          # into a runner with no display made a GUI test take the whole process down mid-suite.
           python -m pip install --upgrade pip
-          python -m pip install "argon2-cffi==25.1.0" "argon2-cffi-bindings==26.2.0"
+          python -m pip install "argon2-cffi==25.1.0" "argon2-cffi-bindings==26.2.0" "cryptography>=41" "psutil>=5.9,<8"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Compile and run regression three times
         shell: pwsh
