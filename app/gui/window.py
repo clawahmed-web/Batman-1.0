@@ -2683,6 +2683,9 @@ class MainWindow(QMainWindow):
         _btn("🎧  AUDIO DEVICES", self._open_audio_devices,
              accessible_name="Open audio devices",
              description="Choose microphone and speaker devices and review audio routing.")
+        _btn("💰  COST & PRIVACY", self._open_cost,
+             accessible_name="Cost and privacy",
+             description="Where the model's data goes, and whether a price is known for it.")
         _btn("⚖  CHECK MY INSTRUCTIONS", self._open_conflicts,
              accessible_name="Check my instructions",
              description="Find instructions that tell the assistant opposite things and show them.")
@@ -3609,6 +3612,19 @@ class MainWindow(QMainWindow):
         ov.closed.connect(lambda o=ov: self._appearance_closed(o))
         self._appearance_overlay = ov
         self._centre_overlay(ov)
+
+    def _open_cost(self) -> None:
+        """Say where the words go and whether the price is known - from facts, not estimates."""
+        from gui.cost_screen import CostScreen
+        base_url, model = "", ""
+        try:
+            from core.llm_client import get_llm_settings
+            base_url, model = get_llm_settings()
+        except Exception as exc:                          # noqa: BLE001 — the screen still opens
+            self._log.append_log(f"ERR: could not read the model settings — {exc}")
+        screen = CostScreen(base_url=base_url, model=model, parent=self)
+        self._cost_screen = screen
+        screen.show()
 
     def _open_conflicts(self) -> None:
         """Show the contradictions in what the assistants were told, and settle none of them."""

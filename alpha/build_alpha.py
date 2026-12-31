@@ -244,6 +244,7 @@ EXTRA = (
     'app/core/hud_centre.py',
     'app/gui/audit_screen.py',
     'app/gui/conflict_screen.py',
+    'app/gui/cost_screen.py',
 )
 LAUNCHER = r'''@echo off
 setlocal

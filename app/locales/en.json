@@ -171,5 +171,11 @@
   "conflicts.close": "Close",
   "conflicts.none": "No instruction contradicts another.",
   "conflicts.count": "{count} contradiction(s) found. These are yours to settle — the app will not pick a side.",
-  "conflicts.row": "{assistant}: \"{left}\"  ×  \"{right}\""
+  "conflicts.row": "{assistant}: \"{left}\"  ×  \"{right}\"",
+  "cost.title": "Cost and privacy",
+  "cost.open": "COST & PRIVACY",
+  "cost.model": "Model: {model}",
+  "cost.no_prices": "No price table is installed, so no cost is shown. A number here would be a guess, and a guess is what people budget on.",
+  "cost.refresh": "Read again",
+  "cost.close": "Close"
 }

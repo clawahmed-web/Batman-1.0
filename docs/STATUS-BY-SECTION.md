@@ -4,7 +4,7 @@
 
 **مهم:** «منفّذ» في المصفوفة معناها الكود موجود **وله مسار في التطبيق**. الوحدات اللي كودها متست بس مش موصول بالواجهة نزلت لـ«جزئي»، وقايمتها بالاسم في `docs/WIRED.md`.
 
-**الإجمالي: ٢٣٢ بند — ٧٠ منفّذ، ١٣٨ جزئي، ١٣ مش بدأ، ١١ حوكمة.**
+**الإجمالي: ٢٣٢ بند — ٧١ منفّذ، ١٣٧ جزئي، ١٣ مش بدأ، ١١ حوكمة.**
 
 العمود الأخير = أول ٣ بنود لسه ناقصة في القسم (مش ترتيب أهمية، ده ترتيب الجدول).
 
@@ -38,7 +38,7 @@
 | ٢٦. Performance & Compatibility | ٠ | ٤ | ٠ | ١) دعم ويندوز المتوسط والضعيف مع Lazy Loading وLite Mode ٢) قياس RAM وCPU وGPU وVRAM لكل ميزة ٣) اختبارات Android وWindows |
 | ٢٧. Accessibility | ٠ | ٠ | ٢ |  |
 | ٢٨. Developer Platform | ٠ | ٢ | ٠ | ١) API وSDK وPlugin Templates وDocumentation وDeveloper Console ٢) مصادقة API وإدارة الإصدارات وتقارير الأخطاء |
-| ٢٩. تحسينات مقترحة | ١ | ١٢ | ١ | ١) Personal Knowledge Graph ٢) Digital Twin ٣) Predictive Monitoring |
+| ٢٩. تحسينات مقترحة | ١ | ١١ | ٢ | ١) Personal Knowledge Graph ٢) Digital Twin ٣) Predictive Monitoring |
 | ٣٠. خارطة التنفيذ (A–I) | ٠ | ٩ | ١ | ١) A: تدقيق معماري وحماية main ٢) B: الواجهة الأساسية وإدارة المساعدين ٣) D: Plugins وExternal API Bridge وDry-run |
 | ٣١. معايير القبول والاختبار | ١ | ٣ | ١ | ١) Requirement ID وبطاقة واضحة لكل متطلب ٢) Unit وIntegration وRegression واختبارات أمان ٣) اختبار على نظام التشغيل والجهاز المستهدف |
 | ٣٢. قواعد GitHub | ٠ | ١ | ٢ | ١) كل Patch يذكر الهدف والملفات والاختبارات والنتائج والمخاطر |

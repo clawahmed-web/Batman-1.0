@@ -20,12 +20,17 @@ from typing import Sequence
 NONE = "none"
 SESSION = "session"
 DAYS_30 = "30d"
-RETENTIONS = (NONE, SESSION, DAYS_30)
+# UNKNOWN exists because the app does not know every provider's retention policy, and a screen that
+# guessed it would be telling the person where their data lives based on nothing. "Not stated" is a
+# true answer; a made-up "30 days" is not.
+UNKNOWN = "unknown"
+RETENTIONS = (NONE, SESSION, DAYS_30, UNKNOWN)
 
 RETENTION_TEXT = {
     NONE: "مش محتفظ بيها",
     SESSION: "محتفظ بيها طول الجلسة",
     DAYS_30: "محتفظ بيها ٣٠ يوم",
+    UNKNOWN: "مدة الاحتفاظ مش معلنة",
 }
 
 
@@ -140,6 +145,11 @@ def advise(task: Task, catalog: Catalog) -> Advice:
         if local:
             cost = 0.0
             notes.append("النموذج ده بيشتغل على الجهاز، فمفيش فلوس بتتدفع")
+    elif local:
+        # A model running on this machine costs nothing whether or not a price is on file. Saying
+        # "price unknown" for it would be true about the catalog and false about the money.
+        cost = 0.0
+        notes.append("النموذج ده بيشتغل على الجهاز، فمفيش فلوس بتتدفع")
     else:
         notes.append(f"مفيش سعر مسجّل لـ{task.provider}/{task.model}، فمش هقدّر رقم من عندي")
 
@@ -148,6 +158,8 @@ def advise(task: Task, catalog: Catalog) -> Advice:
         notes.append(f"الطلب بيخرج من الجهاز لـ{task.provider}")
     if task.retention != NONE and leaves:
         notes.append(f"المزوّد {RETENTION_TEXT[task.retention]}")
+    if task.retention == UNKNOWN:
+        notes.append("مدة الاحتفاظ مش معلنة للبرنامج، فمش هقول رقم من عندي")
 
     if leaves:
         alternatives = [option for option in catalog.local_options() if option.provider != task.provider]
