@@ -2964,6 +2964,20 @@ class MemoryOverlay(_HudOverlay):
             store = None
             review_error = str(exc)
 
+        # The private side never appears here, and the panel says how many rows it did not show
+        # rather than pretending they were never stored. core.private_visibility is the rule; this
+        # is the surface that applies it (Ahmed, 31 Dec: nothing counts as done until the interface
+        # reaches it).
+        hidden_private = 0
+        try:
+            from core.private_visibility import for_normal
+            rows, hidden_rows = for_normal(rows)
+            sessions, hidden_sessions = for_normal(sessions)
+            hidden_private = hidden_rows + hidden_sessions
+        except Exception as exc:                        # noqa: BLE001 — a filter that fails closes
+            rows, sessions, hidden_private = [], [], 0
+            review_error = review_error or f"private rows could not be filtered: {exc}"
+
         hdr = QLabel(f"🧠  WHAT {profile.display_name.upper()} REMEMBERS")
         hdr.setAccessibleName(f"Memory for {profile.display_name}")
         hdr.setAccessibleDescription("Shows saved facts for the currently active assistant profile only.")
@@ -2974,6 +2988,18 @@ class MemoryOverlay(_HudOverlay):
         sep = QFrame(); sep.setFrameShape(QFrame.Shape.HLine)
         sep.setStyleSheet(f"color: {C.BORDER}; margin: 2px 0;")
         self._lay.addWidget(sep)
+
+        if hidden_private:
+            from core.private_visibility import HIDDEN_NOTE
+            hidden_label = QLabel(f"{hidden_private} — {HIDDEN_NOTE}")
+            hidden_label.setAccessibleName("Rows hidden because they belong to the private mode")
+            hidden_label.setAccessibleDescription(
+                "Counts the memory rows that belong to the private mode and are not shown here. "
+                "Their text is never displayed outside the private screen.")
+            hidden_label.setWordWrap(True)
+            hidden_label.setFont(hud_font(7, QFont.Weight.Bold))
+            hidden_label.setStyleSheet(f"color: {C.ACC2}; background: transparent;")
+            self._lay.addWidget(hidden_label)
 
         if review_error:
             cap = QLabel("MEMORY REVIEW BLOCKED — " + html.escape(review_error))
