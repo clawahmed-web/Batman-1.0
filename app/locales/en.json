@@ -164,5 +164,12 @@
   "adult_mode.audit_none": "Nothing has been recorded yet.",
   "adult_mode.audit_count": "{count} events, newest last.",
   "adult_mode.audit_clean": "Every line carries an event and a time, and nothing else.",
-  "adult_mode.audit_problems": "{count} problem(s): {why}"
+  "adult_mode.audit_problems": "{count} problem(s): {why}",
+  "conflicts.title": "Instructions that contradict each other",
+  "conflicts.open": "CHECK MY INSTRUCTIONS",
+  "conflicts.refresh": "Look again",
+  "conflicts.close": "Close",
+  "conflicts.none": "No instruction contradicts another.",
+  "conflicts.count": "{count} contradiction(s) found. These are yours to settle — the app will not pick a side.",
+  "conflicts.row": "{assistant}: \"{left}\"  ×  \"{right}\""
 }

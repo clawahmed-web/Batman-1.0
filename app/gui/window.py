@@ -2683,6 +2683,9 @@ class MainWindow(QMainWindow):
         _btn("🎧  AUDIO DEVICES", self._open_audio_devices,
              accessible_name="Open audio devices",
              description="Choose microphone and speaker devices and review audio routing.")
+        _btn("⚖  CHECK MY INSTRUCTIONS", self._open_conflicts,
+             accessible_name="Check my instructions",
+             description="Find instructions that tell the assistant opposite things and show them.")
         _btn("🧠  MEMORY", self._open_memory_panel,
              accessible_name="Open memory settings",
              description="Review memory settings and the active assistant's saved context.")
@@ -3606,6 +3609,19 @@ class MainWindow(QMainWindow):
         ov.closed.connect(lambda o=ov: self._appearance_closed(o))
         self._appearance_overlay = ov
         self._centre_overlay(ov)
+
+    def _open_conflicts(self) -> None:
+        """Show the contradictions in what the assistants were told, and settle none of them."""
+        from gui.conflict_screen import ConflictScreen
+        try:
+            from core.assistant_profiles import initialize_profiles
+            profiles = initialize_profiles()
+        except Exception as exc:                          # noqa: BLE001 — the screen still opens
+            self._log.append_log(f"ERR: could not read the assistants — {exc}")
+            profiles = ()
+        screen = ConflictScreen(profiles=profiles, parent=self)
+        self._conflict_screen = screen
+        screen.show()
 
     def _open_avatar_creator(self) -> None:
         from gui.avatar_creator import AvatarCreatorDialog
