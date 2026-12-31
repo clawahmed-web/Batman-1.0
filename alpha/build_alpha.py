@@ -232,6 +232,8 @@ EXTRA = (
     'app/gui/adult_mode_space.py',
     # Text, images, audio and files in one workspace, with nothing invented.
     'app/core/multimodal.py',
+    # The avatar file that leaves the studio, and the check on one before it is trusted.
+    'app/core/avatar_export.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
