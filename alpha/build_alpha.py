@@ -222,6 +222,8 @@ EXTRA = (
     'app/core/cost_privacy.py',
     # Are the answers still good: fixed cases, scored, with regressions named.
     'app/core/quality_eval.py',
+    # Carry on from the other device without either side losing work.
+    'app/core/continuity.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
