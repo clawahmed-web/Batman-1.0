@@ -246,6 +246,7 @@ EXTRA = (
     'app/gui/conflict_screen.py',
     'app/gui/cost_screen.py',
     'app/gui/compress_screen.py',
+    'app/gui/quality_screen.py',
 )
 LAUNCHER = r'''@echo off
 setlocal

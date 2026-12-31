@@ -134,3 +134,49 @@ def compare(baseline: dict, current: dict) -> dict:
             better.append({"case": name, "was": None, "now": after[name].score})
     return {"worse": worse, "better": better, "gone": gone,
             "regressed": bool(worse or gone)}
+
+# ---------------------------------------------------------------- cases on disk
+
+CASES_FILE = "quality_cases.json"
+
+
+def cases_from_data(data) -> list:
+    """The cases a person wrote in a JSON file, or an error that says which one is wrong.
+
+    The shape is deliberately plain - a list of {name, points, forbidden?, threshold?} - because a
+    person writes it by hand. A file that is not that shape is refused rather than half-read: a
+    suite that silently drops a case reports a score for work it never checked.
+    """
+    if not isinstance(data, (list, tuple)):
+        raise QualityError("the cases file is a list of cases")
+    cases = []
+    seen = set()
+    for index, row in enumerate(data, start=1):
+        if not isinstance(row, dict):
+            raise QualityError(f"case {index} is not an object")
+        name = row.get("name")
+        if name in seen:
+            raise QualityError(f"two cases are both called {name!r}")
+        seen.add(name)
+        try:
+            cases.append(Case(name=name, points=row.get("points") or (),
+                              forbidden=row.get("forbidden") or (),
+                              threshold=row.get("threshold", 1.0)))
+        except QualityError as exc:
+            raise QualityError(f"case {index}: {exc}") from exc
+    return cases
+
+
+def load_cases(path) -> list:
+    """Read the cases file. A missing file is no cases, not an error."""
+    import json
+    from pathlib import Path as _Path
+
+    target = _Path(path)
+    if not target.is_file():
+        return []
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        raise QualityError("the cases file is unreadable") from exc
+    return cases_from_data(data)

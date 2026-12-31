@@ -191,5 +191,20 @@
   "compress.archive": "The originals are in: {path}",
   "compress.no_archive": "not archived (nothing was folded)",
   "compress.done": "Folded. The summary is saved; the originals are in the archive.",
-  "compress.summary_failed": "the summary could not be saved"
+  "compress.summary_failed": "the summary could not be saved",
+  "quality.title": "Check the last answer",
+  "quality.open": "CHECK THE LAST ANSWER",
+  "quality.check": "Score it",
+  "quality.reload": "Read the cases again",
+  "quality.close": "Close",
+  "quality.no_path": "No cases file is set, so there is nothing to score against.",
+  "quality.bad_file": "The cases file could not be read",
+  "quality.no_cases": "No cases yet. Write {path} as a list of {\"name\": …, \"points\": […], \"forbidden\": […], \"threshold\": 1.0}.",
+  "quality.found": "{count} case(s) to check against.",
+  "quality.passed": "Passed.",
+  "quality.failed": "Did not pass.",
+  "quality.score_line": "Score {score} against a threshold of {threshold}.",
+  "quality.no_answer": "There was no answer to score.",
+  "quality.missing": "Missing points",
+  "quality.forbidden": "Said what it should not"
 }

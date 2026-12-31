@@ -2683,6 +2683,9 @@ class MainWindow(QMainWindow):
         _btn("🎧  AUDIO DEVICES", self._open_audio_devices,
              accessible_name="Open audio devices",
              description="Choose microphone and speaker devices and review audio routing.")
+        _btn("✔  CHECK THE LAST ANSWER", self._open_quality,
+             accessible_name="Check the last answer",
+             description="Score the last reply against the cases you keep, and see what it missed.")
         _btn("🗜  COMPRESS THIS CONVERSATION", self._open_compress,
              accessible_name="Compress this conversation",
              description="Shorten the older part of the conversation into a summary, keeping the originals in an archive file.")
@@ -3615,6 +3618,30 @@ class MainWindow(QMainWindow):
         ov.closed.connect(lambda o=ov: self._appearance_closed(o))
         self._appearance_overlay = ov
         self._centre_overlay(ov)
+
+    def _open_quality(self) -> None:
+        """Score the last reply against the person's own cases. It settles nothing for them."""
+        from gui.quality_screen import QualityScreen
+        answer, cases_path = "", None
+        try:
+            from core.paths import config_dir
+            from core.quality_eval import CASES_FILE
+            cases_path = Path(config_dir()) / CASES_FILE
+            from core.runtime_identity import runtime_profile
+            registry = getattr(self, "_assistant_session_registry", None)
+            if registry is not None:
+                sessions = registry.list_sessions(profile_id=runtime_profile().id)
+                if sessions:
+                    for message in reversed(list(sessions[0].messages)):
+                        role = getattr(message, "role", "")
+                        if role in ("assistant", "model"):
+                            answer = getattr(message, "content", "") or ""
+                            break
+        except Exception as exc:                          # noqa: BLE001 — the screen still opens
+            self._log.append_log(f"ERR: could not read the last answer — {exc}")
+        screen = QualityScreen(cases_path=cases_path, answer=answer, parent=self)
+        self._quality_screen = screen
+        screen.show()
 
     def _open_compress(self) -> None:
         """Fold the conversation the app is holding, with the originals archived first."""
