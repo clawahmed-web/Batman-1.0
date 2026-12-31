@@ -179,5 +179,17 @@
   "cost.refresh": "Read again",
   "cost.close": "Close",
   "adult_mode.studio_play_as": "Who do you play?",
-  "adult_mode.studio_play_self": "I play myself"
+  "adult_mode.studio_play_self": "I play myself",
+  "compress.title": "Compress this conversation",
+  "compress.open": "COMPRESS THIS CONVERSATION",
+  "compress.preview": "What would change",
+  "compress.do": "Compress",
+  "compress.close": "Close",
+  "compress.short": "This conversation is {count} turns; a fold keeps the last {keep}. There is nothing to fold yet.",
+  "compress.would": "{count} turns. The oldest {fold} would be shortened into a summary, the last {keep} stay word for word.",
+  "compress.kept": "Kept word for word: {count} turns.",
+  "compress.archive": "The originals are in: {path}",
+  "compress.no_archive": "not archived (nothing was folded)",
+  "compress.done": "Folded. The summary is saved; the originals are in the archive.",
+  "compress.summary_failed": "the summary could not be saved"
 }

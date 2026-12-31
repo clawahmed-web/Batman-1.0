@@ -2683,6 +2683,9 @@ class MainWindow(QMainWindow):
         _btn("🎧  AUDIO DEVICES", self._open_audio_devices,
              accessible_name="Open audio devices",
              description="Choose microphone and speaker devices and review audio routing.")
+        _btn("🗜  COMPRESS THIS CONVERSATION", self._open_compress,
+             accessible_name="Compress this conversation",
+             description="Shorten the older part of the conversation into a summary, keeping the originals in an archive file.")
         _btn("💰  COST & PRIVACY", self._open_cost,
              accessible_name="Cost and privacy",
              description="Where the model's data goes, and whether a price is known for it.")
@@ -3612,6 +3615,33 @@ class MainWindow(QMainWindow):
         ov.closed.connect(lambda o=ov: self._appearance_closed(o))
         self._appearance_overlay = ov
         self._centre_overlay(ov)
+
+    def _open_compress(self) -> None:
+        """Fold the conversation the app is holding, with the originals archived first."""
+        from gui.compress_screen import CompressScreen
+        messages, archive = [], None
+        try:
+            from core.runtime_identity import runtime_profile
+            profile = runtime_profile()
+            registry = getattr(self, "_assistant_session_registry", None)
+            if registry is not None:
+                sessions = registry.list_sessions(profile_id=profile.id)
+                if sessions:
+                    messages = list(sessions[0].messages)
+                    from core.paths import config_dir
+                    archive = Path(config_dir()) / "conversation-archive" / (
+                        f"{sessions[0].session_id}.json")
+        except Exception as exc:                          # noqa: BLE001 — the screen still opens
+            self._log.append_log(f"ERR: could not read the conversation — {exc}")
+
+        def save_summary(text: str) -> None:
+            from memory.memory_manager import save_session_summary
+            save_session_summary(text)
+
+        screen = CompressScreen(messages=messages, archive_path=archive,
+                                on_summary=save_summary, parent=self)
+        self._compress_screen = screen
+        screen.show()
 
     def _open_cost(self) -> None:
         """Say where the words go and whether the price is known - from facts, not estimates."""

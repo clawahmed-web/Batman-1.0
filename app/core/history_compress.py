@@ -167,3 +167,27 @@ def verify(summary: Summary, turns: Sequence[Turn], *, canon: dict) -> list:
         if turn_id not in kept_and_folded:
             problems.append({"why": f"{turn_id} was dropped without being folded"})
     return problems
+
+# ---------------------------------------------------------------- from a conversation
+
+def turns_from_messages(messages, *, profile_id: str = "") -> list:
+    """The turns of a stored conversation, as a fold reads them.
+
+    A stored message is a role and a text; a turn also says who spoke and which facts it settled.
+    Nothing here invents a fact: a conversation that was not recorded with facts folds with none,
+    and a canon fact without a source turn is refused by `compress` rather than carried blind.
+    """
+    turns = []
+    for index, message in enumerate(messages or ()):
+        if isinstance(message, dict):
+            role = str(message.get("role") or message.get("speaker") or "user").strip()
+            text = str(message.get("content") or message.get("text") or "").strip()
+            facts = tuple(message.get("facts") or ())
+        else:
+            role = str(getattr(message, "role", "user") or "user").strip()
+            text = str(getattr(message, "content", "") or "").strip()
+            facts = tuple(getattr(message, "facts", ()) or ())
+        if not text:
+            continue
+        turns.append(Turn(id=f"t{index}", speaker=role or "user", text=text, facts=facts))
+    return turns
