@@ -230,6 +230,8 @@ EXTRA = (
     'app/core/conflict_manager.py',
     # The private space screen: where you are, what is there, where the data goes.
     'app/gui/adult_mode_space.py',
+    # Text, images, audio and files in one workspace, with nothing invented.
+    'app/core/multimodal.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
