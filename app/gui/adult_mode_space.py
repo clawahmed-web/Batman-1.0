@@ -15,7 +15,8 @@ the door.
 from __future__ import annotations
 
 from PyQt6.QtWidgets import (
-    QDialog, QHBoxLayout, QLabel, QListWidget, QPushButton, QVBoxLayout,
+    QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPlainTextEdit, QPushButton,
+    QVBoxLayout,
 )
 
 from core import adult_mode
@@ -26,7 +27,7 @@ class AdultModeSpace(QDialog):
     """One screen that says where the person is in the mode and what is there."""
 
     def __init__(self, *, characters=(), worlds=(), sessions=(), memories=(), local=True,
-                 on_lock=None, on_leave=None, parent=None):
+                 toolbox=None, on_lock=None, on_leave=None, parent=None):
         super().__init__(parent)
         self.setWindowTitle(t("adult_mode.space_title"))
         self.setMinimumWidth(560)
@@ -36,6 +37,12 @@ class AdultModeSpace(QDialog):
         self._buttons = []
         self._on_lock = on_lock
         self._on_leave = on_leave
+        self._toolbox = toolbox
+        self._tools_state = None
+        self._tool_name = None
+        self._tool_scope = None
+        self._tools_open = None
+        self._tools_log = None
 
         if not adult_mode.is_unlocked():
             self._lock_label = QLabel(t("adult_mode.space_locked"))
@@ -56,6 +63,9 @@ class AdultModeSpace(QDialog):
         self._add_list("memories", t("adult_mode.space_memories"),
                        [self._memory_line(item) for item in memories])
 
+        if toolbox is not None:
+            self._build_tools()
+
         row = QHBoxLayout()
         for label, handler in ((t("adult_mode.space_lock"), self._lock_clicked),
                                (t("adult_mode.space_leave"), self._leave_clicked)):
@@ -64,6 +74,59 @@ class AdultModeSpace(QDialog):
             row.addWidget(button)
             self._buttons.append(button)
         self._layout.addLayout(row)
+
+    def _build_tools(self) -> None:
+        """The tools of this session: off until the person opens one, and what was tried."""
+        self._layout.addWidget(QLabel(t("adult_mode.space_tools")))
+        self._tools_state = QLabel(self._tools_line())
+        self._tools_state.setWordWrap(True)
+        self._layout.addWidget(self._tools_state)
+
+        opening = QHBoxLayout()
+        self._tool_name = QLineEdit()
+        self._tool_name.setPlaceholderText(t("adult_mode.space_tool_name"))
+        self._tool_scope = QLineEdit()
+        self._tool_scope.setPlaceholderText(t("adult_mode.space_tool_scope"))
+        self._tools_open = QPushButton(t("adult_mode.space_tool_open"))
+        self._tools_open.clicked.connect(self.open_tool)
+        for widget in (self._tool_name, self._tool_scope, self._tools_open):
+            opening.addWidget(widget)
+        self._layout.addLayout(opening)
+
+        self._tools_log = QPlainTextEdit()
+        self._tools_log.setReadOnly(True)
+        self._tools_log.setFixedHeight(90)
+        self._tools_log.setPlainText(self._audit_text())
+        self._layout.addWidget(self._tools_log)
+
+    def _tools_line(self) -> str:
+        if self._toolbox is None:
+            return ""
+        open_now = self._toolbox.available()
+        return (t("adult_mode.space_tools_off") if not open_now
+                else t("adult_mode.space_tools_open", tools=", ".join(open_now)))
+
+    def _audit_text(self) -> str:
+        if self._toolbox is None:
+            return ""
+        rows = self._toolbox.audit()[-6:]
+        return "\n".join(f"{row['decision']}: {row['tool']} — {row['why']}" for row in rows)
+
+    def open_tool(self) -> bool:
+        """The person opens exactly one tool, for one scope. The screen never opens it itself."""
+        if self._toolbox is None or self._tools_state is None:
+            return False
+        name = self._tool_name.text().strip()
+        scope = self._tool_scope.text().strip()
+        try:
+            self._toolbox.grant(name, purpose=t("adult_mode.space_tool_purpose"), scope=scope,
+                                by="person")
+        except Exception as exc:
+            self._tools_state.setText(f"{t('adult_mode.space_tools_refused')}: {exc}")
+            return False
+        self._tools_state.setText(self._tools_line())
+        self._tools_log.setPlainText(self._audit_text())
+        return True
 
     def _add_list(self, name: str, heading: str, rows) -> None:
         label = QLabel(heading)
@@ -99,3 +162,9 @@ class AdultModeSpace(QDialog):
 
     def state(self) -> str:
         return self._state.text() if hasattr(self, "_state") else ""
+
+    def tools_state(self) -> str:
+        return self._tools_state.text() if self._tools_state is not None else ""
+
+    def tools_log(self) -> str:
+        return self._tools_log.toPlainText() if self._tools_log is not None else ""

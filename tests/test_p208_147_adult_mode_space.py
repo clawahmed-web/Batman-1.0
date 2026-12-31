@@ -144,3 +144,54 @@ class MenuTests(unittest.TestCase):
                 self.addCleanup(dialog.deleteLater)
                 opened.append(label)
             self.assertGreaterEqual(len(opened), 7)
+
+
+@unittest.skipUnless(adult_mode.available(), "argon2-cffi is not installed")
+class ToolsPanelTests(unittest.TestCase):
+    """The tools of the session, on the screen: off until the person opens one."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        # the patch stays on for the whole test: the screen asks the mode whether it is
+        # unlocked while it is being built, so a patch that ends before that reads another folder
+        patcher = patch("core.paths.config_dir", return_value=Path(self.temp.name))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        adult_mode.activate(PASSWORD, confirm_adult=True)
+        from core import private_tools
+
+        self.toolbox = private_tools.Toolbox(session="night-1")
+        self.widget = AdultModeSpace(toolbox=self.toolbox)
+        self.addCleanup(self.widget.deleteLater)
+
+    def test_the_panel_says_no_tool_is_open(self):
+        self.assertIn("No tool is open", self.widget.tools_state())
+
+    def test_the_person_opens_one_tool_from_the_screen(self):
+        self.widget._tool_name.setText("file_read")
+        self.widget._tool_scope.setText("exports")
+        self.assertTrue(self.widget.open_tool())
+        self.assertIn("file_read", self.widget.tools_state())
+
+    def test_the_audit_on_the_screen_shows_what_was_opened(self):
+        self.widget._tool_name.setText("file_read")
+        self.widget._tool_scope.setText("exports")
+        self.widget.open_tool()
+        self.assertIn("file_read", self.widget.tools_log())
+
+    def test_an_empty_scope_does_not_open_anything(self):
+        self.widget._tool_name.setText("file_read")
+        self.widget._tool_scope.setText("  ")
+        self.assertFalse(self.widget.open_tool())
+        self.assertEqual(self.toolbox.available(), ())
+        self.assertIn("scope", self.widget.tools_state())
+
+    def test_a_screen_with_no_toolbox_has_no_panel(self):
+        plain = AdultModeSpace()
+        self.addCleanup(plain.deleteLater)
+        self.assertEqual(plain.tools_state(), "")
