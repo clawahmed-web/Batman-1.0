@@ -214,6 +214,8 @@ EXTRA = (
     'app/core/private_visibility.py',
     # An unclear age or agreement stops the scenario instead of reading it generously.
     'app/core/ambiguity_gate.py',
+    # No model is fetched or started before the person has seen what it is.
+    'app/core/model_consent.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
