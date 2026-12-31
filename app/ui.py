@@ -382,6 +382,10 @@ class JarvisUI:
         """Thread-safe: display content in the panel below the HUD."""
         self._win._content_sig.emit(title[:48], text[:4000])
 
+    def show_results(self, query: str, pages) -> None:
+        """Thread-safe: open result pages in front of the character in the corner."""
+        self._win._results_sig.emit(str(query or ""), list(pages or ()))
+
     def show_code_job(self, job: dict) -> None:
         """Thread-safe: draw the coding agent's live progress in the panel."""
         self._win._codejob_sig.emit(dict(job))

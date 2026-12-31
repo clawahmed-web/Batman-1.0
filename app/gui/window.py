@@ -105,6 +105,7 @@ class MainWindow(QMainWindow):
     _log_sig        = pyqtSignal(str)
     _state_sig      = pyqtSignal(str)
     _content_sig    = pyqtSignal(str, str)   # (title, text) — thread-safe content display
+    _results_sig    = pyqtSignal(str, list)  # (query, pages) — thread-safe result pages
     _runtime_failure_sig = pyqtSignal(str)  # safe error type only; adds restart action
     _profile_restart_enabled_sig = pyqtSignal(bool)  # marshal restart-button state onto Qt thread
     _close_requested_sig = pyqtSignal()  # defer window close until runtime cleanup completes
@@ -483,6 +484,7 @@ class MainWindow(QMainWindow):
             self._clear_visemes_on_ui_thread, Qt.ConnectionType.QueuedConnection
         )
         self._content_sig.connect(self._show_content)
+        self._results_sig.connect(self._show_results_on_ui_thread)
         self._runtime_failure_sig.connect(self._show_runtime_failure)
         self._close_requested_sig.connect(self._request_runtime_close)
         self._codejob_sig.connect(self._show_code_job)
@@ -5172,6 +5174,10 @@ class MainWindow(QMainWindow):
 
     def corner_results(self):
         return getattr(self, "_corner_results", None)
+
+    def _show_results_on_ui_thread(self, query: str, pages) -> None:
+        """The signal's landing place: the corner screen is only ever built on the GUI thread."""
+        self.show_results(query, pages)
 
     def push_visemes(self, frames, hop: float, at: float, generation=None) -> None:
         """Queue speaker-timed mouth frames for delivery on the Qt GUI thread."""

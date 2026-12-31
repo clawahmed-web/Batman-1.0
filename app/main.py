@@ -1908,6 +1908,14 @@ class JarvisLive:
                     # them to the person who asked for the search is the
                     # machinery leaking into the interface.
                     self.ui.show_content(_label, outcome.unwrap(r))
+                    # the same answer, as pages in front of the character in the corner
+                    try:
+                        from core.search_pages import pages_for
+                        pages = pages_for(_query or _mode, outcome.unwrap(r))
+                        if pages and hasattr(self.ui, "show_results"):
+                            self.ui.show_results(_query or _label, pages)
+                    except Exception as exc:
+                        print(f"[JARVIS] results pages: {exc}")
 
             else:
                 if self._plugin_registry.has(name):

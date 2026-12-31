@@ -238,6 +238,8 @@ EXTRA = (
     'app/core/plan_preview.py',
     # The character in the corner while result pages open in front of it.
     'app/gui/corner_companion.py',
+    # A search answer turned into pages, split where the text already splits.
+    'app/core/search_pages.py',
 )
 LAUNCHER = r'''@echo off
 setlocal
