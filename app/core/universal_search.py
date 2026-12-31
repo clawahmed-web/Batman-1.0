@@ -129,3 +129,28 @@ def _snippet(text: str, wanted: list) -> str:
         return text[:SNIPPET]
     start = max(0, position - 30)
     return text[start:start + SNIPPET]
+
+
+def visible_ids(records, query, *, scope: str = NORMAL, limit: int = MAX_RESULTS) -> dict:
+    """Which record ids a typed query keeps, and the one line to show about it.
+
+    This is what a search box needs and nothing more: the ids of the rows that stay on screen and
+    the sentence under the box. An empty box keeps everything and says nothing; a box holding only
+    punctuation is refused rather than answered with everything.
+    """
+    records = list(records or ())
+    if not str(query or "").strip():
+        return {"ids": [record.get("id") for record in records], "note": "", "all": True,
+                "found": len(records), "kept_out": 0}
+    try:
+        result = search(records, query, scope=scope, limit=limit)
+    except SearchError as exc:
+        return {"ids": [], "note": f"البحث مش ممكن: {exc}", "all": False, "found": 0,
+                "kept_out": 0, "error": True}
+    note = f"{result['found']} مطابق من {len(records)}"
+    if result["kept_out"]:
+        note += f" · {result['kept_out']} من الجانب الخاص مش في البحث"
+    if not result["found"]:
+        note = "مفيش حاجة مطابقة للكلمات دي"
+    return {"ids": [hit["id"] for hit in result["results"]], "note": note, "all": False,
+            "found": result["found"], "kept_out": result["kept_out"], "error": False}

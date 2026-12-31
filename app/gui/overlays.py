@@ -2882,6 +2882,11 @@ class MemoryOverlay(_HudOverlay):
         self._lay = QVBoxLayout(self)
         self._lay.setContentsMargins(20, 16, 20, 16)
         self._lay.setSpacing(5)
+        #: What is typed in the search box. Kept across rebuilds so forgetting a fact does not
+        #: throw the person's search away.
+        self._query = ""
+        self._search_rows = []
+        self._search_status = None
         self._rebuild()
 
     def _clear_layout(self):
@@ -2988,6 +2993,35 @@ class MemoryOverlay(_HudOverlay):
         sep = QFrame(); sep.setFrameShape(QFrame.Shape.HLine)
         sep.setStyleSheet(f"color: {C.BORDER}; margin: 2px 0;")
         self._lay.addWidget(sep)
+
+        # One box over everything this panel holds. The matching is core.universal_search, so the
+        # Arabic is matched the way it is written (diacritics and the alef/yaa forms do not decide a
+        # hit), every result says where it came from, and a record that says it belongs to the
+        # private side is never returned by an ordinary search.
+        self._search_rows = []
+        search_box = QLineEdit()
+        search_box.setAccessibleName("Search saved memory")
+        search_box.setAccessibleDescription(
+            "Filters the saved facts and session summaries below by the words typed. Every word has to "
+            "be there. Private mode records are never returned here.")
+        search_box.setPlaceholderText("ابحث في اللي متخزن — كل الكلمات لازم تكون موجودة")
+        search_box.setFixedHeight(28)
+        search_box.setFont(hud_font(8))
+        search_box.setStyleSheet(f"""
+            QLineEdit {{ background: transparent; color: {C.TEXT}; border: 1px solid {C.BORDER};
+                border-radius: 3px; padding: 0 8px; }}
+            QLineEdit:focus {{ border: 1px solid {C.PRI}; }}
+        """)
+        search_box.setText(self._query)
+        search_box.textChanged.connect(self._on_search_text)
+        self._lay.addWidget(search_box)
+        self._search_status = QLabel("")
+        self._search_status.setAccessibleName("Search result count")
+        self._search_status.setWordWrap(True)
+        self._search_status.setFont(hud_font(7, QFont.Weight.Bold))
+        self._search_status.setStyleSheet(f"color: {C.ACC2}; background: transparent;")
+        self._search_status.setVisible(False)
+        self._lay.addWidget(self._search_status)
 
         if hidden_private:
             from core.private_visibility import HIDDEN_NOTE
@@ -3139,6 +3173,11 @@ class MemoryOverlay(_HudOverlay):
                 holder = QWidget()
                 holder.setLayout(line)
                 ilay.addWidget(holder)
+                self._search_rows.append((f"fact:{r['key']}", holder, {
+                    "source": "memory", "id": f"fact:{r['key']}",
+                    "title": f"{r['key']} — {r['value']}", "text": str(r["value"]),
+                    "updated": str(r["updated"] or ""),
+                }))
 
             if sessions:
                 session_title = QLabel("SESSION HISTORY")
@@ -3181,6 +3220,12 @@ class MemoryOverlay(_HudOverlay):
                     holder = QWidget()
                     holder.setLayout(line)
                     ilay.addWidget(holder)
+                    self._search_rows.append((f"session:{session['index']}", holder, {
+                        "source": "session", "id": f"session:{session['index']}",
+                        "title": f"{session['date'] or 'undated'} — {session['summary']}",
+                        "text": str(session["summary"]),
+                        "updated": str(session["date"] or ""),
+                    }))
             ilay.addStretch()
             scroll.setWidget(inner)
             self._lay.addWidget(scroll)
@@ -3215,11 +3260,38 @@ class MemoryOverlay(_HudOverlay):
         close.clicked.connect(self.hide)
         self._lay.addWidget(close)
 
+        self._apply_search()
+
         self._settle(before)
         # …and again once Qt has polished the new children, because the size
         # hint is not final until then. Harmless when the first pass already
         # got it right: _settle is idempotent.
         QTimer.singleShot(0, lambda g=before: self._settle(g))
+
+    # --- search -----------------------------------------------------------
+
+    def _on_search_text(self, text: str) -> None:
+        self._query = str(text or "")
+        self._apply_search()
+
+    def _apply_search(self) -> None:
+        """Show only the rows the core says the words keep, and print the one line it gives back.
+
+        Nothing is rebuilt and nothing is re-read: the rows are already on screen and this only
+        decides which of them are shown, so typing never loses the cursor or the scroll position.
+        """
+        from core import universal_search
+
+        rows = getattr(self, "_search_rows", [])
+        result = universal_search.visible_ids(
+            [record for _rid, _holder, record in rows], self._query)
+        keep = set(result["ids"])
+        for rid, holder, _record in rows:
+            holder.setVisible(rid in keep)
+        status = getattr(self, "_search_status", None)
+        if status is not None:
+            status.setText(result["note"])
+            status.setVisible(bool(result["note"]))
 
     def _set_memory_quota(self, profile_id: str, display_name: str, current_bytes=None):
         from core.assistant_memory_quota import set_assistant_memory_quota
