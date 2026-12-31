@@ -6,10 +6,16 @@ real trail file, and a line that carries a secret is reported rather than shown 
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import tempfile
 import unittest
 import unittest.mock
+
+# Same rule as the rest of the GUI tests: no Qt on the runner means skipped, not failed.
+# audit-02-screen installs Qt and runs these for real on both systems.
+HAS_QT = importlib.util.find_spec("PyQt6") is not None
+NEEDS_QT = unittest.skipUnless(HAS_QT, "PyQt6 is not installed here; audit-02-screen installs it")
 from pathlib import Path
 
 from core import private_audit
@@ -56,6 +62,7 @@ class TrailReadingTests(unittest.TestCase):
         self.assertEqual(problems[0]["line"], 1)
 
 
+@NEEDS_QT
 class ScreenTests(unittest.TestCase):
     def screen(self, path):
         from gui.audit_screen import AuditScreen
@@ -85,6 +92,7 @@ class ScreenTests(unittest.TestCase):
         screen.close()
 
 
+@NEEDS_QT
 class ReachableTests(unittest.TestCase):
     """The private space has the button, and pressing it opens the screen."""
 

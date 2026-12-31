@@ -6,10 +6,17 @@
 """
 from __future__ import annotations
 
+import importlib.util
 import unittest
 from unittest import mock
 
 from core import hud_centre
+
+# The suite that runs on a bare runner has no Qt: the GUI half of the project is skipped there (165
+# tests around this file are), and installing Qt into that step once took the runner down mid-suite.
+# hud-centre-01 installs Qt and runs these for real on both systems.
+HAS_QT = importlib.util.find_spec("PyQt6") is not None
+NEEDS_QT = unittest.skipUnless(HAS_QT, "PyQt6 is not installed here; hud-centre-01 installs it")
 
 
 class NextStyleTests(unittest.TestCase):
@@ -39,6 +46,7 @@ class NextStyleTests(unittest.TestCase):
         self.assertEqual(hud_centre.label("deck"), "ARC CORE")
 
 
+@NEEDS_QT
 class SilentFailureTests(unittest.TestCase):
     """The HUD says why FACE cannot be drawn instead of pretending it drew it."""
 
@@ -87,6 +95,7 @@ class SilentFailureTests(unittest.TestCase):
         self.assertIn("the head would not build", built.avatar_error)
 
 
+@NEEDS_QT
 class CornerColourTests(unittest.TestCase):
     """The corner window uses the palette's own hex values, so a theme change reaches it."""
 
