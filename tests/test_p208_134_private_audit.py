@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core import audit_log
+from core import private_audit as audit_log
 
 
 class Clock:

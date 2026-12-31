@@ -203,7 +203,7 @@ EXTRA = (
     # A private session opens with no tools, and the person opens one at a time.
     'app/core/private_tools.py',
     # Who opened the private mode, who locked it, and who tried to get in.
-    'app/core/audit_log.py',
+    'app/core/private_audit.py',
 )
 LAUNCHER = r'''@echo off
 setlocal

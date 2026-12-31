@@ -3,14 +3,14 @@ on:
   push:
     branches: [main]
     paths:
-      - "app/core/audit_log.py"
-      - "tests/test_p208_134_audit_log.py"
+      - "app/core/private_audit.py"
+      - "tests/test_p208_134_private_audit.py"
       - ".github/workflows/audit-01-private.yml"
   pull_request:
     branches: [main]
     paths:
-      - "app/core/audit_log.py"
-      - "tests/test_p208_134_audit_log.py"
+      - "app/core/private_audit.py"
+      - "tests/test_p208_134_private_audit.py"
       - ".github/workflows/audit-01-private.yml"
   workflow_dispatch:
 
