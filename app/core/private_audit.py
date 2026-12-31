@@ -145,3 +145,36 @@ def verify(path) -> list:
         if row.get("event") not in EVENTS:
             problems.append({"line": number, "why": "an event that is not of the private mode"})
     return problems
+
+def trail_rows(path) -> list:
+    """The mode's own trail, as rows this module's rules can read.
+
+    core.adult_mode writes {"ts": ..., "event": ...} - one line per event, no content. This module's
+    rows use "at" for the time, so the trail is read through here rather than asking the mode to
+    change what it writes. A row that is not a JSON object is skipped, not guessed at.
+    """
+    rows = []
+    for row in read(path):
+        if not isinstance(row, dict):
+            continue
+        moment = row.get("at", row.get("ts"))
+        if isinstance(moment, (int, float)):
+            moment = _stamp(float(moment))
+        rows.append({"event": row.get("event", ""), "at": str(moment or "")})
+    return rows
+
+
+def check_trail(path) -> list:
+    """Every line of the mode's trail that carries something it must not, named by line."""
+    problems = []
+    for number, row in enumerate(trail_rows(path), start=1):
+        if row["event"] not in EVENTS and not str(row["event"]).startswith(
+                ("activate", "deactivate", "unlock", "lock", "recovery")):
+            problems.append({"line": number, "why": f"{row['event']!r} is not an event of the mode"})
+    for number, row in enumerate(read(path), start=1):
+        for key, value in (row.items() if isinstance(row, dict) else ()):
+            if key in ("ts", "event", "at"):
+                continue
+            if isinstance(value, str) and log_guard.clean_text(value) != value:
+                problems.append({"line": number, "why": f"{key} carries a secret"})
+    return problems

@@ -19,7 +19,8 @@ def adult_mode_screens() -> list[tuple[str, object]]:
     from gui.adult_mode_world_builder import AdultModeWorldBuilder
 
     return [
-        (t("adult_mode.space_title"), lambda parent: AdultModeSpace(parent=parent)),
+        (t("adult_mode.space_title"),
+         lambda parent: AdultModeSpace(parent=parent, trail_path=_trail_path())),
         (t("adult_mode.studio_title"), lambda parent: AdultModeStudio(parent=parent)),
         (t("adult_mode.world_title"), lambda parent: AdultModeWorldBuilder(parent=parent)),
         (t("adult_mode.character_title"), lambda parent: AdultModeCharacterCreator(parent=parent)),
@@ -27,3 +28,11 @@ def adult_mode_screens() -> list[tuple[str, object]]:
         (t("adult_mode.models_title"), lambda parent: AdultModeModelScreen(parent=parent)),
         (t("adult_mode.body_title"), lambda parent: AdultModeBody(parent=parent)),
     ]
+
+def _trail_path():
+    """The audit trail the private mode writes, or None when the mode cannot be asked."""
+    try:
+        from core import adult_mode
+        return adult_mode.trail_path()
+    except Exception:                                   # noqa: BLE001 — a screen without it still opens
+        return None

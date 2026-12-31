@@ -156,5 +156,13 @@
   "ui.lock.wait": "Too many tries. Try again in {seconds} s.",
   "ui.lock.wrong": "That is not the unlock PIN.",
   "ui.log.online": "{name} online.",
-  "ui.log.online_sleeping": "{name} online — sleeping. Say “{phrase}” to wake me."
+  "ui.log.online_sleeping": "{name} online — sleeping. Say “{phrase}” to wake me.",
+  "adult_mode.audit_title": "Private mode — what was recorded",
+  "adult_mode.audit_open": "Show the trail",
+  "adult_mode.audit_refresh": "Read again",
+  "adult_mode.audit_close": "Close",
+  "adult_mode.audit_none": "Nothing has been recorded yet.",
+  "adult_mode.audit_count": "{count} events, newest last.",
+  "adult_mode.audit_clean": "Every line carries an event and a time, and nothing else.",
+  "adult_mode.audit_problems": "{count} problem(s): {why}"
 }

@@ -79,6 +79,11 @@ def _audit_path() -> Path:
     return _config_dir() / "adult_mode_audit.jsonl"
 
 
+def trail_path() -> Path:
+    """Where the mode's audit trail lives, for the screen that shows it."""
+    return _audit_path()
+
+
 def _write_private(path: Path, payload: dict) -> None:
     """Write 0600 atomically; never leave a readable intermediate file."""
     path.parent.mkdir(parents=True, exist_ok=True)

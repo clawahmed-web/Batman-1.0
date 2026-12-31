@@ -242,6 +242,7 @@ EXTRA = (
     'app/core/search_pages.py',
     'app/core/browser_tabs.py',
     'app/core/hud_centre.py',
+    'app/gui/audit_screen.py',
 )
 LAUNCHER = r'''@echo off
 setlocal

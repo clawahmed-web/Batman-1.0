@@ -30,7 +30,7 @@ class AdultModeSpace(QDialog):
 
     def __init__(self, *, characters=(), worlds=(), sessions=(), memories=(), local=True,
                  profile_id="", export_folder=None, toolbox=None, on_lock=None,
-                 on_leave=None, parent=None):
+                 on_leave=None, trail_path=None, parent=None):
         super().__init__(parent)
         self.setWindowTitle(t("adult_mode.space_title"))
         self.setMinimumWidth(560)
@@ -52,6 +52,9 @@ class AdultModeSpace(QDialog):
         self._tool_scope = None
         self._tools_open = None
         self._tools_log = None
+        self._trail_path = trail_path
+        self._audit_button = None
+        self._audit_screen = None
 
         if not adult_mode.is_unlocked():
             self._lock_label = QLabel(t("adult_mode.space_locked"))
@@ -81,6 +84,8 @@ class AdultModeSpace(QDialog):
 
         if toolbox is not None:
             self._build_tools()
+        if trail_path is not None:
+            self._build_audit()
 
         row = QHBoxLayout()
         for label, handler in ((t("adult_mode.space_lock"), self._lock_clicked),
@@ -90,6 +95,24 @@ class AdultModeSpace(QDialog):
             row.addWidget(button)
             self._buttons.append(button)
         self._layout.addLayout(row)
+
+    def _build_audit(self) -> None:
+        """The trail is one press away: the module that reads it is not a library on a shelf."""
+        self._audit_button = QPushButton(t("adult_mode.audit_open"))
+        self._audit_button.clicked.connect(self.open_audit)
+        self._layout.addWidget(self._audit_button)
+
+    def open_audit(self) -> bool:
+        """Open the screen that reads the trail. Returns whether it opened."""
+        if self._trail_path is None:
+            return False
+        from gui.audit_screen import AuditScreen
+        self._audit_screen = AuditScreen(trail_path=self._trail_path, parent=self)
+        self._audit_screen.show()
+        return True
+
+    def audit_rows(self) -> str:
+        return "" if self._audit_screen is None else self._audit_screen.rows_text()
 
     def _build_tools(self) -> None:
         """The tools of this session: off until the person opens one, and what was tried."""
