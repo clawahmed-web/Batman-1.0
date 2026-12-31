@@ -236,6 +236,8 @@ EXTRA = (
     'app/core/avatar_export.py',
     # A dry run that says what would happen, and does none of it.
     'app/core/plan_preview.py',
+    # The character in the corner while result pages open in front of it.
+    'app/gui/corner_companion.py',
 )
 LAUNCHER = r'''@echo off
 setlocal

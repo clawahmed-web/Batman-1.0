@@ -1,0 +1,112 @@
+"""P208.152: the character in the corner, the pages in front, and the person moving between them.
+
+What Ahmed asked for, held as behaviour:
+
+- the character is small and sits in the right corner;
+- it stays there when pages open, when they change and when they are cleared - it is the frame;
+- the pages carry text and a picture, one at a time;
+- he can go to the next page and clear them all.
+"""
+import tempfile
+import unittest
+from pathlib import Path
+
+try:  # PyQt6 is a desktop-only dependency
+    import PyQt6  # noqa: F401
+except ImportError as exc:  # pragma: no cover
+    raise unittest.SkipTest(f"PyQt6 is required for this module: {exc}")
+
+from PyQt6.QtWidgets import QApplication
+
+from gui.corner_companion import CORNER_HEIGHT, CORNER_WIDTH, CornerCompanion, Page
+
+
+def pages():
+    return [Page(title="Ahmed Zewail", text="an Egyptian chemist, Nobel prize 1999"),
+            Page(title="His work", text="femtochemistry: reactions in a femtosecond"),
+            Page(title="Later years", text="he taught in California and in Egypt")]
+
+
+class ShapeTests(unittest.TestCase):
+    def test_a_page_says_what_it_is_about(self):
+        with self.assertRaises(ValueError):
+            Page(title="  ")
+
+
+class ScreenTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def build(self, **kwargs):
+        values = {"character": "Mira", "pages": pages()}
+        values.update(kwargs)
+        widget = CornerCompanion(**values)
+        self.addCleanup(widget.deleteLater)
+        return widget
+
+    def test_the_character_sits_in_a_small_corner(self):
+        widget = self.build()
+        self.assertEqual(widget.corner_size(), (CORNER_WIDTH, CORNER_HEIGHT))
+        self.assertLess(CORNER_WIDTH, 400)
+
+    def test_the_first_page_is_in_front_of_it(self):
+        widget = self.build()
+        self.assertIn("Zewail", widget.title_text())
+        self.assertIn("Nobel", widget.body_text())
+
+    def test_the_next_page_changes_what_is_in_front(self):
+        widget = self.build()
+        self.assertEqual(widget.next_page(), 1)
+        self.assertIn("femtochemistry", widget.body_text())
+
+    def test_the_pages_come_back_to_the_first_after_the_last(self):
+        widget = self.build()
+        widget.next_page()
+        widget.next_page()
+        self.assertEqual(widget.next_page(), 0)
+
+    def test_clearing_the_pages_leaves_the_character_where_it_was(self):
+        widget = self.build()
+        widget.clear_pages()
+        self.assertEqual(widget.pages(), [])
+        self.assertEqual(widget.corner_size(), (CORNER_WIDTH, CORNER_HEIGHT))
+        self.assertEqual(widget.corner_picture(), "Mira")
+
+    def test_clearing_the_pages_says_there_are_none(self):
+        widget = self.build()
+        widget.clear_pages()
+        self.assertEqual(widget.showing(), -1)
+        self.assertTrue(widget.title_text())
+
+    def test_a_picture_that_is_not_there_leaves_the_name(self):
+        widget = self.build(picture="/nowhere/at/all.png")
+        self.assertEqual(widget.corner_picture(), "Mira")
+
+    def test_a_picture_that_is_there_is_shown(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "face.png"
+            from PyQt6.QtGui import QImage
+
+            image = QImage(20, 20, QImage.Format.Format_RGB32)
+            image.fill(0xFF0000)
+            image.save(str(path))
+            widget = self.build(picture=str(path))
+            self.assertEqual(widget.corner_picture(), "picture")
+
+    def test_a_page_picture_that_is_not_there_shows_nothing(self):
+        widget = self.build(pages=[Page(title="a page", text="text", image="/nowhere.png")])
+        self.assertIn("text", widget.body_text())
+
+    def test_the_window_says_which_pages_it_holds(self):
+        widget = self.build()
+        self.assertEqual(len(widget.pages()), 3)
+
+    def test_a_window_with_no_pages_says_so(self):
+        widget = self.build(pages=[])
+        self.assertEqual(widget.showing(), -1)
+        self.assertEqual(widget.pages(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
