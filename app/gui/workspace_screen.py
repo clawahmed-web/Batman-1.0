@@ -23,34 +23,10 @@ from core.i18n import t
 # read before it says it is too big, so a stray 4 GB video does not get copied first.
 DROP_LIMIT = multimodal.MAX_BYTES
 
-
-def kind_of(path) -> str:
-    """Which kind a dropped file is, judged by its extension - and never guessed beyond that."""
-    suffix = Path(str(path)).suffix.lower()
-    if suffix in (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".heic"):
-        return multimodal.IMAGE
-    if suffix in (".wav", ".mp3", ".ogg", ".m4a", ".flac"):
-        return multimodal.AUDIO
-    if suffix in (".txt", ".md", ".csv", ".json", ".py", ".log"):
-        return multimodal.TEXT
-    return multimodal.FILE
-
-
-def file_into_workspace(workspace, path) -> dict:
-    """File one dropped file, or raise WorkspaceError with the reason."""
-    source = Path(str(path))
-    if not source.is_file():
-        raise multimodal.WorkspaceError("that is not a file")
-    data = source.read_bytes()
-    kind = kind_of(source)
-    text = ""
-    if kind == multimodal.TEXT:
-        try:
-            text = data.decode("utf-8", "replace")
-        except Exception:                                  # noqa: BLE001 — unreadable text stays empty
-            text = ""
-    item = workspace.add(source.name, kind=kind, data=data, text=text)
-    return {"name": item.name, "kind": item.kind, "size_bytes": item.size_bytes}
+# The kind of a dropped file and the filing itself live in core.multimodal, so they can be tested on
+# a machine with no Qt. This file draws the result.
+kind_of = multimodal.kind_of
+file_into_workspace = multimodal.file_into
 
 
 class WorkspaceScreen(QDialog):

@@ -3638,8 +3638,8 @@ class MainWindow(QMainWindow):
     def _file_into_workspace(self, path) -> None:
         """File a dropped file. A file that cannot be filed is reported, never half-filed."""
         try:
-            from gui.workspace_screen import file_into_workspace
-            file_into_workspace(self._workspace_store(), path)
+            from core.multimodal import file_into
+            file_into(self._workspace_store(), path)
         except Exception as exc:                          # noqa: BLE001 — the drop still works
             try:
                 self._log.append_log(f"ERR: workspace — {exc}")

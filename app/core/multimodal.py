@@ -154,3 +154,39 @@ class Workspace:
             digest.update(path.read_bytes())
             digest.update(b"\0")
         return digest.hexdigest()
+
+# ---------------------------------------------------------------- filing a dropped file
+
+_SUFFIX_KINDS = {
+    IMAGE: (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".heic"),
+    AUDIO: (".wav", ".mp3", ".ogg", ".m4a", ".flac"),
+    TEXT: (".txt", ".md", ".csv", ".json", ".py", ".log"),
+}
+
+
+def kind_of(path) -> str:
+    """Which kind a dropped file is, judged by its extension - and never guessed beyond that."""
+    suffix = Path(str(path)).suffix.lower()
+    for kind, suffixes in _SUFFIX_KINDS.items():
+        if suffix in suffixes:
+            return kind
+    return FILE
+
+
+def file_into(workspace, path) -> dict:
+    """File one dropped file into a workspace, or raise WorkspaceError with the reason."""
+    if not isinstance(workspace, Workspace):
+        raise WorkspaceError("a file is filed into a workspace")
+    source = Path(str(path))
+    if not source.is_file():
+        raise WorkspaceError("that is not a file")
+    data = source.read_bytes()
+    kind = kind_of(source)
+    text = ""
+    if kind == TEXT:
+        try:
+            text = data.decode("utf-8", "replace")
+        except Exception:                              # noqa: BLE001 — unreadable text stays empty
+            text = ""
+    item = workspace.add(source.name, kind=kind, data=data, text=text)
+    return {"name": item.name, "kind": item.kind, "size_bytes": item.size_bytes}

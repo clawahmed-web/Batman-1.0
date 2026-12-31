@@ -41,33 +41,29 @@ class DropTests(unittest.TestCase):
     """Pure: which kind a file is, and what filing it records."""
 
     def test_an_image_is_filed_as_an_image(self):
-        from gui.workspace_screen import kind_of
 
-        self.assertEqual(kind_of("photo.PNG"), multimodal.IMAGE)
-        self.assertEqual(kind_of("note.txt"), multimodal.TEXT)
-        self.assertEqual(kind_of("clip.mp3"), multimodal.AUDIO)
-        self.assertEqual(kind_of("archive.zip"), multimodal.FILE)
+        self.assertEqual(multimodal.kind_of("photo.PNG"), multimodal.IMAGE)
+        self.assertEqual(multimodal.kind_of("note.txt"), multimodal.TEXT)
+        self.assertEqual(multimodal.kind_of("clip.mp3"), multimodal.AUDIO)
+        self.assertEqual(multimodal.kind_of("archive.zip"), multimodal.FILE)
 
     def test_the_size_is_the_bytes_on_disk(self):
-        from gui.workspace_screen import file_into_workspace
 
         store = workspace()
-        item = file_into_workspace(store, dropped("note.txt", b"12345"))
+        item = multimodal.file_into(store, dropped("note.txt", b"12345"))
         self.assertEqual(item["size_bytes"], 5)
         self.assertEqual(item["kind"], multimodal.TEXT)
 
     def test_a_missing_file_is_refused(self):
-        from gui.workspace_screen import file_into_workspace
 
         with self.assertRaises(multimodal.WorkspaceError):
-            file_into_workspace(workspace(), Path("/tmp/not-a-real-file-9876.txt"))
+            multimodal.file_into(workspace(), Path("/tmp/not-a-real-file-9876.txt"))
 
     def test_text_is_read_and_an_image_gets_no_description(self):
-        from gui.workspace_screen import file_into_workspace
 
         store = workspace()
-        file_into_workspace(store, dropped("note.txt", b"the harbour closed"))
-        file_into_workspace(store, dropped("photo.png", b"\x89PNG\r\n\x1a\n"))
+        multimodal.file_into(store, dropped("note.txt", b"the harbour closed"))
+        multimodal.file_into(store, dropped("photo.png", b"\x89PNG\r\n\x1a\n"))
         self.assertIn("harbour", store.get("note.txt").preview())
         # An image gets its measured size and a plain "no preview" - never a description nobody
         # looked at. That sentence is the module's whole point.
@@ -94,7 +90,7 @@ class ScreenTests(unittest.TestCase):
 
         qt_app()
         store = workspace()
-        file_into_workspace(store, dropped("note.txt", b"x" * 2048))
+        multimodal.file_into(store, dropped("note.txt", b"x" * 2048))
         screen = WorkspaceScreen(workspace=store)
         self.assertIn("note.txt", screen._list.item(0).text())
         self.assertIn("2.0 KB", screen._list.item(0).text())
@@ -105,7 +101,7 @@ class ScreenTests(unittest.TestCase):
 
         qt_app()
         store = workspace()
-        file_into_workspace(store, dropped("note.txt"))
+        multimodal.file_into(store, dropped("note.txt"))
         screen = WorkspaceScreen(workspace=store)
         screen._list.setCurrentRow(0)
         moved = screen.remove_selected()
