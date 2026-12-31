@@ -26,6 +26,7 @@ def qt_app():
     return _APP
 
 
+@NEEDS_QT
 class InstructionSplitTests(unittest.TestCase):
     def test_one_instruction_per_line(self):
         from gui.conflict_screen import instruction_lines
@@ -45,6 +46,7 @@ class InstructionSplitTests(unittest.TestCase):
         self.assertEqual(instruction_lines(None), [])
 
 
+@NEEDS_QT
 class ProfileTests(unittest.TestCase):
     class Profile:
         def __init__(self, name, persona):
