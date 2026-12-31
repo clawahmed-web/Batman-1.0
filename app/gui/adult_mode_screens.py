@@ -10,16 +10,20 @@ from core.i18n import t
 
 def adult_mode_screens() -> list[tuple[str, object]]:
     """The mode's screens as (label, opener), where opener(parent) returns a dialog."""
+    from gui.adult_mode_body import AdultModeBody
     from gui.adult_mode_character_creator import AdultModeCharacterCreator
     from gui.adult_mode_model_screen import AdultModeModelScreen
+    from gui.adult_mode_space import AdultModeSpace
     from gui.adult_mode_story_reader import AdultModeStoryReader
     from gui.adult_mode_studio import AdultModeStudio
     from gui.adult_mode_world_builder import AdultModeWorldBuilder
 
     return [
+        (t("adult_mode.space_title"), lambda parent: AdultModeSpace(parent=parent)),
         (t("adult_mode.studio_title"), lambda parent: AdultModeStudio(parent=parent)),
         (t("adult_mode.world_title"), lambda parent: AdultModeWorldBuilder(parent=parent)),
         (t("adult_mode.character_title"), lambda parent: AdultModeCharacterCreator(parent=parent)),
         (t("adult_mode.reader_title"), lambda parent: AdultModeStoryReader(parent=parent)),
         (t("adult_mode.models_title"), lambda parent: AdultModeModelScreen(parent=parent)),
+        (t("adult_mode.body_title"), lambda parent: AdultModeBody(parent=parent)),
     ]

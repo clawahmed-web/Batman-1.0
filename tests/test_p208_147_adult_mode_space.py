@@ -108,3 +108,39 @@ class SpaceScreenTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MenuTests(unittest.TestCase):
+    """The screen is in the mode's own menu, so it can be opened and not only imported."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_the_space_screen_is_offered_by_the_menu(self):
+        from gui.adult_mode_screens import adult_mode_screens
+
+        screens = (Path(__file__).resolve().parents[1] / "app" / "gui"
+                   / "adult_mode_screens.py").read_text(encoding="utf-8")
+        self.assertIn("from gui.adult_mode_space import AdultModeSpace", screens)
+        self.assertTrue(callable(adult_mode_screens))
+
+    def test_the_body_screen_is_offered_too(self):
+        screens = (Path(__file__).resolve().parents[1] / "app" / "gui"
+                   / "adult_mode_screens.py").read_text(encoding="utf-8")
+        self.assertIn("from gui.adult_mode_body import AdultModeBody", screens)
+
+    def test_every_screen_in_the_menu_opens(self):
+        # a screen that raises here would break the whole menu on the person's machine
+        from gui.adult_mode_screens import adult_mode_screens
+
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        with patch("core.paths.config_dir", return_value=Path(self.temp.name)):
+            adult_mode.activate(PASSWORD, confirm_adult=True)
+            opened = []
+            for label, opener in adult_mode_screens():
+                dialog = opener(None)
+                self.addCleanup(dialog.deleteLater)
+                opened.append(label)
+            self.assertGreaterEqual(len(opened), 7)

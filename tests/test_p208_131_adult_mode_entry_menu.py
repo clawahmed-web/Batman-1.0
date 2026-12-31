@@ -27,8 +27,14 @@ class EntryMenuTests(unittest.TestCase):
         from gui.adult_mode_screens import adult_mode_screens
         return adult_mode_screens()
 
-    def test_the_entry_offers_five_screens(self):
-        self.assertEqual(len(self._screens()), 5)
+    def test_the_entry_offers_every_mode_screen(self):
+        labels = [label for label, _ in self._screens()]
+        # P208.147 added the private space screen, and the body screen was reachable by
+        # import only; both are in the menu now, so the count moved from five to seven.
+        self.assertEqual(len(labels), 7)
+        self.assertEqual(len(set(labels)), 7, "two screens share a label")
+        self.assertIn("Private space", labels)
+        self.assertIn("Body and clothes", labels)
 
     def test_every_screen_has_a_label_and_an_opener(self):
         for label, opener in self._screens():
