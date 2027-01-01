@@ -33,6 +33,9 @@ def qt_app():
     return _APP
 
 
+# The screen is a QDialog, so these skip where Qt is not installed; the template itself is
+# checked without Qt in TheTemplateItself below, which runs everywhere.
+@NEEDS_QT
 class MakingATemplate(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
