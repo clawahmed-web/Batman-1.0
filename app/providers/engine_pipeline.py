@@ -605,18 +605,22 @@ class PipelineEngine:
         # one per language. A voice that does not take the argument never sees
         # it — this is the only place that knows both halves.
         kwargs = {}
-        stored = ""
-        try:
-            from core.runtime_identity import runtime_profile
-            from core.profile_language_store import get_profile_language
-            stored = get_profile_language(runtime_profile().id)
-        except (ImportError, OSError, RuntimeError, ValueError):
-            # A language that cannot be read must never take down speech.
+        if _accepts_language(self._tts):
+            # Only a voice that can be told a language is asked for one, and only then is the
+            # assistant's own language read: a voice that cannot change language must not make
+            # the process identity load for nothing.
             stored = ""
-        language = _language_for_speech(
-            self._tts, getattr(self._stt, "detected_language", ""), stored)
-        if language:
-            kwargs["language"] = language
+            try:
+                from core.runtime_identity import runtime_profile
+                from core.profile_language_store import get_profile_language
+                stored = get_profile_language(runtime_profile().id)
+            except (ImportError, OSError, RuntimeError, ValueError):
+                # A language that cannot be read must never take down speech.
+                stored = ""
+            language = _language_for_speech(
+                self._tts, getattr(self._stt, "detected_language", ""), stored)
+            if language:
+                kwargs["language"] = language
         # Edge TTS accepts a voice ID per utterance. Resolve it from the
         # process-selected assistant so one assistant's voice never leaks into
         # another's speech. Gemini Live uses its own independent voice store.
