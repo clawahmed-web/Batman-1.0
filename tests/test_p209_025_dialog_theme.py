@@ -47,6 +47,9 @@ def dialog_modules() -> list[Path]:
 
 
 class TheSheetItself(unittest.TestCase):
+    # The sheet is built from gui.theme's palette, and that module imports PyQt6: on a runner
+    # without Qt these skip, exactly like the screens they describe. The scan below needs no Qt.
+    @NEEDS_QT
     def test_sheet_uses_the_palette_not_a_copy_of_it(self):
         from gui.theme import C
         from gui.dialog_theme import dark_sheet
@@ -55,6 +58,7 @@ class TheSheetItself(unittest.TestCase):
         for colour in (C.BG, C.PANEL, C.PRI, C.TEXT):
             self.assertIn(colour, sheet, f"dark_sheet dropped the palette colour {colour}")
 
+    @NEEDS_QT
     def test_sheet_covers_the_widgets_the_screens_actually_use(self):
         from gui.dialog_theme import dark_sheet
 
