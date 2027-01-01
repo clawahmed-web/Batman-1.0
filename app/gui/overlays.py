@@ -1223,6 +1223,46 @@ class CustomizeOverlay(QWidget):
                                        color=C.TEXT_DIM, align=Qt.AlignmentFlag.AlignLeft)
         self._edge_voice_status.setObjectName("profileEdgeVoiceStatus")
         lay.addWidget(self._edge_voice_status)
+        # ── The language this assistant speaks ─────────────────────────────
+        # The default is named out loud: an assistant with nothing stored follows the interface's
+        # language, and never another assistant's.
+        from core.profile_language_store import get_profile_language
+        from core.speech_languages import code as _lang_code, name as _lang_name, options as _lang_options
+        lang_hdr = QHBoxLayout()
+        lang_hdr.addWidget(_lbl("ASSISTANT LANGUAGE", 8, C.TEXT_DIM))
+        lay.addLayout(lang_hdr)
+        self._language_combo = QComboBox()
+        self._language_combo.setObjectName("profileLanguage")
+        self._language_combo.setFixedHeight(28)
+        self._language_combo.setFont(hud_font(8))
+        self._language_combo.setStyleSheet(
+            f"QComboBox {{ background: {C.PANEL}; color: {C.TEXT}; border: 1px solid {C.BORDER_A};"
+            f" padding: 2px 6px; }}")
+        self._language_combo.setAccessibleName("The language this assistant speaks")
+        self._language_combo.setAccessibleDescription(
+            "Choose the language this assistant speaks. The default follows the interface's "
+            "language; an assistant never inherits another assistant's language.")
+        self._language_combo.addItem(
+            "Follow the default (the interface's language)", "")
+        try:
+            _ui = _lang_code(getattr(self, "_ui_language", "") or "")
+        except Exception:                                   # noqa: BLE001 — a name is enough
+            _ui = ""
+        for _label, _code in _lang_options(ui=_ui):   # options() gives (name, code)
+            self._language_combo.addItem(_label, _code)
+        try:
+            _saved = get_profile_language(self._profile_id) if self._profile_id else ""
+        except (ValueError, OSError, RuntimeError):
+            _saved = ""
+        self._language_saved = _saved
+        if _saved:
+            _index = self._language_combo.findData(_saved)
+            if _index >= 0:
+                self._language_combo.setCurrentIndex(_index)
+            else:                                            # a code this build cannot name
+                self._language_combo.addItem(_lang_name(_saved), _saved)
+                self._language_combo.setCurrentIndex(self._language_combo.count() - 1)
+        lay.addWidget(self._language_combo)
         self.edge_voices_ready.connect(self._populate_edge_voices)
         self.edge_preview_done.connect(self._edge_preview_finished)
         try:
@@ -1502,6 +1542,19 @@ class CustomizeOverlay(QWidget):
                     clear_profile_tts_voice(self._profile_id)
             except (ValueError, OSError, RuntimeError) as exc:
                 QMessageBox.warning(self, "Voice preference not saved", str(exc))
+                return
+            try:
+                from core.profile_language_store import (
+                    clear_profile_language, save_profile_language,
+                )
+                language = self._language_combo.currentData() or ""
+                if language:
+                    save_profile_language(self._profile_id, language)
+                else:
+                    clear_profile_language(self._profile_id)
+                self._language_saved = language
+            except (ValueError, OSError, RuntimeError) as exc:
+                QMessageBox.warning(self, "Assistant language not saved", str(exc))
                 return
         self.saved.emit(
             name, user, self._sel_color or DEFAULT_UI_COLOR, self._sel_voice,
