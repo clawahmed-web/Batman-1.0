@@ -105,6 +105,13 @@ class EveryScreenOpens(unittest.TestCase):
         self.assertEqual(screen.refresh_projects(), 0)
         self.assert_screen(screen)
 
+    def test_the_avatar_check_screen_opens(self):
+        from gui.avatar_check_screen import AvatarCheckScreen
+
+        screen = AvatarCheckScreen()
+        self.assertEqual(screen.verdict(), "")
+        self.assert_screen(screen)
+
     def test_the_quality_screen_opens_and_says_there_are_no_cases_yet(self):
         from gui.quality_screen import QualityScreen
 

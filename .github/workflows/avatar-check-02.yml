@@ -1,0 +1,54 @@
+name: BATMAN - an avatar file is checked before anything is built on it
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/gui/avatar_check_screen.py"
+      - "app/core/avatar_export.py"
+      - "app/gui/window.py"
+      - "tests/test_p209_040_avatar_check.py"
+      - ".github/workflows/avatar-check-02.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/gui/avatar_check_screen.py"
+      - "app/core/avatar_export.py"
+      - "app/gui/window.py"
+      - "tests/test_p209_040_avatar_check.py"
+      - ".github/workflows/avatar-check-02.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  avatar-check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - name: A written file passes, a broken one is named, and neither is changed
+        working-directory: app
+        env:
+          PYTHONPATH: ..
+        shell: bash
+        run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s ../tests -p "test_p209_040_avatar_check.py" -v
+            python -m unittest discover -s ../tests -p "test_p209_010_vrm_export.py" -v
+          done

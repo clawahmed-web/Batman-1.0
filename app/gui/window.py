@@ -2735,6 +2735,9 @@ class MainWindow(QMainWindow):
         _btn("⏻  WAKE THE COMPUTER", self._open_wake,
              accessible_name="Wake the computer",
              description="Send the saved wake packet, and see what it answered — a send is not proof the computer woke.")
+        _btn("🧍  CHECK AN AVATAR FILE", self._open_avatar_check,
+             accessible_name="Check an avatar file",
+             description="Read a VRM or GLB back and name everything a rig would miss, without changing it.")
         _btn("🔐  WHAT MAY BE TOUCHED", self._open_permissions,
              accessible_name="What may be touched",
              description="Every standing resource grant, one resource at a time, and a way to take one back.")
@@ -3780,6 +3783,13 @@ class MainWindow(QMainWindow):
         from gui.machine_screen import MachineScreen
         screen = MachineScreen(parent=self)
         self._machine_screen = screen
+        screen.show()
+
+    def _open_avatar_check(self) -> None:
+        """Read an avatar file back and name what a rig would miss."""
+        from gui.avatar_check_screen import AvatarCheckScreen
+        screen = AvatarCheckScreen(parent=self)
+        self._avatar_check_screen = screen
         screen.show()
 
     def _open_permissions(self) -> None:

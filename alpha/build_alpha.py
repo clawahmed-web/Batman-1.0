@@ -259,6 +259,8 @@ EXTRA = (
     'app/gui/log_check_screen.py',
     # Every standing resource grant, and taking one back.
     'app/gui/permissions_screen.py',
+    # Reading an avatar file back and naming what a rig would miss.
+    'app/gui/avatar_check_screen.py',
     'app/gui/machine_screen.py',
     'app/core/machine_spec.py',
     'app/core/connectivity.py',
