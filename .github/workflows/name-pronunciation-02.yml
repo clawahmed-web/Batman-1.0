@@ -1,0 +1,45 @@
+name: BATMAN - a name is written the way it is said
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/core/name_pronunciation.py"
+      - "app/providers/engine_pipeline.py"
+      - "tests/test_p209_048_name_pronunciation.py"
+      - ".github/workflows/name-pronunciation-02.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/core/name_pronunciation.py"
+      - "app/providers/engine_pipeline.py"
+      - "tests/test_p209_048_name_pronunciation.py"
+      - ".github/workflows/name-pronunciation-02.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  name-pronunciation:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The writing carries the marks that force the reading
+        working-directory: app
+        env:
+          PYTHONPATH: ..
+        shell: bash
+        run: |
+          python -m unittest discover -s ../tests -p "test_p209_048_name_pronunciation.py" -v

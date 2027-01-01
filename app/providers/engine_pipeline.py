@@ -635,6 +635,19 @@ class PipelineEngine:
             except (ImportError, OSError, RuntimeError, ValueError):
                 # An invalid optional override must not take down speech.
                 pass
+        # Names are written the way they are said before a voice reads them; a Latin word left in
+        # an Arabic sentence is reported, because it will be spelled out otherwise.
+        try:
+            from core.name_pronunciation import for_speech, uncovered
+            spoken_language = str(kwargs.get("language") or "")
+            for name in uncovered(text, spoken_language):
+                if name not in _REPORTED_NAMES:
+                    _REPORTED_NAMES.add(name)
+                    print(f"[voice] no Arabic writing for the name {name!r} - it will be read "
+                          "as Latin")
+            text = for_speech(text, spoken_language)
+        except (ImportError, OSError, RuntimeError, ValueError):
+            pass
         if _accepts_argument(self._tts, "gender"):
             try:
                 from core.runtime_identity import runtime_profile
@@ -1027,6 +1040,9 @@ def _accepts_argument(provider, name: str) -> bool:
         return name in inspect.signature(provider.speak).parameters
     except Exception:
         return False
+
+
+_REPORTED_NAMES: set[str] = set()
 
 
 def _language_for_speech(tts, heard: str, stored: str) -> str:
