@@ -42,14 +42,17 @@ class BrowserTabsScreen(QDialog):
         fit_wrapped_text(head, 680)
         layout.addWidget(head)
 
+        # The list takes whatever height the window has; the answer under it is one or two lines
+        # and does not reserve a box of its own. A window with two empty boxes in it reads as
+        # broken even when every word in it is true.
         self._list = QListWidget()
         self._list.setAccessibleName("Open tabs")
-        self._list.setMinimumHeight(200)
-        layout.addWidget(self._list)
+        self._list.setMinimumHeight(140)
+        layout.addWidget(self._list, 1)
 
         self._detail = QPlainTextEdit()
         self._detail.setReadOnly(True)
-        self._detail.setFixedHeight(80)
+        self._detail.setFixedHeight(52)
         self._detail.setAccessibleName("What the browser answered")
         layout.addWidget(self._detail)
 
