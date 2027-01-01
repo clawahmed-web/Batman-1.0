@@ -133,9 +133,10 @@ class BrowserTabsScreen(QDialog):
         self._detail.setVisible(bool(self._detail.toPlainText().strip()))
 
     def _set_buttons(self, enabled: bool) -> None:
-        for button in (self._switch_btn, self._close_btn):
+        """A button that cannot do anything is hidden, not left greyed out for decoration."""
+        for button in (self._switch_btn, self._close_btn, self._close_all_btn):
             button.setEnabled(enabled)
-        self._close_all_btn.setEnabled(bool(self._tabs))
+            button.setVisible(enabled)
 
     # -- acting ------------------------------------------------------------
     def _selected(self):

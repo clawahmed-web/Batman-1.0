@@ -186,12 +186,24 @@ class TheScreenTests(unittest.TestCase):
             screen.close()
 
     @NEEDS_QT
-    def test_the_buttons_are_off_when_there_is_nothing_to_act_on(self):
+    def test_buttons_that_cannot_do_anything_are_hidden(self):
         screen = self.screen(FakeBrowser(fail="list"))
         try:
-            self.assertFalse(screen._switch_btn.isEnabled())
-            self.assertFalse(screen._close_btn.isEnabled())
-            self.assertFalse(screen._close_all_btn.isEnabled())
+            screen.show()
+            for button in (screen._switch_btn, screen._close_btn, screen._close_all_btn):
+                self.assertFalse(button.isVisibleTo(screen),
+                                 "a button that does nothing is not shown for decoration")
+        finally:
+            screen.close()
+
+    @NEEDS_QT
+    def test_the_buttons_come_back_when_there_is_a_tab(self):
+        screen = self.screen(FakeBrowser([FakeTab("a", "https://one")]))
+        try:
+            screen.show()
+            for button in (screen._switch_btn, screen._close_btn, screen._close_all_btn):
+                self.assertTrue(button.isVisibleTo(screen))
+                self.assertTrue(button.isEnabled())
         finally:
             screen.close()
 
