@@ -261,6 +261,8 @@ EXTRA = (
     'app/gui/permissions_screen.py',
     # Reading an avatar file back and naming what a rig would miss.
     'app/gui/avatar_check_screen.py',
+    # Adding an assistant to the registry from the screen.
+    'app/gui/assistant_new_screen.py',
     'app/gui/machine_screen.py',
     'app/core/machine_spec.py',
     'app/core/connectivity.py',
