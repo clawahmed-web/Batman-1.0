@@ -8,9 +8,20 @@
 |---|---|---|---|
 | `BATMAN-Portable-win64.zip` | `.github/workflows/windows-portable.yml` | ~٤٩٤ ميجا | بايثون متضمّن + **كل** المكتبات من `app/requirements.txt` + التطبيق كامل (موديلات الكاميرا والداشبورد) |
 | `BATMAN-Alpha-A03-Windows-x64.zip` | `.github/workflows/standalone-windows.yml` | أكبر | نفس الفكرة + لانشر C++ (`windows_alpha/launcher.cpp`) + تست فتح `BATMAN.exe` تلات مرات بتصوير النافذة |
-| النسخة المصغّرة اللي اتبعتت | اتبنت يدوي في جلسة ٣١ ديسمبر | **١٢.٦ ميجا** | بايثون متضمّن + التطبيق **بدون** `app/models` (موديلات كاميرا) و`app/dashboard/static`، و`تشغيل-أول-مرة.bat` بيسطّب المكتبات جوّه الفولدر |
+| النسخة المصغّرة اللي اتبعتت | اتبنت يدوي في جلسة ٣١ ديسمبر، واتعادت ١ يناير على `0c2c43b5` | **١٢.٢ ميجا** | بايثون متضمّن + التطبيق **بدون** `app/models` (موديلات كاميرا) و`app/dashboard/static`، و`تشغيل-أول-مرة.bat` بيسطّب المكتبات جوّه الفولدر |
 
 **ليه المصغّرة:** أداة الرفع على درايف عندي بترفض أي ملف أكبر من **٢٥ ميجا** (`file exceeds 26214400 byte limit`). البيلد الكامل ٤٩٤ ميجا، فمش ممكن يتبعت كملف واحد بالطريقة دي. البدائل: رفع أجزاء (٢٢ جزء) أو قناة تانية.
+
+## النسخة المصغّرة الأخيرة (١ يناير ٢٠٢٧)
+
+- الملف: `BATMAN-Portable-thin-2027-01-01.zip` — **١٢.٧٩ ميجا** (٢٧٣٥٧٣٣٩ بايت مفكوك).
+- الكود اللي جواها: `0c2c43b5` (نفس آخر main وقت البناء).
+- اللينك: https://drive.google.com/file/d/15sSrSGK_mqTqio8gWekxgtkJgeisEMX/view
+- جواها: بايثون 3.12.8 embeddable + `app/` كامل **بدون** `app/models` و`app/dashboard/static` + `تشغيل-أول-مرة.bat` (بيجيب pip ويسطّب `requirements.txt` جوّه `libs/`) + `BATMAN.bat`.
+- **اللي ماتجربش:** الـzip نفسه ماتفتحش على ويندوز — اتبنى على لينكس من نفس مكوّنات البيلد اللي قبله. أول تشغيل عند أحمد هو أول تشغيل ليها.
+- اللي **اتجرب** على ويندوز في نفس الكوميت: `windows-portable.yml` فتح النافذة على بايثون متضمّن وسجّل
+  `platform: win32 / qt 6.12.1 / title: BATMAN 1.0 — ALFRED / visible: true / profiles_on_disk: 7 / appearance saved: true`.
+  اللقطات في artefact اسمه `BATMAN-portable-evidence`.
 
 ## اللي اتجرب فعلًا على ويندوز
 
