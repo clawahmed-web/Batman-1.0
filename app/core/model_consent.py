@@ -15,6 +15,7 @@ agreeing to run it, and a model that is not on the machine cannot be started.
 """
 from __future__ import annotations
 
+import json
 import time
 from dataclasses import dataclass, field
 
@@ -144,3 +145,147 @@ class Gate:
 
     def _record(self, event: str, name: str, detail: str) -> None:
         self.log.append({"at": self._now(), "event": event, "model": name, "detail": detail})
+
+
+# ---------------------------------------------------------------------------------------------
+# Cloud models: what leaves this machine, asked once per model, off until somebody says yes.
+#
+# Ahmed is careful about privacy - he keeps the banking apps away from the assistant - so a
+# cloud model that sends something off this machine without asking is not a technical fault, it
+# is a broken promise. The rules this half keeps:
+#
+#   1. Nothing leaves the machine until the person says yes, and a no is remembered.
+#   2. The answer belongs to one model, not to "the cloud": yes to a local model is not yes to a
+#      hosted one, and yes to one hosted model is not yes to another.
+#   3. The screen names exactly what leaves - "the words you type", "the pictures you attach" -
+#      never the word "data".
+#   4. Refusing is the same size as agreeing: one call, no second asking.
+#   5. The agreement is stored with the date it was given, and can be withdrawn.
+#   6. With no connection or no key, it says so instead of promising something that cannot happen.
+# ---------------------------------------------------------------------------------------------
+
+CLOUD_FILE = "batman_cloud_model_consent.json"
+
+
+@dataclass(frozen=True)
+class CloudModel:
+    """A model that answers from somewhere else, and exactly what it would be sent."""
+
+    model_id: str
+    provider: str
+    leaves_device: tuple
+    endpoint: str = ""
+
+    def __post_init__(self):
+        if not str(self.model_id or "").strip():
+            raise ModelConsentError("a cloud model needs an id to be agreed to")
+        if not str(self.provider or "").strip():
+            raise ModelConsentError("a cloud model needs a provider named")
+        leaves = tuple(str(item).strip() for item in (self.leaves_device or ()) if str(item).strip())
+        if not leaves:
+            raise ModelConsentError(
+                "a cloud model has to say what leaves this machine, or there is nothing to agree to")
+        object.__setattr__(self, "leaves_device", leaves)
+
+    def describe(self) -> str:
+        return f"{self.model_id} ({self.provider}) sends: " + ", ".join(self.leaves_device)
+
+
+def _cloud_path():
+    from core.paths import config_dir
+    return config_dir() / CLOUD_FILE
+
+
+def _read_cloud() -> dict:
+    path = _cloud_path()
+    if not path.exists():
+        return {}
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError):
+        return {}
+    return rows if isinstance(rows, dict) else {}
+
+
+def _write_cloud(rows: dict) -> None:
+    import os
+    import tempfile
+    path = _cloud_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".cloud-consent-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(rows, stream, ensure_ascii=False, indent=2, sort_keys=True)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def _cloud_key(model_id: str, profile_id: str) -> str:
+    return f"{profile_id}/{model_id}"
+
+
+def record_cloud_consent(model: CloudModel, *, profile_id: str, accepted: bool,
+                         now: float | None = None) -> dict:
+    """Store the person's answer for one model, with the date it was given."""
+    if not isinstance(model, CloudModel):
+        raise ModelConsentError("there is no cloud model to agree to")
+    if not str(profile_id or "").strip():
+        raise ModelConsentError("an answer belongs to a person, and none was named")
+    when = time.time() if now is None else float(now)
+    row = {"accepted": bool(accepted), "at": when,
+           "leaves_device": list(model.leaves_device), "provider": model.provider}
+    rows = _read_cloud()
+    rows[_cloud_key(model.model_id, str(profile_id))] = row
+    _write_cloud(rows)
+    return dict(row)
+
+
+def cloud_consent(model: CloudModel, *, profile_id: str) -> dict | None:
+    """What this person said about this model, or None when they have not been asked."""
+    if not isinstance(model, CloudModel):
+        raise ModelConsentError("there is no cloud model to look up")
+    return _read_cloud().get(_cloud_key(model.model_id, str(profile_id)))
+
+
+def may_send(model: CloudModel, *, profile_id: str) -> bool:
+    """Off until somebody says yes: no answer, a no, or another model's yes all mean no."""
+    row = cloud_consent(model, profile_id=profile_id)
+    return bool(row and row.get("accepted"))
+
+
+def refusal_remembered(model: CloudModel, *, profile_id: str) -> bool:
+    """True when this person has already said no, so the question is not asked again."""
+    row = cloud_consent(model, profile_id=profile_id)
+    return bool(row is not None and not row.get("accepted"))
+
+
+def withdraw_cloud_consent(model: CloudModel, *, profile_id: str) -> bool:
+    """Take the agreement back; the next send needs a new answer."""
+    if not isinstance(model, CloudModel):
+        raise ModelConsentError("there is no cloud model to withdraw")
+    rows = _read_cloud()
+    key = _cloud_key(model.model_id, str(profile_id))
+    if key not in rows:
+        return False
+    del rows[key]
+    _write_cloud(rows)
+    return True
+
+
+def can_ask(model: CloudModel, *, online: bool = True, has_key: bool = True) -> tuple:
+    """Whether the question can be asked at all, and why not when it cannot.
+
+    A screen must not offer a choice that cannot be honoured: with no connection or no key the
+    honest answer is that nothing can be sent right now, not a promise.
+    """
+    if not isinstance(model, CloudModel):
+        return False, "there is no cloud model to ask about"
+    if not has_key:
+        return False, f"{model.provider} has no key on this machine, so nothing can be sent"
+    if not online:
+        return False, "this machine is not connected, so nothing can be sent right now"
+    return True, ""
