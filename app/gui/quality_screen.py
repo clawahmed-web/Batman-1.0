@@ -13,7 +13,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from PyQt6.QtWidgets import (
-    QComboBox, QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout,
+    QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
+    QVBoxLayout,
 )
 
 from core import quality_eval
@@ -46,6 +47,26 @@ class QualityScreen(QDialog):
         self._detail.setReadOnly(True)
         self._detail.setFixedHeight(180)
         layout.addWidget(self._detail)
+
+        add = QHBoxLayout()
+        self._new_name = QLineEdit()
+        self._new_name.setPlaceholderText("case name")
+        self._new_name.setAccessibleName("New case name")
+        self._new_points = QLineEdit()
+        self._new_points.setPlaceholderText("points the answer must make, separated by |")
+        self._new_points.setAccessibleName("Points the answer must make")
+        self._new_forbidden = QLineEdit()
+        self._new_forbidden.setPlaceholderText("words it must not say, separated by | (optional)")
+        self._new_forbidden.setAccessibleName("Words the answer must not say")
+        self._add = QPushButton("ADD A CASE")
+        self._add.setAccessibleName("Add a case to the cases file")
+        self._add.setAccessibleDescription(
+            "Write this case into the cases file the screen reads. A name that already exists is "
+            "refused; nothing is overwritten.")
+        self._add.clicked.connect(self.add_case_from_fields)
+        for widget in (self._new_name, self._new_points, self._new_forbidden, self._add):
+            add.addWidget(widget)
+        layout.addLayout(add)
 
         row = QHBoxLayout()
         self._check = QPushButton(t("quality.check"))
@@ -80,6 +101,44 @@ class QualityScreen(QDialog):
             self._picker.addItem(case.name)
         self._headline.setText(t("quality.found", count=str(len(self._cases))))
         return len(self._cases)
+
+    def add_case_from_fields(self) -> dict:
+        """Take what is typed above and write it into the cases file, or say why not."""
+        return self.add_case(self._new_name.text(), self._new_points.text(),
+                             self._new_forbidden.text())
+
+    def add_case(self, name: str, points: str, forbidden: str = "") -> dict:
+        """Add one case to the file, with the same validation a hand-written file gets.
+
+        The file is the source of truth: this reads it, refuses a name that is already there, and
+        writes the whole list back atomically. A case that fails validation writes nothing.
+        """
+        if self._path is None:
+            self._detail.setPlainText(t("quality.no_path"))
+            return {"ok": False, "error": "no cases file to write to"}
+        split = [part.strip() for part in str(points or "").split("|")]
+        try:
+            case = quality_eval.Case(
+                name=str(name or "").strip(),
+                points=tuple(part for part in split if part),
+                forbidden=tuple(part.strip() for part in str(forbidden or "").split("|")
+                                if part.strip()))
+            quality_eval.add_case(self._path, case)
+        except quality_eval.QualityError as exc:
+            self._detail.setPlainText(f"Not saved: {exc}")
+            return {"ok": False, "error": str(exc)}
+        except OSError as exc:
+            self._detail.setPlainText(f"Not saved: {exc}")
+            return {"ok": False, "error": str(exc)}
+        self.load()
+        index = self._picker.findText(case.name)
+        if index >= 0:
+            self._picker.setCurrentIndex(index)
+        self._new_name.clear()
+        self._new_points.clear()
+        self._new_forbidden.clear()
+        self._detail.setPlainText(f"Saved {case.name!r} to {self._path}.")
+        return {"ok": True, "name": case.name, "path": str(self._path)}
 
     # -- the check ---------------------------------------------------------
     def check(self):

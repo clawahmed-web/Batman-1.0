@@ -167,6 +167,38 @@ def cases_from_data(data) -> list:
     return cases
 
 
+def save_cases(path, cases) -> list:
+    """Write the cases file atomically, from cases that are already valid."""
+    import json
+    from pathlib import Path as _Path
+
+    target = _Path(path)
+    body = []
+    for case in cases:
+        row = {"name": case.name, "points": list(case.points),
+               "threshold": float(case.threshold)}
+        if case.forbidden:
+            row["forbidden"] = list(case.forbidden)
+        body.append(row)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_suffix(target.suffix + ".tmp")
+    temporary.write_text(json.dumps(body, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(target)
+    return list(cases)
+
+
+def add_case(path, case) -> list:
+    """Add one case to the file, refusing a name that is already there.
+
+    Nothing is replaced and nothing is deleted: a second case with a name that exists is refused,
+    because a silent overwrite would throw away the points somebody wrote.
+    """
+    existing = load_cases(path)
+    if any(other.name == case.name for other in existing):
+        raise QualityError(f"a case called {case.name!r} is already in the file")
+    return save_cases(path, existing + [case])
+
+
 def load_cases(path) -> list:
     """Read the cases file. A missing file is no cases, not an error."""
     import json
