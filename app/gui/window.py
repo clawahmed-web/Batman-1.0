@@ -2698,6 +2698,9 @@ class MainWindow(QMainWindow):
         _btn("⚖  CHECK MY INSTRUCTIONS", self._open_conflicts,
              accessible_name="Check my instructions",
              description="Find instructions that tell the assistant opposite things and show them.")
+        _btn("📡  OFFLINE", self._open_offline,
+             accessible_name="What works offline",
+             description="Which features work without a connection, which work with less, and which need the internet.")
         _btn("🖥  THIS MACHINE", self._open_machine,
              accessible_name="What this machine can carry",
              description="The machine's memory and cores, the class it falls in, and every feature that would be switched off with its reason.")
@@ -3720,6 +3723,13 @@ class MainWindow(QMainWindow):
             self._log.append_log(f"ERR: could not read the model settings — {exc}")
         screen = CostScreen(base_url=base_url, model=model, parent=self)
         self._cost_screen = screen
+        screen.show()
+
+    def _open_offline(self) -> None:
+        """Say what works without a connection, from a real attempt rather than a guess."""
+        from gui.offline_screen import OfflineScreen
+        screen = OfflineScreen(parent=self)
+        self._offline_screen = screen
         screen.show()
 
     def _open_machine(self) -> None:

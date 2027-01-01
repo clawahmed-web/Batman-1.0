@@ -251,6 +251,8 @@ EXTRA = (
     'app/gui/plugin_admin_screen.py',
     'app/gui/machine_screen.py',
     'app/core/machine_spec.py',
+    'app/core/connectivity.py',
+    'app/gui/offline_screen.py',
     'app/core/status_sources.py',
     'app/gui/compress_screen.py',
     'app/gui/quality_screen.py',
