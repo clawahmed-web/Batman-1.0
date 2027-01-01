@@ -256,6 +256,8 @@ EXTRA = (
     'app/core/connectivity.py',
     # The devices the app actually knows about, for the status board's devices section.
     'app/core/device_registry.py',
+    # Taking an avatar model out, with its checksum and a record of what it is.
+    'app/core/avatar_export.py',
     'app/core/notifier.py',
     'app/core/desktop_notify.py',
     'app/core/assistant_settings.py',

@@ -32,6 +32,7 @@ except ImportError:  # optional fallback for source environments without WebEngi
 from core.avatar_creator_installer import AvatarCreatorInstaller
 from core.avatar_creator_server import AvatarCreatorServer
 from core.assistant_profiles import initialize_profiles
+from core.avatar_export import ExportError, export_model
 from core.avatar_model_store import AvatarModelStore
 from core.avatar_model_restore import (
     archive_avatar_model, import_vrm_model,
@@ -536,11 +537,12 @@ class AvatarCreatorDialog(QDialog):
         self.install_button = QPushButton("INSTALL CREATOR · 136 MB")
         self.open_button = QPushButton("OPEN CREATOR")
         self.import_button = QPushButton("IMPORT VRM")
+        self.export_button = QPushButton("EXPORT VRM")
         self.delete_button = QPushButton("REMOVE VRM")
         self.restore_button = QPushButton("RESTORE BACKUP")
         self.preview_button = QPushButton("PREVIEW VRM")
         self.use_button = QPushButton("USE AS MAIN AVATAR")
-        for button in (self.install_button, self.open_button, self.import_button):
+        for button in (self.install_button, self.open_button, self.import_button, self.export_button):
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.setFont(px_font(9, spacing=1.0))
             button.setMinimumHeight(32)
@@ -598,6 +600,7 @@ class AvatarCreatorDialog(QDialog):
         self.install_button.clicked.connect(self._install_pack)
         self.open_button.clicked.connect(self._open_creator)
         self.import_button.clicked.connect(self._import_vrm)
+        self.export_button.clicked.connect(self._export_vrm)
         self.delete_button.clicked.connect(self._delete_vrm)
         self.restore_button.clicked.connect(self._restore_vrm_backup)
         self.preview_button.clicked.connect(self._preview_model)
@@ -653,6 +656,8 @@ class AvatarCreatorDialog(QDialog):
              "Open the locally installed avatar creator in the browser."),
             (self.import_button, "Import VRM avatar",
              "Choose a VRM file and import it into the selected assistant profile."),
+            (self.export_button, "Export VRM avatar",
+             "Save the selected assistant's avatar model to a folder you choose, with its checksum."),
             (self.delete_button, "Remove VRM avatar",
              "Remove the saved VRM model from the selected assistant profile."),
             (self.preview_button, "Preview VRM avatar",
@@ -1090,6 +1095,32 @@ class AvatarCreatorDialog(QDialog):
                 self._set_accessible_status(self.status, "Avatar creator opened locally. Export a .vrm file, then import it here.")
         except Exception as exc:
             QMessageBox.warning(self, "Avatar Creator", str(exc))
+
+    def _export_vrm(self):
+        profile_id = self._profile_id()
+        suggested = str(Path.home() / f"{profile_id}.vrm")
+        file_name, _ = QFileDialog.getSaveFileName(
+            self, "Export VRM for " + profile_id.upper(), suggested, "VRM avatar (*.vrm)"
+        )
+        if not file_name:
+            return None
+        result = self.export_vrm(file_name)
+        return result
+
+    def export_vrm(self, file_name):
+        """Export the saved model to a path, saying what was written or why nothing was."""
+        profile_id = self._profile_id()
+        overwrite = Path(file_name).exists()
+        try:
+            result = export_model(self.models, profile_id, file_name, overwrite=overwrite)
+        except ExportError as exc:
+            self._set_accessible_status(self.status, f"NOT EXPORTED: {exc}")
+            return {"ok": False, "error": str(exc)}
+        self._set_accessible_status(
+            self.status,
+            f"Exported {profile_id.upper()} to {result['path']} · {result['bytes']} bytes · "
+            f"sha256 {result['sha256'][:12]}... · record {Path(result['sidecar']).name}")
+        return {"ok": True, **result}
 
     def _import_vrm(self):
         profile_id = self._profile_id()
