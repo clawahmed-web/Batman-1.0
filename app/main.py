@@ -730,7 +730,10 @@ class JarvisLive:
             # what the user has to know about. Every plugin loading correctly is
             # the expected case and does not belong in their conversation.
             logger=lambda msg: print(f"[Plugins] {msg}"),
-            notify=lambda msg: self.ui.write_log(f"SYS: {msg}"),
+            # Notices go through the window's notifier, so quiet hours actually hold them.
+            notify=lambda msg: (self.ui.notify_system(f"SYS: {msg}")
+                                if hasattr(self.ui, "notify_system")
+                                else self.ui.write_log(f"SYS: {msg}")),
         )
         self.ui.get_plugins = self._plugin_registry.list_for_ui
         self.ui.get_plugin_settings = self._plugin_registry.settings_schemas  # ⚙ settings tab

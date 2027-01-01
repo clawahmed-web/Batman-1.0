@@ -454,6 +454,12 @@ class MainWindow(QMainWindow):
 
         self._log._ai_name_lc = self._assistant_name.lower()
 
+        # One delivery point for notices: the policy decides whether a notice may be shown now,
+        # and anything held is released on this same clock. Before this, quiet hours were a rule
+        # with nothing applying it (Ahmed, 31 Dec: a module with no path is not done).
+        from core.notifier import Notifier
+        self._notifier = Notifier({"in_app": self._log.append_log})
+
         self._clock_tmr = QTimer(self)
         self._clock_tmr.timeout.connect(self._tick_clock)
         self._clock_tmr.start(1000)
@@ -2258,6 +2264,15 @@ class MainWindow(QMainWindow):
     def _tick_clock(self):
         self._clock_lbl.setText(time.strftime("%H:%M:%S"))
         self._date_lbl.setText(time.strftime("%a %d %b %Y"))
+        # Anything held for quiet hours goes out here, once its time has come.
+        try:
+            self._notifier.release()
+        except Exception:                       # noqa: BLE001 — a clock tick must not raise
+            pass
+
+    def notify_system(self, text: str, priority: str = "normal") -> dict:
+        """One notice, through the policy: shown now, or held until quiet hours end."""
+        return self._notifier.notify(str(text), priority=priority)
 
     @staticmethod
     def _subtitle(display: str) -> str:

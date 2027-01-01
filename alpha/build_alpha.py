@@ -252,6 +252,7 @@ EXTRA = (
     'app/gui/machine_screen.py',
     'app/core/machine_spec.py',
     'app/core/connectivity.py',
+    'app/core/notifier.py',
     'app/gui/offline_screen.py',
     'app/core/status_sources.py',
     'app/gui/compress_screen.py',
