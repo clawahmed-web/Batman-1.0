@@ -251,6 +251,8 @@ EXTRA = (
     'app/gui/workflow_screen.py',
     'app/gui/status_screen.py',
     'app/gui/plugin_admin_screen.py',
+    # What a plugin may ask for, and a checker for a plugin folder that changes nothing.
+    'app/gui/developer_console.py',
     'app/gui/machine_screen.py',
     'app/core/machine_spec.py',
     'app/core/connectivity.py',

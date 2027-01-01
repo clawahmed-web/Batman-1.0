@@ -2735,6 +2735,9 @@ class MainWindow(QMainWindow):
         _btn("⏻  WAKE THE COMPUTER", self._open_wake,
              accessible_name="Wake the computer",
              description="Send the saved wake packet, and see what it answered — a send is not proof the computer woke.")
+        _btn("🛠  DEVELOPER CONSOLE", self._open_developer_console,
+             accessible_name="Developer console",
+             description="Every capability a plugin may ask for and which tools declare it, plus a checker for a plugin folder that changes nothing.")
         _btn("📊  STATUS", self._open_status,
              accessible_name="Open the status board",
              description="What the app, the assistants, the models and the machine are doing, with the reason for any section that has no source.")
@@ -3768,6 +3771,13 @@ class MainWindow(QMainWindow):
         from gui.machine_screen import MachineScreen
         screen = MachineScreen(parent=self)
         self._machine_screen = screen
+        screen.show()
+
+    def _open_developer_console(self) -> None:
+        """Show the capability vocabulary and check a plugin folder without changing it."""
+        from gui.developer_console import DeveloperConsole
+        screen = DeveloperConsole(parent=self)
+        self._developer_console = screen
         screen.show()
 
     def _open_wake(self) -> None:
