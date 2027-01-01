@@ -149,6 +149,43 @@ def british_voice(rows: list[dict] | None = None) -> str:
     return str(british[0]["id"])
 
 
+# The region each language is normally heard in, so the same language sounds the same on the
+# same catalogue instead of depending on which voice Microsoft listed first.
+_PREFERRED_LOCALES = {
+    "ar": "ar-eg", "de": "de-de", "el": "el-gr", "en": "en-gb", "es": "es-es",
+    "fi": "fi-fi", "fr": "fr-fr", "he": "he-il", "hi": "hi-in", "id": "id-id",
+    "it": "it-it", "ja": "ja-jp", "ko": "ko-kr", "nl": "nl-nl", "no": "nb-no",
+    "pl": "pl-pl", "pt": "pt-br", "ru": "ru-ru", "sv": "sv-se", "th": "th-th",
+    "tr": "tr-tr", "vi": "vi-vn", "zh": "zh-cn",
+}
+
+
+def voice_for_language(language: str, rows: list[dict] | None = None) -> str:
+    """A published voice that speaks this language, or "" when the catalogue has none.
+
+    Edge voices are one language each, so a language is honoured by picking the voice rather
+    than by telling the voice anything. The order is fixed - the language's usual region first,
+    then any region, then the name - so the same language always sounds the same.
+    """
+    code = str(language or "").strip().lower().replace("_", "-").split("-")[0]
+    if not (2 <= len(code) <= 3 and code.isalpha()):
+        return ""
+    available_rows = catalog() if rows is None else list(rows)
+    matching = [row for row in available_rows
+                if str(row.get("locale") or "").casefold().split("-")[0] == code]
+    if not matching:
+        return ""
+    preferred = _PREFERRED_LOCALES.get(code, "")
+    matching.sort(key=lambda row: (
+        0 if preferred and str(row.get("locale") or "").casefold() == preferred else 1,
+        0 if str(row.get("gender") or "").casefold() == "female" else 1,
+        str(row.get("locale") or "").casefold(),
+        str(row.get("name") or "").casefold(),
+        str(row.get("id") or "").casefold(),
+    ))
+    return str(matching[0]["id"])
+
+
 class EdgeTTS:
     def __init__(self, cfg: dict):
         self.voice = str(cfg.get("voice") or DEFAULT_VOICE).strip()
@@ -173,12 +210,20 @@ class EdgeTTS:
 
     async def speak(self, text: str, voice: str = "",
                     language: str = "") -> AsyncIterator[bytes]:
-        selected = str(voice or self.voice or DEFAULT_VOICE).strip()
+        explicit = str(voice or "").strip()
+        selected = explicit or str(self.voice or DEFAULT_VOICE).strip()
         # Voice IDs are provider-managed. Resolve the live catalogue before
         # every turn (cached after first fetch) so a previously saved ID that
         # Microsoft has retired cannot break speech at runtime.
         rows = await asyncio.to_thread(catalog)
         published_ids = {str(row.get("id") or "") for row in rows}
+        if not explicit:
+            # A voice chosen for the assistant's own language beats the process default; a
+            # language the catalogue cannot speak leaves the default in place rather than
+            # falling silent.
+            spoken = voice_for_language(language, rows)
+            if spoken:
+                selected = spoken
         if selected not in published_ids:
             selected = british_voice(rows)
         self.last_voice = selected

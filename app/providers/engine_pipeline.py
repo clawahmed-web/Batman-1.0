@@ -605,8 +605,17 @@ class PipelineEngine:
         # one per language. A voice that does not take the argument never sees
         # it — this is the only place that knows both halves.
         kwargs = {}
-        language = getattr(self._stt, "detected_language", "")
-        if language and _accepts_language(self._tts):
+        stored = ""
+        try:
+            from core.runtime_identity import runtime_profile
+            from core.profile_language_store import get_profile_language
+            stored = get_profile_language(runtime_profile().id)
+        except (ImportError, OSError, RuntimeError, ValueError):
+            # A language that cannot be read must never take down speech.
+            stored = ""
+        language = _language_for_speech(
+            self._tts, getattr(self._stt, "detected_language", ""), stored)
+        if language:
             kwargs["language"] = language
         # Edge TTS accepts a voice ID per utterance. Resolve it from the
         # process-selected assistant so one assistant's voice never leaks into
@@ -994,6 +1003,19 @@ def _accepts_argument(provider, name: str) -> bool:
         return name in inspect.signature(provider.speak).parameters
     except Exception:
         return False
+
+
+def _language_for_speech(tts, heard: str, stored: str) -> str:
+    """The language a voice is asked to speak: the assistant's own, or what was heard.
+
+    A stored language is a decision the person made about that assistant, so it wins over the
+    language the microphone happened to catch - ALFRED speaks Arabic whether or not the question
+    was in Arabic. With nothing stored, the old behaviour stands: the voice follows what it heard.
+    A voice that cannot be told a language is never handed one.
+    """
+    if not _accepts_language(tts):
+        return ""
+    return str(stored or "") or str(heard or "")
 
 
 def _accepts_language(tts) -> bool:
