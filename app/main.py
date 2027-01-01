@@ -918,10 +918,28 @@ class JarvisLive:
         try:
             from core.browser_tabs import open_results
             result = open_results(query, text)
-            if result.get("mode") != "controlled":
-                print(f"[JARVIS] browser tabs: {result.get('mode')} - {result.get('why', '')}")
+            mode = result.get("mode")
+            opened = len(result.get("tabs") or ())
+            if mode == "controlled":
+                self._say_in_window(f"Opened {opened} tab(s) in the browser.")
+            elif mode == "system":
+                self._say_in_window(
+                    "Opened the first page in the system browser - it cannot be switched or "
+                    "closed from here.")
+            else:
+                self._say_in_window(
+                    f"Nothing could be opened: {result.get('why', 'no browser answered')}")
+            if mode != "controlled":
+                print(f"[JARVIS] browser tabs: {mode} - {result.get('why', '')}")
         except Exception as exc:                      # noqa: BLE001 — never break a finished answer
             print(f"[JARVIS] browser tabs: {exc}")
+
+    def _say_in_window(self, line: str) -> None:
+        """One line in the window's own log, when there is a window to say it in."""
+        try:
+            self.ui.write_log(f"SYS: {line}")
+        except Exception:                             # noqa: BLE001 — a log line is never worth a crash
+            print(f"[JARVIS] {line}")
 
     def _tool_catalog(self) -> list[dict]:
         """Every tool a plugin could route work to: name, description, schema.
