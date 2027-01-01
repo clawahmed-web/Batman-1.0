@@ -13,10 +13,10 @@ Nothing is deleted: remove moves the folder into `old/` and the screen says wher
 """
 from __future__ import annotations
 
-from PyQt6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QLabel, QPlainTextEdit,
-                             QPushButton, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QInputDialog, QLabel,
+                             QPlainTextEdit, QPushButton, QVBoxLayout, QWidget)
 
-from core import plugin_manager
+from core import plugin_manager, plugin_sdk
 from core.i18n import t
 
 
@@ -46,6 +46,14 @@ class PluginAdminScreen(QDialog):
         self._log.setMaximumHeight(110)
         self._log.setAccessibleName("Plugin actions result")
         self._layout.addWidget(self._log)
+
+        new_btn = QPushButton("NEW PLUGIN TEMPLATE...")
+        new_btn.setAccessibleName("Create a plugin template")
+        new_btn.setAccessibleDescription(
+            "Write a plugin folder that already passes validation - a manifest, an entry file and "
+            "a README - then install it switched off. Nothing existing is ever written over.")
+        new_btn.clicked.connect(self._new_template_from_dialog)
+        self._layout.addWidget(new_btn)
 
         install_btn = QPushButton(t("plugin_admin.install"))
         install_btn.setAccessibleName("Install a plugin from a folder")
@@ -127,6 +135,47 @@ class PluginAdminScreen(QDialog):
             if action != "remove":
                 self._log.setPlainText(f"{t('plugin_admin.done')} — {t('plugin_admin.restart')}")
         self.refresh()
+
+    def _new_template_from_dialog(self) -> dict:
+        """Ask where and what to call it, then write a template that already validates."""
+        parent = QFileDialog.getExistingDirectory(self, "Where should the plugin folder go?")
+        if not parent:
+            return {"ok": False, "cancelled": True}
+        name, accepted = QInputDialog.getText(self, "Plugin name",
+                                              "A snake_case name, unique among your plugins:")
+        if not accepted or not str(name).strip():
+            return {"ok": False, "cancelled": True}
+        return self.new_template(parent, str(name).strip())
+
+    def new_template(self, parent_folder, name: str, description: str = "") -> dict:
+        """Write the template, install it switched off, and say where it landed.
+
+        The template comes from core.plugin_sdk, which validates what it writes, so a plugin made
+        here is a plugin the app can load. It is installed switched off: nothing starts running
+        because a file was created.
+        """
+        from pathlib import Path
+
+        folder = Path(parent_folder) / name
+        try:
+            manifest = plugin_sdk.scaffold(
+                folder, name=name,
+                description=description or f"A plugin called {name}, made from the template.")
+            entry = plugin_manager.install(self.state_dir, folder)
+        except (plugin_sdk.PluginError, plugin_manager.PluginManagerError) as exc:
+            self._log.setPlainText(f"{t('plugin_admin.refused')}: {exc}")
+            self.refresh()
+            return {"ok": False, "error": str(exc)}
+        except OSError as exc:
+            self._log.setPlainText(f"{t('plugin_admin.refused')}: {exc}")
+            self.refresh()
+            return {"ok": False, "error": str(exc)}
+        self._log.setPlainText(
+            f"{t('plugin_admin.installed')}: {entry['name']} {entry['version']} — "
+            f"{t('plugin_admin.restart')}. The template is in {folder}.")
+        self.refresh()
+        return {"ok": True, "folder": str(folder), "name": entry["name"],
+                "version": entry["version"], "manifest": manifest}
 
     def _install(self) -> None:
         folder = QFileDialog.getExistingDirectory(self, t("plugin_admin.install_title"))

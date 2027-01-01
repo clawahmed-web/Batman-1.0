@@ -125,9 +125,30 @@ capability without `"approval": true` stops it from loading.
 """
 
 
+def check_name(name: str) -> str:
+    """The name has to be one this app can load, and that is decided before anything is written."""
+    name = str(name or "")
+    if not NAME_PATTERN.match(name):
+        raise PluginError("the plugin name has to be lower case letters, digits, - or _ "
+                          f"(got {name!r})")
+    return name
+
+
 def scaffold(folder, *, name: str, description: str, capabilities_wanted=("read_files",)) -> dict:
-    """Write a plugin template that already validates. Refuses to write over a folder."""
+    """Write a plugin template that already validates. Refuses to write over a folder.
+
+    Everything is checked before the folder is made. A refused name or a capability that does not
+    exist must not leave an empty folder behind: a folder that appeared for a request that was
+    refused is a change nobody asked for.
+    """
     folder = Path(folder)
+    check_name(name)
+    if not str(description or "").strip():
+        raise PluginError("the plugin needs a description")
+    unknown = sorted(set(capabilities_wanted) - capabilities.CAPABILITIES)
+    if unknown:
+        raise PluginError("the plugin asks for capabilities that do not exist: "
+                          + ", ".join(unknown))
     if folder.exists() and any(folder.iterdir()):
         raise PluginError(f"{folder} already has something in it; refusing to write over it")
     manifest = dict(TEMPLATE_MANIFEST)

@@ -1,0 +1,54 @@
+name: BATMAN - a plugin template made in the app is a plugin the app can load
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/core/plugin_sdk.py"
+      - "app/gui/plugin_admin_screen.py"
+      - "tests/test_p209_029_plugin_template.py"
+      - ".github/workflows/plugin-template-02.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/core/plugin_sdk.py"
+      - "app/gui/plugin_admin_screen.py"
+      - "tests/test_p209_029_plugin_template.py"
+      - ".github/workflows/plugin-template-02.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plugin-template:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - name: Install dependencies
+        run: python -m pip install "PyQt6>=6.6,<7" "psutil>=5.9,<8"
+      - name: The template validates, and a refusal writes nothing
+        working-directory: app
+        env:
+          PYTHONPATH: ..
+        shell: bash
+        run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s ../tests -p "test_p209_029_plugin_template.py" -v
+            python -m unittest discover -s ../tests -p "test_plugin_01_sdk.py" -v
+          done
