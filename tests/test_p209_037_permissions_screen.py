@@ -65,7 +65,10 @@ class GrantsOnTheScreen(unittest.TestCase):
         self.assertIn("alfred", line)
         self.assertIn("folder", line)
         self.assertIn("list", line)
-        self.assertIn(str(folder), line)
+        # The manager stores the resolved path, and on Windows a temp folder can be handed in
+        # through its short name (RUNNER~1) while it resolves to the long one.
+        self.assertIn(str(folder.resolve()), line)
+        self.assertIn(folder.name, line)
 
     def test_revoking_removes_it_from_the_store_not_only_from_the_list(self):
         folder = self.base / "notes"
