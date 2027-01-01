@@ -46,6 +46,14 @@ class TheVoiceForALanguageTests(unittest.TestCase):
         self.assertEqual(tts_edge.voice_for_language("!!", ROWS), "")
         self.assertEqual(tts_edge.voice_for_language("", ROWS), "")
 
+    def test_the_region_a_language_is_spoken_in_is_known_by_name(self):
+        self.assertEqual(tts_edge.preferred_locale("ar"), "ar-eg")
+        self.assertEqual(tts_edge.region_name("ar-eg"), "Egypt")
+        self.assertEqual(tts_edge.region_name("en-GB"), "the United Kingdom")
+
+    def test_an_unknown_region_keeps_its_tag_rather_than_inventing_a_place(self):
+        self.assertEqual(tts_edge.region_name("xx-yy"), "XX-YY")
+
     def test_the_same_language_always_gets_the_same_voice(self):
         self.assertEqual(tts_edge.voice_for_language("ar", ROWS),
                          tts_edge.voice_for_language("ar", list(reversed(ROWS))))

@@ -1263,6 +1263,13 @@ class CustomizeOverlay(QWidget):
                 self._language_combo.addItem(_lang_name(_saved), _saved)
                 self._language_combo.setCurrentIndex(self._language_combo.count() - 1)
         lay.addWidget(self._language_combo)
+        self._language_note = _lbl("", 7, color=C.TEXT_DIM,
+                                   align=Qt.AlignmentFlag.AlignLeft)
+        self._language_note.setObjectName("profileLanguageNote")
+        self._language_note.setWordWrap(True)
+        lay.addWidget(self._language_note)
+        self._language_combo.currentIndexChanged.connect(self._refresh_language_note)
+        self._refresh_language_note()
         self.edge_voices_ready.connect(self._populate_edge_voices)
         self.edge_preview_done.connect(self._edge_preview_finished)
         try:
@@ -1389,6 +1396,44 @@ class CustomizeOverlay(QWidget):
             self.selected_persona_id = persona.id
             self.selected_persona_name = persona.name
             self._refresh_persona_source_label()
+
+    def _refresh_language_note(self):
+        """Say which voice will speak this language, and which voice cannot follow it.
+
+        The system voice has one language of its own and cannot be told another, so a person who
+        picks Arabic and hears English would otherwise be sure the screen is broken.
+        """
+        code = self._language_combo.currentData() or ""
+        from core.speech_languages import name as _language_name
+        try:
+            from providers import tts_edge
+            from providers.tts_edge import preferred_locale
+        except Exception:                                   # noqa: BLE001 — the note is enough
+            tts_edge, preferred_locale = None, None
+        if not code:
+            self._language_note.setText(
+                "Follows the interface's language. The Edge voice speaks it in that language; the "
+                "system voice always speaks in its own and cannot follow this choice.")
+            return
+        label = _language_name(code) or code
+        region = preferred_locale(code) if preferred_locale else ""
+        spoken_voice = ""
+        if tts_edge is not None:
+            try:
+                rows = tts_edge.voice_details()
+                spoken_voice = tts_edge.voice_for_language(code, rows) if rows else ""
+            except Exception:                               # noqa: BLE001 — the note still helps
+                spoken_voice = ""
+        place = tts_edge.region_name(region) if (region and tts_edge is not None) else ""
+        where = f" · {place} ({region.upper()})" if place else ""
+        if spoken_voice:
+            self._language_note.setText(
+                f"{label}{where} · spoken by {spoken_voice}. "
+                "The system voice always speaks in its own language and cannot follow this.")
+        else:
+            self._language_note.setText(
+                f"{label}{where or ' · its own region'}. "
+                "The system voice always speaks in its own language and cannot follow this.")
 
     # ── voice selection ──────────────────────────────────────────────────────
     def _on_voice_pick(self, name: str):

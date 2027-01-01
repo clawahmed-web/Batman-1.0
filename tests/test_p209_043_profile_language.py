@@ -145,6 +145,26 @@ class TheOverlayTests(IsolatedConfig):
             screen.close()
 
     @NEEDS_QT
+    def test_the_note_says_the_system_voice_cannot_follow_the_choice(self):
+        screen = self.overlay()
+        try:
+            self.assertIn("system voice", screen._language_note.text().lower())
+        finally:
+            screen.close()
+
+    @NEEDS_QT
+    def test_the_note_names_the_region_a_language_is_spoken_in(self):
+        screen = self.overlay()
+        try:
+            screen._language_combo.setCurrentIndex(screen._language_combo.findData("ar"))
+            note = screen._language_note.text()
+            self.assertIn("Arabic", note)
+            self.assertIn("Egypt", note, "the default region must be said, not left to be discovered")
+            self.assertIn("AR-EG", note)
+        finally:
+            screen.close()
+
+    @NEEDS_QT
     def test_a_missing_voice_catalogue_reads_as_a_quiet_line_not_a_failure(self):
         """A cut connection must not make the window look broken: the default voice still speaks."""
         screen = self.overlay()

@@ -160,6 +160,29 @@ _PREFERRED_LOCALES = {
 }
 
 
+# What each of those regions is called, for a screen that has to say which voice will speak.
+_REGION_NAMES = {
+    "ar-eg": "Egypt", "de-de": "Germany", "el-gr": "Greece", "en-gb": "the United Kingdom",
+    "es-es": "Spain", "fi-fi": "Finland", "fr-fr": "France", "he-il": "Israel",
+    "hi-in": "India", "id-id": "Indonesia", "it-it": "Italy", "ja-jp": "Japan",
+    "ko-kr": "South Korea", "nl-nl": "the Netherlands", "nb-no": "Norway",
+    "pl-pl": "Poland", "pt-br": "Brazil", "ru-ru": "Russia", "sv-se": "Sweden",
+    "th-th": "Thailand", "tr-tr": "Turkey", "vi-vn": "Vietnam", "zh-cn": "China",
+}
+
+
+def region_name(locale: str) -> str:
+    """A region tag as a place a person recognises ("ar-eg" -> "Egypt"), or the tag itself."""
+    tag = str(locale or "").strip().lower().replace("_", "-")
+    return _REGION_NAMES.get(tag, tag.upper() if tag else "")
+
+
+def preferred_locale(language: str) -> str:
+    """The region this language is normally heard in, as a catalogue tag ("ar-eg"), or ""."""
+    code = str(language or "").strip().lower().replace("_", "-").split("-")[0]
+    return _PREFERRED_LOCALES.get(code, "")
+
+
 def voice_for_language(language: str, rows: list[dict] | None = None) -> str:
     """A published voice that speaks this language, or "" when the catalogue has none.
 
