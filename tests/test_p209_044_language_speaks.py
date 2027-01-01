@@ -54,6 +54,20 @@ class TheVoiceForALanguageTests(unittest.TestCase):
     def test_an_unknown_region_keeps_its_tag_rather_than_inventing_a_place(self):
         self.assertEqual(tts_edge.region_name("xx-yy"), "XX-YY")
 
+    def test_a_dialect_is_its_own_voice(self):
+        self.assertEqual(tts_edge.voice_for_language("ar-EG", ROWS), "ar-EG-SalmaNeural")
+        self.assertEqual(tts_edge.voice_for_language("ar-SA", ROWS), "ar-SA-HamedNeural")
+
+    def test_a_dialect_the_catalogue_lacks_falls_back_to_the_language(self):
+        self.assertEqual(tts_edge.voice_for_language("ar-MA", ROWS), "ar-EG-SalmaNeural")
+
+    def test_the_regions_a_language_is_published_in_are_listed_usual_first(self):
+        self.assertEqual(tts_edge.regions_for("ar", ROWS),
+                         [("ar-eg", "Egypt"), ("ar-sa", "Saudi Arabia")])
+
+    def test_a_language_with_no_published_region_lists_nothing(self):
+        self.assertEqual(tts_edge.regions_for("fr", ROWS), [])
+
     def test_the_same_language_always_gets_the_same_voice(self):
         self.assertEqual(tts_edge.voice_for_language("ar", ROWS),
                          tts_edge.voice_for_language("ar", list(reversed(ROWS))))

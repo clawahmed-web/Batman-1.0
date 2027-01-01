@@ -35,6 +35,13 @@ def qt_app():
     return _APP
 
 
+ARABIC_ROWS = [
+    {"id": "ar-EG-SalmaNeural", "locale": "ar-EG", "name": "Microsoft Salma", "gender": "Female"},
+    {"id": "ar-SA-HamedNeural", "locale": "ar-SA", "name": "Microsoft Hamed", "gender": "Male"},
+    {"id": "en-GB-HollieNeural", "locale": "en-GB", "name": "Microsoft Hollie", "gender": "Female"},
+]
+
+
 class IsolatedConfig(unittest.TestCase):
     """A config folder of its own, so no test reads or writes the real one."""
 
@@ -68,8 +75,17 @@ class TheStoreTests(IsolatedConfig):
         self.assertEqual(profile_language_store.get_profile_language("jarvis"), "",
                          "an assistant must not inherit another assistant's language")
 
-    def test_a_full_tag_is_stored_as_its_language(self):
+    def test_a_dialect_is_stored_with_its_region(self):
         profile_language_store.save_profile_language("alfred", "ar-EG")
+        self.assertEqual(profile_language_store.get_profile_language("alfred"), "ar-EG")
+        self.assertEqual(profile_language_store.language_of("ar-EG"), "ar")
+
+    def test_a_language_without_a_region_is_stored_alone(self):
+        profile_language_store.save_profile_language("alfred", "ar")
+        self.assertEqual(profile_language_store.get_profile_language("alfred"), "ar")
+
+    def test_a_region_that_is_not_a_region_is_dropped_not_refused(self):
+        profile_language_store.save_profile_language("alfred", "ar-")
         self.assertEqual(profile_language_store.get_profile_language("alfred"), "ar")
 
     def test_a_language_the_app_cannot_speak_is_refused_and_nothing_is_written(self):
@@ -141,6 +157,66 @@ class TheOverlayTests(IsolatedConfig):
         screen = self.overlay()
         try:
             self.assertEqual(screen._language_combo.currentData(), "ar")
+        finally:
+            screen.close()
+
+    def catalogue(self, rows):
+        """Make the window believe the live voice catalogue is this."""
+        from unittest.mock import patch
+
+        patcher = patch("providers.tts_edge.voice_details", return_value=rows)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    @NEEDS_QT
+    def test_the_dialects_a_language_is_published_in_are_offered(self):
+        self.catalogue(ARABIC_ROWS)
+        screen = self.overlay()
+        try:
+            screen._language_combo.setCurrentIndex(screen._language_combo.findData("ar"))
+            shown = [(screen._dialect_combo.itemText(i), screen._dialect_combo.itemData(i))
+                     for i in range(screen._dialect_combo.count())]
+            self.assertIn(("Egypt (AR-EG)", "AR-EG"), shown)
+            self.assertIn(("Saudi Arabia (AR-SA)", "AR-SA"), shown)
+        finally:
+            screen.close()
+
+    @NEEDS_QT
+    def test_two_dialects_are_two_different_voices(self):
+        self.catalogue(ARABIC_ROWS)
+        screen = self.overlay()
+        try:
+            screen._language_combo.setCurrentIndex(screen._language_combo.findData("ar"))
+            egypt = screen._language_note.text()
+            screen._dialect_combo.setCurrentIndex(screen._dialect_combo.findData("AR-SA"))
+            saudi = screen._language_note.text()
+            self.assertIn("ar-EG-SalmaNeural", egypt)
+            self.assertIn("ar-SA-HamedNeural", saudi)
+            self.assertNotEqual(egypt, saudi,
+                                "two dialects that sound the same make the choice a decoration")
+        finally:
+            screen.close()
+
+    @NEEDS_QT
+    def test_the_dialect_is_what_gets_stored(self):
+        self.catalogue(ARABIC_ROWS)
+        screen = self.overlay()
+        try:
+            screen._language_combo.setCurrentIndex(screen._language_combo.findData("ar"))
+            screen._dialect_combo.setCurrentIndex(screen._dialect_combo.findData("AR-SA"))
+            screen._save()
+            self.assertEqual(profile_language_store.get_profile_language("alfred"), "ar-SA")
+        finally:
+            screen.close()
+
+    @NEEDS_QT
+    def test_a_saved_dialect_is_the_one_shown(self):
+        self.catalogue(ARABIC_ROWS)
+        profile_language_store.save_profile_language("alfred", "ar-sa")
+        screen = self.overlay()
+        try:
+            self.assertEqual(screen._language_combo.currentData(), "ar")
+            self.assertEqual(screen._dialect_combo.currentData(), "AR-SA")
         finally:
             screen.close()
 

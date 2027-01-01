@@ -162,10 +162,18 @@ _PREFERRED_LOCALES = {
 
 # What each of those regions is called, for a screen that has to say which voice will speak.
 _REGION_NAMES = {
-    "ar-eg": "Egypt", "de-de": "Germany", "el-gr": "Greece", "en-gb": "the United Kingdom",
+    "ar-ae": "the UAE", "ar-bh": "Bahrain", "ar-dz": "Algeria", "ar-eg": "Egypt",
+    "ar-iq": "Iraq", "ar-jo": "Jordan", "ar-kw": "Kuwait", "ar-lb": "Lebanon",
+    "ar-ly": "Libya", "ar-ma": "Morocco", "ar-om": "Oman", "ar-qa": "Qatar",
+    "ar-sa": "Saudi Arabia", "ar-sy": "Syria", "ar-tn": "Tunisia", "ar-ye": "Yemen",
+    "de-at": "Austria", "de-ch": "Switzerland", "de-de": "Germany", "el-gr": "Greece", "en-gb": "the United Kingdom",
     "es-es": "Spain", "fi-fi": "Finland", "fr-fr": "France", "he-il": "Israel",
     "hi-in": "India", "id-id": "Indonesia", "it-it": "Italy", "ja-jp": "Japan",
-    "ko-kr": "South Korea", "nl-nl": "the Netherlands", "nb-no": "Norway",
+    "en-au": "Australia", "en-ca": "Canada", "en-ie": "Ireland", "en-in": "India",
+    "en-nz": "New Zealand", "en-us": "the United States", "en-za": "South Africa",
+    "es-mx": "Mexico", "es-ar": "Argentina", "es-co": "Colombia", "es-us": "the United States",
+    "fr-ca": "Canada", "fr-be": "Belgium", "fr-ch": "Switzerland", "it-it": "Italy",
+    "ko-kr": "South Korea", "nl-be": "Belgium", "nl-nl": "the Netherlands", "nb-no": "Norway",
     "pl-pl": "Poland", "pt-br": "Brazil", "ru-ru": "Russia", "sv-se": "Sweden",
     "th-th": "Thailand", "tr-tr": "Turkey", "vi-vn": "Vietnam", "zh-cn": "China",
 }
@@ -183,6 +191,26 @@ def preferred_locale(language: str) -> str:
     return _PREFERRED_LOCALES.get(code, "")
 
 
+def regions_for(language: str, rows: list[dict] | None = None) -> list[tuple[str, str]]:
+    """Every region the catalogue publishes this language in, as (tag, place), preferred first.
+
+    This is what makes a dialect a choice instead of a guess: Arabic is published as ar-EG,
+    ar-SA and more, and the person picks the one they speak.
+    """
+    code = str(language or "").strip().lower().replace("_", "-").split("-")[0]
+    if not (2 <= len(code) <= 3 and code.isalpha()):
+        return []
+    available_rows = catalog() if rows is None else list(rows)
+    tags = []
+    for row in available_rows:
+        tag = str(row.get("locale") or "").strip().lower().replace("_", "-")
+        if tag.split("-")[0] == code and tag not in tags:
+            tags.append(tag)
+    preferred = _PREFERRED_LOCALES.get(code, "")
+    tags.sort(key=lambda tag: (0 if tag == preferred else 1, tag))
+    return [(tag, region_name(tag)) for tag in tags]
+
+
 def voice_for_language(language: str, rows: list[dict] | None = None) -> str:
     """A published voice that speaks this language, or "" when the catalogue has none.
 
@@ -194,8 +222,17 @@ def voice_for_language(language: str, rows: list[dict] | None = None) -> str:
     if not (2 <= len(code) <= 3 and code.isalpha()):
         return ""
     available_rows = catalog() if rows is None else list(rows)
+    asked = str(language or "").strip().lower().replace("_", "-")
+    wanted = asked if len(asked.split("-")) >= 2 else ""
     matching = [row for row in available_rows
                 if str(row.get("locale") or "").casefold().split("-")[0] == code]
+    if wanted:
+        # A dialect the catalogue publishes is honoured exactly; one it does not falls back to
+        # the language rather than falling silent.
+        regional = [row for row in matching
+                    if str(row.get("locale") or "").casefold().replace("_", "-") == wanted]
+        if regional:
+            matching = regional
     if not matching:
         return ""
     preferred = _PREFERRED_LOCALES.get(code, "")

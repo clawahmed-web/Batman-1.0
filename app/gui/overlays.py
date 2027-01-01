@@ -1255,20 +1255,47 @@ class CustomizeOverlay(QWidget):
         except (ValueError, OSError, RuntimeError):
             _saved = ""
         self._language_saved = _saved
+        self._dialect_saved = ""
         if _saved:
-            _index = self._language_combo.findData(_saved)
+            from core.profile_language_store import language_of as _language_of
+            _spoken = _language_of(_saved)
+            if _saved != _spoken:
+                self._dialect_saved = _saved
+            _index = self._language_combo.findData(_spoken)
             if _index >= 0:
                 self._language_combo.setCurrentIndex(_index)
             else:                                            # a code this build cannot name
-                self._language_combo.addItem(_lang_name(_saved), _saved)
+                self._language_combo.addItem(_lang_name(_spoken), _spoken)
                 self._language_combo.setCurrentIndex(self._language_combo.count() - 1)
         lay.addWidget(self._language_combo)
-        self._language_note = _lbl("", 7, color=C.TEXT_DIM,
+
+        # ── The dialect: the same language, published in more than one region ──
+        # Arabic is published as ar-EG and ar-SA, and they are different voices. Choosing the
+        # region is what makes "Egyptian" a real choice rather than a label on the same sound.
+        self._dialect_label = _lbl("DIALECT / REGION", 8, color=C.TEXT_DIM)
+        lay.addWidget(self._dialect_label)
+        self._dialect_combo = QComboBox()
+        self._dialect_combo.setObjectName("profileDialect")
+        self._dialect_combo.setFixedHeight(28)
+        self._dialect_combo.setFont(hud_font(8))
+        self._dialect_combo.setStyleSheet(
+            f"QComboBox {{ background: {C.PANEL}; color: {C.TEXT}; border: 1px solid {C.BORDER_A};"
+            f" padding: 2px 6px; }}")
+        self._dialect_combo.setAccessibleName("The dialect this assistant speaks")
+        self._dialect_combo.setAccessibleDescription(
+            "Choose the region this language is spoken in. Different regions are different "
+            "voices, so Egyptian Arabic and Saudi Arabic do not sound the same.")
+        lay.addWidget(self._dialect_combo)
+
+        self._language_note = _lbl("", 7, color=C.TEXT_MED,
                                    align=Qt.AlignmentFlag.AlignLeft)
         self._language_note.setObjectName("profileLanguageNote")
         self._language_note.setWordWrap(True)
         lay.addWidget(self._language_note)
-        self._language_combo.currentIndexChanged.connect(self._refresh_language_note)
+        self._language_combo.currentIndexChanged.connect(
+            lambda _index: self._refresh_language_note(rebuild=True))
+        self._dialect_combo.currentIndexChanged.connect(
+            lambda _index: self._refresh_language_note(rebuild=False))
         self._refresh_language_note()
         self.edge_voices_ready.connect(self._populate_edge_voices)
         self.edge_preview_done.connect(self._edge_preview_finished)
@@ -1397,7 +1424,51 @@ class CustomizeOverlay(QWidget):
             self.selected_persona_name = persona.name
             self._refresh_persona_source_label()
 
-    def _refresh_language_note(self):
+    def _fill_dialects(self, code: str) -> None:
+        """Fill the region list for one language, keeping the saved region when there is one."""
+        self._dialect_combo.blockSignals(True)
+        try:
+            self._dialect_combo.clear()
+            regions = []
+            try:
+                from providers import tts_edge
+                rows = tts_edge.voice_details()
+                if rows and code:
+                    regions = tts_edge.regions_for(code, rows)
+            except Exception:                               # noqa: BLE001 — a note is enough
+                regions = []
+            for tag, place in regions:
+                # The stored form is the catalogue's own tag with its region in capitals
+                # ("ar-EG"), which is how every voice id spells it.
+                self._dialect_combo.addItem(f"{place} ({tag.upper()})", tag.upper())
+            if regions:
+                # The region this assistant already speaks comes back when the list is rebuilt;
+                # the preferred region is only the first-time default.
+                wanted = ((self._dialect_saved or "")
+                          or (self._dialect_combo.currentData() or "")).upper()
+                index = -1
+                if wanted:
+                    for position in range(self._dialect_combo.count()):
+                        if (self._dialect_combo.itemData(position) or "").upper() == wanted:
+                            index = position
+                            break
+                self._dialect_combo.setCurrentIndex(max(0, index))
+                self._dialect_saved = self._dialect_combo.currentData() or ""
+            has_regions = bool(regions)
+            self._dialect_combo.setEnabled(has_regions)
+            self._dialect_label.setEnabled(has_regions)
+        finally:
+            self._dialect_combo.blockSignals(False)
+
+    def chosen_language(self) -> str:
+        """What to store: the region when one is chosen, otherwise the language alone."""
+        code = self._language_combo.currentData() or ""
+        if not code:
+            return ""
+        tag = self._dialect_combo.currentData() or ""
+        return tag if tag else code
+
+    def _refresh_language_note(self, rebuild: bool = True):
         """Say which voice will speak this language, and which voice cannot follow it.
 
         The system voice has one language of its own and cannot be told another, so a person who
@@ -1407,24 +1478,30 @@ class CustomizeOverlay(QWidget):
         from core.speech_languages import name as _language_name
         try:
             from providers import tts_edge
-            from providers.tts_edge import preferred_locale
         except Exception:                                   # noqa: BLE001 — the note is enough
-            tts_edge, preferred_locale = None, None
+            tts_edge = None
+        if rebuild:
+            self._fill_dialects(code)
+        else:
+            self._dialect_saved = self._dialect_combo.currentData() or ""
         if not code:
             self._language_note.setText(
                 "Follows the interface's language. The Edge voice speaks it in that language; the "
                 "system voice always speaks in its own and cannot follow this choice.")
             return
         label = _language_name(code) or code
-        region = preferred_locale(code) if preferred_locale else ""
+        chosen = self.chosen_language()
+        region = ""
+        place = ""
         spoken_voice = ""
         if tts_edge is not None:
             try:
                 rows = tts_edge.voice_details()
-                spoken_voice = tts_edge.voice_for_language(code, rows) if rows else ""
+                region = (chosen or "").lower() if "-" in (chosen or "") else tts_edge.preferred_locale(code)
+                place = tts_edge.region_name(region) if region else ""
+                spoken_voice = tts_edge.voice_for_language(chosen or code, rows) if rows else ""
             except Exception:                               # noqa: BLE001 — the note still helps
                 spoken_voice = ""
-        place = tts_edge.region_name(region) if (region and tts_edge is not None) else ""
         where = f" · {place} ({region.upper()})" if place else ""
         if spoken_voice:
             self._language_note.setText(
@@ -1481,6 +1558,8 @@ class CustomizeOverlay(QWidget):
             f"{len(rows or ())} live voices · saved per assistant profile"
             if rows else "Live voices are unavailable right now · the default voice is used"
         )
+        # The catalogue is what names the dialects, so the language row is finished when it lands.
+        self._refresh_language_note()
 
     def _preview_edge_voice(self):
         """Synthesize and play a short real sample away from the Qt thread."""
@@ -1592,7 +1671,7 @@ class CustomizeOverlay(QWidget):
                 from core.profile_language_store import (
                     clear_profile_language, save_profile_language,
                 )
-                language = self._language_combo.currentData() or ""
+                language = self.chosen_language()
                 if language:
                     save_profile_language(self._profile_id, language)
                 else:
