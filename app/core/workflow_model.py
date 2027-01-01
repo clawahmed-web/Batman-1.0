@@ -180,3 +180,28 @@ def dry_run(workflow: dict, context: dict | None = None) -> dict:
     walk(workflow["steps"])
     return {"workflow": workflow["id"], "steps": plan, "skipped": skipped,
             "actions": [step.split("tool=")[1] for step in plan if "tool=" in step]}
+
+
+#: Said on every preview, because the app has no workflow executor and a preview that implied
+#: otherwise would be the exact fault this project keeps fixing.
+NOTHING_RUNS = "nothing here runs the steps - there is no workflow executor in the app yet"
+
+
+def describe(workflow: dict, context: dict | None = None) -> dict:
+    """A workflow said in the order it would run, and what it would touch.
+
+    The dry run already knows the order; this is the shape a screen can draw and a test can hold:
+    the name, the trigger, the steps in order, what was skipped because a condition said no, the
+    tools it would use, and the line that says none of it runs here.
+    """
+    workflow = validate(workflow)
+    plan = dry_run(workflow, context)
+    return {
+        "id": workflow["id"],
+        "name": workflow["name"],
+        "trigger": str((workflow.get("trigger") or {}).get("kind") or ""),
+        "steps": plan["steps"],
+        "skipped": plan["skipped"],
+        "actions": plan["actions"],
+        "note": NOTHING_RUNS,
+    }

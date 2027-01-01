@@ -2698,6 +2698,9 @@ class MainWindow(QMainWindow):
         _btn("⚖  CHECK MY INSTRUCTIONS", self._open_conflicts,
              accessible_name="Check my instructions",
              description="Find instructions that tell the assistant opposite things and show them.")
+        _btn("🔁  WORKFLOWS", self._open_workflows,
+             accessible_name="Open workflows",
+             description="Open a workflow file, see every step in the order it would run, and what it would touch.")
         _btn("🧠  MEMORY", self._open_memory_panel,
              accessible_name="Open memory settings",
              description="Review memory settings and the active assistant's saved context.")
@@ -3708,6 +3711,13 @@ class MainWindow(QMainWindow):
             self._log.append_log(f"ERR: could not read the model settings — {exc}")
         screen = CostScreen(base_url=base_url, model=model, parent=self)
         self._cost_screen = screen
+        screen.show()
+
+    def _open_workflows(self) -> None:
+        """Show a workflow step by step, and say plainly that nothing here runs it."""
+        from gui.workflow_screen import WorkflowScreen
+        screen = WorkflowScreen(parent=self)
+        self._workflow_screen = screen
         screen.show()
 
     def _open_conflicts(self) -> None:
