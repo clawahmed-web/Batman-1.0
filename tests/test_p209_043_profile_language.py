@@ -145,6 +145,18 @@ class TheOverlayTests(IsolatedConfig):
             screen.close()
 
     @NEEDS_QT
+    def test_a_missing_voice_catalogue_reads_as_a_quiet_line_not_a_failure(self):
+        """A cut connection must not make the window look broken: the default voice still speaks."""
+        screen = self.overlay()
+        try:
+            screen._populate_edge_voices(())
+            status = screen._edge_voice_status.text()
+            self.assertNotIn("Could not", status)
+            self.assertIn("default voice", status.lower())
+        finally:
+            screen.close()
+
+    @NEEDS_QT
     def test_saving_the_overlay_stores_the_language(self):
         screen = self.overlay()
         try:

@@ -1434,7 +1434,7 @@ class CustomizeOverlay(QWidget):
         self._edge_voice_combo.blockSignals(False)
         self._edge_voice_status.setText(
             f"{len(rows or ())} live voices · saved per assistant profile"
-            if rows else "Could not load Edge voices · check internet and optional packages"
+            if rows else "Live voices are unavailable right now · the default voice is used"
         )
 
     def _preview_edge_voice(self):
