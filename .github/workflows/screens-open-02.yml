@@ -1,0 +1,53 @@
+name: BATMAN - every screen added opens and wears the dark sheet
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/gui/*_screen.py"
+      - "app/gui/dialog_theme.py"
+      - "tests/test_p209_038_screens_open.py"
+      - ".github/workflows/screens-open-02.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/gui/*_screen.py"
+      - "app/gui/dialog_theme.py"
+      - "tests/test_p209_038_screens_open.py"
+      - ".github/workflows/screens-open-02.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screens-open:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - name: Install dependencies
+        run: python -m pip install "PyQt6>=6.6,<7" "psutil>=5.9,<8"
+      - name: Each screen constructs, wears the sheet, and closes
+        working-directory: app
+        env:
+          PYTHONPATH: ..
+        shell: bash
+        run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s ../tests -p "test_p209_038_screens_open.py" -v
+          done
