@@ -255,6 +255,8 @@ EXTRA = (
     'app/gui/developer_console.py',
     # Verifying an update bundle and showing its plan, without applying it.
     'app/gui/update_screen.py',
+    # Reading a log back and naming the lines that still carry what must not be logged.
+    'app/gui/log_check_screen.py',
     'app/gui/machine_screen.py',
     'app/core/machine_spec.py',
     'app/core/connectivity.py',

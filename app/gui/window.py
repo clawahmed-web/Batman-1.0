@@ -2735,6 +2735,9 @@ class MainWindow(QMainWindow):
         _btn("⏻  WAKE THE COMPUTER", self._open_wake,
              accessible_name="Wake the computer",
              description="Send the saved wake packet, and see what it answered — a send is not proof the computer woke.")
+        _btn("🔍  CHECK A LOG FILE", self._open_log_check,
+             accessible_name="Check a log file",
+             description="Read a log back and name any line that still carries a prompt, a conversation, a password or a key.")
         _btn("⬆  CHECK AN UPDATE", self._open_update,
              accessible_name="Check an update bundle",
              description="Verify an update bundle file by file and show what it would change, without applying it.")
@@ -3774,6 +3777,13 @@ class MainWindow(QMainWindow):
         from gui.machine_screen import MachineScreen
         screen = MachineScreen(parent=self)
         self._machine_screen = screen
+        screen.show()
+
+    def _open_log_check(self) -> None:
+        """Read a log file back and name anything that should not have got into it."""
+        from gui.log_check_screen import LogCheckScreen
+        screen = LogCheckScreen(parent=self)
+        self._log_check_screen = screen
         screen.show()
 
     def _open_update(self) -> None:
