@@ -1,0 +1,60 @@
+name: BATMAN - the status board asks the modules that own each fact
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/core/status_sources.py"
+      - "app/core/status_board.py"
+      - "app/gui/status_screen.py"
+      - "app/core/connectivity.py"
+      - "app/core/offline_queue.py"
+      - "tests/test_p209_027_status_sources.py"
+      - ".github/workflows/status-sources-02.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/core/status_sources.py"
+      - "app/core/status_board.py"
+      - "app/gui/status_screen.py"
+      - "app/core/connectivity.py"
+      - "app/core/offline_queue.py"
+      - "tests/test_p209_027_status_sources.py"
+      - ".github/workflows/status-sources-02.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  status-sources:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - name: Install dependencies
+        run: python -m pip install "PyQt6>=6.6,<7" "psutil>=5.9,<8"
+      - name: Offline and the queue report, devices says why it cannot
+        working-directory: app
+        env:
+          PYTHONPATH: ..
+        shell: bash
+        run: |
+          for run in 1 2 3; do
+            python -m unittest discover -s ../tests -p "test_p209_027_status_sources.py" -v
+            python -m unittest discover -s ../tests -p "test_p209_016_status_screen.py" -v
+          done

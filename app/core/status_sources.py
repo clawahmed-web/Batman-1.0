@@ -35,18 +35,39 @@ def _resources():
             "memory_total_mb": round(memory.total / (1024 ** 2), 1)}
 
 
-def _queue():
-    from core import offline_queue
-    pending = offline_queue.pending() if hasattr(offline_queue, "pending") else None
-    if pending is None:
-        raise RuntimeError("the offline queue does not report what is waiting")
-    return {"waiting": len(list(pending))}
+def _offline(checker=None):
+    """Whether the network is there right now - by trying, not by assuming.
+
+    The board asks the same module the OFFLINE screen asks. The attempt is short (1.5 s) because
+    this runs behind a button, and the three answers stay apart: online, offline, and a check that
+    could not run at all.
+    """
+    from core import connectivity
+    attempt = checker or (lambda: connectivity.check(1.5))
+    result = attempt()
+    state = result.get("state")
+    if state not in (connectivity.ONLINE, connectivity.OFFLINE, connectivity.UNKNOWN):
+        raise RuntimeError(f"the connectivity check answered {state!r}")
+    return {"state": state, "tried": result.get("tried", ""),
+            "detail": result.get("detail", "") or ""}
+
+
+def _queue(path=None):
+    """What the offline queue is holding, read from the queue file the app would use."""
+    from core import offline_queue, paths
+    queue = offline_queue.OfflineQueue(path or paths.data("offline_queue.json"))
+    waiting = len(queue.waiting())
+    parked = len(queue.parked())
+    body = {"waiting": waiting, "parked": parked}
+    if not queue.path.is_file():
+        body["note"] = "nothing has queued a task yet"
+    return body
 
 
 #: Which module answers for each section. A section missing from here is reported as missing,
 #: with the reason, by core.status_board - never as an empty section.
 SOURCES = {"assistants": _assistants, "models": _models, "resources": _resources,
-           "queue": _queue}
+           "offline": _offline, "queue": _queue}
 
 
 def collect() -> dict:
