@@ -635,6 +635,16 @@ class PipelineEngine:
             except (ImportError, OSError, RuntimeError, ValueError):
                 # An invalid optional override must not take down speech.
                 pass
+        if _accepts_argument(self._tts, "gender"):
+            try:
+                from core.runtime_identity import runtime_profile
+                from core.profile_voice_gender_store import get_profile_voice_gender
+                voice_gender = get_profile_voice_gender(runtime_profile().id)
+                if voice_gender:
+                    kwargs["gender"] = voice_gender
+            except (ImportError, OSError, RuntimeError, ValueError):
+                # An unreadable gender must not silence the assistant.
+                pass
         if _accepts_argument(self._tts, "rate"):
             try:
                 from core.runtime_identity import runtime_profile

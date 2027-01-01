@@ -37,6 +37,8 @@ def qt_app():
 
 ARABIC_ROWS = [
     {"id": "ar-EG-SalmaNeural", "locale": "ar-EG", "name": "Microsoft Salma", "gender": "Female"},
+    {"id": "ar-EG-ShakirNeural", "locale": "ar-EG", "name": "Microsoft Shakir", "gender": "Male"},
+    {"id": "ar-SA-ZariyahNeural", "locale": "ar-SA", "name": "Microsoft Zariyah", "gender": "Female"},
     {"id": "ar-SA-HamedNeural", "locale": "ar-SA", "name": "Microsoft Hamed", "gender": "Male"},
     {"id": "en-GB-HollieNeural", "locale": "en-GB", "name": "Microsoft Hollie", "gender": "Female"},
 ]
@@ -168,7 +170,7 @@ class TheOverlayTests(IsolatedConfig):
         try:
             screen._language_combo.setCurrentIndex(screen._language_combo.findData("ka"))
             note = screen._language_note.text().lower()
-            self.assertIn("no voice", note)
+            self.assertIn("no man's voice", note)
             self.assertIn("english will speak instead", note)
         finally:
             screen.close()
@@ -223,7 +225,8 @@ class TheOverlayTests(IsolatedConfig):
             egypt = screen._language_note.text()
             screen._dialect_combo.setCurrentIndex(screen._dialect_combo.findData("AR-SA"))
             saudi = screen._language_note.text()
-            self.assertIn("ar-EG-SalmaNeural", egypt)
+            # Alfred is a man, so Egypt is spoken by Shakir and Saudi Arabia by Hamed.
+            self.assertIn("ar-EG-ShakirNeural", egypt)
             self.assertIn("ar-SA-HamedNeural", saudi)
             self.assertNotEqual(egypt, saudi,
                                 "two dialects that sound the same make the choice a decoration")

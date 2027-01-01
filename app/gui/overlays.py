@@ -1299,6 +1299,33 @@ class CustomizeOverlay(QWidget):
             "voices, so Egyptian Arabic and Saudi Arabic do not sound the same.")
         lay.addWidget(self._dialect_combo)
 
+        # ── The kind of voice: a man's character does not come out in a woman's voice ──
+        gender_hdr = QHBoxLayout()
+        gender_hdr.addWidget(_lbl("VOICE GENDER", 8, color=C.TEXT_DIM))
+        lay.addLayout(gender_hdr)
+        self._gender_combo = QComboBox()
+        self._gender_combo.setObjectName("profileVoiceGender")
+        self._gender_combo.setFixedHeight(28)
+        self._gender_combo.setFont(hud_font(8))
+        self._gender_combo.setStyleSheet(
+            f"QComboBox {{ background: {C.PANEL}; color: {C.TEXT}; border: 1px solid {C.BORDER_A};"
+            f" padding: 2px 6px; }}")
+        self._gender_combo.setAccessibleName("Whether this assistant speaks with a man's or a woman's voice")
+        self._gender_combo.setAccessibleDescription(
+            "The character's own gender. A man's assistant is spoken by a man's voice, and the "
+            "screen says so when the chosen language has no voice of that kind.")
+        self._gender_combo.addItem("Not set — the voice catalogue decides", "")
+        self._gender_combo.addItem("A man's voice", "male")
+        self._gender_combo.addItem("A woman's voice", "female")
+        try:
+            from core.profile_voice_gender_store import get_profile_voice_gender
+            saved_gender = get_profile_voice_gender(self._profile_id) if self._profile_id else ""
+        except (ValueError, OSError, RuntimeError):
+            saved_gender = ""
+        self._gender_saved = saved_gender
+        self._gender_combo.setCurrentIndex(max(0, self._gender_combo.findData(saved_gender)))
+        lay.addWidget(self._gender_combo)
+
         # ── Speaking speed: a percentage away from normal, kept per assistant ──
         speed_hdr = QHBoxLayout()
         speed_hdr.addWidget(_lbl("SPEAKING SPEED", 8, color=C.TEXT_DIM))
@@ -1328,6 +1355,8 @@ class CustomizeOverlay(QWidget):
             saved_speed = 0
         speed_index = self._speed_combo.findData(saved_speed)
         self._speed_combo.setCurrentIndex(max(0, speed_index))
+        self._gender_combo.currentIndexChanged.connect(
+            lambda _index: self._refresh_language_note(rebuild=False))
         lay.addWidget(self._speed_combo)
         self._speed_note = _lbl(
             "Used by the Edge voice. A voice that cannot change pace speaks at its own.",
@@ -1550,18 +1579,36 @@ class CustomizeOverlay(QWidget):
                 rows_known = bool(rows)
                 region = (chosen or "").lower() if "-" in (chosen or "") else tts_edge.preferred_locale(code)
                 place = tts_edge.region_name(region) if region else ""
-                spoken_voice = tts_edge.voice_for_language(chosen or code, rows) if rows else ""
+                wanted_gender = self._gender_combo.currentData() or ""
+                spoken_voice = (tts_edge.voice_for_language(chosen or code, rows, wanted_gender)
+                                if rows else "")
             except Exception:                               # noqa: BLE001 — the note still helps
                 spoken_voice = ""
-        where = f" · {place} ({region.upper()})" if place else ""
+        # An unnamed region is not said twice ("CY-GB (CY-GB)").
+        where = ""
+        if place:
+            where = (f" · ({region.upper()})" if place.upper() == region.upper()
+                     else f" · {place} ({region.upper()})")
         if spoken_voice:
+            gender_word = ""
+            if tts_edge is not None:
+                try:
+                    gender_word = tts_edge.voice_gender(spoken_voice, tts_edge.voice_details())
+                except Exception:                       # noqa: BLE001 — the voice name is enough
+                    gender_word = ""
+            said = f" · a {gender_word} voice" if gender_word else ""
             self._language_note.setText(
-                f"{label}{where} · spoken by {spoken_voice}. "
+                f"{label}{where} · spoken by {spoken_voice}{said}. "
                 "The system voice always speaks in its own language and cannot follow this.")
-        elif rows_known:
+        elif rows_known and (self._gender_combo.currentData() or ""):
             # Saying nothing here would let English speak while the screen claims otherwise.
+            wanted = "man's" if self._gender_combo.currentData() == "male" else "woman's"
             self._language_note.setText(
-                f"No voice on this machine speaks {label}{where}. English will speak instead. "
+                f"No {wanted} voice on this machine speaks {label}{where}. English will speak "
+                "instead. The system voice always speaks in its own language and cannot follow this.")
+        elif rows_known:
+            self._language_note.setText(
+                f"{label}{where or ' · its own region'}. "
                 "The system voice always speaks in its own language and cannot follow this.")
         else:
             self._language_note.setText(
@@ -1722,6 +1769,18 @@ class CustomizeOverlay(QWidget):
                     clear_profile_tts_voice(self._profile_id)
             except (ValueError, OSError, RuntimeError) as exc:
                 QMessageBox.warning(self, "Voice preference not saved", str(exc))
+                return
+            try:
+                from core.profile_voice_gender_store import (
+                    clear_profile_voice_gender, save_profile_voice_gender,
+                )
+                gender = self._gender_combo.currentData() or ""
+                if gender:
+                    save_profile_voice_gender(self._profile_id, gender)
+                else:
+                    clear_profile_voice_gender(self._profile_id)
+            except (ValueError, OSError, RuntimeError) as exc:
+                QMessageBox.warning(self, "Voice gender not saved", str(exc))
                 return
             try:
                 from core.profile_speech_store import (

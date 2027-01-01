@@ -211,12 +211,19 @@ def regions_for(language: str, rows: list[dict] | None = None) -> list[tuple[str
     return [(tag, region_name(tag)) for tag in tags]
 
 
-def voice_for_language(language: str, rows: list[dict] | None = None) -> str:
+GENDERS = ("male", "female")
+
+
+def voice_for_language(language: str, rows: list[dict] | None = None, gender: str = "") -> str:
     """A published voice that speaks this language, or "" when the catalogue has none.
 
     Edge voices are one language each, so a language is honoured by picking the voice rather
     than by telling the voice anything. The order is fixed - the language's usual region first,
     then any region, then the name - so the same language always sounds the same.
+
+    `gender` is the character's, not a preference: a man's assistant must not come out in a
+    woman's voice. When the catalogue has no voice of that gender in that language this returns
+    "" so the caller can say so, rather than handing back a voice that is simply wrong.
     """
     code = str(language or "").strip().lower().replace("_", "-").split("-")[0]
     if not (2 <= len(code) <= 3 and code.isalpha()):
@@ -235,6 +242,12 @@ def voice_for_language(language: str, rows: list[dict] | None = None) -> str:
             matching = regional
     if not matching:
         return ""
+    wanted_gender = str(gender or "").strip().casefold()
+    if wanted_gender in GENDERS:
+        matching = [row for row in matching
+                    if str(row.get("gender") or "").casefold() == wanted_gender]
+        if not matching:
+            return ""
     preferred = _PREFERRED_LOCALES.get(code, "")
     matching.sort(key=lambda row: (
         0 if preferred and str(row.get("locale") or "").casefold() == preferred else 1,
@@ -244,6 +257,17 @@ def voice_for_language(language: str, rows: list[dict] | None = None) -> str:
         str(row.get("id") or "").casefold(),
     ))
     return str(matching[0]["id"])
+
+
+def voice_gender(voice_id: str, rows: list[dict] | None = None) -> str:
+    """The gender of a voice id, as the catalogue publishes it, or "" when it is not known."""
+    wanted = str(voice_id or "").strip().casefold()
+    if not wanted:
+        return ""
+    for row in (catalog() if rows is None else list(rows)):
+        if str(row.get("id") or "").casefold() == wanted:
+            return str(row.get("gender") or "").casefold()
+    return ""
 
 
 class EdgeTTS:
@@ -269,7 +293,8 @@ class EdgeTTS:
         return await asyncio.to_thread(_decode_mp3, bytes(data))
 
     async def speak(self, text: str, voice: str = "",
-                    language: str = "", rate: str = "") -> AsyncIterator[bytes]:
+                    language: str = "", rate: str = "",
+                    gender: str = "") -> AsyncIterator[bytes]:
         explicit = str(voice or "").strip()
         selected = explicit or str(self.voice or DEFAULT_VOICE).strip()
         # Voice IDs are provider-managed. Resolve the live catalogue before
@@ -281,7 +306,7 @@ class EdgeTTS:
             # A voice chosen for the assistant's own language beats the process default; a
             # language the catalogue cannot speak leaves the default in place rather than
             # falling silent.
-            spoken = voice_for_language(language, rows)
+            spoken = voice_for_language(language, rows, gender)
             if spoken:
                 selected = spoken
         if selected not in published_ids:
