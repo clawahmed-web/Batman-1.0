@@ -81,6 +81,9 @@ an error turns the whole job red for a test that was never meant to run there.
 - A workflow's `-p "test_...py"` pattern must match a real file; `unittest discover` exits non-zero
   when nothing matches, which reads as a red job with no failing test. `test_p209_022_workflow_patterns.py`
   guards every pattern for that reason.
+- Prove the skip locally before pushing, instead of finding out from a red job:
+  `python3 -m venv /tmp/noqt && cd app && PYTHONPATH=.. /tmp/noqt/bin/python -m unittest discover -s ../tests -p "test_yours.py"`
+  should end in `OK (skipped=N)`, never in `FAILED (errors=N)`.
 - Set `PYTHONPYCACHEPREFIX` to a temp directory and `PYTHONDONTWRITEBYTECODE=1` before believing a
   green result from a subprocess: a stale `.pyc` has reported a fix that was not there.
 
