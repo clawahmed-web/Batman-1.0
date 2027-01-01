@@ -5403,6 +5403,21 @@ class MainWindow(QMainWindow):
                                  parent=self.centralWidget())
         self._page_answer_sig.connect(window.show_answer)
         window.setWindowTitle(f"Results — {query}" if query else "Results")
+        if hosted:
+            # The avatar left this space, so say where it went instead of leaving a black hole that
+            # reads as a broken HUD. It is a stack page of its own, so the camera and video indices
+            # are untouched, and it goes away when the character comes back.
+            self._corner_notice = QLabel(
+                "The character is in the corner while the results are open.")
+            self._corner_notice.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self._corner_notice.setWordWrap(True)
+            # Expanding, so a page holding one line does not shrink the space the HUD keeps.
+            self._corner_notice.setSizePolicy(QSizePolicy.Policy.Expanding,
+                                              QSizePolicy.Policy.Expanding)
+            self._corner_notice.setStyleSheet(
+                f"color: {C.TEXT_MED}; background: transparent; font-size: 11px;")
+            self._hud_cam_stack.addWidget(self._corner_notice)
+            self._hud_cam_stack.setCurrentWidget(self._corner_notice)
         window.finished.connect(lambda _=0: self._restore_corner_avatar())
         window.show()
         self._corner_results = window
@@ -5434,6 +5449,14 @@ class MainWindow(QMainWindow):
         """Put the avatar back in the HUD, exactly where it came from."""
         corner = getattr(self, "_corner_avatar", None)
         self._corner_avatar = None
+        notice = getattr(self, "_corner_notice", None)
+        self._corner_notice = None
+        if notice is not None:
+            try:
+                self._hud_cam_stack.removeWidget(notice)
+                notice.deleteLater()
+            except RuntimeError:
+                pass
         if corner is None:
             return False
         return corner.restore()

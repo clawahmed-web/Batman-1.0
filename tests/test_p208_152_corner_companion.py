@@ -148,6 +148,22 @@ class WindowTests(unittest.TestCase):
         self.assertIsNotNone(corner)
         self.assertEqual(corner.corner_size(), (CORNER_WIDTH, CORNER_HEIGHT))
 
+    def test_the_space_the_character_left_says_where_it_went(self):
+        self.window.show_results("first", pages()[:1])
+        self.app.processEvents()
+        current = self.window._hud_cam_stack.currentWidget()
+        self.assertIs(current, self.window._corner_notice)
+        self.assertIn("corner", current.text().lower())
+
+    def test_the_character_comes_back_and_the_notice_goes(self):
+        self.window.show_results("first", pages()[:1])
+        self.app.processEvents()
+        self.window.corner_results().close()
+        self.app.processEvents()
+        self.assertIsNone(self.window._corner_notice)
+        self.assertIn(self.window._hud_cam_stack.currentWidget(),
+                      (self.window.hud, self.window._avatar_hud_widget))
+
     def test_a_second_search_replaces_the_pages_instead_of_stacking_windows(self):
         self.window.show_results("first", [Page(title="one")])
         first = self.window.corner_results()
