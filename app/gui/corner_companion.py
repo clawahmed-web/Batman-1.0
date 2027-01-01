@@ -23,6 +23,7 @@ from pathlib import Path
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import (
+    QLineEdit, QListWidget,
     QDialog, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
@@ -49,7 +50,7 @@ class Page:
 class CornerCompanion(QDialog):
     """The character in the right corner, and the result pages in front of it."""
 
-    def __init__(self, *, character="", picture="", pages=(), avatar=None, parent=None):
+    def __init__(self, *, character="", picture="", pages=(), avatar=None, asker=None, parent=None):
         super().__init__(parent)
         self.setWindowTitle(t("corner.title"))
         # Ahmed, 31 Dec: the tabs open in his real browser, so the character has to stay visible
@@ -84,6 +85,14 @@ class CornerCompanion(QDialog):
         self._front_layout.addWidget(self._picture)
         self._front_layout.addWidget(self._scroll, 1)
 
+        # The results as a list you can press, so the page in front is a choice and not only a
+        # queue: pressing a title shows that page.
+        self._index_list = QListWidget()
+        self._index_list.setMaximumHeight(84)
+        self._index_list.setAccessibleName("Result pages")
+        self._index_list.currentRowChanged.connect(self.show_page)
+        self._front_layout.addWidget(self._index_list)
+
         controls = QHBoxLayout()
         self._next_button = QPushButton(t("corner.next"))
         self._next_button.clicked.connect(self.next_page)
@@ -92,6 +101,27 @@ class CornerCompanion(QDialog):
         controls.addWidget(self._next_button)
         controls.addWidget(self._clear_button)
         self._front_layout.addLayout(controls)
+
+        # A question about the page in front. The asker is handed in by the caller, so this panel
+        # never reaches for a model on its own and a test can answer for it.
+        self._asker = asker
+        self._question = QLineEdit()
+        self._question.setPlaceholderText(t("corner.ask_here"))
+        self._question.setAccessibleName("Ask about this page")
+        self._ask_button = QPushButton(t("corner.ask"))
+        self._ask_button.setAccessibleName("Ask about the page in front")
+        self._ask_button.setEnabled(callable(asker))
+        if not callable(asker):
+            self._ask_button.setToolTip(t("corner.no_model"))
+        self._ask_button.clicked.connect(self.ask_about_page)
+        ask_row = QHBoxLayout()
+        ask_row.addWidget(self._question, 1)
+        ask_row.addWidget(self._ask_button)
+        self._front_layout.addLayout(ask_row)
+        self._answer = QLabel("")
+        self._answer.setWordWrap(True)
+        self._answer.setAccessibleName("Answer about this page")
+        self._front_layout.addWidget(self._answer)
 
         self._layout.addWidget(self._front, 1)
 
@@ -122,6 +152,7 @@ class CornerCompanion(QDialog):
                                | Qt.AlignmentFlag.AlignTop)
 
         self._apply_palette()
+        self._fill_index()
         self._render()
 
     # -- colour ------------------------------------------------------------
@@ -159,6 +190,16 @@ class CornerCompanion(QDialog):
         self._avatar.setText(self._character or t("corner.no_character"))
 
     # -- the pages in front ------------------------------------------------
+    def _fill_index(self) -> None:
+        """The titles, once, so a press on one shows that page."""
+        self._index_list.blockSignals(True)
+        self._index_list.clear()
+        for page in self._pages:
+            self._index_list.addItem(page.title)
+        if 0 <= self._index < len(self._pages):
+            self._index_list.setCurrentRow(self._index)
+        self._index_list.blockSignals(False)
+
     def _render(self) -> None:
         if self._index < 0 or not self._pages:
             self._title.setText(t("corner.no_pages"))
@@ -179,6 +220,46 @@ class CornerCompanion(QDialog):
                 return
         self._picture.setPixmap(QPixmap())
         self._picture.setText("")
+
+    def show_page(self, index: int) -> int:
+        """Show one page by its place in the list, or refuse an index that is not there."""
+        if not self._pages:
+            return -1
+        if not isinstance(index, int) or index < 0 or index >= len(self._pages):
+            return self._index
+        self._index = index
+        if self._index_list.currentRow() != index:
+            self._index_list.blockSignals(True)
+            self._index_list.setCurrentRow(index)
+            self._index_list.blockSignals(False)
+        self._render()
+        return self._index
+
+    def current_page(self):
+        if 0 <= self._index < len(self._pages):
+            return self._pages[self._index]
+        return None
+
+    def ask_about_page(self, question: str = "") -> dict:
+        """Ask about the page in front, and show the answer or the reason there is none."""
+        from core import page_qa
+
+        page = self.current_page()
+        if page is None:
+            return {"ok": False, "answer": "", "error": t("corner.no_page")}
+        text = question or self._question.text()
+        try:
+            result = page_qa.ask(self._asker, text, page)
+        except page_qa.PageQuestionError as exc:
+            self._answer.setText(str(exc))
+            return {"ok": False, "answer": "", "error": str(exc)}
+        self._answer.setText(t("corner.asking") if result.get("pending")
+                             else (result["answer"] or result["error"]))
+        return result
+
+    def show_answer(self, text: str) -> None:
+        """Land an answer that arrived from a worker thread."""
+        self._answer.setText(str(text or ""))
 
     def next_page(self) -> int:
         if not self._pages:

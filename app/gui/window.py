@@ -109,6 +109,7 @@ class MainWindow(QMainWindow):
     _runtime_failure_sig = pyqtSignal(str)  # safe error type only; adds restart action
     _profile_restart_enabled_sig = pyqtSignal(bool)  # marshal restart-button state onto Qt thread
     _close_requested_sig = pyqtSignal()  # defer window close until runtime cleanup completes
+    _page_answer_sig = pyqtSignal(str)   # a page question's answer, off the GUI thread
     _codejob_sig    = pyqtSignal(object)     # dev_agent job state — live coding panel
     _reconfig_sig   = pyqtSignal()           # trigger setup overlay from any thread
     _camera_sig     = pyqtSignal(bytes)      # show camera frame preview (small overlay)
@@ -5398,12 +5399,36 @@ class MainWindow(QMainWindow):
         name = character or getattr(self, "_character_name", "") or ""
         window = CornerCompanion(character=name, picture=picture, pages=pages,
                                  avatar=(corner.avatar if hosted else None),
+                                 asker=self._page_asker(),
                                  parent=self.centralWidget())
+        self._page_answer_sig.connect(window.show_answer)
         window.setWindowTitle(f"Results — {query}" if query else "Results")
         window.finished.connect(lambda _=0: self._restore_corner_avatar())
         window.show()
         self._corner_results = window
         return True
+
+    def _page_asker(self, holder: list):
+        """A question about a page goes to the model on this machine, off the GUI thread.
+
+        It returns None straight away - the answer arrives through _page_answer_sig - so the
+        interface never freezes waiting for a model.
+        """
+        def ask(prompt: str):
+            def work() -> None:
+                try:
+                    from core.llm_client import call_llm_text
+                    text = call_llm_text(prompt, timeout=120)
+                except Exception as exc:            # noqa: BLE001 — the panel shows the reason
+                    text = f"{exc}"[:300]
+                try:
+                    self._page_answer_sig.emit(text or "")
+                except RuntimeError:
+                    pass
+            import threading
+            threading.Thread(target=work, daemon=True).start()
+            return None
+        return ask
 
     def _restore_corner_avatar(self) -> bool:
         """Put the avatar back in the HUD, exactly where it came from."""
