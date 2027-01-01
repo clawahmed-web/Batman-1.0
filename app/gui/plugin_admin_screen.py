@@ -1,0 +1,140 @@
+"""Installing, switching on, switching off and taking out plugins - from the interface.
+
+`core.plugin_manager` could do all of it and never deleted anything: a removed plugin's folder goes
+to `old/` and its data stays where it is. No screen could reach any of that, so the app could only
+show what happened to be in the plugins folder.
+
+This is that screen. It works on the same folder the app loads plugins from, so a plugin installed
+here is a plugin the app will load, and it says plainly when a change needs the app restarted -
+a switch that looks on and does nothing until the next launch would be exactly the kind of silent
+lie this project keeps fixing.
+
+Nothing is deleted: remove moves the folder into `old/` and the screen says where it went.
+"""
+from __future__ import annotations
+
+from PyQt6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QLabel, QPlainTextEdit,
+                             QPushButton, QVBoxLayout, QWidget)
+
+from core import plugin_manager
+from core.i18n import t
+
+
+class PluginAdminScreen(QDialog):
+    """The installed plugins, what state each is in, and the four things that can be done."""
+
+    def __init__(self, state_dir=None, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(t("plugin_admin.title"))
+        self.setMinimumWidth(600)
+        if state_dir is None:
+            from core import paths
+            state_dir = paths.app_dir()
+        self.state_dir = state_dir
+
+        self._layout = QVBoxLayout(self)
+        self._note = QLabel("")
+        self._note.setWordWrap(True)
+        self._layout.addWidget(self._note)
+        self._body = QWidget()
+        self._rows = QVBoxLayout(self._body)
+        self._layout.addWidget(self._body)
+        self._log = QPlainTextEdit()
+        self._log.setReadOnly(True)
+        self._log.setMaximumHeight(110)
+        self._log.setAccessibleName("Plugin actions result")
+        self._layout.addWidget(self._log)
+
+        install_btn = QPushButton(t("plugin_admin.install"))
+        install_btn.setAccessibleName("Install a plugin from a folder")
+        install_btn.setAccessibleDescription(
+            "Copy a plugin folder into the app's plugins folder. It is installed switched off.")
+        install_btn.clicked.connect(self._install)
+        self._layout.addWidget(install_btn)
+
+        close_btn = QPushButton("CLOSE")
+        close_btn.clicked.connect(self.close)
+        self._layout.addWidget(close_btn)
+
+        self.refresh()
+
+    # -- reading ------------------------------------------------------------
+
+    def refresh(self) -> dict:
+        """Redraw the list from the registry, which is the truth about every plugin."""
+        while self._rows.count():
+            item = self._rows.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.setParent(None)
+                widget.deleteLater()
+        try:
+            entries = plugin_manager.installed(self.state_dir)
+        except plugin_manager.PluginManagerError as exc:
+            self._note.setText(t("plugin_admin.unreadable"))
+            self._log.setPlainText(str(exc))
+            return {"ok": False, "error": str(exc)}
+        if not entries:
+            empty = QLabel(t("plugin_admin.none"))
+            empty.setWordWrap(True)
+            self._rows.addWidget(empty)
+        for entry in entries:
+            self._rows.addWidget(self._row(entry))
+        self._note.setText(t("plugin_admin.note"))
+        return {"ok": True, "count": len(entries)}
+
+    def _row(self, entry: dict) -> QWidget:
+        holder = QWidget()
+        line = QHBoxLayout(holder)
+        line.setContentsMargins(0, 2, 0, 2)
+        state = t("plugin_admin.on") if entry.get("enabled") else t("plugin_admin.off")
+        if entry.get("moved_to"):
+            state = t("plugin_admin.removed")
+        label = QLabel(f"<b>{entry['name']}</b> {entry.get('version', '')} — {state}")
+        label.setWordWrap(True)
+        label.setAccessibleName(f"Plugin {entry['name']}")
+        label.setToolTip("granted: " + ", ".join(entry.get("granted") or []) or "granted: none")
+        line.addWidget(label, 1)
+        allowed = plugin_manager.actions_for(entry)
+        for name, label_text in (("enable", t("plugin_admin.enable")),
+                                 ("disable", t("plugin_admin.disable")),
+                                 ("remove", t("plugin_admin.remove"))):
+            button = QPushButton(label_text)
+            button.setEnabled(allowed[name]["allowed"])
+            button.setToolTip(allowed[name]["reason"] or f"{name} {entry['name']}")
+            button.setAccessibleName(f"{name} plugin {entry['name']}")
+            button.clicked.connect(lambda _=False, n=name, p=entry["name"]: self._act(n, p))
+            line.addWidget(button)
+        return holder
+
+    # -- changing -----------------------------------------------------------
+
+    def _act(self, action: str, name: str) -> None:
+        try:
+            if action == "enable":
+                plugin_manager.enable(self.state_dir, name)
+            elif action == "disable":
+                plugin_manager.disable(self.state_dir, name)
+            else:
+                result = plugin_manager.remove(self.state_dir, name)
+                moved = result.get("moved_to") or ""
+                self._log.setPlainText(f"{t('plugin_admin.moved')}: {moved}")
+        except plugin_manager.PluginManagerError as exc:
+            self._log.setPlainText(f"{t('plugin_admin.refused')}: {exc}")
+        else:
+            if action != "remove":
+                self._log.setPlainText(f"{t('plugin_admin.done')} — {t('plugin_admin.restart')}")
+        self.refresh()
+
+    def _install(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, t("plugin_admin.install_title"))
+        if not folder:
+            return
+        try:
+            entry = plugin_manager.install(self.state_dir, folder)
+        except Exception as exc:                        # noqa: BLE001 — the screen says why
+            self._log.setPlainText(f"{t('plugin_admin.refused')}: {exc}")
+            return
+        self._log.setPlainText(f"{t('plugin_admin.installed')}: {entry['name']} "
+                               f"{entry['version']} — {t('plugin_admin.restart')}")
+        self.refresh()

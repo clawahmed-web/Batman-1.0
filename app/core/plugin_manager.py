@@ -205,3 +205,29 @@ def installed(state_dir) -> list[dict]:
 def active(state_dir) -> list[dict]:
     """Only the plugins that are switched on."""
     return [entry for entry in installed(state_dir) if entry.get("enabled")]
+
+
+def actions_for(entry: dict) -> dict:
+    """Which of enable, disable and remove make sense for one plugin, and why not.
+
+    A screen should not decide this itself: the reasons live next to the rules. A plugin whose
+    folder is gone cannot be switched on, one that is already on need not be switched on again,
+    and one already moved into ``old/`` cannot be removed twice.
+    """
+    folder = Path(str(entry.get("folder") or ""))
+    enabled = bool(entry.get("enabled"))
+    moved = bool(entry.get("moved_to"))
+    present = bool(str(folder)) and folder.is_dir()
+    return {
+        "enable": ({"allowed": True, "reason": ""} if present and not enabled and not moved else
+                   {"allowed": False,
+                    "reason": ("its files are not on this machine any more" if not present else
+                               "it is already switched on" if enabled else
+                               "it was removed; install it again")}),
+        "disable": ({"allowed": True, "reason": ""} if enabled else
+                    {"allowed": False, "reason": "it is not switched on"}),
+        "remove": ({"allowed": True, "reason": ""} if present and not moved else
+                   {"allowed": False,
+                    "reason": "its folder is already in old/" if moved else
+                              "its files are not on this machine any more"}),
+    }

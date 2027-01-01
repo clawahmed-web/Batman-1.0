@@ -2710,6 +2710,9 @@ class MainWindow(QMainWindow):
         _btn("🧩  PLUGINS", self._open_plugin_manager,
              accessible_name="Open plugin manager",
              description="Review available integrations and their connection state.")
+        _btn("🧩  PLUGIN ADMIN", self._open_plugin_admin,
+             accessible_name="Install and manage plugins",
+             description="Install a plugin, switch it on or off, or take it out. Nothing is deleted: a removed plugin moves into old/.")
         _btn("⚙  PLUGIN SETTINGS", self._open_plugin_settings,
              accessible_name="Open plugin settings",
              description="Configure settings for supported connected plugins.")
@@ -5232,6 +5235,13 @@ class MainWindow(QMainWindow):
         ov = PluginManagerOverlay(plugins, parent=cw)
         self._show_popup(ov, ov.sizeHint().width(), ov.sizeHint().height())
         self._plugin_manager_overlay = ov   # keep a reference so it isn't GC'd
+
+    def _open_plugin_admin(self):
+        """Install, switch on, switch off and take out plugins - without deleting anything."""
+        from gui.plugin_admin_screen import PluginAdminScreen
+        screen = PluginAdminScreen(parent=self)
+        self._plugin_admin_screen = screen
+        screen.show()
 
     def _open_plugin_settings(self):
         sections = self.get_plugin_settings() if self.get_plugin_settings else []
