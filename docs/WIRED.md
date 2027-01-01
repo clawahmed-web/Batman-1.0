@@ -75,4 +75,4 @@
 
 **Wake-on-LAN:** `core/cloud.py` (الپاكيت + البعت) بقى موصول بشاشة «WAKE THE COMPUTER» — بتقول المسار، وبتبعت فعلًا، وبتوري الرد، وبتقول إن البعت مش دليل إن الجهاز ولّع.
 
-**اللي متوصّل فعلًا دلوقتي:** كل شاشات SETUP المنفصلة (١٣ شاشة، من STATUS وOFFLINE وTHIS MACHINE لـWAKE THE COMPUTER وLOOK) والقفل، و`private_tools`، و`memory_view`، و`sensitive_action` (تصدير الذكريات)، و`ambiguity_gate` (قبل كل دور في القصة)، و`browser_tabs` (تابات متصفح حقيقية بعد البحث). الباقي كود متستّ ومستني سطرين في الواجهة.
+**اللي متوصّل فعلًا دلوقتي:** كل شاشات SETUP المنفصلة (١٧ شاشة: STATUS، OFFLINE، THIS MACHINE، WORKFLOWS، PLUGIN ADMIN، COPY SETTINGS، CHECK MY INSTRUCTIONS، COST، CHECK THE LAST ANSWER، COMPRESS، MEMORY، LOOK، WAKE THE COMPUTER، PROJECTS، DEVELOPER CONSOLE، CHECK AN UPDATE، CHECK A LOG FILE، WHAT MAY BE TOUCHED) والقفل، و`private_tools`، و`memory_view`، و`sensitive_action` (تصدير الذكريات)، و`ambiguity_gate` (قبل كل دور في القصة)، و`browser_tabs` (تابات متصفح حقيقية بعد البحث). الباقي كود متستّ ومستني سطرين في الواجهة.
