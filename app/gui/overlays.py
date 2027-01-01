@@ -870,7 +870,10 @@ class CreateProfileDialog(QDialog):
             "can be removed later from the assistant selector after reviewing their stored data.",
             8, color=C.TEXT_DIM, align=Qt.AlignmentFlag.AlignLeft,
         )
-        note.setWordWrap(True)
+        # The dialog is a fixed 440 wide with 18px margins: measure the note at the width it
+        # will actually get, or Qt clips its last line ("...after reviewing their stored data").
+        from gui.dialog_theme import fit_wrapped_text
+        fit_wrapped_text(note, 440 - 36)
         root.addWidget(note)
 
         root.addWidget(label("STABLE PROFILE ID", 8, color=C.TEXT_DIM,

@@ -38,3 +38,23 @@ def dark_sheet() -> str:
         f"QScrollArea {{ border: 1px solid {C.BORDER_A}; background: {C.PANEL}; }}"
         f"QCheckBox {{ color: {C.TEXT}; background: transparent; }}"
     )
+
+
+def fit_wrapped_text(label, width=None):
+    """Give a wrapped label the height its own words need at the width it will get.
+
+    A word-wrapped QLabel inside a dialog that is sized before the width is known asks for a
+    single line's height and is then clipped - the last line is cut off, which reads as a
+    broken screen. Measuring the text here, at the width the label will really have, is what
+    stops that. Returns the label so a caller can chain it.
+    """
+    from PyQt6.QtCore import QRect, Qt
+
+    label.setWordWrap(True)
+    span = int(width or label.width() or 0)
+    if span <= 0:
+        span = max(1, label.sizeHint().width())
+    needed = label.fontMetrics().boundingRect(
+        QRect(0, 0, span, 100_000), Qt.TextFlag.TextWordWrap, label.text() or "")
+    label.setMinimumHeight(needed.height() + 2)
+    return label
