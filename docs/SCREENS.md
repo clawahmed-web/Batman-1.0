@@ -8,6 +8,7 @@
 | `assistant_copy_screen` | Copy one assistant's settings to another, with every difference settled by name first | `test_p209_021_assistant_copy.py` | `assistant-copy-01.yml` |
 | `assistant_list_screen` | Every assistant there is - name, id and the character each one speaks in - read only, because creating lives in the header's own dialog | `test_p209_041_assistant_list.py` | `assistant-list-02.yml` |
 | `audit_screen` | The screen that shows what the private mode wrote down about itself | `test_p209_003_audit_screen.py` | `audit-02-screen.yml` |
+| `browser_tabs_screen` | The tabs the assistant opened in a real browser: what is open, bring one to the front, close one - and it says plainly when no controlled browser is running | `test_p209_046_browser_tabs_screen.py` | `browser-tabs-02.yml` |
 | `compress_screen` | Folding a long conversation without losing what it settled | `test_p209_009_compress_screen.py` | `compress-01-screen.yml` |
 | `conflict_screen` | Where the interface shows two instructions that tell the assistant opposite things | `test_p209_004_conflict_screen.py` | `conflict-01-screen.yml` |
 | `cost_screen` | What the model in use costs and where the words go, said before the question is asked | `test_p209_005_cost_screen.py` | `cost-01-screen.yml` |

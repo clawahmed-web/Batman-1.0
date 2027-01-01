@@ -2735,6 +2735,9 @@ class MainWindow(QMainWindow):
         _btn("⏻  WAKE THE COMPUTER", self._open_wake,
              accessible_name="Wake the computer",
              description="Send the saved wake packet, and see what it answered — a send is not proof the computer woke.")
+        _btn("🗂  BROWSER TABS", self._open_tabs_screen,
+             accessible_name="See the browser tabs that are open",
+             description="What the real browser has open right now, with a way to bring one to the front or close it. Nothing is started from here.")
         _btn("🧑‍💼  ASSISTANTS", self._open_assistant_list,
              accessible_name="See every assistant",
              description="Every assistant, its id, and the character it speaks in. Read only: making one is the \"+\" beside the assistant selector in the header.")
@@ -3786,6 +3789,13 @@ class MainWindow(QMainWindow):
         from gui.machine_screen import MachineScreen
         screen = MachineScreen(parent=self)
         self._machine_screen = screen
+        screen.show()
+
+    def _open_tabs_screen(self) -> None:
+        """Show the tabs the controlled browser has open; opening one is not this screen's job."""
+        from gui.browser_tabs_screen import BrowserTabsScreen
+        screen = BrowserTabsScreen(parent=self)
+        self._browser_tabs_screen = screen
         screen.show()
 
     def _open_assistant_list(self) -> None:

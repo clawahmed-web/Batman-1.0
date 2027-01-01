@@ -105,6 +105,18 @@ class EveryScreenOpens(unittest.TestCase):
         self.assertEqual(screen.refresh_projects(), 0)
         self.assert_screen(screen)
 
+    def test_the_browser_tabs_screen_opens_without_a_browser(self):
+        from gui.browser_tabs_screen import BrowserTabsScreen
+
+        class NoBrowser:
+            def list(self):
+                raise RuntimeError("no browser is answering")
+
+        screen = BrowserTabsScreen(tabs_factory=NoBrowser)
+        self.assertEqual(screen.tabs(), [])
+        self.assertIn("No controlled browser", screen.detail())
+        self.assert_screen(screen)
+
     def test_the_assistant_list_screen_opens_with_the_registry_it_was_given(self):
         from core import assistant_profiles
         from gui.assistant_list_screen import AssistantListScreen
