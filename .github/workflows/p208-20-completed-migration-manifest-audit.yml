@@ -48,7 +48,7 @@ jobs:
             PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_8_export_collision_safety.py"
             PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_9_archive_delete_management.py"
             PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_14_source_inventory_consistency.py"
-            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_15_recovery_runtime_sync.py"
+            PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_*recovery*.py"
             PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_5_storage_quota.py"
             PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_5_storage_migration.py"
             PYTHONPATH=app python -m unittest discover -s tests -p "test_p208_6_storage_item_transfer.py"
