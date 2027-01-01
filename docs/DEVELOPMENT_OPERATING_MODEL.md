@@ -67,6 +67,23 @@ Parallelize only when dependencies and file ownership permit. Integration remain
 - [ ] Update handoff/patch/roadmap evidence truthfully.
 - [ ] Leave the next exact task, branch, baseline SHA, and blockers.
 
-## 8. Scheduling assumption
+## 8. Writing a test that survives both runners
+
+Two runners exist on purpose: one installs PyQt6, one does not, because the app has to work without
+a screen. A suite that ignores the difference does not fail on the second runner - it **errors**, and
+an error turns the whole job red for a test that was never meant to run there.
+
+- A test that opens a Qt widget (a screen, a dialog, a `QApplication`) is decorated
+  `@NEEDS_QT`, on the class or the method. On the runner without PyQt6 it skips, which is the
+  honest answer: not measured here, not broken.
+- The pure logic behind a screen - what a module computes, what a file ends up holding - stays in
+  `core/` and is tested without Qt, so the no-Qt runner still checks it.
+- A workflow's `-p "test_...py"` pattern must match a real file; `unittest discover` exits non-zero
+  when nothing matches, which reads as a red job with no failing test. `test_p209_022_workflow_patterns.py`
+  guards every pattern for that reason.
+- Set `PYTHONPYCACHEPREFIX` to a temp directory and `PYTHONDONTWRITEBYTECODE=1` before believing a
+  green result from a subprocess: a stale `.pyc` has reported a fix that was not there.
+
+## 9. Scheduling assumption
 
 The four-hour target is a planning budget for focused work on an active development day. It is not a background scheduler, an SLA, or a guarantee of continuous daily execution. Actual elapsed delivery time depends on access to the repository, CI availability, review/merge permissions, external dependencies, and owner-device testing.
