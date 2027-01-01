@@ -257,6 +257,8 @@ EXTRA = (
     'app/gui/update_screen.py',
     # Reading a log back and naming the lines that still carry what must not be logged.
     'app/gui/log_check_screen.py',
+    # Every standing resource grant, and taking one back.
+    'app/gui/permissions_screen.py',
     'app/gui/machine_screen.py',
     'app/core/machine_spec.py',
     'app/core/connectivity.py',

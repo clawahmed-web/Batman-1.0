@@ -2735,6 +2735,9 @@ class MainWindow(QMainWindow):
         _btn("⏻  WAKE THE COMPUTER", self._open_wake,
              accessible_name="Wake the computer",
              description="Send the saved wake packet, and see what it answered — a send is not proof the computer woke.")
+        _btn("🔐  WHAT MAY BE TOUCHED", self._open_permissions,
+             accessible_name="What may be touched",
+             description="Every standing resource grant, one resource at a time, and a way to take one back.")
         _btn("🔍  CHECK A LOG FILE", self._open_log_check,
              accessible_name="Check a log file",
              description="Read a log back and name any line that still carries a prompt, a conversation, a password or a key.")
@@ -3777,6 +3780,13 @@ class MainWindow(QMainWindow):
         from gui.machine_screen import MachineScreen
         screen = MachineScreen(parent=self)
         self._machine_screen = screen
+        screen.show()
+
+    def _open_permissions(self) -> None:
+        """Every standing resource grant, and revoking one. It cannot grant."""
+        from gui.permissions_screen import PermissionsScreen
+        screen = PermissionsScreen(parent=self)
+        self._permissions_screen = screen
         screen.show()
 
     def _open_log_check(self) -> None:
