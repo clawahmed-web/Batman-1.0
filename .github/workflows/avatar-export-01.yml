@@ -3,14 +3,14 @@ on:
   push:
     branches: [main]
     paths:
-      - "app/core/avatar_export.py"
+      - "app/core/avatar_model_export.py"
       - "app/gui/avatar_creator.py"
       - "tests/test_p209_033_avatar_export.py"
       - ".github/workflows/avatar-export-01.yml"
   pull_request:
     branches: [main]
     paths:
-      - "app/core/avatar_export.py"
+      - "app/core/avatar_model_export.py"
       - "app/gui/avatar_creator.py"
       - "tests/test_p209_033_avatar_export.py"
       - ".github/workflows/avatar-export-01.yml"

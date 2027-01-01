@@ -32,7 +32,7 @@ except ImportError:  # optional fallback for source environments without WebEngi
 from core.avatar_creator_installer import AvatarCreatorInstaller
 from core.avatar_creator_server import AvatarCreatorServer
 from core.assistant_profiles import initialize_profiles
-from core.avatar_export import ExportError, export_model
+from core.avatar_model_export import ExportError, export_model
 from core.avatar_model_store import AvatarModelStore
 from core.avatar_model_restore import (
     archive_avatar_model, import_vrm_model,

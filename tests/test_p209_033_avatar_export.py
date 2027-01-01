@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core import avatar_export
+from core import avatar_model_export as avatar_export
 
 HAS_QT = importlib.util.find_spec("PyQt6") is not None
 NEEDS_QT = unittest.skipUnless(HAS_QT, "PyQt6 is not installed here; avatar-export installs it")
