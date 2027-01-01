@@ -5408,7 +5408,7 @@ class MainWindow(QMainWindow):
         self._corner_results = window
         return True
 
-    def _page_asker(self, holder: list):
+    def _page_asker(self):
         """A question about a page goes to the model on this machine, off the GUI thread.
 
         It returns None straight away - the answer arrives through _page_answer_sig - so the
