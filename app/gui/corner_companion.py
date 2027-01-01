@@ -216,7 +216,9 @@ class CornerCompanion(QDialog):
                                                      Qt.AspectRatioMode.KeepAspectRatio,
                                                      Qt.TransformationMode.SmoothTransformation))
                 return
-        self._avatar.setText(self._character or t("corner.no_character"))
+        # No picture: say that, rather than repeating the name the label below already carries -
+        # the character's name appeared twice in the corner, which reads as a drawing fault.
+        self._avatar.setText(t("corner.no_picture"))
 
     # -- the pages in front ------------------------------------------------
     def _fill_index(self) -> None:

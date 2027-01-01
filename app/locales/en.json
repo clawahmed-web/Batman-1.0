@@ -276,5 +276,6 @@
   "workspace.search": "Search",
   "workspace.search_hint": "search the names and the text",
   "workspace.title": "Workspace — what you dropped",
-  "corner.show_tab": "SHOW THE TAB"
+  "corner.show_tab": "SHOW THE TAB",
+  "corner.no_picture": "NO PICTURE"
 }

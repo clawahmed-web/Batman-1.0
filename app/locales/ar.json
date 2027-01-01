@@ -107,5 +107,6 @@
   "adult_mode.body_need_character": "اختار شخصية الأول",
   "adult_mode.body_need_part": "اختار جزء من الجسم الأول",
   "adult_mode.body_need_backend": "مفيش موديل مربوط بالوضع لسه",
-  "corner.show_tab": "افتح التاب"
+  "corner.show_tab": "افتح التاب",
+  "corner.no_picture": "بدون صورة"
 }
