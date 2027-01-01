@@ -21,7 +21,8 @@ def adult_mode_screens() -> list[tuple[str, object]]:
     return [
         (t("adult_mode.space_title"),
          lambda parent: AdultModeSpace(parent=parent, trail_path=_trail_path())),
-        (t("adult_mode.studio_title"), lambda parent: AdultModeStudio(parent=parent)),
+        (t("adult_mode.studio_title"),
+         lambda parent: AdultModeStudio(backend=_local_backend(), parent=parent)),
         (t("adult_mode.world_title"), lambda parent: AdultModeWorldBuilder(parent=parent)),
         (t("adult_mode.character_title"), lambda parent: AdultModeCharacterCreator(parent=parent)),
         (t("adult_mode.reader_title"), lambda parent: AdultModeStoryReader(parent=parent)),
@@ -36,3 +37,15 @@ def _trail_path():
         return adult_mode.trail_path()
     except Exception:                                   # noqa: BLE001 — a screen without it still opens
         return None
+
+
+def _local_backend():
+    """The studio's turns run on a model on this machine.
+
+    The screen used to be opened with no backend at all, so its send button did nothing: no reply,
+    no error, nothing in the log. This is the backend it gets, and it refuses rather than reaching
+    for a cloud model (core.local_model_backend, core.model_router).
+    """
+    from core import local_model_backend
+
+    return local_model_backend.backend()
