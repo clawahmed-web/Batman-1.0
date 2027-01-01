@@ -249,6 +249,8 @@ EXTRA = (
     'app/gui/workflow_screen.py',
     'app/gui/status_screen.py',
     'app/gui/plugin_admin_screen.py',
+    'app/gui/machine_screen.py',
+    'app/core/machine_spec.py',
     'app/core/status_sources.py',
     'app/gui/compress_screen.py',
     'app/gui/quality_screen.py',
