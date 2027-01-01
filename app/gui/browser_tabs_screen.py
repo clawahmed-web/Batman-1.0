@@ -116,8 +116,8 @@ class BrowserTabsScreen(QDialog):
         if self._tabs:
             self._list.setCurrentRow(0)
             self._empty.setText("")
-            self._show_list(True)
             self._detail.setPlainText(f"{len(self._tabs)} tab(s) open in the controlled browser.")
+            self._show_list(True)
             self._set_buttons(True)
         else:
             self._empty.setText("The browser is running and has no page open.")
@@ -127,8 +127,10 @@ class BrowserTabsScreen(QDialog):
         return len(self._tabs)
 
     def _show_list(self, visible: bool) -> None:
+        """The list and its answer belong together; an empty box is never shown for its own sake."""
         self._list.setVisible(visible)
         self._empty.setVisible(not visible)
+        self._detail.setVisible(bool(self._detail.toPlainText().strip()))
 
     def _set_buttons(self, enabled: bool) -> None:
         for button in (self._switch_btn, self._close_btn):
@@ -165,6 +167,7 @@ class BrowserTabsScreen(QDialog):
             return {"ok": False, "why": str(exc)}
         self._detail.setPlainText(f"Closed: {tab.title or tab.url}")
         self.refresh()
+        self._detail.setVisible(True)
         return {"ok": True, "id": tab.id}
 
     def close_all(self) -> int:
@@ -177,6 +180,7 @@ class BrowserTabsScreen(QDialog):
             return 0
         self.refresh()
         self._detail.setPlainText(f"Closed {closed} tab(s).")
+        self._detail.setVisible(True)
         return closed
 
     # -- what a caller can ask ---------------------------------------------
