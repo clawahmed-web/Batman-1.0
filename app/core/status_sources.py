@@ -35,6 +35,15 @@ def _resources():
             "memory_total_mb": round(memory.total / (1024 ** 2), 1)}
 
 
+def _devices(reader=None):
+    """Every device the app knows about, from the module that owns that fact."""
+    from core import device_registry
+    body = (reader or device_registry.report)()
+    if not isinstance(body, dict) or "count" not in body:
+        raise RuntimeError("the device registry did not report a count")
+    return body
+
+
 def _offline(checker=None):
     """Whether the network is there right now - by trying, not by assuming.
 
@@ -66,8 +75,8 @@ def _queue(path=None):
 
 #: Which module answers for each section. A section missing from here is reported as missing,
 #: with the reason, by core.status_board - never as an empty section.
-SOURCES = {"assistants": _assistants, "models": _models, "resources": _resources,
-           "offline": _offline, "queue": _queue}
+SOURCES = {"assistants": _assistants, "devices": _devices, "models": _models,
+           "resources": _resources, "offline": _offline, "queue": _queue}
 
 
 def collect() -> dict:

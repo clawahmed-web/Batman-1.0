@@ -84,8 +84,14 @@ class TheWholeBoard(unittest.TestCase):
         self.assertIn("offline", body["reported"])
         self.assertIn("queue", body["reported"])
 
-    def test_devices_still_says_why_it_has_no_source_instead_of_showing_zero(self):
+    def test_every_section_has_a_source_now(self):
+        # devices was the last one without a source; core.device_registry answers it, so the board
+        # built from the real sources reports all six instead of naming a gap.
+        self.assertEqual(sorted(status_sources.collect()), sorted(status_board.SECTIONS))
+
+    def test_a_section_with_no_source_still_says_so_instead_of_showing_zero(self):
         sources = status_sources.collect()
+        sources.pop("devices", None)
         body = status_board.board(sources)
         section = body["sections"]["devices"]
         self.assertEqual(section["status"], status_board.UNKNOWN)
