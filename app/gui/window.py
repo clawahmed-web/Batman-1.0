@@ -2735,6 +2735,9 @@ class MainWindow(QMainWindow):
         _btn("⏻  WAKE THE COMPUTER", self._open_wake,
              accessible_name="Wake the computer",
              description="Send the saved wake packet, and see what it answered — a send is not proof the computer woke.")
+        _btn("⬆  CHECK AN UPDATE", self._open_update,
+             accessible_name="Check an update bundle",
+             description="Verify an update bundle file by file and show what it would change, without applying it.")
         _btn("🛠  DEVELOPER CONSOLE", self._open_developer_console,
              accessible_name="Developer console",
              description="Every capability a plugin may ask for and which tools declare it, plus a checker for a plugin folder that changes nothing.")
@@ -3771,6 +3774,13 @@ class MainWindow(QMainWindow):
         from gui.machine_screen import MachineScreen
         screen = MachineScreen(parent=self)
         self._machine_screen = screen
+        screen.show()
+
+    def _open_update(self) -> None:
+        """Check an update bundle and show the plan. It applies nothing."""
+        from gui.update_screen import UpdateScreen
+        screen = UpdateScreen(parent=self)
+        self._update_screen = screen
         screen.show()
 
     def _open_developer_console(self) -> None:

@@ -253,6 +253,8 @@ EXTRA = (
     'app/gui/plugin_admin_screen.py',
     # What a plugin may ask for, and a checker for a plugin folder that changes nothing.
     'app/gui/developer_console.py',
+    # Verifying an update bundle and showing its plan, without applying it.
+    'app/gui/update_screen.py',
     'app/gui/machine_screen.py',
     'app/core/machine_spec.py',
     'app/core/connectivity.py',
