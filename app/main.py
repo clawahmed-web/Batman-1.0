@@ -922,6 +922,20 @@ class JarvisLive:
             opened = len(result.get("tabs") or ())
             if mode == "controlled":
                 self._say_in_window(f"Opened {opened} tab(s) in the browser.")
+                tabs = result.get("tabs") or []
+                first = tabs[0] if tabs else {}
+                title = str(first.get("title") or first.get("url") or "").strip()
+                tab_id = str(first.get("id") or "")
+                if tab_id:
+                    # The result is in a real tab, so the corner says which one and can bring it
+                    # back in front of the character. A tab the corner cannot name is not said.
+                    try:
+                        if hasattr(self.ui, "show_tab_notice"):
+                            self.ui.show_tab_notice(
+                                f"The result is open in tab {opened}: {title}" if title
+                                else f"The result is open in tab {opened}.", tab_id)
+                    except Exception as exc:      # noqa: BLE001 — a finished answer stands
+                        print(f"[JARVIS] tab notice: {exc}")
             elif mode == "system":
                 self._say_in_window(
                     "Opened the first page in the system browser - it cannot be switched or "

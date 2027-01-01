@@ -25,6 +25,8 @@
 | `workflow_screen` | Workflows, said in the order they would run - and the truth that nothing runs them | `test_p209_015_workflow_screen.py` | `workflow-01-screen.yml` |
 | `workspace_screen` | What is in the workspace: the files the person dropped, listed with what is actually known | `test_p209_012_workspace_screen.py` | `projects-02-screen.yml` |
 
+**الزاوية بقت تقول النتيجة فين:** نافذة الشخصية (`gui/corner_companion.py`) فيها سطر «النتيجة في التاب ٢: …» وزرار «SHOW THE TAB» بيقدّم التاب في المتصفح، والشخصية في مكانها. الويندو بتمرّر السطر لـ`corner.notice()` و`main` بيقولها بعد ما التابات تتفتح.
+
 **قيد على جهاز التطوير:** شاشة «BROWSER TABS» بتقرأ من المتصفح نفسه؛ على جهاز التطوير هنا كروم بيفتح تاب وبيرجع `about:blank` (الصفحة مابتحمّلش أصلًا، حتى مع سيرفر محلي)، فالعناوين مش بتظهر في اللقطات. اللي اتأكد هنا: اللستة بتتقري من المتصفح، و«CLOSE ALL» قفل ٣ تابات وعدّهم. عرض الصفحة نفسها لازم يتأكد على جهاز أحمد.
 
 **شاشتين من غير سويت باسمهم:** `adult_mode_model_screen` بيتغطّى من `tests/test_p208_126_adult_mode_model_screen.py`، و`lock_screen` بيتغطّى من `tests/test_p208_102_adult_mode_lock.py` — الاتنين مش في نمط `test_p209_*` فالسكربت اللي بيولّد الجدول مالقاهمش. والباقي كله ليه سويت ووركفلو.

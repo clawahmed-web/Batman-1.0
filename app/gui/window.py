@@ -5453,6 +5453,27 @@ class MainWindow(QMainWindow):
         if self.on_text_command:
             threading.Thread(target=self.on_text_command, args=(txt,), daemon=True).start()
 
+    def show_tab_notice(self, text: str, tab_id: str = "") -> bool:
+        """Tell the corner where the result is open, and let it bring that tab to the front.
+
+        The window already owns the corner window, so the line belongs there rather than in a
+        second place. False when no corner is open: a search that opened tabs without pages has
+        nothing to say it in, and inventing a window for the line would be worse than silence.
+        """
+        corner = getattr(self, "_corner_results", None)
+        if corner is None:
+            return False
+
+        def bring_to_front(tab: str) -> None:
+            from core.browser_tabs import HttpTransport, Tabs
+            Tabs(HttpTransport()).switch(tab)
+
+        try:
+            corner.notice(text, tab_id, bring_to_front)
+        except (RuntimeError, AttributeError):
+            return False
+        return True
+
     def show_results(self, query: str, pages, *, character: str = "", picture: str = "") -> bool:
         """Open result pages in front of the character in the corner.
 

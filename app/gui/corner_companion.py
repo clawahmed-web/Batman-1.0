@@ -123,6 +123,22 @@ class CornerCompanion(QDialog):
         self._answer.setAccessibleName("Answer about this page")
         self._front_layout.addWidget(self._answer)
 
+        # Which tab holds this result, and a way to put it in front of the character. Ahmed asked
+        # for the results to open in front of the small character: a real tab somewhere else in the
+        # browser is not "in front of it" unless the corner says where it is and can bring it back.
+        self._notice = QLabel("")
+        self._notice.setWordWrap(True)
+        self._notice.setAccessibleName("Where the result is open")
+        self._notice.setVisible(False)
+        self._front_layout.addWidget(self._notice)
+        self._show_tab_button = QPushButton(t("corner.show_tab"))
+        self._show_tab_button.setAccessibleName("Bring the tab holding this result to the front")
+        self._show_tab_button.setVisible(False)
+        self._show_tab_button.clicked.connect(self.show_noticed_tab)
+        self._front_layout.addWidget(self._show_tab_button)
+        self._notice_tab = ""
+        self._on_show_tab = None
+
         self._layout.addWidget(self._front, 1)
 
         self._corner = QWidget()
@@ -269,6 +285,37 @@ class CornerCompanion(QDialog):
         self._answer.setText(t("corner.asking") if result.get("pending")
                              else (result["answer"] or result["error"]))
         return result
+
+    def notice(self, text: str, tab_id: str = "", on_show_tab=None) -> None:
+        """Say where the result is open, and offer to bring that tab to the front.
+
+        The callback is handed in by the caller so this window never drives a browser itself: the
+        screen says what is true and the window decides what a click does.
+        """
+        self._notice_tab = str(tab_id or "")
+        self._on_show_tab = on_show_tab if callable(on_show_tab) else None
+        self._notice.setText(str(text or ""))
+        self._notice.setVisible(bool(str(text or "").strip()))
+        self._show_tab_button.setVisible(bool(self._notice_tab) and self._on_show_tab is not None)
+        self._apply_palette()
+
+    def notice_text(self) -> str:
+        return self._notice.text()
+
+    def noticed_tab(self) -> str:
+        return self._notice_tab
+
+    def show_noticed_tab(self) -> dict:
+        """Ask the caller to bring the tab it named to the front."""
+        if not self._notice_tab or self._on_show_tab is None:
+            return {"ok": False, "why": "no tab to show"}
+        try:
+            self._on_show_tab(self._notice_tab)
+        except Exception as exc:                        # noqa: BLE001 — the corner says why
+            self._notice.setText(f"The tab was not brought to the front: {exc}")
+            return {"ok": False, "why": str(exc)}
+        self._notice.setText(f"Brought to the front: tab {self._notice_tab}")
+        return {"ok": True, "tab": self._notice_tab}
 
     def show_answer(self, text: str) -> None:
         """Land an answer that arrived from a worker thread."""
