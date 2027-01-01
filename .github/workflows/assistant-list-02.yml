@@ -1,28 +1,28 @@
-name: BATMAN - an assistant can be made from the screen
+name: BATMAN - every assistant is listed, and none is made from this screen
 on:
   push:
     branches: [main]
     paths:
-      - "app/gui/assistant_new_screen.py"
+      - "app/gui/assistant_list_screen.py"
       - "app/core/assistant_profiles.py"
       - "app/gui/window.py"
-      - "tests/test_p209_041_new_assistant.py"
-      - ".github/workflows/new-assistant-02.yml"
+      - "tests/test_p209_041_assistant_list.py"
+      - ".github/workflows/assistant-list-02.yml"
   pull_request:
     branches: [main]
     paths:
-      - "app/gui/assistant_new_screen.py"
+      - "app/gui/assistant_list_screen.py"
       - "app/core/assistant_profiles.py"
       - "app/gui/window.py"
-      - "tests/test_p209_041_new_assistant.py"
-      - ".github/workflows/new-assistant-02.yml"
+      - "tests/test_p209_041_assistant_list.py"
+      - ".github/workflows/assistant-list-02.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  new-assistant:
+  assistant-list:
     strategy:
       fail-fast: false
       matrix:
@@ -44,13 +44,13 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
       - name: Install dependencies
         run: python -m pip install "PyQt6>=6.6,<7" "psutil>=5.9,<8"
-      - name: A name that is taken is refused and the registry is untouched
+      - name: The list shows every assistant and makes none
         working-directory: app
         env:
           PYTHONPATH: ..
         shell: bash
         run: |
           for run in 1 2 3; do
-            python -m unittest discover -s ../tests -p "test_p209_041_new_assistant.py" -v
+            python -m unittest discover -s ../tests -p "test_p209_041_assistant_list.py" -v
             python -m unittest discover -s ../tests -p "test_assistants_01_control.py" -v
           done

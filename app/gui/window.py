@@ -2735,9 +2735,9 @@ class MainWindow(QMainWindow):
         _btn("⏻  WAKE THE COMPUTER", self._open_wake,
              accessible_name="Wake the computer",
              description="Send the saved wake packet, and see what it answered — a send is not proof the computer woke.")
-        _btn("➕  NEW ASSISTANT", self._open_new_assistant,
-             accessible_name="Make a new assistant",
-             description="Add an assistant with a name, an id and a character to the registry. It appears at the next start.")
+        _btn("🧑‍💼  ASSISTANTS", self._open_assistant_list,
+             accessible_name="See every assistant",
+             description="Every assistant, its id, and the character it speaks in. Read only: making one is the \"+\" beside the assistant selector in the header.")
         _btn("🧍  CHECK AN AVATAR FILE", self._open_avatar_check,
              accessible_name="Check an avatar file",
              description="Read a VRM or GLB back and name everything a rig would miss, without changing it.")
@@ -3788,11 +3788,11 @@ class MainWindow(QMainWindow):
         self._machine_screen = screen
         screen.show()
 
-    def _open_new_assistant(self) -> None:
-        """Add an assistant to the registry, and say it appears at the next start."""
-        from gui.assistant_new_screen import NewAssistantScreen
-        screen = NewAssistantScreen(parent=self)
-        self._new_assistant_screen = screen
+    def _open_assistant_list(self) -> None:
+        """Show every assistant there is. Creating one stays in the header's own dialog."""
+        from gui.assistant_list_screen import AssistantListScreen
+        screen = AssistantListScreen(parent=self)
+        self._assistant_list_screen = screen
         screen.show()
 
     def _open_avatar_check(self) -> None:

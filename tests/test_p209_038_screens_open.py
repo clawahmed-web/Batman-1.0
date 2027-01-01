@@ -105,13 +105,13 @@ class EveryScreenOpens(unittest.TestCase):
         self.assertEqual(screen.refresh_projects(), 0)
         self.assert_screen(screen)
 
-    def test_the_new_assistant_screen_opens_with_the_registry_it_was_given(self):
+    def test_the_assistant_list_screen_opens_with_the_registry_it_was_given(self):
         from core import assistant_profiles
-        from gui.assistant_new_screen import NewAssistantScreen
+        from gui.assistant_list_screen import AssistantListScreen
 
         path = self.base / "batman_profiles.json"
         assistant_profiles.save_profiles(path, assistant_profiles.defaults())
-        screen = NewAssistantScreen(registry_path=path)
+        screen = AssistantListScreen(registry_path=path)
         self.assertEqual(len(screen.assistants()), len(assistant_profiles.defaults()))
         self.assert_screen(screen)
 
