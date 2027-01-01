@@ -87,6 +87,22 @@ an error turns the whole job red for a test that was never meant to run there.
 - Set `PYTHONPYCACHEPREFIX` to a temp directory and `PYTHONDONTWRITEBYTECODE=1` before believing a
   green result from a subprocess: a stale `.pyc` has reported a fix that was not there.
 
-## 9. Scheduling assumption
+## 9. Before a new file is written
+
+A module name is not free. `app/core/avatar_export.py` already wrote the studio's mesh out as a
+GLB/VRM with its humanoid map, its own suite and its own workflow; a second feature written to the
+same path replaced it, and the suite that imported `export_glb` had nothing to import. The failure
+is quiet - the new tests pass, and the old suite goes red only when someone runs it.
+
+- Search by name and by keyword before creating anything:
+  `ls app/core app/gui | grep -i <topic>` and `rg -i "<topic>" app/core app/gui`.
+- If the name is taken, the new behaviour goes in its own module with a name that says what it does
+  differently (`avatar_model_export` copies a stored model out; `avatar_export` writes a mesh out).
+- After adding a module, run the suites that share its topic, not only the new one: a clobbered
+  module fails in the suite that owns it, and that suite is not the one you just wrote.
+- `alpha/build_alpha.py` is a list; a file added twice is a mistake the packaging guard will not
+  catch, so check the count when you edit it.
+
+## 10. Scheduling assumption
 
 The four-hour target is a planning budget for focused work on an active development day. It is not a background scheduler, an SLA, or a guarantee of continuous daily execution. Actual elapsed delivery time depends on access to the repository, CI availability, review/merge permissions, external dependencies, and owner-device testing.
