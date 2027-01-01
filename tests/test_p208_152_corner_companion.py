@@ -16,9 +16,10 @@ try:  # PyQt6 is a desktop-only dependency
 except ImportError as exc:  # pragma: no cover
     raise unittest.SkipTest(f"PyQt6 is required for this module: {exc}")
 
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QLabel
 
 from gui.corner_companion import CORNER_HEIGHT, CORNER_WIDTH, CornerCompanion, Page
+from core.i18n import t
 
 
 def pages():
@@ -71,7 +72,10 @@ class ScreenTests(unittest.TestCase):
         widget.clear_pages()
         self.assertEqual(widget.pages(), [])
         self.assertEqual(widget.corner_size(), (CORNER_WIDTH, CORNER_HEIGHT))
-        self.assertEqual(widget.corner_picture(), "Mira")
+        # No picture means the corner says so, and the name keeps its own line under it
+        # rather than being written twice in the same corner.
+        self.assertEqual(widget.corner_picture(), t("corner.no_picture"))
+        self.assertIn("Mira", [label.text() for label in widget.findChildren(QLabel)])
 
     def test_clearing_the_pages_says_there_are_none(self):
         widget = self.build()
@@ -81,7 +85,9 @@ class ScreenTests(unittest.TestCase):
 
     def test_a_picture_that_is_not_there_leaves_the_name(self):
         widget = self.build(picture="/nowhere/at/all.png")
-        self.assertEqual(widget.corner_picture(), "Mira")
+        # The picture slot says it has no picture; the name is still written once, below it.
+        self.assertEqual(widget.corner_picture(), t("corner.no_picture"))
+        self.assertIn("Mira", [label.text() for label in widget.findChildren(QLabel)])
 
     def test_a_picture_that_is_there_is_shown(self):
         with tempfile.TemporaryDirectory() as folder:
