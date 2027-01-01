@@ -28,6 +28,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
+      QT_QPA_PLATFORM: offscreen
       PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
