@@ -2719,6 +2719,9 @@ class MainWindow(QMainWindow):
         _btn("💰  COST & PRIVACY", self._open_cost,
              accessible_name="Cost and privacy",
              description="Where the model's data goes, and whether a price is known for it.")
+        _btn("📋  COPY SETTINGS", self._open_copy_settings,
+             accessible_name="Copy settings between assistants",
+             description="Copy one assistant's settings to another, with every difference settled by name first.")
         _btn("⚖  CHECK MY INSTRUCTIONS", self._open_conflicts,
              accessible_name="Check my instructions",
              description="Find instructions that tell the assistant opposite things and show them.")
@@ -3775,6 +3778,13 @@ class MainWindow(QMainWindow):
         from gui.workflow_screen import WorkflowScreen
         screen = WorkflowScreen(parent=self)
         self._workflow_screen = screen
+        screen.show()
+
+    def _open_copy_settings(self) -> None:
+        """Copy one assistant's settings to another, without overwriting anything silently."""
+        from gui.assistant_copy_screen import AssistantCopyScreen
+        screen = AssistantCopyScreen(parent=self)
+        self._copy_screen = screen
         screen.show()
 
     def _open_conflicts(self) -> None:
