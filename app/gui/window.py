@@ -5378,6 +5378,7 @@ class MainWindow(QMainWindow):
         The window keeps one of these: a second search replaces the pages instead of stacking
         windows in the corner. Closing it leaves the character where it is.
         """
+        from gui.avatar_corner import AvatarCorner
         from gui.corner_companion import CornerCompanion
 
         if not pages:
@@ -5388,13 +5389,29 @@ class MainWindow(QMainWindow):
                 existing.deleteLater()
             except RuntimeError:
                 pass
+        # The character itself goes small into the corner window, over the browser: Ahmed asked
+        # for the avatar to shrink and stay there, not for a copy of it while the big one stays.
+        self._restore_corner_avatar()
+        corner = AvatarCorner(self._avatar_hud_widget or self.hud)
+        hosted = corner.detach()
+        self._corner_avatar = corner if hosted else None
         name = character or getattr(self, "_character_name", "") or ""
         window = CornerCompanion(character=name, picture=picture, pages=pages,
+                                 avatar=(corner.avatar if hosted else None),
                                  parent=self.centralWidget())
         window.setWindowTitle(f"Results — {query}" if query else "Results")
+        window.finished.connect(lambda _=0: self._restore_corner_avatar())
         window.show()
         self._corner_results = window
         return True
+
+    def _restore_corner_avatar(self) -> bool:
+        """Put the avatar back in the HUD, exactly where it came from."""
+        corner = getattr(self, "_corner_avatar", None)
+        self._corner_avatar = None
+        if corner is None:
+            return False
+        return corner.restore()
 
     def corner_results(self):
         return getattr(self, "_corner_results", None)

@@ -256,6 +256,7 @@ EXTRA = (
     'app/core/desktop_notify.py',
     'app/core/assistant_settings.py',
     'app/gui/assistant_copy_screen.py',
+    'app/gui/avatar_corner.py',
     'app/gui/offline_screen.py',
     'app/core/status_sources.py',
     'app/gui/compress_screen.py',

@@ -49,7 +49,7 @@ class Page:
 class CornerCompanion(QDialog):
     """The character in the right corner, and the result pages in front of it."""
 
-    def __init__(self, *, character="", picture="", pages=(), parent=None):
+    def __init__(self, *, character="", picture="", pages=(), avatar=None, parent=None):
         super().__init__(parent)
         self.setWindowTitle(t("corner.title"))
         # Ahmed, 31 Dec: the tabs open in his real browser, so the character has to stay visible
@@ -104,7 +104,18 @@ class CornerCompanion(QDialog):
         self._avatar.setFixedSize(CORNER_WIDTH, CORNER_HEIGHT - 40)
         self._name = QLabel(self._character)
         self._name.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        corner_layout.addWidget(self._avatar)
+        # The character itself when the caller can hand it over: same widget, same renderer, just
+        # small in this window. A picture of the character is the fallback, and the screen says
+        # which one is showing so nobody has to guess.
+        self._real_avatar = avatar
+        if avatar is not None:
+            avatar.setFixedSize(CORNER_WIDTH, CORNER_HEIGHT - 40)
+            avatar.setParent(self._corner)
+            avatar.show()
+            corner_layout.addWidget(avatar)
+            self._avatar.setVisible(False)
+        else:
+            corner_layout.addWidget(self._avatar)
         corner_layout.addWidget(self._name)
         self._set_picture(picture)
         self._layout.addWidget(self._corner, 0, Qt.AlignmentFlag.AlignRight
@@ -189,6 +200,10 @@ class CornerCompanion(QDialog):
 
     def showing(self) -> int:
         return self._index
+
+    def showing_real_avatar(self) -> bool:
+        """True when the character itself is in this window, not a picture of it."""
+        return self._real_avatar is not None
 
     def corner_size(self) -> tuple:
         return (self._corner.width(), self._corner.height())
