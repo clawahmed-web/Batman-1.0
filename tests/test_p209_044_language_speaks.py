@@ -81,7 +81,7 @@ class TheEdgeVoiceTests(unittest.TestCase):
         provider = tts_edge.EdgeTTS({"voice": "en-GB-RyanNeural"})
         used = []
 
-        async def fake_sentence(text, chosen):
+        async def fake_sentence(text, chosen, rate=""):
             used.append(chosen)
             return b"\x00\x00"
 
@@ -111,7 +111,7 @@ class TheEdgeVoiceTests(unittest.TestCase):
     def test_the_last_voice_is_recorded_for_diagnostics(self):
         provider = tts_edge.EdgeTTS({"voice": "en-GB-RyanNeural"})
 
-        async def fake_sentence(text, chosen):
+        async def fake_sentence(text, chosen, rate=""):
             return b"\x00\x00"
 
         async def run():

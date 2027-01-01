@@ -635,6 +635,16 @@ class PipelineEngine:
             except (ImportError, OSError, RuntimeError, ValueError):
                 # An invalid optional override must not take down speech.
                 pass
+        if _accepts_argument(self._tts, "rate"):
+            try:
+                from core.runtime_identity import runtime_profile
+                from core.profile_speech_store import as_edge_rate, get_profile_speed
+                speed = get_profile_speed(runtime_profile().id)
+                if speed:
+                    kwargs["rate"] = as_edge_rate(speed)
+            except (ImportError, OSError, RuntimeError, ValueError):
+                # A speed that cannot be read leaves the voice at its normal pace.
+                pass
         try:
             async for pcm in self._tts.speak(text, **kwargs):
                 if pcm:

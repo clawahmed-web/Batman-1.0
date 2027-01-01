@@ -1287,6 +1287,43 @@ class CustomizeOverlay(QWidget):
             "voices, so Egyptian Arabic and Saudi Arabic do not sound the same.")
         lay.addWidget(self._dialect_combo)
 
+        # ── Speaking speed: a percentage away from normal, kept per assistant ──
+        speed_hdr = QHBoxLayout()
+        speed_hdr.addWidget(_lbl("SPEAKING SPEED", 8, color=C.TEXT_DIM))
+        lay.addLayout(speed_hdr)
+        self._speed_combo = QComboBox()
+        self._speed_combo.setObjectName("profileSpeakingSpeed")
+        self._speed_combo.setFixedHeight(28)
+        self._speed_combo.setFont(hud_font(8))
+        self._speed_combo.setStyleSheet(
+            f"QComboBox {{ background: {C.PANEL}; color: {C.TEXT}; border: 1px solid {C.BORDER_A};"
+            f" padding: 2px 6px; }}")
+        self._speed_combo.setAccessibleName("How fast this assistant speaks")
+        self._speed_combo.setAccessibleDescription(
+            "Choose a speaking speed for this assistant. Normal is the voice's own pace; the "
+            "others are a percentage slower or faster.")
+        for label, value in (("Normal (the voice's own pace)", 0),
+                             ("A little slower (-25%)", -25),
+                             ("Slower (-50%)", -50),
+                             ("A little faster (+25%)", 25),
+                             ("Faster (+50%)", 50),
+                             ("Much faster (+100%)", 100)):
+            self._speed_combo.addItem(label, value)
+        try:
+            from core.profile_speech_store import get_profile_speed
+            saved_speed = get_profile_speed(self._profile_id) if self._profile_id else 0
+        except (ValueError, OSError, RuntimeError):
+            saved_speed = 0
+        speed_index = self._speed_combo.findData(saved_speed)
+        self._speed_combo.setCurrentIndex(max(0, speed_index))
+        lay.addWidget(self._speed_combo)
+        self._speed_note = _lbl(
+            "Used by the Edge voice. A voice that cannot change pace speaks at its own.",
+            7, color=C.TEXT_MED, align=Qt.AlignmentFlag.AlignLeft)
+        self._speed_note.setObjectName("profileSpeedNote")
+        self._speed_note.setWordWrap(True)
+        lay.addWidget(self._speed_note)
+
         self._language_note = _lbl("", 7, color=C.TEXT_MED,
                                    align=Qt.AlignmentFlag.AlignLeft)
         self._language_note.setObjectName("profileLanguageNote")
@@ -1666,6 +1703,18 @@ class CustomizeOverlay(QWidget):
                     clear_profile_tts_voice(self._profile_id)
             except (ValueError, OSError, RuntimeError) as exc:
                 QMessageBox.warning(self, "Voice preference not saved", str(exc))
+                return
+            try:
+                from core.profile_speech_store import (
+                    clear_profile_speed, save_profile_speed,
+                )
+                speed = self._speed_combo.currentData() or 0
+                if speed:
+                    save_profile_speed(self._profile_id, int(speed))
+                else:
+                    clear_profile_speed(self._profile_id)
+            except (ValueError, OSError, RuntimeError) as exc:
+                QMessageBox.warning(self, "Speaking speed not saved", str(exc))
                 return
             try:
                 from core.profile_language_store import (

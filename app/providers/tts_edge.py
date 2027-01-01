@@ -255,10 +255,10 @@ class EdgeTTS:
         self.caps = dict(DEFAULT_CAPS)
         self.caps["audio_out"] = True
 
-    async def _sentence(self, text: str, voice: str) -> bytes:
+    async def _sentence(self, text: str, voice: str, rate: str = "") -> bytes:
         import edge_tts
         communicator = edge_tts.Communicate(
-            text, voice, rate=self.rate, volume=self.volume,
+            text, voice, rate=str(rate or self.rate), volume=self.volume,
         )
         data = bytearray()
         async for event in communicator.stream():
@@ -269,7 +269,7 @@ class EdgeTTS:
         return await asyncio.to_thread(_decode_mp3, bytes(data))
 
     async def speak(self, text: str, voice: str = "",
-                    language: str = "") -> AsyncIterator[bytes]:
+                    language: str = "", rate: str = "") -> AsyncIterator[bytes]:
         explicit = str(voice or "").strip()
         selected = explicit or str(self.voice or DEFAULT_VOICE).strip()
         # Voice IDs are provider-managed. Resolve the live catalogue before
@@ -291,8 +291,13 @@ class EdgeTTS:
             raise RuntimeError("Invalid Microsoft Edge voice ID")
         sentences = [part.strip() for part in re.split(r"(?<=[.!?؟。！？])\s*", text or "")
                      if part.strip()]
+        # A speed chosen for this assistant is used when it is a rate this voice understands; the
+        # configured default stands otherwise.
+        chosen_rate = str(rate or "").strip()
+        if chosen_rate and not re.fullmatch(r"[+-]\d{1,3}%", chosen_rate):
+            chosen_rate = ""
         for sentence in sentences:
-            pcm = await self._sentence(sentence, selected)
+            pcm = await self._sentence(sentence, selected, chosen_rate)
             for piece in audio.chunk(pcm):
                 yield piece
 
