@@ -247,6 +247,8 @@ EXTRA = (
     'app/gui/conflict_screen.py',
     'app/gui/cost_screen.py',
     'app/gui/workflow_screen.py',
+    'app/gui/status_screen.py',
+    'app/core/status_sources.py',
     'app/gui/compress_screen.py',
     'app/gui/quality_screen.py',
     'app/gui/workspace_screen.py',

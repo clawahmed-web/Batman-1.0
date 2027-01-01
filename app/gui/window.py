@@ -2698,6 +2698,9 @@ class MainWindow(QMainWindow):
         _btn("⚖  CHECK MY INSTRUCTIONS", self._open_conflicts,
              accessible_name="Check my instructions",
              description="Find instructions that tell the assistant opposite things and show them.")
+        _btn("📊  STATUS", self._open_status,
+             accessible_name="Open the status board",
+             description="What the app, the assistants, the models and the machine are doing, with the reason for any section that has no source.")
         _btn("🔁  WORKFLOWS", self._open_workflows,
              accessible_name="Open workflows",
              description="Open a workflow file, see every step in the order it would run, and what it would touch.")
@@ -3711,6 +3714,13 @@ class MainWindow(QMainWindow):
             self._log.append_log(f"ERR: could not read the model settings — {exc}")
         screen = CostScreen(base_url=base_url, model=model, parent=self)
         self._cost_screen = screen
+        screen.show()
+
+    def _open_status(self) -> None:
+        """Show the status board, built from the modules that own each fact."""
+        from gui.status_screen import StatusScreen
+        screen = StatusScreen(parent=self)
+        self._status_screen = screen
         screen.show()
 
     def _open_workflows(self) -> None:
