@@ -16,6 +16,7 @@ So this screen answers them, and it answers them honestly:
 """
 from __future__ import annotations
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QListWidget, QPlainTextEdit,
                              QPushButton, QVBoxLayout)
 
@@ -49,6 +50,14 @@ class BrowserTabsScreen(QDialog):
         self._list.setAccessibleName("Open tabs")
         self._list.setMinimumHeight(140)
         layout.addWidget(self._list, 1)
+
+        # When there is nothing to list, an empty list is a big frame around nothing: the answer
+        # stands on its own, centred, and the list appears only when it has rows in it.
+        self._empty = QLabel("")
+        self._empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._empty.setWordWrap(True)
+        self._empty.setAccessibleName("Why there is nothing to show")
+        layout.addWidget(self._empty, 1)
 
         self._detail = QPlainTextEdit()
         self._detail.setReadOnly(True)
@@ -94,21 +103,32 @@ class BrowserTabsScreen(QDialog):
             tabs = self._tabs_factory()
             self._tabs = list(tabs.list())
         except Exception as exc:                    # noqa: BLE001 — the screen says why
-            self._detail.setPlainText(
-                f"No controlled browser is running, so there is nothing to show. ({exc}) "
+            self._empty.setText(
+                "No controlled browser is running, so there is nothing to show.\n"
+                f"({exc})\n"
                 "Nothing was started: opening a browser is left to the person.")
+            self._detail.setPlainText("")
+            self._show_list(False)
             self._set_buttons(False)
             return 0
         for tab in self._tabs:
             self._list.addItem(_label(tab))
         if self._tabs:
             self._list.setCurrentRow(0)
+            self._empty.setText("")
+            self._show_list(True)
             self._detail.setPlainText(f"{len(self._tabs)} tab(s) open in the controlled browser.")
             self._set_buttons(True)
         else:
-            self._detail.setPlainText("The browser is running and has no page open.")
+            self._empty.setText("The browser is running and has no page open.")
+            self._detail.setPlainText("")
+            self._show_list(False)
             self._set_buttons(False)
         return len(self._tabs)
+
+    def _show_list(self, visible: bool) -> None:
+        self._list.setVisible(visible)
+        self._empty.setVisible(not visible)
 
     def _set_buttons(self, enabled: bool) -> None:
         for button in (self._switch_btn, self._close_btn):
@@ -164,7 +184,8 @@ class BrowserTabsScreen(QDialog):
         return [self._list.item(index).text() for index in range(self._list.count())]
 
     def detail(self) -> str:
-        return self._detail.toPlainText()
+        """Whatever the screen is saying right now, from the box or from the empty state."""
+        return self._detail.toPlainText() or self._empty.text()
 
 
 def _label(tab) -> str:

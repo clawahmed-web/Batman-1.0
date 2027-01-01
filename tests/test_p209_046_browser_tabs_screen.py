@@ -166,6 +166,26 @@ class TheScreenTests(unittest.TestCase):
             screen.close()
 
     @NEEDS_QT
+    def test_an_empty_screen_is_a_message_not_a_frame_around_nothing(self):
+        screen = self.screen(FakeBrowser(fail="list"))
+        try:
+            self.assertFalse(screen._list.isVisible(),
+                             "an empty list is a big frame around nothing")
+            self.assertTrue(screen._empty.text().strip())
+        finally:
+            screen.close()
+
+    @NEEDS_QT
+    def test_the_list_appears_when_it_has_rows(self):
+        screen = self.screen(FakeBrowser([FakeTab("a", "https://one")]))
+        try:
+            screen.show()
+            self.assertTrue(screen._list.isVisibleTo(screen))
+            self.assertEqual(screen._empty.text(), "")
+        finally:
+            screen.close()
+
+    @NEEDS_QT
     def test_the_buttons_are_off_when_there_is_nothing_to_act_on(self):
         screen = self.screen(FakeBrowser(fail="list"))
         try:
