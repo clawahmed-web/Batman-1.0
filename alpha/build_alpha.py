@@ -261,6 +261,8 @@ EXTRA = (
     'app/gui/avatar_corner.py',
     'app/core/page_qa.py',
     'app/gui/offline_screen.py',
+    # Wake the computer by the saved route, and never call a send a wake.
+    'app/gui/wake_screen.py',
     'app/core/status_sources.py',
     'app/gui/compress_screen.py',
     'app/gui/quality_screen.py',

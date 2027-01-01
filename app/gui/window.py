@@ -2732,6 +2732,9 @@ class MainWindow(QMainWindow):
         _btn("🖥  THIS MACHINE", self._open_machine,
              accessible_name="What this machine can carry",
              description="The machine's memory and cores, the class it falls in, and every feature that would be switched off with its reason.")
+        _btn("⏻  WAKE THE COMPUTER", self._open_wake,
+             accessible_name="Wake the computer",
+             description="Send the saved wake packet, and see what it answered — a send is not proof the computer woke.")
         _btn("📊  STATUS", self._open_status,
              accessible_name="Open the status board",
              description="What the app, the assistants, the models and the machine are doing, with the reason for any section that has no source.")
@@ -3765,6 +3768,13 @@ class MainWindow(QMainWindow):
         from gui.machine_screen import MachineScreen
         screen = MachineScreen(parent=self)
         self._machine_screen = screen
+        screen.show()
+
+    def _open_wake(self) -> None:
+        """Send the wake packet by the saved route, and never call a send a wake."""
+        from gui.wake_screen import WakeScreen
+        screen = WakeScreen(parent=self)
+        self._wake_screen = screen
         screen.show()
 
     def _open_status(self) -> None:

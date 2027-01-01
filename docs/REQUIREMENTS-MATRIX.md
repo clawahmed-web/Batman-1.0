@@ -114,7 +114,7 @@
 |---|---|---|
 | Cloud Task Execution وBackground Jobs وScheduled Tasks وTask Queue | جزئي | `app/actions/background_tasks.py` محلي؛ لا سحابة |
 | Task Handover وTask History | منفّذ | `agent_task_board.py` |
-| Wake-on-LAN | جزئي | إشارة واحدة في الكود، غير موصولة بواجهة |
+| Wake-on-LAN | منفّذ | `core/cloud.py` بيبني الپاكيت (`magic_packet`: ٦ بايت FF + الماك ١٦ مرة) وبيبعت بـ`send_wake`؛ **بقى موصول**: SETUP ← «WAKE THE COMPUTER» (`gui/wake_screen.py`) بيقول المسار المضبوط قبل ما تدوس (ماك متطبّع + العنوان + الپورت، أو إن الـwake URL متسجل — والـURL نفسه مش بيتعرض لأنه ممكن يشيل توكن)، وبيدوس فيبعت فعلًا ويوري رد البعت، ولو مش مضبوط بيقول الناقص بدل زرار ميت. **والحقيقة اللي الشاشة بتقولها بالنص:** الپاكيت مبيتردّش عليه، فالبعت الناجح مش دليل إن الجهاز ولّع — الدليل إن الجهاز يبان بعدها. ١١ تست في `tests/test_p209_026_wake_screen.py` |
 | Telegram Bot اختياري | جزئي | `app/core/cloud.py`، `send_message.py` |
 | جدولة وتكرار وإلغاء وإعادة محاولة | جزئي | `reminder.py` |
 
