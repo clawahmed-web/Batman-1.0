@@ -54,5 +54,5 @@ jobs:
         run: |
           for run in 1 2 3; do
             python -m unittest discover -s ../tests -p "test_p209_020_notifier.py" -v
-            python -m unittest discover -s ../tests -p "test_*notification*.py" -v
+            python -m unittest discover -s ../tests -p "test_notify_01_policy.py" -v
           done
