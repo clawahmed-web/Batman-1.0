@@ -55,7 +55,7 @@ class EdgeVoiceCatalogTests(unittest.TestCase):
     def test_speak_resolves_any_retired_saved_voice_to_live_british_voice(self):
         selected = []
 
-        async def fake_sentence(text, voice):
+        async def fake_sentence(text, voice, rate=""):
             selected.append(voice)
             return b"pcm"
 
