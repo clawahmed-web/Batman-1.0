@@ -29,6 +29,8 @@ class AuditScreen(QDialog):
 
     def __init__(self, *, trail_path=None, parent=None):
         super().__init__(parent)
+        from gui.dialog_theme import dark_sheet
+        self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("adult_mode.audit_title"))
         self.setMinimumWidth(520)
         self._path = Path(trail_path) if trail_path else None

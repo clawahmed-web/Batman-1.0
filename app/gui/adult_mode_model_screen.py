@@ -24,6 +24,8 @@ class AdultModeModelScreen(QDialog):
 
     def __init__(self, profile_id: str = "explicit-jarvis", parent=None):
         super().__init__(parent)
+        from gui.dialog_theme import dark_sheet
+        self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("adult_mode.models_title"))
         self.setMinimumWidth(620)
         self._profile = profile_id

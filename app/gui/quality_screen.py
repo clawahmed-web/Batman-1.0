@@ -25,6 +25,8 @@ class QualityScreen(QDialog):
 
     def __init__(self, *, cases_path=None, answer: str = "", parent=None):
         super().__init__(parent)
+        from gui.dialog_theme import dark_sheet
+        self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("quality.title"))
         self.setMinimumWidth(560)
         self._path = Path(cases_path) if cases_path else None

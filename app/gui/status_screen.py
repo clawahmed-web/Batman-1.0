@@ -20,6 +20,8 @@ class StatusScreen(QDialog):
 
     def __init__(self, data=None, parent=None):
         super().__init__(parent)
+        from gui.dialog_theme import dark_sheet
+        self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("status.title"))
         self.setMinimumWidth(560)
         layout = QVBoxLayout(self)

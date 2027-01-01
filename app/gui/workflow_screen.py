@@ -23,6 +23,8 @@ class WorkflowScreen(QDialog):
 
     def __init__(self, path: str = "", parent=None):
         super().__init__(parent)
+        from gui.dialog_theme import dark_sheet
+        self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("workflow.title"))
         self.setMinimumWidth(560)
         self._workflow = None

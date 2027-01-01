@@ -29,6 +29,8 @@ class CostScreen(QDialog):
 
     def __init__(self, *, base_url: str = "", model: str = "", parent=None):
         super().__init__(parent)
+        from gui.dialog_theme import dark_sheet
+        self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("cost.title"))
         self.setMinimumWidth(520)
         layout = QVBoxLayout(self)

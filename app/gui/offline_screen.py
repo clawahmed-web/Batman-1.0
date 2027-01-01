@@ -21,6 +21,8 @@ class OfflineScreen(QDialog):
 
     def __init__(self, probe=None, parent=None):
         super().__init__(parent)
+        from gui.dialog_theme import dark_sheet
+        self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("offline.title"))
         self.setMinimumWidth(560)
         self._probe = probe or connectivity.check

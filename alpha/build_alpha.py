@@ -244,6 +244,8 @@ EXTRA = (
     'app/core/browser_tabs.py',
     'app/core/hud_centre.py',
     'app/gui/audit_screen.py',
+    # One dark sheet for the separate screens, so they look like the app they belong to.
+    'app/gui/dialog_theme.py',
     'app/gui/conflict_screen.py',
     'app/gui/cost_screen.py',
     'app/gui/workflow_screen.py',

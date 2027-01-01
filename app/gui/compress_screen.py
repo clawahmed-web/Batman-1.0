@@ -30,6 +30,8 @@ class CompressScreen(QDialog):
 
     def __init__(self, *, messages=(), archive_path=None, on_summary=None, parent=None):
         super().__init__(parent)
+        from gui.dialog_theme import dark_sheet
+        self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("compress.title"))
         self.setMinimumWidth(560)
         self._messages = list(messages or ())

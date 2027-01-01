@@ -55,6 +55,8 @@ class ConflictScreen(QDialog):
 
     def __init__(self, *, profiles=(), parent=None):
         super().__init__(parent)
+        from gui.dialog_theme import dark_sheet
+        self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("conflicts.title"))
         self.setMinimumWidth(560)
         layout = QVBoxLayout(self)

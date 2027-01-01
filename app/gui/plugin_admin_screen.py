@@ -25,6 +25,8 @@ class PluginAdminScreen(QDialog):
 
     def __init__(self, state_dir=None, parent=None):
         super().__init__(parent)
+        from gui.dialog_theme import dark_sheet
+        self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("plugin_admin.title"))
         self.setMinimumWidth(600)
         if state_dir is None:
