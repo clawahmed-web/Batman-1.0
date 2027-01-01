@@ -88,6 +88,11 @@ class TheStoreTests(IsolatedConfig):
         profile_language_store.save_profile_language("alfred", "ar-")
         self.assertEqual(profile_language_store.get_profile_language("alfred"), "ar")
 
+    def test_a_language_the_system_knows_is_accepted(self):
+        """The list is the operating system's, so a code outside our old short list still works."""
+        self.assertEqual(profile_language_store.save_profile_language("alfred", "ka"), "ka")
+        self.assertEqual(profile_language_store.get_profile_language("alfred"), "ka")
+
     def test_a_language_the_app_cannot_speak_is_refused_and_nothing_is_written(self):
         with self.assertRaises(ValueError):
             profile_language_store.save_profile_language("alfred", "Klingon")
@@ -131,12 +136,40 @@ class TheOverlayTests(IsolatedConfig):
                                 profile_id=profile_id)
 
     @NEEDS_QT
-    def test_the_default_entry_says_what_the_default_is(self):
+    def test_the_default_is_english_and_says_so(self):
         screen = self.overlay()
         try:
             self.assertEqual(screen._language_combo.currentData(), "")
-            self.assertIn("interface", screen._language_combo.currentText().lower(),
+            self.assertIn("english", screen._language_combo.currentText().lower(),
                           "the default must name itself, not leave the person guessing")
+            self.assertIn("english", screen._language_note.text().lower())
+        finally:
+            screen.close()
+
+    @NEEDS_QT
+    def test_the_list_is_the_systems_own_not_a_short_list_of_ours(self):
+        from core.speech_languages import system_codes
+
+        screen = self.overlay()
+        try:
+            offered = {screen._language_combo.itemData(i)
+                       for i in range(screen._language_combo.count())}
+            # English is the first entry (the default), so it is not repeated in the list.
+            missing = [code for code in system_codes() if code != "en" and code not in offered]
+            self.assertEqual(missing, [], "every language the system knows is offered")
+            self.assertGreater(screen._language_combo.count(), 100)
+        finally:
+            screen.close()
+
+    @NEEDS_QT
+    def test_a_language_with_no_voice_says_so_instead_of_speaking_another(self):
+        self.catalogue(ARABIC_ROWS)
+        screen = self.overlay()
+        try:
+            screen._language_combo.setCurrentIndex(screen._language_combo.findData("ka"))
+            note = screen._language_note.text().lower()
+            self.assertIn("no voice", note)
+            self.assertIn("english will speak instead", note)
         finally:
             screen.close()
 

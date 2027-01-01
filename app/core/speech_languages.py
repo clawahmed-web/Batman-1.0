@@ -101,6 +101,26 @@ def available(codes=None) -> list[str]:
     return out or list(DEFAULT_CODES)
 
 
+def system_codes() -> list[str]:
+    """Every language the operating system itself knows, as codes.
+
+    Windows publishes its own list (Python carries it as `locale.windows_locale`),
+    and that is the list a person sees in their own settings. It is not trimmed to
+    the languages this app has translated, or to the ones a voice happens to
+    exist for: choosing from it is the point, and the screens say what a choice
+    can actually do.
+    """
+    import locale as _locale
+
+    codes: list[str] = []
+    published = getattr(_locale, "windows_locale", {}) or {}
+    for value in list(published.values()) + list(DEFAULT_CODES):
+        spoken = code(value)
+        if spoken and spoken not in codes:
+            codes.append(spoken)
+    return codes
+
+
 def options(codes=None, ui: str = "") -> list[tuple[str, str]]:
     """[(name, code)] sorted by name as the interface's language sorts it."""
     rows = [(name(c, ui), c) for c in available(codes)]

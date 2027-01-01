@@ -5,10 +5,11 @@ the default, and the default is the interface's own language, which the screens 
 nobody has to guess what an assistant will speak before it speaks.
 
 A stored value is a language code, or a language with its region when the dialect matters:
-"ar" for Arabic, "ar-EG" for Egyptian Arabic. Only languages the app already knows are accepted
-(`core.speech_languages`), so the store can never hold free text that nothing can speak; the region
-is checked for shape and the voice chooser falls back when a catalogue has nothing for it. Nothing
-is written when the value is refused, and an unreadable file is preserved rather than overwritten.
+"ar" for Arabic, "ar-EG" for Egyptian Arabic. Any language the operating system knows is accepted -
+the list is the system's, not a short list of our own - while free text is still refused, and the
+region is checked for shape. Whether a voice exists for it is a question for the voice, and the
+screens say so rather than pretending. Nothing is written when the value is refused, and an
+unreadable file is preserved rather than overwritten.
 """
 from __future__ import annotations
 
@@ -20,7 +21,6 @@ from threading import RLock
 
 from core.assistant_profiles import initialize_profiles
 from core.paths import assert_isolated_install, config_dir
-from core.speech_languages import DEFAULT_CODES
 from core.speech_languages import code as language_code
 
 _LOCK = RLock()
@@ -45,7 +45,7 @@ def _normalised(value) -> str:
     """
     text = str(value or "").strip().replace("_", "-")
     spoken = language_code(text)
-    if not spoken or spoken not in DEFAULT_CODES:
+    if not spoken:
         return ""
     parts = [part for part in text.split("-") if part]
     if len(parts) >= 2 and len(parts[1]) == 2 and parts[1].isalpha():

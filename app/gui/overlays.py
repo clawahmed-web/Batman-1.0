@@ -1227,7 +1227,7 @@ class CustomizeOverlay(QWidget):
         # The default is named out loud: an assistant with nothing stored follows the interface's
         # language, and never another assistant's.
         from core.profile_language_store import get_profile_language
-        from core.speech_languages import code as _lang_code, name as _lang_name, options as _lang_options
+        from core.speech_languages import code as _lang_code, name as _lang_name, system_codes
         lang_hdr = QHBoxLayout()
         lang_hdr.addWidget(_lbl("ASSISTANT LANGUAGE", 8, C.TEXT_DIM))
         lay.addLayout(lang_hdr)
@@ -1242,14 +1242,26 @@ class CustomizeOverlay(QWidget):
         self._language_combo.setAccessibleDescription(
             "Choose the language this assistant speaks. The default follows the interface's "
             "language; an assistant never inherits another assistant's language.")
-        self._language_combo.addItem(
-            "Follow the default (the interface's language)", "")
+        # English is the default, and the list is the operating system's own - every language it
+        # knows, not a short list of ours. A language with no voice still belongs in the list; the
+        # note under it says what will actually be spoken.
+        self._language_combo.addItem("English — the default", "")
         try:
             _ui = _lang_code(getattr(self, "_ui_language", "") or "")
         except Exception:                                   # noqa: BLE001 — a name is enough
             _ui = ""
-        for _label, _code in _lang_options(ui=_ui):   # options() gives (name, code)
-            self._language_combo.addItem(_label, _code)
+        from PyQt6.QtCore import QLocale
+        _rows = []
+        for _code in system_codes():
+            _locale = QLocale(_code)
+            _label = (QLocale.languageToString(_locale.language())
+                      or _lang_name(_code, _ui) or _code)
+            if _label.strip().lower() in ("", "c"):
+                _label = _code
+            _rows.append((_label, _code))
+        for _label, _code in sorted(_rows, key=lambda row: (row[0].casefold(), row[1])):
+            if _code != "en":
+                self._language_combo.addItem(_label, _code)
         try:
             _saved = get_profile_language(self._profile_id) if self._profile_id else ""
         except (ValueError, OSError, RuntimeError):
@@ -1523,17 +1535,19 @@ class CustomizeOverlay(QWidget):
             self._dialect_saved = self._dialect_combo.currentData() or ""
         if not code:
             self._language_note.setText(
-                "Follows the interface's language. The Edge voice speaks it in that language; the "
-                "system voice always speaks in its own and cannot follow this choice.")
+                "English, the default. The Edge voice speaks English; the system voice always "
+                "speaks in its own language and cannot follow this choice.")
             return
         label = _language_name(code) or code
         chosen = self.chosen_language()
         region = ""
         place = ""
         spoken_voice = ""
+        rows_known = False
         if tts_edge is not None:
             try:
                 rows = tts_edge.voice_details()
+                rows_known = bool(rows)
                 region = (chosen or "").lower() if "-" in (chosen or "") else tts_edge.preferred_locale(code)
                 place = tts_edge.region_name(region) if region else ""
                 spoken_voice = tts_edge.voice_for_language(chosen or code, rows) if rows else ""
@@ -1544,10 +1558,15 @@ class CustomizeOverlay(QWidget):
             self._language_note.setText(
                 f"{label}{where} · spoken by {spoken_voice}. "
                 "The system voice always speaks in its own language and cannot follow this.")
+        elif rows_known:
+            # Saying nothing here would let English speak while the screen claims otherwise.
+            self._language_note.setText(
+                f"No voice on this machine speaks {label}{where}. English will speak instead. "
+                "The system voice always speaks in its own language and cannot follow this.")
         else:
             self._language_note.setText(
-                f"{label}{where or ' · its own region'}. "
-                "The system voice always speaks in its own language and cannot follow this.")
+                f"{label}{where or ' · its own region'}. The voices are not loaded right now, so "
+                "which voice speaks it cannot be said yet.")
 
     # ── voice selection ──────────────────────────────────────────────────────
     def _on_voice_pick(self, name: str):
