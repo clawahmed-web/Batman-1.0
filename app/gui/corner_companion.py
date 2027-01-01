@@ -172,7 +172,20 @@ class CornerCompanion(QDialog):
             f"QPushButton {{ color: {c['TEXT']}; background: {c['PRI_GHO']};"
             f" border: 1px solid {c['PRI']}; padding: 4px 10px; }}"
             f"QPushButton:hover {{ background: {c['PRI_DIM']}; color: {c['WHITE']}; }}"
+            # The result list and the question box were plain Qt widgets, so they came out white on
+            # a dark panel. They wear the palette like everything else here.
+            f"QListWidget {{ color: {c['TEXT']}; background: {c['PANEL']};"
+            f" border: 1px solid {c['BORDER_A']}; }}"
+            f"QListWidget::item:selected {{ background: {c['PRI_DIM']}; color: {c['WHITE']}; }}"
+            f"QLineEdit {{ color: {c['TEXT']}; background: {c['PANEL']};"
+            f" border: 1px solid {c['BORDER_A']}; padding: 3px 6px; }}"
+            f"QLineEdit:focus {{ border: 1px solid {c['PRI']}; }}"
         )
+        # The page body is a label inside a scroll area, and a label keeps its own background unless
+        # it is told: it was drawing a white block on the dark panel.
+        self._body.setStyleSheet(f"background: {c['PANEL']}; color: {c['TEXT']};"
+                                 f" border: none;")
+        self._scroll.viewport().setStyleSheet(f"background: {c['PANEL']};")
         title = self._title.font()
         title.setBold(True)
         self._title.setFont(title)
