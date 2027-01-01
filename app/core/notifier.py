@@ -46,12 +46,13 @@ class Notifier:
         decision = policy.decide(priority, now=now, quiet=self.quiet,
                                  allow_high_in_quiet=self.allow_high_in_quiet)
         if decision["deliver"]:
-            delivered, missing = self._deliver(text, decision["channels"])
-            decision.update({"text": text, "delivered_on": delivered, "missing": missing})
+            delivered, missing, failed = self._deliver(text, decision["channels"])
+            decision.update({"text": text, "delivered_on": delivered, "missing": missing,
+                             "failed": failed})
             return decision
         self._held.append({"text": text, "priority": priority,
                            "due": decision["hold_until"], "reason": decision["reason"]})
-        decision.update({"text": text, "delivered_on": [], "missing": []})
+        decision.update({"text": text, "delivered_on": [], "missing": [], "failed": []})
         return decision
 
     def release(self) -> list[dict]:
@@ -65,12 +66,14 @@ class Notifier:
         for item in due:
             decision = policy.decide(item["priority"], now=now, quiet=self.quiet,
                                      allow_high_in_quiet=self.allow_high_in_quiet)
-            delivered, missing = self._deliver(item["text"], decision["channels"])
-            sent.append({"text": item["text"], "delivered_on": delivered, "missing": missing})
+            delivered, missing, failed = self._deliver(item["text"], decision["channels"])
+            sent.append({"text": item["text"], "delivered_on": delivered, "missing": missing,
+                         "failed": failed})
         return sent
 
     def _deliver(self, text: str, channels) -> tuple:
-        delivered, missing = [], []
+        """(delivered, missing, failed): no sink at all is missing; a sink that raised is failed."""
+        delivered, missing, failed = [], [], []
         for channel in channels:
             sink = self._sinks.get(channel)
             if sink is None:
@@ -78,8 +81,8 @@ class Notifier:
                 continue
             try:
                 sink(text)
-            except Exception:                           # noqa: BLE001 — one sink cannot stop the rest
-                missing.append(channel)
+            except Exception as exc:                    # noqa: BLE001 — one sink cannot stop the rest
+                failed.append({"channel": channel, "reason": str(exc)[:200]})
                 continue
             delivered.append(channel)
-        return delivered, missing
+        return delivered, missing, failed

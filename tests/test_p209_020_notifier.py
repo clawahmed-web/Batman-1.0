@@ -10,6 +10,7 @@ import importlib.util
 import unittest
 from datetime import datetime
 
+from core import desktop_notify
 from core import notification_policy as policy
 from core.notifier import Notifier
 
@@ -76,7 +77,9 @@ class DeliveryTests(unittest.TestCase):
         notifier, _clock = self.notifier(sinks={"desktop": broken, "in_app": sent.append})
         decision = notifier.notify("something happened", priority=policy.URGENT)
         self.assertEqual(sent, ["something happened"])
-        self.assertIn("desktop", decision["missing"])
+        self.assertIn("desktop", [row["channel"] for row in decision["failed"]])
+        self.assertNotIn("desktop", decision["missing"])
+        self.assertIn("the log is gone", decision["failed"][0]["reason"])
 
     def test_an_unknown_priority_is_refused_rather_than_delivered(self):
         notifier, _clock = self.notifier()
@@ -88,6 +91,54 @@ class DeliveryTests(unittest.TestCase):
         notifier.notify("held one")
         notifier.held().clear()
         self.assertEqual(len(notifier.held()), 1)
+
+
+class DesktopSinkTests(unittest.TestCase):
+    """The desktop channel answers for itself, and never claims a notice it did not show."""
+
+    def test_an_empty_notice_is_not_shown_and_says_why(self):
+        result = desktop_notify.show("   ")
+        self.assertFalse(result["shown"])
+        self.assertIn("nothing", result["reason"])
+
+    def test_availability_comes_back_with_either_a_backend_or_a_reason(self):
+        ok, detail = desktop_notify.available()
+        self.assertIsInstance(ok, bool)
+        self.assertTrue(detail)
+
+    def test_a_machine_with_no_backend_reports_failure_rather_than_pretending(self):
+        import unittest.mock as mock
+
+        with mock.patch.object(desktop_notify, "_BACKENDS", ()):
+            result = desktop_notify.show("the backup finished")
+            self.assertFalse(result["shown"])
+            self.assertIn("no backend", result["reason"])
+            self.assertFalse(desktop_notify.available()[0])
+
+    def test_a_backend_that_works_says_which_one_it_was(self):
+        import unittest.mock as mock
+
+        sent = []
+        with mock.patch.object(desktop_notify, "_BACKENDS",
+                               (("test", lambda: (lambda title, text: sent.append((title, text)))),)):
+            result = desktop_notify.show("the backup finished")
+            self.assertTrue(result["shown"])
+            self.assertEqual(result["backend"], "test")
+            self.assertEqual(sent, [(desktop_notify.APP_TITLE, "the backup finished")])
+
+    def test_a_backend_that_raises_falls_through_to_the_next_one(self):
+        import unittest.mock as mock
+
+        def broken():
+            raise ImportError("no plyer here")
+
+        sent = []
+        with mock.patch.object(desktop_notify, "_BACKENDS",
+                               (("broken", broken),
+                                ("good", lambda: (lambda title, text: sent.append(text))))):
+            result = desktop_notify.show("a notice")
+            self.assertTrue(result["shown"])
+            self.assertEqual(result["backend"], "good")
 
 
 @NEEDS_QT

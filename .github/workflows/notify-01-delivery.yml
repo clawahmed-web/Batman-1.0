@@ -5,6 +5,7 @@ on:
     paths:
       - "app/core/notification_policy.py"
       - "app/core/notifier.py"
+      - "app/core/desktop_notify.py"
       - "app/gui/window.py"
       - "app/main.py"
       - "tests/test_p209_020_notifier.py"
@@ -14,6 +15,7 @@ on:
     paths:
       - "app/core/notification_policy.py"
       - "app/core/notifier.py"
+      - "app/core/desktop_notify.py"
       - "app/gui/window.py"
       - "app/main.py"
       - "tests/test_p209_020_notifier.py"

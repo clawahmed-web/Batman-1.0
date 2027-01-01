@@ -457,8 +457,17 @@ class MainWindow(QMainWindow):
         # One delivery point for notices: the policy decides whether a notice may be shown now,
         # and anything held is released on this same clock. Before this, quiet hours were a rule
         # with nothing applying it (Ahmed, 31 Dec: a module with no path is not done).
+        from core import desktop_notify
         from core.notifier import Notifier
-        self._notifier = Notifier({"in_app": self._log.append_log})
+
+        def _desktop(text: str) -> None:
+            result = desktop_notify.show(text)
+            if not result["shown"]:
+                # Raising is how the notifier learns the channel failed, and it records the reason
+                # instead of claiming the notice went out.
+                raise desktop_notify.Unavailable(result["reason"])
+
+        self._notifier = Notifier({"in_app": self._log.append_log, "desktop": _desktop})
 
         self._clock_tmr = QTimer(self)
         self._clock_tmr.timeout.connect(self._tick_clock)
