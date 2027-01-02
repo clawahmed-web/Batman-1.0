@@ -28,7 +28,13 @@ _LRI, _PDI = "\u2066", "\u2069"
 
 
 def _isolated(value: str) -> str:
-    """A Latin value kept together, so the separators around it stay where they belong."""
+    """A Latin value kept together, so it stays where it belongs inside a right-to-left line.
+
+    Only in a right-to-left language: in English the marks would be invisible characters nobody
+    asked for, sitting in the middle of a sentence.
+    """
+    if i18n.current() != "ar":
+        return str(value)
     return f"{_LRI}{value}{_PDI}"
 
 
