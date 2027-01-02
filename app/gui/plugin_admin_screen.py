@@ -13,10 +13,12 @@ Nothing is deleted: remove moves the folder into `old/` and the screen says wher
 """
 from __future__ import annotations
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QInputDialog, QLabel,
                              QPlainTextEdit, QPushButton, QVBoxLayout, QWidget)
 
 from core import plugin_manager, plugin_sdk
+from core.i18n import current as ui_language
 from core.i18n import t
 
 
@@ -28,6 +30,8 @@ class PluginAdminScreen(QDialog):
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("plugin_admin.title"))
+        if ui_language() == "ar":
+            self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.setMinimumWidth(600)
         if state_dir is None:
             from core import paths
@@ -44,25 +48,22 @@ class PluginAdminScreen(QDialog):
         self._log = QPlainTextEdit()
         self._log.setReadOnly(True)
         self._log.setMaximumHeight(110)
-        self._log.setAccessibleName("Plugin actions result")
+        self._log.setAccessibleName(t("plugin_admin.result_accessible"))
         self._layout.addWidget(self._log)
 
-        new_btn = QPushButton("NEW PLUGIN TEMPLATE...")
-        new_btn.setAccessibleName("Create a plugin template")
-        new_btn.setAccessibleDescription(
-            "Write a plugin folder that already passes validation - a manifest, an entry file and "
-            "a README - then install it switched off. Nothing existing is ever written over.")
+        new_btn = QPushButton(t("plugin_admin.template"))
+        new_btn.setAccessibleName(t("plugin_admin.template_accessible"))
+        new_btn.setAccessibleDescription(t("plugin_admin.template_description"))
         new_btn.clicked.connect(self._new_template_from_dialog)
         self._layout.addWidget(new_btn)
 
         install_btn = QPushButton(t("plugin_admin.install"))
-        install_btn.setAccessibleName("Install a plugin from a folder")
-        install_btn.setAccessibleDescription(
-            "Copy a plugin folder into the app's plugins folder. It is installed switched off.")
+        install_btn.setAccessibleName(t("plugin_admin.install_accessible"))
+        install_btn.setAccessibleDescription(t("plugin_admin.install_description"))
         install_btn.clicked.connect(self._install)
         self._layout.addWidget(install_btn)
 
-        close_btn = QPushButton("CLOSE")
+        close_btn = QPushButton(t("plugin_admin.close"))
         close_btn.clicked.connect(self.close)
         self._layout.addWidget(close_btn)
 
@@ -102,8 +103,10 @@ class PluginAdminScreen(QDialog):
             state = t("plugin_admin.removed")
         label = QLabel(f"<b>{entry['name']}</b> {entry.get('version', '')} — {state}")
         label.setWordWrap(True)
-        label.setAccessibleName(f"Plugin {entry['name']}")
-        label.setToolTip("granted: " + ", ".join(entry.get("granted") or []) or "granted: none")
+        label.setAccessibleName(t("plugin_admin.row", name=entry["name"]))
+        granted = ", ".join(entry.get("granted") or [])
+        label.setToolTip(t("plugin_admin.tooltip_granted", names=granted) if granted
+                         else t("plugin_admin.tooltip_granted_none"))
         line.addWidget(label, 1)
         allowed = plugin_manager.actions_for(entry)
         for name, label_text in (("enable", t("plugin_admin.enable")),
@@ -112,7 +115,8 @@ class PluginAdminScreen(QDialog):
             button = QPushButton(label_text)
             button.setEnabled(allowed[name]["allowed"])
             button.setToolTip(allowed[name]["reason"] or f"{name} {entry['name']}")
-            button.setAccessibleName(f"{name} plugin {entry['name']}")
+            button.setAccessibleName(t("plugin_admin.action_accessible", action=label_text,
+                                        name=entry["name"]))
             button.clicked.connect(lambda _=False, n=name, p=entry["name"]: self._act(n, p))
             line.addWidget(button)
         return holder
