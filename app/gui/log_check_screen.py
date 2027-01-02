@@ -13,10 +13,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QTextOption
 from PyQt6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QLabel, QPlainTextEdit,
                              QPushButton, QVBoxLayout)
 
-from core import log_guard
+from core import i18n, log_guard
+from core.i18n import t
 
 
 class LogCheckScreen(QDialog):
@@ -26,70 +29,81 @@ class LogCheckScreen(QDialog):
         super().__init__(parent)
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
-        self.setWindowTitle("CHECK A LOG FILE")
+        self.setWindowTitle(t("log_check.title"))
+        self._rtl = i18n.current() == "ar"
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self._rtl
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(620)
 
         layout = QVBoxLayout(self)
 
-        head = QLabel("Every log line the app writes goes through a cleaner first: a prompt, a "
-                      "conversation, a memory, a password or a key is not written, and a secret "
-                      "shape in any other field is replaced by what kind of thing it was. This "
-                      "reads a log file back and names the lines that are still dirty - it shows "
-                      "the line number and the kind, never the value.")
+        head = QLabel(t("log_check.head"))
         head.setWordWrap(True)
         layout.addWidget(head)
 
         row = QHBoxLayout()
-        self._choose = QPushButton("CHOOSE A LOG FILE...")
-        self._choose.setAccessibleName("Choose a log file to check")
+        self._choose = QPushButton(t("log_check.choose"))
+        self._choose.setAccessibleName(t("log_check.choose_accessible"))
         self._choose.clicked.connect(self._choose_file)
         row.addWidget(self._choose)
         layout.addLayout(row)
 
         self._verdict = QLabel("")
         self._verdict.setWordWrap(True)
-        self._verdict.setAccessibleName("Whether the log is clean")
+        self._verdict.setAccessibleName(t("log_check.verdict_accessible"))
         layout.addWidget(self._verdict)
 
         self._detail = QPlainTextEdit()
         self._detail.setReadOnly(True)
         self._detail.setMinimumHeight(180)
-        self._detail.setAccessibleName("The lines that are still dirty")
+        self._detail.setAccessibleName(t("log_check.detail_accessible"))
+        # A plain-text box keeps its own direction, so it is told separately from the dialog.
+        self._detail.document().setDefaultTextOption(
+            QTextOption(Qt.AlignmentFlag.AlignRight if self._rtl else Qt.AlignmentFlag.AlignLeft))
         layout.addWidget(self._detail)
 
-        close_btn = QPushButton("CLOSE")
+        close_btn = QPushButton(t("log_check.close"))
         close_btn.clicked.connect(self.close)
         layout.addWidget(close_btn)
 
     def _choose_file(self) -> dict:
-        name, _ = QFileDialog.getOpenFileName(self, "Which log file?", str(Path.home()),
+        name, _ = QFileDialog.getOpenFileName(self, t("log_check.choose_dialog"), str(Path.home()),
                                               "Logs (*.log *.jsonl *.json *.txt);;All files (*)")
         if not name:
             return {"ok": False, "cancelled": True}
         return self.check(name)
+
+    @staticmethod
+    def _why(item: dict) -> str:
+        """Why this line is dirty: the guard's key when it has one, its own sentence otherwise."""
+        key = item.get("why_key")
+        if key:
+            return t(key, **dict(item.get("why_values") or {}))
+        return str(item.get("why") or "")
 
     def check(self, path) -> dict:
         """Run the checker and say which of the three answers this is."""
         try:
             problems = log_guard.verify(path)
         except log_guard.LogGuardError as exc:
-            self._verdict.setText(f"Cannot check: {exc}")
+            self._verdict.setText(t(exc.key, **exc.values) if getattr(exc, "key", None)
+                                  else t("log_check.cannot", error=exc))
             self._detail.clear()
             return {"ok": False, "error": str(exc)}
         except OSError as exc:
-            self._verdict.setText(f"Cannot check: {exc}")
+            self._verdict.setText(t(exc.key, **exc.values) if getattr(exc, "key", None)
+                                  else t("log_check.cannot", error=exc))
             self._detail.clear()
             return {"ok": False, "error": str(exc)}
 
         if not problems:
-            self._verdict.setText("Clean: every line went through the cleaner, and nothing in it "
-                                  "carries a prompt, a conversation, a password or a key.")
+            self._verdict.setText(t("log_check.clean"))
             self._detail.clear()
             return {"ok": True, "problems": []}
 
-        self._verdict.setText(f"{len(problems)} line(s) still carry something they should not.")
+        self._verdict.setText(t("log_check.dirty", count=len(problems)))
         self._detail.setPlainText("\n".join(
-            f"line {item['line']}: {item['why']}" for item in problems))
+            t("log_check.dirty_line", line=item["line"], why=self._why(item)) for item in problems))
         return {"ok": False, "problems": problems}
 
     def verdict(self) -> str:
