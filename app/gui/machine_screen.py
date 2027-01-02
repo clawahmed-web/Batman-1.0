@@ -66,6 +66,9 @@ class MachineScreen(QDialog):
         self._body.setAccessibleName(t("machine.body_accessible"))
         self._body.setAccessibleDescription(t("machine.body_description"))
         self._body.setMinimumHeight(self.MIN_BODY)
+        # A long reason wraps onto the next line instead of running off the right edge: the words
+        # are what the person is reading, and a horizontal scrollbar hides half of them.
+        self._body.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         self._body.document().setDefaultTextOption(
             QTextOption(Qt.AlignmentFlag.AlignRight if self._rtl else Qt.AlignmentFlag.AlignLeft))
         layout.addWidget(self._body)
@@ -90,7 +93,7 @@ class MachineScreen(QDialog):
         for line in (self._body.toPlainText().splitlines() or [""]):
             rows += 1 + metrics.horizontalAdvance(line) // usable
         margin = int(self._body.document().documentMargin())
-        wanted = rows * metrics.lineSpacing() + 2 * margin + 8
+        wanted = (rows + 1) * metrics.lineSpacing() + 2 * margin + 10
         height = max(self.MIN_BODY, min(wanted, self.MAX_BODY))
         if self._body.height() != height:
             self._body.setFixedHeight(height)
