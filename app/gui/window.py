@@ -2735,6 +2735,9 @@ class MainWindow(QMainWindow):
         _btn("🔗  CONTINUE ELSEWHERE", self._open_continuity,
              accessible_name="Continue on another device",
              description="What the other device changed, which records clash, and where you were - settling one keeps the version you did not choose.")
+        _btn("🧑‍🤝‍🧑  PEOPLE", self._open_people,
+             accessible_name="People on this machine",
+             description="Everyone on this machine, the folder each one owns, and a way to add, switch or take a person off without deleting anything.")
         _btn("🛍  AUTOMATIONS", self._open_marketplace,
              accessible_name="Automation marketplace",
              description="What the catalogue offers, what each one asks for, what is installed, and what cannot be used.")
@@ -3876,6 +3879,14 @@ class MainWindow(QMainWindow):
         local, remote = default_states()
         screen = ContinuityScreen(local, remote, parent=self)
         self._continuity_screen = screen
+        screen.show()
+        return None
+
+    def _open_people(self) -> None:
+        """Show the people on this machine, and let the person switch by clicking."""
+        from gui.people_screen import PeopleScreen
+        screen = PeopleScreen(parent=self)
+        self._people_screen = screen
         screen.show()
         return None
 
