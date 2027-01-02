@@ -14,6 +14,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from core.i18n import t
+
 HAS_QT = importlib.util.find_spec("PyQt6") is not None
 NEEDS_QT = unittest.skipUnless(HAS_QT, "PyQt6 is not installed here; the screen workflows install it")
 
@@ -68,7 +70,7 @@ class ListingTests(ScreenBase):
 
         empty = PeopleScreen(root=Path(self.temp.name) / "nobody")
         self.addCleanup(empty.close)
-        self.assertIn("No one has been added", empty.people_layout.itemAt(0).widget().text())
+        self.assertIn(t("people.empty"), empty.people_layout.itemAt(0).widget().text())
 
 
 class AddingTests(ScreenBase):
@@ -79,29 +81,29 @@ class AddingTests(ScreenBase):
 
     def test_a_bad_id_is_refused_and_nothing_is_written(self):
         self.assertFalse(self.screen.add_person("../escape", "Bad"))
-        self.assertIn("Not added", self.screen.status.text())
+        self.assertEqual(self.screen.status.text(), t("people.refused_id"))
         self.assertEqual(len(self.screen.store.list()), 2)
         self.assertFalse((Path(self.temp.name) / "escape").exists())
 
     def test_a_name_that_is_blank_is_refused(self):
         self.assertFalse(self.screen.add_person("sara", "   "))
-        self.assertIn("Not added", self.screen.status.text())
+        self.assertEqual(self.screen.status.text(), t("people.refused_name"))
 
 
 class SwitchingTests(ScreenBase):
     def test_switching_from_the_screen_sets_the_person_in_use(self):
         self.assertTrue(self.screen.switch_to("mona"))
         self.assertEqual(self.screen.store.current().id, "mona")
-        self.assertIn("Mona", self.screen.current_label.text())
+        self.assertIn(t("people.current", name="Mona", id="mona"), self.screen.current_label.text())
 
     def test_switching_to_someone_who_is_not_here_is_refused(self):
         self.assertFalse(self.screen.switch_to("nobody"))
-        self.assertIn("Not switched", self.screen.status.text())
+        self.assertEqual(self.screen.status.text(), t("people.refused_missing"))
         self.assertIsNone(self.screen.store.current())
 
     def test_the_person_in_use_is_marked_on_their_row(self):
         self.screen.switch_to("mona")
-        self.assertIn("the one in use", self.rows_text())
+        self.assertIn(t("people.in_use"), self.rows_text())
 
 
 class TakingOffTests(ScreenBase):
@@ -111,7 +113,7 @@ class TakingOffTests(ScreenBase):
         kept = list((self.root / "old").iterdir())
         self.assertEqual(len(kept), 1)
         self.assertIn("mona", kept[0].name)
-        self.assertIn("kept in", self.screen.status.text())
+        self.assertEqual(self.screen.status.text(), t("people.took_off", path=kept[0]))
 
     def test_taking_off_the_person_in_use_clears_the_marker(self):
         self.screen.switch_to("mona")
@@ -122,12 +124,11 @@ class TakingOffTests(ScreenBase):
 class WallTests(ScreenBase):
     def test_asking_for_someone_elses_folder_is_refused(self):
         answer = self.screen.wall_check("ahmed")
-        self.assertIn("Refused", answer)
-        self.assertIn("belongs to someone else", answer)
+        self.assertEqual(answer, t("people.refused_wall"))
 
     def test_with_one_person_the_screen_says_there_is_nobody_to_check(self):
         self.screen.remove_person("mona")
-        self.assertIn("nobody else", self.screen.wall_check("ahmed"))
+        self.assertEqual(self.screen.wall_check("ahmed"), t("people.wall_nobody"))
 
     def test_working_as_one_person_leaves_the_other_untouched(self):
         before = self.screen.store.digest("mona")
@@ -165,7 +166,39 @@ class WiredTests(unittest.TestCase):
         self.window._open_people()
         screen = self.window._people_screen
         self.assertIsNotNone(screen)
-        self.assertEqual(screen.windowTitle(), "People on this machine")
+        self.assertEqual(screen.windowTitle(), t("people.title"))
+
+
+@NEEDS_QT
+class ArabicTests(ScreenBase):
+    def test_with_arabic_chosen_the_screen_speaks_arabic(self):
+        import re
+        from unittest.mock import patch
+
+        with patch("core.i18n.current", lambda: "ar"):
+            from gui.people_screen import PeopleScreen
+
+            screen = PeopleScreen(root=self.root)
+            self.addCleanup(screen.close)
+            screen.switch_to("mona")
+            screen.wall_check("ahmed")
+            shown = [screen.windowTitle(), screen.current_label.text(),
+                     screen.status.text(), screen.id_field.placeholderText()]
+        for text in shown:
+            self.assertTrue(re.search(r"[\u0600-\u06ff]", text),
+                            f"this is not Arabic: {text!r}")
+
+    def test_the_arabic_refusal_is_a_sentence_not_a_test_note(self):
+        import re
+        from unittest.mock import patch
+
+        with patch("core.i18n.current", lambda: "ar"):
+            from core.i18n import t as tr
+
+            sentence = tr("people.refused_wall")
+        self.assertTrue(re.search(r"[\u0600-\u06ff]", sentence))
+        self.assertNotIn("as it should be", sentence.lower())
+        self.assertNotIn("test", sentence.lower())
 
 
 if __name__ == "__main__":
