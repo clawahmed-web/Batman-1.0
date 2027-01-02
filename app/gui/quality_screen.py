@@ -12,13 +12,24 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
     QVBoxLayout,
 )
 
-from core import quality_eval
-from core.i18n import t
+from core import i18n, quality_eval
+from core.i18n import count_form, t
+from gui.bidi import align_text_box, isolate
+
+#: How many cases there are, in the form the number takes. A key built by joining strings is a key
+#: the word gate cannot check, so the four are named here in full.
+FOUND_KEYS = {
+    "one": "quality.found.one",
+    "two": "quality.found.two",
+    "few": "quality.found.few",
+    "many": "quality.found.many",
+}
 
 
 class QualityScreen(QDialog):
@@ -29,6 +40,8 @@ class QualityScreen(QDialog):
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("quality.title"))
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if i18n.current() == "ar"
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(560)
         self._path = Path(cases_path) if cases_path else None
         self._answer = str(answer or "")
@@ -46,23 +59,22 @@ class QualityScreen(QDialog):
         self._detail = QPlainTextEdit()
         self._detail.setReadOnly(True)
         self._detail.setFixedHeight(180)
+        align_text_box(self._detail)
         layout.addWidget(self._detail)
 
         add = QHBoxLayout()
         self._new_name = QLineEdit()
-        self._new_name.setPlaceholderText("case name")
-        self._new_name.setAccessibleName("New case name")
+        self._new_name.setPlaceholderText(t("quality.case_name_hint"))
+        self._new_name.setAccessibleName(t("quality.case_name"))
         self._new_points = QLineEdit()
-        self._new_points.setPlaceholderText("points the answer must make, separated by |")
-        self._new_points.setAccessibleName("Points the answer must make")
+        self._new_points.setPlaceholderText(t("quality.points_hint"))
+        self._new_points.setAccessibleName(t("quality.points"))
         self._new_forbidden = QLineEdit()
-        self._new_forbidden.setPlaceholderText("words it must not say, separated by | (optional)")
-        self._new_forbidden.setAccessibleName("Words the answer must not say")
-        self._add = QPushButton("ADD A CASE")
-        self._add.setAccessibleName("Add a case to the cases file")
-        self._add.setAccessibleDescription(
-            "Write this case into the cases file the screen reads. A name that already exists is "
-            "refused; nothing is overwritten.")
+        self._new_forbidden.setPlaceholderText(t("quality.forbidden_hint"))
+        self._new_forbidden.setAccessibleName(t("quality.forbidden_words"))
+        self._add = QPushButton(t("quality.add"))
+        self._add.setAccessibleName(t("quality.add_name"))
+        self._add.setAccessibleDescription(t("quality.add_description"))
         self._add.clicked.connect(self.add_case_from_fields)
         for widget in (self._new_name, self._new_points, self._new_forbidden, self._add):
             add.addWidget(widget)
@@ -92,14 +104,15 @@ class QualityScreen(QDialog):
         try:
             self._cases = quality_eval.load_cases(self._path)
         except quality_eval.QualityError as exc:
-            self._headline.setText(f"{t('quality.bad_file')}: {exc}")
+            self._headline.setText(t("quality.bad_file") + ": " + isolate(str(exc)))
             return 0
         if not self._cases:
-            self._headline.setText(t("quality.no_cases", path=str(self._path)))
+            self._headline.setText(t("quality.no_cases", path=isolate(self._path)))
             return 0
         for case in self._cases:
             self._picker.addItem(case.name)
-        self._headline.setText(t("quality.found", count=str(len(self._cases))))
+        self._headline.setText(t(FOUND_KEYS[count_form(len(self._cases))],
+                                 count=len(self._cases)))
         return len(self._cases)
 
     def add_case_from_fields(self) -> dict:
@@ -125,10 +138,10 @@ class QualityScreen(QDialog):
                                 if part.strip()))
             quality_eval.add_case(self._path, case)
         except quality_eval.QualityError as exc:
-            self._detail.setPlainText(f"Not saved: {exc}")
+            self._detail.setPlainText(t("quality.not_saved", why=isolate(str(exc))))
             return {"ok": False, "error": str(exc)}
         except OSError as exc:
-            self._detail.setPlainText(f"Not saved: {exc}")
+            self._detail.setPlainText(t("quality.not_saved", why=isolate(str(exc))))
             return {"ok": False, "error": str(exc)}
         self.load()
         index = self._picker.findText(case.name)
@@ -137,7 +150,8 @@ class QualityScreen(QDialog):
         self._new_name.clear()
         self._new_points.clear()
         self._new_forbidden.clear()
-        self._detail.setPlainText(f"Saved {case.name!r} to {self._path}.")
+        self._detail.setPlainText(t("quality.saved", name=isolate(case.name),
+                                    path=isolate(self._path)))
         return {"ok": True, "name": case.name, "path": str(self._path)}
 
     # -- the check ---------------------------------------------------------
@@ -149,19 +163,20 @@ class QualityScreen(QDialog):
         try:
             scored = quality_eval.score(case, self._answer)
         except quality_eval.QualityError as exc:
-            self._detail.setPlainText(str(exc))
+            self._detail.setPlainText(isolate(str(exc)))
             return None
         self._score = scored
         passed = scored.passed(case.threshold)
         lines = [t("quality.passed") if passed else t("quality.failed"),
-                 t("quality.score_line", score=f"{scored.score:.0%}",
-                   threshold=f"{case.threshold:.0%}")]
+                 t("quality.score_line", score=isolate(f"{scored.score:.0%}"),
+                   threshold=isolate(f"{case.threshold:.0%}"))]
         if not scored.answered:
             lines.append(t("quality.no_answer"))
         if scored.missing:
-            lines.append(t("quality.missing") + ": " + " | ".join(scored.missing))
+            lines.append(t("quality.missing") + ": " + isolate(" | ".join(scored.missing)))
         if scored.said_forbidden:
-            lines.append(t("quality.forbidden") + ": " + " | ".join(scored.said_forbidden))
+            lines.append(t("quality.forbidden") + ": "
+                         + isolate(" | ".join(scored.said_forbidden)))
         self._detail.setPlainText("\n".join(lines))
         return scored
 

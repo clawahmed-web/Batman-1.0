@@ -19,6 +19,7 @@
     "people_screen.py",
     "permissions_screen.py",
     "plugin_admin_screen.py",
+    "quality_screen.py",
     "status_screen.py",
     "update_screen.py",
     "wake_screen.py",
@@ -26,7 +27,6 @@
   ],
   "pending": [
     "marketplace_screen.py",
-    "quality_screen.py",
     "workflow_screen.py"
   ]
 }
