@@ -73,7 +73,7 @@ class ConversationsHost(QMainWindow):
 class ConversationsInitializationIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
         cls.entry_method = _load_conversations_entry()
         ConversationsHost._open_assistant_conversations = cls.entry_method
 

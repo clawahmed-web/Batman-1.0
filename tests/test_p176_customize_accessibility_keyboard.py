@@ -29,7 +29,7 @@ def class_source(name):
 class CustomizeAccessibilityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def test_customize_controls_have_accessible_names_and_purpose(self):
         source = class_source("CustomizeOverlay")

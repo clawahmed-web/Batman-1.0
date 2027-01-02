@@ -24,7 +24,7 @@ def qt_app():
     from PyQt6.QtWidgets import QApplication
 
     if _APP is None:
-        _APP = QApplication.instance() or QApplication([])
+        _APP = QApplication.instance() or QApplication(['batman-tests'])
     return _APP
 
 

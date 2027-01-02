@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import QApplication, QLabel, QPushButton
 from gui.overlays import ResourcePermissionManagerOverlay
 from core.assistant_profiles import defaults
 
-_APP = QApplication.instance() or QApplication([])
+_APP = QApplication.instance() or QApplication(['batman-tests'])
 
 
 class ResourcePermissionManagerUiTests(unittest.TestCase):

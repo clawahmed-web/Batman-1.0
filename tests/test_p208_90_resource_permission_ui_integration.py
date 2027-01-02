@@ -19,7 +19,7 @@ from core.resource_capabilities import ResourceCapabilityManager
 from core.resource_permission_requests import ResourcePermissionBroker
 from gui.overlays import ResourcePermissionBanner, ResourcePermissionManagerOverlay
 
-_APP = QApplication.instance() or QApplication([])
+_APP = QApplication.instance() or QApplication(['batman-tests'])
 
 
 class ResourcePermissionUiIntegrationTests(unittest.TestCase):

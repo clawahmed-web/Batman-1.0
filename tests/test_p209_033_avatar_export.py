@@ -112,7 +112,7 @@ class TheStudioButton(unittest.TestCase):
     def test_the_studio_has_an_export_button_next_to_import(self):
         from PyQt6.QtWidgets import QApplication, QPushButton
 
-        _app = QApplication.instance() or QApplication([])
+        _app = QApplication.instance() or QApplication(['batman-tests'])
         from gui.avatar_creator import AvatarCreatorDialog
 
         dialog = AvatarCreatorDialog()

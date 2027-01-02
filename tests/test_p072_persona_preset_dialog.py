@@ -17,7 +17,7 @@ from gui import avatar_creator
 class PersonaPresetDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def test_preset_populates_editable_persona_field(self):
         dialog = CreateProfileDialog()

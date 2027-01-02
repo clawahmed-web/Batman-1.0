@@ -83,7 +83,7 @@ def _eligible_item(**changes):
 class ProfileRemovalReviewQtHarnessTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
         cls.review_method = _load_review_method()
 
     def setUp(self):

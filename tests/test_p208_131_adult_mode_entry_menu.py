@@ -21,7 +21,7 @@ class EntryMenuTests(unittest.TestCase):
             from PyQt6.QtWidgets import QApplication
         except Exception:  # pragma: no cover - Qt is not installed here
             self.skipTest("PyQt6 is not installed")
-        self.app = QApplication.instance() or QApplication([])
+        self.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def _screens(self):
         from gui.adult_mode_screens import adult_mode_screens

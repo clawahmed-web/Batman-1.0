@@ -20,7 +20,7 @@ def qt_app():
     global _APP
     from PyQt6.QtWidgets import QApplication
 
-    _APP = QApplication.instance() or _APP or QApplication([])
+    _APP = QApplication.instance() or _APP or QApplication(['batman-tests'])
     return _APP
 
 

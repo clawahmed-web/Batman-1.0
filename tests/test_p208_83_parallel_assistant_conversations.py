@@ -97,7 +97,7 @@ class ConversationWindowHost(QMainWindow):
 class ParallelAssistantConversationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
         cls.open_method = _load_open_conversation_method()
         ConversationWindowHost._open_assistant_conversation = cls.open_method
 

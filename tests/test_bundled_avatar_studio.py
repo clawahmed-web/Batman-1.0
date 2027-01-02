@@ -160,7 +160,7 @@ class StudioOpensWithEverythingTests(unittest.TestCase):
         inst_mod.bundled_root = lambda: bundle
         from PyQt6.QtWidgets import QApplication
         from gui.avatar_creator import AvatarCreatorDialog
-        app = QApplication.instance() or QApplication([])
+        app = QApplication.instance() or QApplication(['batman-tests'])
         return app, AvatarCreatorDialog()
 
     def test_every_tool_is_available_with_no_vrm_and_no_install_step(self):

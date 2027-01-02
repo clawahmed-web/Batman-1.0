@@ -16,7 +16,7 @@ from gui import overlays
 class PersonaLinkControlsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def test_linked_persona_name_is_visible(self):
         saved = SimpleNamespace(name="Rocky Research")
