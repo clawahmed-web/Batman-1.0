@@ -15,7 +15,9 @@ from __future__ import annotations
 
 from PyQt6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout
 
-from core import cost_privacy
+from PyQt6.QtCore import Qt
+
+from core import cost_privacy, i18n
 from core.i18n import t
 
 # The reading of the endpoint and the advice itself live in core.cost_privacy, so they can be tested
@@ -32,6 +34,8 @@ class CostScreen(QDialog):
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("cost.title"))
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if i18n.current() == "ar"
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(520)
         layout = QVBoxLayout(self)
 
