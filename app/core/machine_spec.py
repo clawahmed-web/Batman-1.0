@@ -42,6 +42,9 @@ def report(snapshot=None) -> dict:
         "no GPU was reported on this machine, so the decision assumed there is none - "
         "it is a gap in the reading, not a measurement"
         if machine["gpu_unknown"] else "a GPU was reported on this machine")
+    decided["gpu_note_key"] = ("machine.gpu_unknown" if machine["gpu_unknown"]
+                               else "machine.gpu_reported")
     decided["enforced"] = False
     decided["enforced_note"] = ("this is a report: nothing in the app switches these features off yet")
+    decided["enforced_note_key"] = "machine.not_enforced"
     return decided
