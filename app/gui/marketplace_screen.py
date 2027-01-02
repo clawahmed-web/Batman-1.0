@@ -108,7 +108,9 @@ class MarketplaceScreen(QDialog):
 
     def _row(self, row: dict) -> dict:
         holder = QLabel(self)
-        asked = ", ".join(isolate(name) for name in row["capabilities"]) or t("market.nothing_asked")
+        #: One isolated run, so the comma between two names stays between them in a right-to-left
+        #: line instead of jumping in front of the second name.
+        asked = isolate(", ".join(row["capabilities"])) or t("market.nothing_asked")
         holder.setText(t("market.row", name=isolate(row["name"]),
                          version=isolate(row["version"]),
                          state=state_word(row["state"]),
