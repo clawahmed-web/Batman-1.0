@@ -11,54 +11,88 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QTextOption
 from PyQt6.QtWidgets import (QDialog, QFileDialog, QLabel, QPlainTextEdit, QPushButton,
                              QVBoxLayout)
 
-from core import avatar_export
+from core import avatar_export, i18n
+from core.i18n import t
 
 
 class AvatarCheckScreen(QDialog):
     """An avatar file, checked, before anything is built on it."""
 
+    #: The list is as tall as what is in it, the same way the log-check screen's is: never a stretch
+    #: of empty space under two lines, never a wall of text. Past the top it scrolls.
+    MIN_DETAIL = 100
+    MAX_DETAIL = 320
+
     def __init__(self, parent=None):
         super().__init__(parent)
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
-        self.setWindowTitle("CHECK AN AVATAR FILE")
+        self.setWindowTitle(t("avatar.title"))
+        self._rtl = i18n.current() == "ar"
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self._rtl
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(640)
 
         layout = QVBoxLayout(self)
 
-        head = QLabel("A glTF file opens in a viewer and still drives nothing: the rig is what makes "
-                      "it an avatar. This reads the file back and names everything a rig would "
-                      "miss - the magic, the lengths, the mesh, the joints. It changes nothing.")
+        head = QLabel(t("avatar.head"))
         head.setWordWrap(True)
         layout.addWidget(head)
 
-        self._choose = QPushButton("CHOOSE AN AVATAR FILE...")
-        self._choose.setAccessibleName("Choose an avatar file to check")
-        self._choose.setAccessibleDescription(
-            "Read a .vrm or .glb file and list everything wrong with it. Nothing is changed.")
+        self._choose = QPushButton(t("avatar.choose"))
+        self._choose.setAccessibleName(t("avatar.choose_accessible"))
+        self._choose.setAccessibleDescription(t("avatar.choose_description"))
         self._choose.clicked.connect(self._choose_file)
         layout.addWidget(self._choose)
 
         self._verdict = QLabel("")
         self._verdict.setWordWrap(True)
-        self._verdict.setAccessibleName("Whether the avatar file is usable")
+        self._verdict.setAccessibleName(t("avatar.verdict_accessible"))
         layout.addWidget(self._verdict)
 
         self._detail = QPlainTextEdit()
         self._detail.setReadOnly(True)
-        self._detail.setMinimumHeight(200)
-        self._detail.setAccessibleName("Everything wrong with the avatar file")
+        self._detail.setMinimumHeight(self.MIN_DETAIL)
+        self._detail.setAccessibleName(t("avatar.detail_accessible"))
+        # A plain-text box keeps its own direction, so it is told separately from the dialog.
+        self._detail.document().setDefaultTextOption(
+            QTextOption(Qt.AlignmentFlag.AlignRight if self._rtl else Qt.AlignmentFlag.AlignLeft))
         layout.addWidget(self._detail)
 
-        close_btn = QPushButton("CLOSE")
+        close_btn = QPushButton(t("avatar.close"))
         close_btn.clicked.connect(self.close)
         layout.addWidget(close_btn)
 
+    def _fit_detail(self) -> None:
+        """Give the list the height of its own content, between the two limits."""
+        width = (self._detail.viewport().width() or self._detail.width()
+                 or max(200, self.width() - 40))
+        usable = max(60, width - 8)
+        metrics = self._detail.fontMetrics()
+        rows = 0
+        for line in (self._detail.toPlainText().splitlines() or [""]):
+            rows += 1 + metrics.horizontalAdvance(line) // usable
+        margin = int(self._detail.document().documentMargin())
+        wanted = rows * metrics.lineSpacing() + 2 * margin + 8
+        height = max(self.MIN_DETAIL, min(wanted, self.MAX_DETAIL))
+        if self._detail.height() != height:
+            self._detail.setFixedHeight(height)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._fit_detail()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._fit_detail()
+
     def _choose_file(self) -> dict:
-        name, _ = QFileDialog.getOpenFileName(self, "Which avatar file?", str(Path.home()),
+        name, _ = QFileDialog.getOpenFileName(self, t("avatar.choose_dialog"), str(Path.home()),
                                               "Avatars (*.vrm *.glb *.gltf);;All files (*)")
         if not name:
             return {"ok": False, "cancelled": True}
@@ -69,21 +103,23 @@ class AvatarCheckScreen(QDialog):
         try:
             data = Path(path).read_bytes()
         except OSError as exc:
-            self._verdict.setText(f"Cannot read that file: {exc}")
+            self._verdict.setText(t("avatar.cannot_read", error=exc))
             self._detail.clear()
+            self._fit_detail()
             return {"ok": False, "error": str(exc)}
 
-        problems = avatar_export.check_avatar(data)
+        problems = avatar_export.check_avatar_detailed(data)
         size = len(data)
         if problems:
-            self._verdict.setText(f"{size} bytes, and {len(problems)} thing(s) wrong - "
-                                  f"do not build on it until they are answered.")
-            self._detail.setPlainText("\n".join(f"- {problem}" for problem in problems))
+            self._verdict.setText(t("avatar.wrong", size=size, count=len(problems)))
+            self._detail.setPlainText("\n".join(
+                "- " + t(item["key"], **dict(item["values"])) for item in problems))
+            self._fit_detail()
             return {"ok": False, "problems": problems, "bytes": size}
 
-        self._verdict.setText(f"{size} bytes, and nothing is wrong with it: the header, the lengths "
-                              f"and the mesh all hold.")
+        self._verdict.setText(t("avatar.nothing_wrong", size=size))
         self._detail.clear()
+        self._fit_detail()
         return {"ok": True, "problems": [], "bytes": size}
 
     def verdict(self) -> str:

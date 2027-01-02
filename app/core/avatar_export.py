@@ -23,7 +23,12 @@ PAD = b" "
 
 
 class ExportError(RuntimeError):
-    """The avatar cannot be written or read as asked."""
+    """The avatar cannot be written or read as asked, with the key an interface shows."""
+
+    def __init__(self, message: str, key: str | None = None, **values):
+        self.key = key
+        self.values = dict(values)
+        super().__init__(message)
 
 
 def _pad(chunk: bytes, filler: bytes = b"\0") -> bytes:
@@ -96,19 +101,26 @@ def export_glb(vertices, faces, *, name: str, material: str = "skin",
     return header + json_header + json_bytes + bin_header + binary
 
 
+def _problem(key: str, text: str, **values) -> dict:
+    """One reason, in the three forms its two readers need: a key, its values, and the sentence."""
+    return {"key": key, "values": dict(values), "text": text}
+
+
 def read_glb(data: bytes) -> dict:
     """Read a GLB back: the document, the buffer, and what did not hold."""
-    problems = []
+    problems, problem_keys = [], []
     if not isinstance(data, (bytes, bytearray)) or len(data) < 20:
-        raise ExportError("that file is too short to be a GLB")
+        raise ExportError("that file is too short to be a GLB", key="avatar.err_too_short")
     raw = bytes(data)
     magic, version, total = struct.unpack("<III", raw[:12])
     if magic != MAGIC:
-        raise ExportError("that file does not start like a GLB")
+        raise ExportError("that file does not start like a GLB", key="avatar.err_not_glb")
     if version != VERSION:
-        raise ExportError("that is not glTF version 2")
+        raise ExportError("that is not glTF version 2", key="avatar.err_version")
     if total != len(raw):
         problems.append("the header says a different length than the file has")
+        problem_keys.append(_problem("avatar.glb_length",
+                                     "the header says a different length than the file has"))
 
     chunks = []
     offset = 12
@@ -117,11 +129,13 @@ def read_glb(data: bytes) -> dict:
         body = raw[offset + 8:offset + 8 + length]
         if len(body) != length:
             problems.append("a chunk is shorter than it says")
+            problem_keys.append(_problem("avatar.glb_short_chunk", "a chunk is shorter than it says"))
             break
         chunks.append((kind, body))
         offset += 8 + length
     if offset != len(raw):
         problems.append("there are bytes after the last chunk")
+        problem_keys.append(_problem("avatar.glb_trailing", "there are bytes after the last chunk"))
 
     document, binary = None, b""
     for kind, body in chunks:
@@ -129,40 +143,55 @@ def read_glb(data: bytes) -> dict:
             try:
                 document = json.loads(body.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
-                raise ExportError("the JSON chunk does not read back")
+                raise ExportError("the JSON chunk does not read back", key="avatar.err_json")
         elif kind == CHUNK_BIN:
             binary = body
     if document is None:
-        raise ExportError("there is no JSON chunk")
-    return {"document": document, "binary": binary, "problems": problems}
+        raise ExportError("there is no JSON chunk", key="avatar.err_no_json")
+    return {"document": document, "binary": binary, "problems": problems,
+            "problem_keys": problem_keys}
 
 
 def check_avatar(data: bytes) -> list:
     """Everything wrong with this avatar file, named - so it is not relied on blind."""
+    return [item["text"] for item in check_avatar_detailed(data)]
+
+
+def check_avatar_detailed(data: bytes) -> list:
+    """The same reasons, each as a key with its values, for a screen that speaks another language.
+
+    The sentence stays inside the item as `text`, so nothing that reads the plain list changes.
+    """
     try:
         read = read_glb(data)
     except ExportError as error:
-        return [str(error)]
+        key = getattr(error, "key", None) or "avatar.err_unreadable"
+        return [_problem(key, str(error), **dict(getattr(error, "values", {})))]
     document, binary = read["document"], read["binary"]
-    problems = list(read["problems"])
+    problems = [dict(item) for item in read["problem_keys"]]
+
+    def note(key: str, text: str, **values) -> None:
+        problems.append(_problem(key, text, **values))
 
     if not document.get("scenes"):
-        problems.append("there is no scene")
+        note("avatar.no_scene", "there is no scene")
     meshes = document.get("meshes") or []
     if not meshes:
-        problems.append("there is no mesh")
+        note("avatar.no_mesh", "there is no mesh")
     for mesh in meshes:
         primitives = mesh.get("primitives") or []
+        name = mesh.get("name", "?")
         if not primitives:
-            problems.append(f"the mesh {mesh.get('name', '?')} has no primitives")
+            note("avatar.mesh_no_primitives", f"the mesh {name} has no primitives", mesh=name)
         for primitive in primitives:
             attributes = primitive.get("attributes") or {}
             if "POSITION" not in attributes:
-                problems.append(f"the mesh {mesh.get('name', '?')} has no positions")
+                note("avatar.mesh_no_positions", f"the mesh {name} has no positions", mesh=name)
             material = primitive.get("material")
             if material is not None:
                 if not isinstance(material, int) or material >= len(document.get("materials") or []):
-                    problems.append("a primitive points at a material that is not there")
+                    note("avatar.missing_material",
+                         "a primitive points at a material that is not there")
 
     accessors = document.get("accessors") or []
     views = document.get("bufferViews") or []
@@ -171,21 +200,24 @@ def check_avatar(data: bytes) -> list:
         if view is None:
             continue
         if not isinstance(view, int) or view >= len(views):
-            problems.append(f"accessor {index} points at a buffer view that is not there")
+            note("avatar.accessor_no_view",
+                 f"accessor {index} points at a buffer view that is not there", accessor=index)
             continue
         start = views[view].get("byteOffset", 0)
         length = views[view].get("byteLength", 0)
         if start + length > len(binary):
-            problems.append(f"accessor {index} reads past the end of the buffer")
+            note("avatar.accessor_past_end",
+                 f"accessor {index} reads past the end of the buffer", accessor=index)
         if accessor.get("type") == "VEC3" and "min" not in accessor:
-            problems.append(f"accessor {index} has no bounds")
+            note("avatar.accessor_no_bounds", f"accessor {index} has no bounds", accessor=index)
 
     nodes = document.get("nodes") or []
     for skin in document.get("skins") or []:
         for joint in skin.get("joints") or []:
             if not isinstance(joint, int) or joint >= len(nodes):
-                problems.append("a skin joint is not a node")
+                note("avatar.joint_not_node", "a skin joint is not a node")
     return problems
+
 
 # ------------------------------------------------------------------ the VRM humanoid mapping
 

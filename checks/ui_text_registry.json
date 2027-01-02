@@ -4,6 +4,7 @@
     "adult_mode_model_screen.py",
     "assistant_list_screen.py",
     "audit_screen.py",
+    "avatar_check_screen.py",
     "cloud_consent_screen.py",
     "compress_screen.py",
     "conflict_screen.py",
@@ -20,7 +21,6 @@
   ],
   "pending": [
     "assistant_copy_screen.py",
-    "avatar_check_screen.py",
     "browser_tabs_screen.py",
     "machine_screen.py",
     "marketplace_screen.py",
