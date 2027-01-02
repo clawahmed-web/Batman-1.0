@@ -19,7 +19,9 @@ from PyQt6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout,
 )
 
-from core import history_compress
+from PyQt6.QtCore import Qt
+
+from core import history_compress, i18n
 from core.i18n import t
 
 KEEP_RECENT = 10
@@ -33,6 +35,8 @@ class CompressScreen(QDialog):
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("compress.title"))
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if i18n.current() == "ar"
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(560)
         self._messages = list(messages or ())
         self._archive_path = Path(archive_path) if archive_path else None
