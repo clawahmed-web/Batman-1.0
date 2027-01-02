@@ -11,6 +11,7 @@ EXTRA = (
     'app/core/failure_classifier.py',
     'app/core/marketplace.py',
     'app/gui/marketplace_screen.py',
+    'app/gui/people_screen.py',
     'app/core/persona_library.py',
     'app/core/persona_presets.py',
     'app/core/playback_output.py',
