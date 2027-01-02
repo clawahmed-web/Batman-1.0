@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: The suite needs the same packages the app does
-        run: python -m pip install "argon2-cffi>=25,<26"
+        run: python -m pip install -r app/requirements.txt
       - run: python -m compileall -q app tests
       - run: |
           for run in 1 2 3; do
