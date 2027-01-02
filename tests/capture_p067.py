@@ -39,7 +39,7 @@ def main():
 
         active_profile.select_profile("edith")
         runtime_profile.cache_clear()
-        app = QApplication.instance() or QApplication([])
+        app = QApplication.instance() or QApplication(['batman-tests'])
         app.setStyle("Fusion")
         from gui.window import MainWindow
         win = MainWindow("face.png")

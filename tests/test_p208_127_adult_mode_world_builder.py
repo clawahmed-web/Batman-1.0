@@ -22,7 +22,7 @@ class WorldBuilderTests(unittest.TestCase):
             from PyQt6.QtWidgets import QApplication
         except Exception:  # pragma: no cover - Qt is not installed here
             self.skipTest("PyQt6 is not installed")
-        self.app = QApplication.instance() or QApplication([])
+        self.app = QApplication.instance() or QApplication(['batman-tests'])
         adult_mode.activate("correct horse battery", confirm_adult=True)
 
     def _builder(self):

@@ -23,7 +23,7 @@ class ModelScreenTests(unittest.TestCase):
             from PyQt6.QtWidgets import QApplication
         except Exception:  # pragma: no cover - Qt is not installed here
             self.skipTest("PyQt6 is not installed")
-        self.app = QApplication.instance() or QApplication([])
+        self.app = QApplication.instance() or QApplication(['batman-tests'])
         adult_mode.activate("correct horse battery", confirm_adult=True)
         self.model_file = self.root / "tiny-story-1b.gguf"
         self.model_file.write_bytes(b"weights")

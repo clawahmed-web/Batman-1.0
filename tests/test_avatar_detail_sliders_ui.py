@@ -17,7 +17,7 @@ class AvatarDetailSliderTests(unittest.TestCase):
         self.store_class = AvatarProfileStore
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.app = QApplication.instance() or QApplication([])
+        self.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def _dialog(self):
         avatar_creator = self.avatar_creator

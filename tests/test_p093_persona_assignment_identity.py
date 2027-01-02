@@ -16,7 +16,7 @@ from gui import overlays
 class PersonaAssignmentIdentityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def test_create_profile_shows_saved_source_and_keeps_values_contract(self):
         persona = SimpleNamespace(

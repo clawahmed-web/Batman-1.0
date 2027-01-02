@@ -31,7 +31,7 @@ PASSWORD = "correct horse battery"
 class BodyScreenTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

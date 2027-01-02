@@ -27,7 +27,7 @@ PASSWORD = "correct horse battery"
 class SpaceScreenTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -115,7 +115,7 @@ class MenuTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def test_the_space_screen_is_offered_by_the_menu(self):
         from gui.adult_mode_screens import adult_mode_screens
@@ -152,7 +152,7 @@ class ToolsPanelTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -203,7 +203,7 @@ class MemoryPanelTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -250,7 +250,7 @@ class MemoryButtonsTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -314,7 +314,7 @@ class ExportTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

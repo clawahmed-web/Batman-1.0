@@ -40,7 +40,7 @@ class P074AppearanceEditorTests(unittest.TestCase):
         except ImportError:
             self.skipTest("PyQt6 is not installed in this test environment")
 
-        app = QApplication.instance() or QApplication([])
+        app = QApplication.instance() or QApplication(['batman-tests'])
         with tempfile.TemporaryDirectory() as directory:
             store = AvatarProfileStore(directory, allowed_profiles={"jarvis", "edith"})
             installer = Mock()

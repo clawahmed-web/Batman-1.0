@@ -21,6 +21,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: The packages the suite imports on a runner with no display
+        if: runner.os == 'Linux'
+        run: python -m pip install "argon2-cffi>=25,<26" "cryptography>=42,<50" "requests>=2.31,<3" "beautifulsoup4>=4.12,<5" "psutil>=5.9,<8" "numpy>=1.24,<3" "pillow>=10,<13" "httpx>=0.27,<1"
       - run: python -m compileall -q app tests
       - run: |
           for run in 1 2 3; do
@@ -35,6 +38,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: The packages the suite imports on a runner with no display
+        if: runner.os == 'Linux'
+        run: python -m pip install "argon2-cffi>=25,<26" "cryptography>=42,<50" "requests>=2.31,<3" "beautifulsoup4>=4.12,<5" "psutil>=5.9,<8" "numpy>=1.24,<3" "pillow>=10,<13" "httpx>=0.27,<1"
       - run: python -m compileall -q tests
       - shell: pwsh
         run: |

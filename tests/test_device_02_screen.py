@@ -31,7 +31,7 @@ def action(kind="run_command", detail=None):
 class ScreenTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def screen(self, made):
         dialog = DeviceApproval(made)

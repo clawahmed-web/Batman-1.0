@@ -81,7 +81,7 @@ class TheScreenTests(Isolated):
     def build(self, **kwargs):
         from PyQt6.QtWidgets import QApplication
         from gui.cloud_consent_screen import CloudConsentScreen
-        self.app = QApplication.instance() or QApplication([])
+        self.app = QApplication.instance() or QApplication(['batman-tests'])
         screen = CloudConsentScreen(profile_id="alfred", **kwargs)
         self.addCleanup(screen.deleteLater)
         return screen

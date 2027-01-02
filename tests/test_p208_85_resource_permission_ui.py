@@ -13,7 +13,7 @@ except ImportError as exc:  # pragma: no cover
 from PyQt6.QtWidgets import QApplication, QLabel, QPushButton
 from gui.overlays import ResourcePermissionBanner
 
-_APP = QApplication.instance() or QApplication([])
+_APP = QApplication.instance() or QApplication(['batman-tests'])
 
 ROOT = Path(__file__).resolve().parents[1]
 

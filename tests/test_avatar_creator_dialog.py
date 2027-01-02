@@ -47,7 +47,9 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         except ImportError:
             self.skipTest("PyQt6 is not installed in this test environment")
 
-        app = QApplication.instance() or QApplication([])
+        # QtWebEngine aborts the interpreter when the application was built with an
+        # empty argument list; a program name is enough.
+        app = QApplication.instance() or QApplication(['batman-tests'])
         installer = Mock()
         installer.is_installed.return_value = False
         models = Mock()
@@ -81,7 +83,9 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         except ImportError:
             self.skipTest("PyQt6 is not installed in this test environment")
 
-        app = QApplication.instance() or QApplication([])
+        # QtWebEngine aborts the interpreter when the application was built with an
+        # empty argument list; a program name is enough.
+        app = QApplication.instance() or QApplication(['batman-tests'])
 
         class FakeSignal:
             def connect(self, callback):
@@ -126,7 +130,9 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         except ImportError:
             self.skipTest("PyQt6 is not installed in this test environment")
 
-        app = QApplication.instance() or QApplication([])
+        # QtWebEngine aborts the interpreter when the application was built with an
+        # empty argument list; a program name is enough.
+        app = QApplication.instance() or QApplication(['batman-tests'])
 
         class FakeSignal:
             def connect(self, callback):
@@ -168,7 +174,9 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         except ImportError:
             self.skipTest("PyQt6 is not installed in this test environment")
 
-        app = QApplication.instance() or QApplication([])
+        # QtWebEngine aborts the interpreter when the application was built with an
+        # empty argument list; a program name is enough.
+        app = QApplication.instance() or QApplication(['batman-tests'])
 
         class FakeSignal:
             def connect(self, callback):
@@ -227,7 +235,9 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         except ImportError:
             self.skipTest("PyQt6 is not installed in this test environment")
 
-        app = QApplication.instance() or QApplication([])
+        # QtWebEngine aborts the interpreter when the application was built with an
+        # empty argument list; a program name is enough.
+        app = QApplication.instance() or QApplication(['batman-tests'])
 
         class FakeSignal:
             def connect(self, callback):
@@ -266,7 +276,9 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         except ImportError:
             self.skipTest("PyQt6 is not installed in this test environment")
 
-        app = QApplication.instance() or QApplication([])
+        # QtWebEngine aborts the interpreter when the application was built with an
+        # empty argument list; a program name is enough.
+        app = QApplication.instance() or QApplication(['batman-tests'])
 
         class FakeSignal:
             def connect(self, callback):
@@ -329,7 +341,9 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         except ImportError:
             self.skipTest("PyQt6 is not installed in this test environment")
 
-        app = QApplication.instance() or QApplication([])
+        # QtWebEngine aborts the interpreter when the application was built with an
+        # empty argument list; a program name is enough.
+        app = QApplication.instance() or QApplication(['batman-tests'])
 
         class FakeSignal:
             def connect(self, callback):
@@ -398,7 +412,9 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         except ImportError:
             self.skipTest("PyQt6 is not installed in this test environment")
 
-        app = QApplication.instance() or QApplication([])
+        # QtWebEngine aborts the interpreter when the application was built with an
+        # empty argument list; a program name is enough.
+        app = QApplication.instance() or QApplication(['batman-tests'])
 
         class FakeSignal:
             def connect(self, callback):
@@ -452,7 +468,9 @@ class AvatarCreatorDialogContractTests(unittest.TestCase):
         except ImportError:
             self.skipTest("PyQt6 is not installed in this test environment")
 
-        app = QApplication.instance() or QApplication([])
+        # QtWebEngine aborts the interpreter when the application was built with an
+        # empty argument list; a program name is enough.
+        app = QApplication.instance() or QApplication(['batman-tests'])
 
         class FakeSignal:
             def connect(self, callback):
