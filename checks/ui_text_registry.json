@@ -5,6 +5,7 @@
     "assistant_list_screen.py",
     "audit_screen.py",
     "avatar_check_screen.py",
+    "browser_tabs_screen.py",
     "cloud_consent_screen.py",
     "compress_screen.py",
     "conflict_screen.py",
@@ -13,7 +14,6 @@
     "lock_screen.py",
     "log_check_screen.py",
     "machine_screen.py",
-    "marketplace_screen.py",
     "offline_screen.py",
     "people_screen.py",
     "permissions_screen.py",
@@ -25,7 +25,7 @@
   ],
   "pending": [
     "assistant_copy_screen.py",
-    "browser_tabs_screen.py",
+    "marketplace_screen.py",
     "quality_screen.py",
     "workflow_screen.py"
   ]
