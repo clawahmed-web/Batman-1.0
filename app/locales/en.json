@@ -244,7 +244,7 @@
   "log_check.dirty": "{count} line(s) still carry something they should not.",
   "log_check.dirty_line": "line {line}: {why}",
   "log_check.head": "Every log line the app writes goes through a cleaner first: a prompt, a conversation, a memory, a password or a key is not written, and a secret shape in any other field is replaced by what kind of thing it was. This reads a log file back and names the lines that are still dirty - it shows the line number and the kind, never the value.",
-  "log_check.refused_no_log": "there is no log at that path",
+  "log_check.refused_no_log": "Cannot check: there is no log at that path",
   "log_check.title": "CHECK A LOG FILE",
   "log_check.verdict_accessible": "Whether the log is clean",
   "log_guard.carries_secret": "{field} carries a secret",
