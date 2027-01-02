@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 from core import model_consent as consent
 from core import paths
+from core.i18n import t
 
 try:  # the source-only review jobs have no Qt
     import PyQt6.QtWidgets  # noqa: F401
@@ -116,6 +117,37 @@ class TheScreenTests(Isolated):
     def test_without_a_connection_it_says_so(self):
         screen = self.build(online=False, has_key=True)
         self.assertFalse(screen.buttons_enabled())
+
+    def _texts(self, screen):
+        from PyQt6.QtWidgets import QLabel, QPushButton
+        labels = [label.text() for label in screen.findChildren(QLabel)]
+        buttons = [button.text() for button in screen.findChildren(QPushButton)]
+        return labels, buttons
+
+    def test_every_line_is_on_the_screen_once(self):
+        # Building again must replace the screen, not stack a second copy of it: a duplicated
+        # screen is what a person sees first, and the text assertions above never notice.
+        for kwargs in ({}, {"has_key": False}, {"online": False, "has_key": True}):
+            screen = self.build(**kwargs)
+            screen._build()
+            labels, buttons = self._texts(screen)
+            self.assertEqual(labels.count(t("cloud.intro")), 1, kwargs)
+            self.assertEqual(labels.count("gemini-live (Google)"), 1, kwargs)
+            self.assertEqual(buttons.count(t("cloud.allow")), 1, kwargs)
+            self.assertEqual(buttons.count(t("cloud.refuse")), 1, kwargs)
+            self.assertEqual(buttons.count(t("cloud.withdraw")), 1, kwargs)
+
+    def test_the_state_line_is_written_once_in_every_state(self):
+        for accepted in (None, True, False):
+            if accepted is not None:
+                consent.record_cloud_consent(consent.GEMINI, profile_id="alfred", accepted=accepted)
+            screen = self.build(has_key=True)
+            screen._build()
+            labels, _ = self._texts(screen)
+            heads = tuple(t(key).split("{")[0].strip() for key in
+                          ("cloud.state_allowed", "cloud.state_refused", "cloud.state_not_asked"))
+            said = [label for label in labels if label.strip().startswith(heads)]
+            self.assertEqual(len(said), 1, accepted)
 
     def test_a_model_that_is_not_here_is_refused_by_name(self):
         screen = self.build(has_key=True)

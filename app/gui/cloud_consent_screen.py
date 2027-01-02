@@ -36,12 +36,21 @@ class CloudConsentScreen(QDialog):
         self._has_key = consent.has_key() if has_key is None else bool(has_key)
         self._layout = QVBoxLayout(self)
         self._rows = []
-        self._status = QLabel("")
-        self._status.setWordWrap(True)
+        self._status = None
         self._build()
 
     # -- what the window shows ---------------------------------------------
     def _build(self) -> None:
+        """Draw the screen once. Building it again replaces what is there, never stacks it."""
+        while self._layout.count():
+            item = self._layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.setParent(None)
+                widget.deleteLater()
+        self._rows = []
+        self._status = QLabel("")
+        self._status.setWordWrap(True)
         intro = QLabel(t("cloud.intro"))
         intro.setWordWrap(True)
         self._layout.addWidget(intro)
@@ -66,6 +75,9 @@ class CloudConsentScreen(QDialog):
         withdraw = QPushButton(t("cloud.withdraw"))
         for button in (allow, refuse, withdraw):
             button.setEnabled(enabled)
+            if not enabled:
+                # A choice that cannot be honoured must not look like a choice.
+                button.setStyleSheet("color: #7a7a7a;")
         allow.clicked.connect(lambda _=False, m=row["model"]: self.allow(m))
         refuse.clicked.connect(lambda _=False, m=row["model"]: self.refuse(m))
         withdraw.clicked.connect(lambda _=False, m=row["model"]: self.withdraw(m))
