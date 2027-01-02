@@ -81,6 +81,30 @@ def t(key: str, /, **values) -> str:
     return text
 
 
+#: The four count forms a language can ask for: one, two, a few (3-10), and many (11 and up).
+COUNT_FORMS = ("one", "two", "few", "many")
+
+
+def count_form(count) -> str:
+    """Which form a number takes: 1, 2, 3 to 10, or 11 and more.
+
+    Arabic changes the noun and its adjective with the number - "tab one", "two tabs", "3 tabs",
+    "11 tabs" - so a counting line asks for the form first and then the sentence. English has two
+    of the four forms and leaves the other two the same, so the same call works for both.
+    """
+    try:
+        number = abs(int(count))
+    except (TypeError, ValueError):
+        return "many"
+    if number == 1:
+        return "one"
+    if number == 2:
+        return "two"
+    if 3 <= number <= 10:
+        return "few"
+    return "many"
+
+
 def phrase(text: str, tag: str | None = None) -> str:
     """An English phrase in the interface language. Jarvis has no catalog of
     free phrases, so it stays English (always readable)."""

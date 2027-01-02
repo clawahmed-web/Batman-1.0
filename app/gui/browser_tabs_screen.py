@@ -20,6 +20,31 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QListWidget, QPlainTextEdit,
                              QPushButton, QVBoxLayout)
 
+from core import i18n
+from core.i18n import count_form, t
+from gui.bidi import align_text_box, isolate
+
+#: A counting line has one sentence per count form, so the number picks the sentence instead of
+#: being dropped into one. A key built by joining strings is a key the word gate cannot check,
+#: so the four keys are named here in full.
+COUNT_KEYS = {
+    "one": "browser.count.one",
+    "two": "browser.count.two",
+    "few": "browser.count.few",
+    "many": "browser.count.many",
+}
+CLOSED_KEYS = {
+    "one": "browser.closed_count.one",
+    "two": "browser.closed_count.two",
+    "few": "browser.closed_count.few",
+    "many": "browser.closed_count.many",
+}
+
+
+def counted(keys: dict, number: int) -> str:
+    """One counting sentence, in the form the number takes."""
+    return t(keys[count_form(number)], count=number)
+
 
 class BrowserTabsScreen(QDialog):
     """What the controlled browser has open, read from the browser itself."""
@@ -28,18 +53,17 @@ class BrowserTabsScreen(QDialog):
         super().__init__(parent)
         from gui.dialog_theme import dark_sheet, fit_wrapped_text
         self.setStyleSheet(dark_sheet())
-        self.setWindowTitle("BROWSER TABS")
+        self.setWindowTitle(t("browser.title"))
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if i18n.current() == "ar"
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(720)
         self._tabs_factory = tabs_factory or _default_tabs
         self._tabs: list = []
 
         layout = QVBoxLayout(self)
 
-        head = QLabel(
-            "The pages the assistant opens are real tabs in a real browser, not a screen inside "
-            "the program. This is what that browser says is open right now. Nothing here starts a "
-            "browser: if none is running, it says so and leaves it alone.")
-        head.setAccessibleName("What this screen is")
+        head = QLabel(t("browser.head"))
+        head.setAccessibleName(t("browser.head_name"))
         fit_wrapped_text(head, 680)
         layout.addWidget(head)
 
@@ -47,7 +71,7 @@ class BrowserTabsScreen(QDialog):
         # and does not reserve a box of its own. A window with two empty boxes in it reads as
         # broken even when every word in it is true.
         self._list = QListWidget()
-        self._list.setAccessibleName("Open tabs")
+        self._list.setAccessibleName(t("browser.list_name"))
         self._list.setMinimumHeight(140)
         layout.addWidget(self._list, 1)
 
@@ -56,39 +80,40 @@ class BrowserTabsScreen(QDialog):
         self._empty = QLabel("")
         self._empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._empty.setWordWrap(True)
-        self._empty.setAccessibleName("Why there is nothing to show")
+        self._empty.setAccessibleName(t("browser.empty_name"))
         layout.addWidget(self._empty, 1)
 
         self._detail = QPlainTextEdit()
         self._detail.setReadOnly(True)
         self._detail.setFixedHeight(52)
-        self._detail.setAccessibleName("What the browser answered")
+        self._detail.setAccessibleName(t("browser.detail_name"))
+        align_text_box(self._detail)
         layout.addWidget(self._detail)
 
         row = QHBoxLayout()
-        self._switch_btn = QPushButton("SWITCH TO THIS TAB")
-        self._switch_btn.setAccessibleName("Switch to the selected tab")
+        self._switch_btn = QPushButton(t("browser.switch"))
+        self._switch_btn.setAccessibleName(t("browser.switch_name"))
         self._switch_btn.clicked.connect(self.switch_to_selected)
         row.addWidget(self._switch_btn)
 
-        self._close_btn = QPushButton("CLOSE THIS TAB")
-        self._close_btn.setAccessibleName("Close the selected tab")
+        self._close_btn = QPushButton(t("browser.close_tab"))
+        self._close_btn.setAccessibleName(t("browser.close_tab_name"))
         self._close_btn.clicked.connect(self.close_selected)
         row.addWidget(self._close_btn)
 
-        self._close_all_btn = QPushButton("CLOSE ALL")
-        self._close_all_btn.setAccessibleName("Close every tab this screen can see")
+        self._close_all_btn = QPushButton(t("browser.close_all"))
+        self._close_all_btn.setAccessibleName(t("browser.close_all_name"))
         self._close_all_btn.clicked.connect(self.close_all)
         row.addWidget(self._close_all_btn)
 
-        self._refresh_btn = QPushButton("REFRESH")
-        self._refresh_btn.setAccessibleName("Ask the browser again what is open")
+        self._refresh_btn = QPushButton(t("browser.refresh"))
+        self._refresh_btn.setAccessibleName(t("browser.refresh_name"))
         self._refresh_btn.clicked.connect(self.refresh)
         row.addWidget(self._refresh_btn)
         layout.addLayout(row)
 
-        close_btn = QPushButton("CLOSE")
-        close_btn.setAccessibleName("Close this screen")
+        close_btn = QPushButton(t("browser.close"))
+        close_btn.setAccessibleName(t("browser.close_name"))
         close_btn.clicked.connect(self.close)
         layout.addWidget(close_btn)
 
@@ -104,9 +129,8 @@ class BrowserTabsScreen(QDialog):
             self._tabs = list(tabs.list())
         except Exception as exc:                    # noqa: BLE001 — the screen says why
             self._empty.setText(
-                "No controlled browser is running, so there is nothing to show.\n"
-                f"({exc})\n"
-                "Nothing was started: opening a browser is left to the person.")
+                t("browser.no_browser") + "\n"
+                f"({isolate(str(exc))})\n" + t("browser.no_browser_started"))
             self._detail.setPlainText("")
             self._show_list(False)
             self._set_buttons(False)
@@ -116,11 +140,11 @@ class BrowserTabsScreen(QDialog):
         if self._tabs:
             self._list.setCurrentRow(0)
             self._empty.setText("")
-            self._detail.setPlainText(f"{len(self._tabs)} tab(s) open in the controlled browser.")
+            self._detail.setPlainText(counted(COUNT_KEYS, len(self._tabs)))
             self._show_list(True)
             self._set_buttons(True)
         else:
-            self._empty.setText("The browser is running and has no page open.")
+            self._empty.setText(t("browser.no_page"))
             self._detail.setPlainText("")
             self._show_list(False)
             self._set_buttons(False)
@@ -152,9 +176,9 @@ class BrowserTabsScreen(QDialog):
         try:
             self._tabs_factory().switch(tab.id)
         except Exception as exc:                    # noqa: BLE001 — the screen says why
-            self._detail.setPlainText(f"The tab was not brought to the front: {exc}")
+            self._detail.setPlainText(t("browser.front_failed", why=isolate(str(exc))))
             return {"ok": False, "why": str(exc)}
-        self._detail.setPlainText(f"Brought to the front: {tab.title or tab.url}")
+        self._detail.setPlainText(t("browser.front_ok", tab=isolate(tab.title or tab.url)))
         return {"ok": True, "id": tab.id}
 
     def close_selected(self) -> dict:
@@ -164,9 +188,9 @@ class BrowserTabsScreen(QDialog):
         try:
             self._tabs_factory().close(tab.id)
         except Exception as exc:                    # noqa: BLE001 — the screen says why
-            self._detail.setPlainText(f"The tab was not closed: {exc}")
+            self._detail.setPlainText(t("browser.close_failed", why=isolate(str(exc))))
             return {"ok": False, "why": str(exc)}
-        self._detail.setPlainText(f"Closed: {tab.title or tab.url}")
+        self._detail.setPlainText(t("browser.closed_one", tab=isolate(tab.title or tab.url)))
         self.refresh()
         self._detail.setVisible(True)
         return {"ok": True, "id": tab.id}
@@ -177,10 +201,10 @@ class BrowserTabsScreen(QDialog):
         try:
             closed = self._tabs_factory().close_all()
         except Exception as exc:                    # noqa: BLE001 — the screen says why
-            self._detail.setPlainText(f"The tabs were not closed: {exc}")
+            self._detail.setPlainText(t("browser.close_all_failed", why=isolate(str(exc))))
             return 0
         self.refresh()
-        self._detail.setPlainText(f"Closed {closed} tab(s).")
+        self._detail.setPlainText(counted(CLOSED_KEYS, closed))
         self._detail.setVisible(True)
         return closed
 
@@ -198,8 +222,8 @@ def _label(tab) -> str:
     title = str(getattr(tab, "title", "") or "").strip()
     url = str(getattr(tab, "url", "") or "").strip()
     if title and title != url:
-        return f"{title} · {url}" if url else title
-    return url or "a tab with no address yet"
+        return f"{isolate(title)} · {isolate(url)}" if url else isolate(title)
+    return isolate(url) or t("browser.no_address")
 
 
 def _default_tabs():
