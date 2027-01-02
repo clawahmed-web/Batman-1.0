@@ -37,6 +37,8 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests-js/avatar_motion.test.mjs
+      - name: The suite needs the same packages the app does
+        run: python -m pip install -r app/requirements.txt
       - run: python -m compileall -q app tests
       - run: |
           for run in 1 2 3; do
@@ -61,6 +63,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: The suite needs the same packages the app does
+        run: python -m pip install -r app/requirements.txt
       - run: python -m compileall -q app tests
       - run: node --test tests-js/avatar_motion.test.mjs
       - shell: pwsh

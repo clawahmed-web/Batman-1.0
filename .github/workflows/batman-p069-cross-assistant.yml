@@ -35,6 +35,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: The suite needs the same packages the app does
+        run: python -m pip install -r app/requirements.txt
       - run: python -m compileall -q app tests
       - run: |
           set -e
@@ -54,6 +56,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: The suite needs the same packages the app does
+        run: python -m pip install -r app/requirements.txt
       - run: python -m compileall -q app tests
       - shell: pwsh
         run: |

@@ -21,6 +21,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: The suite needs the same packages the app does
+        run: python -m pip install -r app/requirements.txt
       - run: python -m compileall -q app tests
       - run: |
           for run in 1 2 3; do
@@ -35,6 +37,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: The suite needs the same packages the app does
+        run: python -m pip install -r app/requirements.txt
       - run: python -m compileall -q tests
       - shell: pwsh
         run: |
