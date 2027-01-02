@@ -11,11 +11,13 @@ existing file is never overwritten silently because the person chooses the path 
 """
 from __future__ import annotations
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QDialog, QFileDialog, QLabel, QPlainTextEdit, QPushButton,
                              QVBoxLayout)
 
-from core import workflow_model
+from core import i18n, workflow_model
 from core.i18n import t
+from gui.bidi import align_text_box, isolate
 
 
 class WorkflowScreen(QDialog):
@@ -26,6 +28,8 @@ class WorkflowScreen(QDialog):
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("workflow.title"))
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if i18n.current() == "ar"
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(560)
         self._workflow = None
 
@@ -36,31 +40,30 @@ class WorkflowScreen(QDialog):
 
         self._body = QPlainTextEdit()
         self._body.setReadOnly(True)
-        self._body.setAccessibleName("Workflow steps")
-        self._body.setAccessibleDescription(
-            "Every step of the opened workflow, in the order it would run, and the tools it would use.")
+        self._body.setAccessibleName(t("workflow.steps_name"))
+        self._body.setAccessibleDescription(t("workflow.steps_description"))
         self._body.setMinimumHeight(240)
+        align_text_box(self._body)
         layout.addWidget(self._body)
 
         self._note = QLabel("")
         self._note.setWordWrap(True)
         layout.addWidget(self._note)
 
-        open_btn = QPushButton("OPEN A WORKFLOW FILE…")
-        open_btn.setAccessibleName("Open a workflow file")
-        open_btn.setAccessibleDescription("Choose a workflow JSON file to preview. Nothing in it is run.")
+        open_btn = QPushButton(t("workflow.open_button"))
+        open_btn.setAccessibleName(t("workflow.open_name"))
+        open_btn.setAccessibleDescription(t("workflow.open_description"))
         open_btn.clicked.connect(self._open_file)
         layout.addWidget(open_btn)
 
-        self._export_btn = QPushButton("EXPORT THIS WORKFLOW…")
-        self._export_btn.setAccessibleName("Export this workflow")
-        self._export_btn.setAccessibleDescription(
-            "Write the opened workflow to a new file with its digest, so an edit after saving is caught.")
+        self._export_btn = QPushButton(t("workflow.export_button"))
+        self._export_btn.setAccessibleName(t("workflow.export_name"))
+        self._export_btn.setAccessibleDescription(t("workflow.export_description"))
         self._export_btn.setEnabled(False)
         self._export_btn.clicked.connect(self._export)
         layout.addWidget(self._export_btn)
 
-        close_btn = QPushButton("CLOSE")
+        close_btn = QPushButton(t("workflow.close"))
         close_btn.clicked.connect(self.close)
         layout.addWidget(close_btn)
 
@@ -76,12 +79,13 @@ class WorkflowScreen(QDialog):
         except workflow_model.WorkflowError as exc:
             self._workflow = None
             self._name.setText(t("workflow.could_not_open"))
-            self._body.setPlainText(str(exc))
+            self._body.setPlainText(isolate(str(exc)))
             self._note.setText("")
             self._export_btn.setEnabled(False)
             return {"ok": False, "error": str(exc)}
         described = workflow_model.describe(self._workflow)
-        self._name.setText(f"{described['name']} — {described['trigger']}")
+        self._name.setText(t("workflow.heading", name=isolate(described["name"]),
+                             trigger=isolate(described["trigger"])))
         lines = list(described["steps"])
         if described["skipped"]:
             lines.append("")
@@ -89,9 +93,12 @@ class WorkflowScreen(QDialog):
             lines.extend(described["skipped"])
         if described["actions"]:
             lines.append("")
-            lines.append(t("workflow.tools") + ": " + ", ".join(described["actions"]))
+            lines.append(t("workflow.tools") + ": " + isolate(", ".join(described["actions"])))
         self._body.setPlainText("\n".join(lines))
-        note = described["note"]
+        #: The model's one fixed note is a sentence a person reads, so it is said in their language;
+        #: the step lines are the model's own descriptions and stay as it writes them.
+        note = t("workflow.nothing_runs") if described["note"] == workflow_model.NOTHING_RUNS \
+            else described["note"]
         if described["skipped"]:
             note += " " + t("workflow.conditions_now")
         self._note.setText(note)
@@ -100,7 +107,7 @@ class WorkflowScreen(QDialog):
 
     def _open_file(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, t("workflow.open_title"), "",
-                                              "Workflow (*.json);;All files (*)")
+                                              t("workflow.filter_files"))
         if path:
             self.load(path)
 
@@ -109,12 +116,12 @@ class WorkflowScreen(QDialog):
             return
         path, _ = QFileDialog.getSaveFileName(self, t("workflow.export_title"),
                                               f"{self._workflow['id']}.json",
-                                              "Workflow (*.json)")
+                                              t("workflow.filter_save"))
         if not path:
             return
         try:
             written = workflow_model.export(self._workflow, path)
         except (workflow_model.WorkflowError, OSError) as exc:
-            self._note.setText(f"{t('workflow.export_failed')}: {exc}")
+            self._note.setText(t("workflow.export_failed") + ": " + isolate(str(exc)))
             return
-        self._note.setText(f"{t('workflow.exported')}: {written}")
+        self._note.setText(t("workflow.exported") + ": " + isolate(written))
