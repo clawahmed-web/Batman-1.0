@@ -39,7 +39,8 @@ WIDGETS = {"QLabel", "QPushButton", "QCheckBox", "QRadioButton", "QGroupBox", "Q
            "QToolButton", "QMessageBox"}
 #: Methods whose argument is shown to a person.
 SETTERS = {"setWindowTitle", "setPlaceholderText", "setToolTip", "setText", "setTitle",
-           "setStatusTip", "setWhatsThis", "setAccessibleName", "setAccessibleDescription"}
+           "setStatusTip", "setWhatsThis", "setAccessibleName", "setAccessibleDescription",
+           "setPlainText", "setHtml"}
 _ARABIC = re.compile(r"[\u0600-\u06ff]")
 _LETTERS = re.compile(r"[A-Za-z]{2,}")
 

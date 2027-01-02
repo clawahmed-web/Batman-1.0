@@ -12,11 +12,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QLineEdit, QListWidget, QPlainTextEdit, QPushButton, QVBoxLayout,
 )
 
 from core import multimodal, project_workspace
+from core.i18n import current as ui_language
 from core.i18n import t
 
 # A dropped file is filed here. The cap is the module's own; this is only what the drop zone will
@@ -36,6 +38,8 @@ class WorkspaceScreen(QDialog):
         super().__init__(parent)
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
+        if ui_language() == "ar":
+            self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self.setWindowTitle(t("workspace.title"))
         self.setMinimumWidth(560)
         self._workspace = workspace if workspace is not None else multimodal.Workspace(
@@ -65,30 +69,32 @@ class WorkspaceScreen(QDialog):
 
         self._detail = QPlainTextEdit()
         self._detail.setReadOnly(True)
+        if ui_language() == "ar":
+            # A sentence that starts in Arabic and carries a path reads backwards in a
+            # left-to-right text area, so the paragraph itself is set to Arabic.
+            self._detail.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         self._detail.setFixedHeight(90)
         layout.addWidget(self._detail)
 
         # -- projects: one folder each, and closing one moves it into old/ ----
-        projects_head = QLabel("PROJECTS — a folder of its own for each project. Closing one moves "
-                              "its folder into old/ and keeps everything in it.")
+        projects_head = QLabel(t("workspace.projects_head"))
         projects_head.setWordWrap(True)
         layout.addWidget(projects_head)
 
         new_row = QHBoxLayout()
         self._project_name = QLineEdit()
-        self._project_name.setPlaceholderText("project name")
-        self._project_name.setAccessibleName("New project name")
+        self._project_name.setPlaceholderText(t("workspace.project_name_hint"))
+        self._project_name.setAccessibleName(t("workspace.project_name_accessible"))
         self._project_id = QLineEdit()
-        self._project_id.setPlaceholderText("project id (lower case, dashes)")
-        self._project_id.setAccessibleName("New project id")
-        self._project_new = QPushButton("NEW PROJECT")
-        self._project_new.setAccessibleName("Create a project")
+        self._project_id.setPlaceholderText(t("workspace.project_id_hint"))
+        self._project_id.setAccessibleName(t("workspace.project_id_accessible"))
+        self._project_new = QPushButton(t("workspace.new_project"))
+        self._project_new.setAccessibleName(t("workspace.new_project_accessible"))
         self._project_new.clicked.connect(
             lambda: self.new_project(self._project_name.text(), self._project_id.text()))
-        self._project_archive = QPushButton("CLOSE PROJECT")
-        self._project_archive.setAccessibleName("Close the selected project")
-        self._project_archive.setAccessibleDescription(
-            "Moves the project's folder into old/ and keeps its record. Nothing is deleted.")
+        self._project_archive = QPushButton(t("workspace.close_project"))
+        self._project_archive.setAccessibleName(t("workspace.close_project_accessible"))
+        self._project_archive.setAccessibleDescription(t("workspace.close_project_description"))
         self._project_archive.clicked.connect(self.archive_selected_project)
         for widget in (self._project_name, self._project_id, self._project_new,
                        self._project_archive):
@@ -96,7 +102,7 @@ class WorkspaceScreen(QDialog):
         layout.addLayout(new_row)
 
         self._project_list = QListWidget()
-        self._project_list.setAccessibleName("Projects")
+        self._project_list.setAccessibleName(t("workspace.projects_accessible"))
         self._project_list.setMaximumHeight(110)
         layout.addWidget(self._project_list)
 
@@ -114,10 +120,11 @@ class WorkspaceScreen(QDialog):
         try:
             rows = self._projects.projects(include_archived=True)
         except project_workspace.ProjectError as exc:
-            self._detail.setPlainText(f"Projects cannot be read: {exc}")
+            self._detail.setPlainText(t("workspace.projects_unreadable", error=str(exc)))
             return 0
         for project in rows:
-            state = "closed" if project.archived else "open"
+            state = (t("workspace.project_closed") if project.archived
+                     else t("workspace.project_open"))
             self._project_list.addItem(f"{project.name} · {project.id} · {state}")
         return len(rows)
 
@@ -126,33 +133,32 @@ class WorkspaceScreen(QDialog):
         try:
             project = self._projects.create(str(project_id or "").strip(), str(name or "").strip())
         except project_workspace.ProjectError as exc:
-            self._detail.setPlainText(f"Not created: {exc}")
+            self._detail.setPlainText(t("workspace.not_created", error=str(exc)))
             return {"ok": False, "error": str(exc)}
         except OSError as exc:
-            self._detail.setPlainText(f"Not created: {exc}")
+            self._detail.setPlainText(t("workspace.not_created", error=str(exc)))
             return {"ok": False, "error": str(exc)}
         self._project_name.clear()
         self._project_id.clear()
         self.refresh_projects()
-        self._detail.setPlainText(f"Created {project.name!r} at {project.root}")
+        self._detail.setPlainText(t("workspace.created", name=project.name, path=project.root))
         return {"ok": True, "id": project.id, "root": str(project.root)}
 
     def archive_selected_project(self) -> dict:
         """Close the selected project: its folder moves into old/, and it stays in the list."""
         item = self._project_list.currentItem()
         if item is None:
-            self._detail.setPlainText("Pick a project first.")
+            self._detail.setPlainText(t("workspace.pick_project"))
             return {"ok": False, "error": "nothing selected"}
         parts = [part.strip() for part in item.text().split(" · ")]
         project_id = parts[1] if len(parts) > 1 else ""
         try:
             project = self._projects.archive(project_id)
         except project_workspace.ProjectError as exc:
-            self._detail.setPlainText(f"Not closed: {exc}")
+            self._detail.setPlainText(t("workspace.not_closed", error=str(exc)))
             return {"ok": False, "error": str(exc)}
         self.refresh_projects()
-        self._detail.setPlainText(f"Closed {project.name!r}. Its folder is at {project.root} "
-                                  f"(nothing was deleted).")
+        self._detail.setPlainText(t("workspace.closed", name=project.name, path=project.root))
         return {"ok": True, "id": project.id, "root": str(project.root)}
 
     # -- the list ----------------------------------------------------------
