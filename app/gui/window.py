@@ -2732,6 +2732,9 @@ class MainWindow(QMainWindow):
         _btn("🖥  THIS MACHINE", self._open_machine,
              accessible_name="What this machine can carry",
              description="The machine's memory and cores, the class it falls in, and every feature that would be switched off with its reason.")
+        _btn("🧑‍🤝‍🧑  PEOPLE", self._open_people,
+             accessible_name="People on this machine",
+             description="Everyone on this machine, the folder each one owns, and a way to add, switch or take a person off without deleting anything.")
         _btn("🛍  AUTOMATIONS", self._open_marketplace,
              accessible_name="Automation marketplace",
              description="What the catalogue offers, what each one asks for, what is installed, and what cannot be used.")
@@ -3866,6 +3869,14 @@ class MainWindow(QMainWindow):
         screen = WorkflowScreen(parent=self)
         self._workflow_screen = screen
         screen.show()
+
+    def _open_people(self) -> None:
+        """Show the people on this machine, and let the person switch by clicking."""
+        from gui.people_screen import PeopleScreen
+        screen = PeopleScreen(parent=self)
+        self._people_screen = screen
+        screen.show()
+        return None
 
     def _open_marketplace(self) -> None:
         """Show the automation catalogue: what it offers and what is already installed."""
