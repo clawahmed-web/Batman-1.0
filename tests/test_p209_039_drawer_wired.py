@@ -27,7 +27,7 @@ ENTRIES = (
     "STATUS", "OFFLINE", "THIS MACHINE", "WORKFLOWS", "PLUGIN ADMIN", "COPY SETTINGS",
     "CHECK MY INSTRUCTIONS", "COST", "CHECK THE LAST ANSWER", "COMPRESS", "MEMORY", "LOOK",
     "WAKE THE COMPUTER", "WORKSPACE", "DEVELOPER CONSOLE", "CHECK AN UPDATE", "CHECK A LOG FILE",
-    "ASSISTANTS", "BROWSER TABS", "CHECK AN AVATAR FILE", "WHAT MAY BE TOUCHED",
+    "ASSISTANTS", "BROWSER TABS", "CHECK AN AVATAR FILE", "WHAT MAY BE TOUCHED", "CLOUD MODELS",
 )
 
 
@@ -35,7 +35,7 @@ def qt_app():
     global _APP
     from PyQt6.QtWidgets import QApplication
 
-    _APP = QApplication.instance() or _APP or QApplication([])
+    _APP = QApplication.instance() or _APP or QApplication(['batman-tests'])
     return _APP
 
 

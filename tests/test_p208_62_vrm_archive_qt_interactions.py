@@ -19,7 +19,7 @@ from gui import profile_asset_review_dialog as ui
 class RetainedArchiveQtInteractionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def setUp(self):
         self.inventory = patch.object(

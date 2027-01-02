@@ -404,6 +404,15 @@ def client(timeout_ms: int = DEFAULT_TIMEOUT_MS, key: str = ""):
     key = key or api_key()
     if not key:
         raise RuntimeError("no Gemini API key is configured")
+    # Nothing leaves this machine for a hosted model until the person said yes to that model.
+    # The gate is here because every cloud call in this app builds its client here.
+    from core import model_consent
+    from core import active_profile
+    try:
+        who = active_profile.get_active_profile().get("id") or "alfred"
+    except Exception:
+        who = "alfred"
+    model_consent.require_cloud(model_consent.gemini_model(), profile_id=str(who))
     return genai.Client(
         api_key=key,
         http_options=gtypes.HttpOptions(timeout=max(MIN_TIMEOUT_MS, int(timeout_ms))),

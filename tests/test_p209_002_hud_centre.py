@@ -54,7 +54,7 @@ class SilentFailureTests(unittest.TestCase):
         from PyQt6.QtWidgets import QApplication
         from gui.hud import HudCanvas as HUD
 
-        app = QApplication.instance() or QApplication([])
+        app = QApplication.instance() or QApplication(['batman-tests'])
         return HUD("face.png")
 
     def test_a_working_face_has_nothing_to_report(self):
@@ -89,7 +89,7 @@ class SilentFailureTests(unittest.TestCase):
         with mock.patch.object(hud_module, "HoloAvatar", Broken):
             from PyQt6.QtWidgets import QApplication
 
-            app = QApplication.instance() or QApplication([])
+            app = QApplication.instance() or QApplication(['batman-tests'])
             built = hud_module.HudCanvas("face.png")
         self.assertIsNone(built._avatar)
         self.assertIn("the head would not build", built.avatar_error)
@@ -104,7 +104,7 @@ class CornerColourTests(unittest.TestCase):
         from gui.corner_companion import CornerCompanion
         from gui.theme import current_palette
 
-        app = QApplication.instance() or QApplication([])
+        app = QApplication.instance() or QApplication(['batman-tests'])
         window = CornerCompanion(character="Mira")
         sheet = window.styleSheet()
         palette = current_palette()

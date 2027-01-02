@@ -108,5 +108,17 @@
   "adult_mode.body_need_part": "اختار جزء من الجسم الأول",
   "adult_mode.body_need_backend": "مفيش موديل مربوط بالوضع لسه",
   "corner.show_tab": "افتح التاب",
-  "corner.no_picture": "بدون صورة"
+  "corner.no_picture": "بدون صورة",
+  "cloud.title": "الموديلات السحابية",
+  "cloud.intro": "الموديل السحابي بيرد من مكان تاني. مفيش حاجة بتتبعت قبل ما تقول أيوة، والرفض بيتفتكر.",
+  "cloud.sends": "بيبعت",
+  "cloud.allow": "اسمح",
+  "cloud.refuse": "ارفض",
+  "cloud.withdraw": "اسحب الموافقة",
+  "cloud.state_allowed": "مسموح من {date}.",
+  "cloud.state_refused": "مرفوض من {date}. مش هيتسأل تاني.",
+  "cloud.state_not_asked": "لسه متسألش.",
+  "cloud.saved": "اتحفظ.",
+  "cloud.withdrawn": "الموافقة اتسحبت.",
+  "cloud.nothing_to_withdraw": "مفيش حاجة تتسحب."
 }

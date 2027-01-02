@@ -277,5 +277,17 @@
   "workspace.search_hint": "search the names and the text",
   "workspace.title": "Workspace — what you dropped",
   "corner.show_tab": "SHOW THE TAB",
-  "corner.no_picture": "NO PICTURE"
+  "corner.no_picture": "NO PICTURE",
+  "cloud.title": "Cloud models",
+  "cloud.intro": "A hosted model answers from somewhere else. Nothing is sent until you say so, and a no is remembered.",
+  "cloud.sends": "Sends",
+  "cloud.allow": "Allow",
+  "cloud.refuse": "Refuse",
+  "cloud.withdraw": "Take it back",
+  "cloud.state_allowed": "Allowed on {date}.",
+  "cloud.state_refused": "Refused on {date}. It will not be asked again.",
+  "cloud.state_not_asked": "Not asked yet.",
+  "cloud.saved": "Saved.",
+  "cloud.withdrawn": "The agreement was taken back.",
+  "cloud.nothing_to_withdraw": "There was nothing to take back."
 }

@@ -37,7 +37,7 @@ class ShapeTests(unittest.TestCase):
 class ScreenTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def build(self, **kwargs):
         values = {"character": "Mira", "pages": pages()}
@@ -125,7 +125,7 @@ class WindowTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def setUp(self):
         import tempfile
@@ -188,7 +188,7 @@ class StaysAboveTheBrowserTests(unittest.TestCase):
         from PyQt6.QtCore import Qt
         from PyQt6.QtWidgets import QApplication
 
-        app = QApplication.instance() or QApplication([])
+        app = QApplication.instance() or QApplication(['batman-tests'])
         window = CornerCompanion(character="Mira")
         self.assertTrue(window.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
         window.close()

@@ -23,7 +23,7 @@ except ImportError:
 class AgentTaskPanelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
 
     @staticmethod

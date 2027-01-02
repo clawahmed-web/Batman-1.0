@@ -16,7 +16,7 @@ from gui import overlays
 class CustomizePersistentPersonaTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
         from providers import tts_edge
         cls._prefetch_patch = patch.object(tts_edge, "prefetch")
         cls._prefetch_patch.start()

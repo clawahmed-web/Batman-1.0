@@ -15,7 +15,7 @@ except Exception:  # pragma: no cover - Qt is not installed here
 class InstallerWindowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = QApplication.instance() or QApplication(['batman-tests'])
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

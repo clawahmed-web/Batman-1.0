@@ -2732,6 +2732,9 @@ class MainWindow(QMainWindow):
         _btn("🖥  THIS MACHINE", self._open_machine,
              accessible_name="What this machine can carry",
              description="The machine's memory and cores, the class it falls in, and every feature that would be switched off with its reason.")
+        _btn("☁  CLOUD MODELS", self._open_cloud_consent,
+             accessible_name="Cloud models",
+             description="Which hosted model this build can reach, exactly what it would be sent, and the yes or no for it.")
         _btn("⏻  WAKE THE COMPUTER", self._open_wake,
              accessible_name="Wake the computer",
              description="Send the saved wake packet, and see what it answered — a send is not proof the computer woke.")
@@ -3859,6 +3862,19 @@ class MainWindow(QMainWindow):
         from gui.workflow_screen import WorkflowScreen
         screen = WorkflowScreen(parent=self)
         self._workflow_screen = screen
+        screen.show()
+
+    def _open_cloud_consent(self) -> None:
+        """Show what a hosted model would take, and record the answer for one model."""
+        from gui.cloud_consent_screen import CloudConsentScreen
+        from core.assistant_profiles import initialize_profiles
+        from core.active_profile import get_active_profile
+        try:
+            who = str(get_active_profile().get("id") or "alfred")
+        except Exception:
+            who = "alfred"
+        screen = CloudConsentScreen(profile_id=who, parent=self)
+        self._cloud_consent_screen = screen
         screen.show()
 
     def _open_copy_settings(self) -> None:

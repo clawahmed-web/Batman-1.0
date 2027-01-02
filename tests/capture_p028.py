@@ -34,7 +34,7 @@ def main():
             json.dumps({"os_system": "Linux", "local_only": True}), encoding="utf-8"
         )
         from gui.window import MainWindow
-        app = QApplication.instance() or QApplication([])
+        app = QApplication.instance() or QApplication(['batman-tests'])
         app.setStyle("Fusion")
         win = MainWindow("face.png")
         win.resize(1440, 900)
