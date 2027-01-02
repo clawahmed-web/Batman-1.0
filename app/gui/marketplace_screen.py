@@ -13,11 +13,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                              QVBoxLayout)
 
+from core import i18n
 from core import marketplace as market
 from core.i18n import t
+from gui.bidi import isolate
 
 STATE_WORDS = {
     "installed": "INSTALLED",
@@ -25,6 +28,20 @@ STATE_WORDS = {
     "link": "LINK - NOT INSTALLED HERE",
     "problem": "CANNOT BE USED",
 }
+
+#: The same four words in the sentence table. A state is named, never shown as its own key.
+STATE_KEYS = {
+    "installed": "market.state.installed",
+    "available": "market.state.available",
+    "link": "market.state.link",
+    "problem": "market.state.problem",
+}
+
+
+def state_word(state: str) -> str:
+    """What one state is called in the interface language."""
+    key = STATE_KEYS.get(state)
+    return t(key) if key else isolate(state)
 
 
 def default_paths() -> dict:
@@ -41,21 +58,28 @@ class MarketplaceScreen(QDialog):
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("market.title"))
+        self._rtl = i18n.current() == "ar"
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self._rtl
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(720)
         places = default_paths()
         self.catalogue_path = Path(catalogue) if catalogue else places["catalogue"]
         self.plugins_dir = Path(plugins_dir) if plugins_dir else places["plugins"]
         self._layout = QVBoxLayout(self)
         self.search = QLineEdit(self)
-        self.search.setPlaceholderText("Search automations")
+        self.search.setPlaceholderText(t("market.search"))
+        self.search.setAccessibleName(t("market.search_name"))
         self.search.textChanged.connect(self.refresh)
         self._layout.addWidget(self.search)
         self.rows_box = QVBoxLayout()
         self._layout.addLayout(self.rows_box)
         self.problems_label = QLabel("", self)
         self.problems_label.setWordWrap(True)
+        self.problems_label.setAccessibleName(t("market.problems_name"))
         self._layout.addWidget(self.problems_label)
         self.status = QLabel("", self)
+        self.status.setWordWrap(True)
+        self.status.setAccessibleName(t("market.status_name"))
         self._layout.addWidget(self.status)
         self.rows = []
         self.refresh()
@@ -78,19 +102,22 @@ class MarketplaceScreen(QDialog):
             self.rows.append(self._row(row))
         problems = page["problems"]
         self.problems_label.setText(
-            "Catalogue problems: " + " | ".join(problems) if problems else "No problems in the catalogue.")
+            t("market.problems", problems=" | ".join(isolate(item) for item in problems))
+            if problems else t("market.no_problems"))
         return None
 
     def _row(self, row: dict) -> dict:
         holder = QLabel(self)
-        asked = ", ".join(row["capabilities"]) or "nothing"
-        holder.setText(f"{row['name']} {row['version']}  [{STATE_WORDS.get(row['state'], row['state'])}]\n"
-                       f"{row['description']}\nAsks for: {asked}")
+        asked = ", ".join(isolate(name) for name in row["capabilities"]) or t("market.nothing_asked")
+        holder.setText(t("market.row", name=isolate(row["name"]),
+                         version=isolate(row["version"]),
+                         state=state_word(row["state"]),
+                         description=isolate(row["description"]), asked=asked))
         holder.setWordWrap(True)
         self.rows_box.addWidget(holder)
         button = None
         if row["state"] == "available":
-            button = QPushButton("INSTALL", self)
+            button = QPushButton(t("market.install"), self)
             button.setObjectName("install_" + row["name"])
             button.clicked.connect(lambda _=False, name=row["name"]: self.install(name))
             self.rows_box.addWidget(button)
@@ -103,13 +130,15 @@ class MarketplaceScreen(QDialog):
         entry = next((item for item in market.load(self.catalogue_path)["entries"]
                       if item["name"] == name), None)
         if entry is None:
-            self.status.setText(f"There is no entry called {name}.")
+            self.status.setText(t("market.no_such_entry", name=isolate(name)))
             return {"installed": False, "reason": "no such entry"}
         try:
             answer = market.install(entry, self.plugins_dir)
         except Exception as exc:  # the marketplace and the plugin loader both refuse by raising
-            self.status.setText(f"{name} was not installed: {exc}")
+            self.status.setText(t("market.not_installed", name=isolate(name),
+                                  reason=isolate(str(exc))))
             return {"installed": False, "reason": str(exc)}
-        self.status.setText(f"{name} is installed at {answer['path']}.")
+        self.status.setText(t("market.installed_at", name=isolate(name),
+                              path=isolate(str(answer["path"]))))
         self.refresh()
         return {"installed": True, "answer": answer, "page": page}

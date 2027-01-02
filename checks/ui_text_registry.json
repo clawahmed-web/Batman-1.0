@@ -13,6 +13,7 @@
     "lock_screen.py",
     "log_check_screen.py",
     "machine_screen.py",
+    "marketplace_screen.py",
     "people_screen.py",
     "permissions_screen.py",
     "plugin_admin_screen.py",
@@ -24,7 +25,6 @@
   "pending": [
     "assistant_copy_screen.py",
     "browser_tabs_screen.py",
-    "marketplace_screen.py",
     "offline_screen.py",
     "quality_screen.py",
     "workflow_screen.py"
