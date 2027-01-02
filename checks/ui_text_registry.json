@@ -4,7 +4,8 @@
     "adult_mode_model_screen.py",
     "cloud_consent_screen.py",
     "people_screen.py",
-    "status_screen.py"
+    "status_screen.py",
+    "workspace_screen.py"
   ],
   "pending": [
     "assistant_copy_screen.py",
@@ -26,7 +27,6 @@
     "quality_screen.py",
     "update_screen.py",
     "wake_screen.py",
-    "workflow_screen.py",
-    "workspace_screen.py"
+    "workflow_screen.py"
   ]
 }
