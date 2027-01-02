@@ -21,6 +21,8 @@ from PyQt6.QtCore import Qt
 from core import assistant_profiles, i18n
 from core.i18n import t
 
+from gui.bidi import align_text_box
+
 
 class AssistantListScreen(QDialog):
     """Every assistant in the registry, read only, with the character each one carries."""
@@ -53,6 +55,7 @@ class AssistantListScreen(QDialog):
         layout.addWidget(self._list)
 
         self._detail = QPlainTextEdit()
+        align_text_box(self._detail)
         self._detail.setReadOnly(True)
         self._detail.setFixedHeight(150)
         self._detail.setAccessibleName(t("assistants.character_accessible"))

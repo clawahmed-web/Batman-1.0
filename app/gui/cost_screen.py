@@ -25,6 +25,8 @@ from core.i18n import t
 is_local = cost_privacy.is_local
 advice_for = cost_privacy.advice_for
 
+from gui.bidi import align_text_box
+
 
 class CostScreen(QDialog):
     """Where the data goes and whether a price is known, for the model in use."""
@@ -44,6 +46,7 @@ class CostScreen(QDialog):
         layout.addWidget(self._where)
 
         self._notes = QPlainTextEdit()
+        align_text_box(self._notes)
         self._notes.setReadOnly(True)
         self._notes.setFixedHeight(150)
         layout.addWidget(self._notes)

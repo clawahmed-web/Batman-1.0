@@ -25,6 +25,8 @@ from core.i18n import t
 
 SHOWN = 40
 
+from gui.bidi import align_text_box
+
 
 class AuditScreen(QDialog):
     """The last events of the private mode's trail, and whether the trail is clean."""
@@ -49,6 +51,7 @@ class AuditScreen(QDialog):
         layout.addWidget(self._count)
 
         self._rows = QPlainTextEdit()
+        align_text_box(self._rows)
         self._rows.setReadOnly(True)
         self._rows.setFixedHeight(240)
         layout.addWidget(self._rows)
