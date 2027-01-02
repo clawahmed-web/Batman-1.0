@@ -18,7 +18,9 @@ from PyQt6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout,
 )
 
-from core import private_audit
+from PyQt6.QtCore import Qt
+
+from core import i18n, private_audit
 from core.i18n import t
 
 SHOWN = 40
@@ -32,6 +34,12 @@ class AuditScreen(QDialog):
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("adult_mode.audit_title"))
+        # Asked through the module, not through a name copied at import time: a copy freezes
+        # whatever the language was when the file was first imported.
+        if i18n.current() == "ar":
+            self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        else:
+            self.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(520)
         self._path = Path(trail_path) if trail_path else None
 
