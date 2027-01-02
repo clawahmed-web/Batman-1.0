@@ -69,6 +69,13 @@ class CatchingKeysWithNoArabic(unittest.TestCase):
         # directly; guessing by shape would flag file names like api_keys.json.
         self.assertEqual(audit.keys_referenced('X = ("nope.not.a.key", "api_keys.json")\n'), set())
 
+    def test_a_key_the_table_does_not_know_is_caught(self):
+        # t() returns the key itself, so a key nobody wrote shows "continuity.title" in the window.
+        self.assertEqual(audit.missing_english('QLabel(t("no.such.key"))\n'), ["no.such.key"])
+
+    def test_a_key_the_table_knows_is_not_caught(self):
+        self.assertEqual(audit.missing_english('QLabel(t("people.title"))\n'), [])
+
     def test_the_keys_a_file_asks_for_are_read(self):
         used = audit.keys_used('QLabel(t("a.b"))\nQPushButton(t("c.d"))\n')
         self.assertEqual(used, {"a.b", "c.d"})
