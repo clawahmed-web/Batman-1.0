@@ -1,0 +1,60 @@
+name: BATMAN - the marketplace offers what it can prove
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/core/marketplace.py"
+      - "app/gui/marketplace_screen.py"
+      - "app/gui/window.py"
+      - "app/locales/en.json"
+      - "app/locales/ar.json"
+      - "tests/test_p209_052_marketplace.py"
+      - "tests/test_p209_053_marketplace_screen.py"
+      - ".github/workflows/marketplace-01.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/core/marketplace.py"
+      - "app/gui/marketplace_screen.py"
+      - "app/gui/window.py"
+      - "app/locales/en.json"
+      - "app/locales/ar.json"
+      - "tests/test_p209_052_marketplace.py"
+      - "tests/test_p209_053_marketplace_screen.py"
+      - ".github/workflows/marketplace-01.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  marketplace:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Qt system libraries (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - name: Install dependencies
+        run: python -m pip install "PyQt6>=6.6,<7" "psutil>=5.9,<8"
+      - name: A catalogue is read, checked and installed - and nothing else is touched
+        working-directory: app
+        env:
+          PYTHONPATH: ..
+        shell: bash
+        run: |
+          python -m unittest discover -s ../tests -p "test_p209_052_marketplace.py" -v
+          python -m unittest discover -s ../tests -p "test_p209_053_marketplace_screen.py" -v

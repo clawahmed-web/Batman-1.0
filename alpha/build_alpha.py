@@ -9,6 +9,8 @@ EXTRA = (
     'app/core/audio_liveness.py',
     'app/core/avatar_asset_catalog.py',
     'app/core/failure_classifier.py',
+    'app/core/marketplace.py',
+    'app/gui/marketplace_screen.py',
     'app/core/persona_library.py',
     'app/core/persona_presets.py',
     'app/core/playback_output.py',
