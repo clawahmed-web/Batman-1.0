@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (QDialog, QFileDialog, QLabel, QPlainTextEdit, QPush
 
 from core import avatar_export, i18n
 from core.i18n import t
+from gui.bidi import isolate, isolate_all
 
 
 class AvatarCheckScreen(QDialog):
@@ -34,6 +35,9 @@ class AvatarCheckScreen(QDialog):
         self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("avatar.title"))
         self._rtl = i18n.current() == "ar"
+        # In Arabic the line starts at the right, so the dash needs a right-to-left mark of its own
+        # to sit there; in English it is just a dash.
+        self._bullet = "\u200f- " if self._rtl else "- "
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self._rtl
                                 else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(640)
@@ -113,7 +117,7 @@ class AvatarCheckScreen(QDialog):
         if problems:
             self._verdict.setText(t("avatar.wrong", size=size, count=len(problems)))
             self._detail.setPlainText("\n".join(
-                "- " + t(item["key"], **dict(item["values"])) for item in problems))
+                self._bullet + t(item["key"], **isolate_all(item["values"])) for item in problems))
             self._fit_detail()
             return {"ok": False, "problems": problems, "bytes": size}
 

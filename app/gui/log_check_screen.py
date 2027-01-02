@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QLabel, QPlainTe
 
 from core import i18n, log_guard
 from core.i18n import t
+from gui.bidi import isolate_all
 
 
 class LogCheckScreen(QDialog):
@@ -112,7 +113,7 @@ class LogCheckScreen(QDialog):
         """Why this line is dirty: the guard's key when it has one, its own sentence otherwise."""
         key = item.get("why_key")
         if key:
-            return t(key, **dict(item.get("why_values") or {}))
+            return t(key, **isolate_all(item.get("why_values")))
         return str(item.get("why") or "")
 
     def check(self, path) -> dict:
