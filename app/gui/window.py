@@ -3870,15 +3870,6 @@ class MainWindow(QMainWindow):
         self._workflow_screen = screen
         screen.show()
 
-    def _open_continuity(self) -> None:
-        """Show what the other device changed, and where the person was."""
-        from gui.continuity_screen import ContinuityScreen, default_states
-        local, remote = default_states()
-        screen = ContinuityScreen(local, remote, parent=self)
-        self._continuity_screen = screen
-        screen.show()
-        return None
-
     def _open_marketplace(self) -> None:
         """Show the automation catalogue: what it offers and what is already installed."""
         from gui.marketplace_screen import MarketplaceScreen
