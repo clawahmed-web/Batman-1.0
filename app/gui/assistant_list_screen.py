@@ -16,7 +16,10 @@ from pathlib import Path
 from PyQt6.QtWidgets import (QDialog, QLabel, QListWidget, QPlainTextEdit, QPushButton,
                              QVBoxLayout)
 
-from core import assistant_profiles
+from PyQt6.QtCore import Qt
+
+from core import assistant_profiles, i18n
+from core.i18n import t
 
 
 class AssistantListScreen(QDialog):
@@ -26,7 +29,9 @@ class AssistantListScreen(QDialog):
         super().__init__(parent)
         from gui.dialog_theme import dark_sheet, fit_wrapped_text
         self.setStyleSheet(dark_sheet())
-        self.setWindowTitle("ASSISTANTS")
+        self.setWindowTitle(t("assistants.title"))
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if i18n.current() == "ar"
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(660)
         if registry_path is None:
             from core.paths import config_dir
@@ -36,17 +41,13 @@ class AssistantListScreen(QDialog):
 
         layout = QVBoxLayout(self)
 
-        head = QLabel(
-            "Every assistant the program knows, by name and by id, with the character it speaks "
-            "in. Making one is done from the \"+\" beside the assistant selector in the window "
-            "header - that dialog also picks a Persona preset from the saved library. This screen "
-            "only shows what exists.")
-        head.setAccessibleName("What this screen is")
+        head = QLabel(t("assistants.head"))
+        head.setAccessibleName(t("assistants.head_accessible"))
         fit_wrapped_text(head, 620)
         layout.addWidget(head)
 
         self._list = QListWidget()
-        self._list.setAccessibleName("Assistants that exist")
+        self._list.setAccessibleName(t("assistants.list_accessible"))
         self._list.setMinimumHeight(180)
         self._list.currentRowChanged.connect(self._show_character)
         layout.addWidget(self._list)
@@ -54,11 +55,11 @@ class AssistantListScreen(QDialog):
         self._detail = QPlainTextEdit()
         self._detail.setReadOnly(True)
         self._detail.setFixedHeight(150)
-        self._detail.setAccessibleName("The selected assistant's character")
+        self._detail.setAccessibleName(t("assistants.character_accessible"))
         layout.addWidget(self._detail)
 
-        close_btn = QPushButton("CLOSE")
-        close_btn.setAccessibleName("Close the assistant list")
+        close_btn = QPushButton(t("assistants.close"))
+        close_btn.setAccessibleName(t("assistants.close_accessible"))
         close_btn.clicked.connect(self.close)
         layout.addWidget(close_btn)
 
