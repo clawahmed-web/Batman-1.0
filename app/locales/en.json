@@ -337,6 +337,7 @@
   "offline.feature.workflow_automation": "workflow_automation",
   "offline.offline": "Not connected — the attempt to reach the network failed",
   "offline.online": "Connected — this machine reached the network",
+  "offline.section": "{title} ({count})",
   "offline.state_accessible": "Connection state",
   "offline.summary_offline": "Offline: {works} of {total} features work, {degraded} work with less, {blocked} need the internet.",
   "offline.summary_online": "{works} of {total} features work now, {degraded} work with less without a connection.",

@@ -36,9 +36,10 @@ def _feature(name: str) -> str:
 class OfflineScreen(QDialog):
     """What works now, what works with less, and what needs the internet."""
 
-    #: The list is as tall as what is in it, between a floor and a ceiling, like the other screens.
+    #: The list is as tall as what is in it. No ceiling: eighteen features are longer than any box
+    #: worth scrolling in, and a scrollbar inside a small box in a big window is worse than a tall
+    #: window.
     MIN_BODY = 100
-    MAX_BODY = 320
 
     def __init__(self, probe=None, parent=None):
         super().__init__(parent)
@@ -90,7 +91,7 @@ class OfflineScreen(QDialog):
         # One row more than the text: the last line that wraps past the edge would sit under the
         # scrollbar without it.
         wanted = (rows + 1) * metrics.lineSpacing() + 2 * margin + 10
-        height = max(self.MIN_BODY, min(wanted, self.MAX_BODY))
+        height = max(self.MIN_BODY, wanted)
         if self._body.height() != height:
             self._body.setFixedHeight(height)
 
@@ -121,7 +122,7 @@ class OfflineScreen(QDialog):
                              (t("offline.blocked"), body["blocked"])):
             if not group:
                 continue
-            lines.append(f"{title} ({len(group)})")
+            lines.append(t("offline.section", title=title, count=len(group)))
             lines.extend("  " + _feature(feature) for feature in group)
             lines.append("")
         self._body.setPlainText("\n".join(lines).strip())

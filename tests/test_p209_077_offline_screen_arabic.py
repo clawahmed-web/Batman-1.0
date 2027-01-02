@@ -200,3 +200,29 @@ class TheEnglishOfflineScreenIsUnchanged(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@NEEDS_QT
+class TheBodyTakesTheRoomItNeeds(unittest.TestCase):
+    """Eighteen features do not fit in a 320 pixel box, and a scrollbar in a small box inside a big
+    window is worse than a tall window."""
+
+    def a_measured_screen(self):
+        screen, patcher = a_screen("ar")
+        self.addCleanup(patcher.stop)
+        screen.show()
+        qt_app().processEvents()
+        screen.adjustSize()
+        qt_app().processEvents()
+        return screen
+
+    def test_the_body_is_taller_than_the_old_ceiling(self):
+        screen = self.a_measured_screen()
+        self.assertGreater(screen._body.height(), 320,
+                           f"the body is {screen._body.height()}px tall, so the ceiling is back")
+
+    def test_no_feature_is_hidden_behind_a_scrollbar(self):
+        screen = self.a_measured_screen()
+        bar = screen._body.verticalScrollBar()
+        self.assertEqual(bar.maximum(), 0,
+                         f"{bar.maximum()} lines are hidden behind the scrollbar")

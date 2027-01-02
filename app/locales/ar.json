@@ -275,6 +275,7 @@
   "offline.feature.workflow_automation": "أتمتة سير العمل",
   "offline.offline": "مش متصل — محاولة الوصول للشبكة فشلت",
   "offline.online": "متصل — الجهاز ده وصل للشبكة",
+  "offline.section": "{title} — {count} من الميزات",
   "offline.state_accessible": "حالة الاتصال",
   "offline.summary_offline": "من غير نت: {works} من {total} ميزة شغالة، و{degraded} شغالة بشكل أقل، و{blocked} محتاجة نت.",
   "offline.summary_online": "{works} من {total} ميزة شغالة دلوقتي، و{degraded} شغالة بشكل أقل من غير اتصال.",
