@@ -21,21 +21,7 @@ from PyQt6.QtWidgets import (QDialog, QLabel, QListWidget, QPlainTextEdit, QPush
 from core import i18n, resource_capabilities
 from gui.theme import C
 from core.i18n import lookup, t
-
-
-#: LEFT-TO-RIGHT ISOLATE and POP DIRECTIONAL ISOLATE: a Latin value inside an Arabic line.
-_LRI, _PDI = "\u2066", "\u2069"
-
-
-def _isolated(value: str) -> str:
-    """A Latin value kept together, so it stays where it belongs inside a right-to-left line.
-
-    Only in a right-to-left language: in English the marks would be invisible characters nobody
-    asked for, sitting in the middle of a sentence.
-    """
-    if i18n.current() != "ar":
-        return str(value)
-    return f"{_LRI}{value}{_PDI}"
+from gui.bidi import isolate as _isolated
 
 
 def _label(kind: str, value: str) -> str:

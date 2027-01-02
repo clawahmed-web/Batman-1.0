@@ -17,6 +17,7 @@ from PyQt6.QtCore import Qt
 
 from core import cloud, i18n
 from core.i18n import t
+from gui.bidi import isolate, isolate_all
 
 #: The caveat under the button, by key like every other sentence on this screen.
 _NOT_PROOF = "wake.not_proof"
@@ -85,12 +86,12 @@ class WakeScreen(QDialog):
             try:
                 shown = cloud.normalise_mac(mac)
             except ValueError as exc:
-                return t("wake.route_mac_bad", error=exc)
+                return t("wake.route_mac_bad", error=isolate(exc))
             try:
                 port = int(cfg.get("wake_port") or 9)
             except (TypeError, ValueError):
                 port = 9
-            return t("wake.route_mac", mac=shown, host=host, port=port,
+            return t("wake.route_mac", mac=isolate(shown), host=isolate(host), port=port,
                      also=t("wake.route_also9") if port == 7 else "")
         return t("wake.route_none")
 
@@ -116,12 +117,12 @@ class WakeScreen(QDialog):
             self._result.setText(text)
             return text
         except Exception as exc:                      # noqa: BLE001 — the screen says why
-            text = t("wake.not_sent", error=exc)
+            text = t("wake.not_sent", error=isolate(exc))
             self._result.setText(text)
             return text
         if isinstance(answer, tuple) and len(answer) == 2 and isinstance(answer[0], str):
             key, values = answer
-            text = t(key, **values)
+            text = t(key, **isolate_all(values))
         else:
             # A sender of our own that answered with a sentence instead of a key. The screen has no
             # words of its own for that, and showing the sentence would put English in an Arabic
