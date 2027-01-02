@@ -10,11 +10,17 @@ overwritten silently, and the screen says which keys a copy actually touches.
 """
 from __future__ import annotations
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
                              QWidget)
 
-from core import assistant_control, assistant_settings
+from core import assistant_control, assistant_settings, i18n
 from core.i18n import t
+from gui.bidi import isolate
+
+#: Which sentence names each choice. A key built by joining strings is a key the word gate cannot
+#: check, so both are named here in full.
+CHOICE_KEYS = {"source": "copy.keep_source", "target": "copy.keep_target"}
 
 
 class AssistantCopyScreen(QDialog):
@@ -25,6 +31,8 @@ class AssistantCopyScreen(QDialog):
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("copy.title"))
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if i18n.current() == "ar"
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(560)
         self._settings = settings if settings is not None else assistant_settings.snapshot()
         layout = QVBoxLayout(self)
@@ -56,11 +64,11 @@ class AssistantCopyScreen(QDialog):
         layout.addWidget(self._result)
 
         copy_btn = QPushButton(t("copy.do"))
-        copy_btn.setAccessibleName("Copy the settings that do not differ")
+        copy_btn.setAccessibleName(t("copy.do_accessible"))
         copy_btn.clicked.connect(self.copy)
         layout.addWidget(copy_btn)
 
-        close_btn = QPushButton("CLOSE")
+        close_btn = QPushButton(t("copy.close"))
         close_btn.clicked.connect(self.close)
         layout.addWidget(close_btn)
 
@@ -79,7 +87,8 @@ class AssistantCopyScreen(QDialog):
                 widget.setParent(None)
                 widget.deleteLater()
         source, target = self.pair()
-        self._keys.setText(t("copy.keys") + ": " + ", ".join(assistant_settings.KEYS))
+        self._keys.setText(t("copy.keys") + ": "
+                           + ", ".join(isolate(key) for key in assistant_settings.KEYS))
         if source == target:
             self._result.setText(t("copy.same"))
             return {"ok": False, "conflicts": 0}
@@ -98,12 +107,14 @@ class AssistantCopyScreen(QDialog):
         line = QHBoxLayout(holder)
         source_value = self._settings.get(source, {}).get(key)
         target_value = self._settings.get(target, {}).get(key)
-        label = QLabel(f"<b>{key}</b>: {source_value} → {target_value}")
+        label = QLabel(t("copy.differs", key=isolate(key),
+                         source=isolate(source_value), target=isolate(target_value)))
         label.setWordWrap(True)
         line.addWidget(label, 1)
         for choice, text in (("source", t("copy.keep_source")), ("target", t("copy.keep_target"))):
             button = QPushButton(text)
-            button.setAccessibleName(f"{choice} value for {key}")
+            button.setAccessibleName(t("copy.choice_accessible", choice=t(CHOICE_KEYS[choice]),
+                                       key=isolate(key)))
             button.clicked.connect(lambda _=False, k=key, c=choice, s=source, tt=target:
                                    self.settle(s, tt, k, c))
             line.addWidget(button)
@@ -112,7 +123,7 @@ class AssistantCopyScreen(QDialog):
     def settle(self, source: str, target: str, key: str, choice: str) -> None:
         """Settle one difference by name, exactly as core.assistant_control does it."""
         assistant_control.resolve_conflict(self._settings, source, target, key, choice)
-        self._result.setText(t("copy.settled") + f": {key}")
+        self._result.setText(t("copy.settled") + ": " + isolate(key))
         self.refresh()
 
     def copy(self) -> dict:
@@ -123,9 +134,11 @@ class AssistantCopyScreen(QDialog):
         try:
             done = assistant_control.copy_settings(self._settings, source, target)
         except assistant_control.ControlError as exc:
-            self._result.setText(f"{t('copy.refused')}: {exc}")
+            self._result.setText(t("copy.refused") + ": " + isolate(str(exc)))
             return {"ok": False, "error": str(exc)}
         written = assistant_settings.apply(self._settings, target)
-        self._result.setText(f"{t('copy.done')}: " + ", ".join(done["copied"]) +
-                             f" — {t('copy.written')}: " + ", ".join(written["written"]))
+        self._result.setText(t("copy.done") + ": "
+                             + ", ".join(isolate(key) for key in done["copied"])
+                             + " — " + t("copy.written") + ": "
+                             + ", ".join(isolate(key) for key in written["written"]))
         return {"ok": True, "copied": done["copied"], "written": written["written"]}
