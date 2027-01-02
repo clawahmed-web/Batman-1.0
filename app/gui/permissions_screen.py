@@ -148,7 +148,7 @@ class PermissionsScreen(QDialog):
             self._grants = list(self.manager.list_grants())
         except Exception as exc:                       # noqa: BLE001 — the screen says why
             self._grants = []
-            self._detail.setPlainText(t("permissions.unreadable", error=exc))
+            self._detail.setPlainText(t("permissions.unreadable", error=_isolated(exc)))
             self._fit_answer()
             self._fit_list()
             return 0
@@ -180,7 +180,7 @@ class PermissionsScreen(QDialog):
             revoked = self.manager.revoke(grant["profile"], grant["resource_type"],
                                           grant["operation"], grant["resource_id"])
         except Exception as exc:                       # noqa: BLE001 — the screen says why
-            self._detail.setPlainText(t("permissions.not_revoked", error=exc))
+            self._detail.setPlainText(t("permissions.not_revoked", error=_isolated(exc)))
             self._fit_answer()
             return {"ok": False, "error": str(exc)}
         self.refresh()
@@ -190,7 +190,8 @@ class PermissionsScreen(QDialog):
             return {"ok": False, "error": "already gone"}
         self._detail.setPlainText(t("permissions.revoked",
                                     operation=_label("op", grant["operation"]),
-                                    resource=grant["resource_id"], profile=grant["profile"]))
+                                    resource=_isolated(grant["resource_id"]),
+                                    profile=_isolated(grant["profile"])))
         self._fit_answer()
         return {"ok": True, "grant": grant}
 
