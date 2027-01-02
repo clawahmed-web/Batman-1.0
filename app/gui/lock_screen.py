@@ -49,10 +49,8 @@ class LockScreen(QWidget):
     def __init__(self, parent: QWidget):
         super().__init__(parent)
         self.setObjectName("LockScreen")
-        self.setAccessibleName("BATMAN security lock screen")
-        self.setAccessibleDescription(
-            "The application is locked. Controls behind this screen are disabled until the lock is cleared."
-        )
+        self.setAccessibleName(t("ui.lock.window_title"))
+        self.setAccessibleDescription(t("ui.lock.locked_note"))
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.hide()
@@ -66,15 +64,15 @@ class LockScreen(QWidget):
         lay.setSpacing(10)
 
         self._badge = QLabel("🔒  " + t("ui.lock.locked"))
-        self._badge.setAccessibleName("Application lock status")
-        self._badge.setAccessibleDescription("Indicates that BATMAN is displaying its locked state.")
+        self._badge.setAccessibleName(t("ui.lock.status_accessible"))
+        self._badge.setAccessibleDescription(t("ui.lock.status_description"))
         self._badge.setFont(hud_font(9, QFont.Weight.Bold))
         self._badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._badge.setStyleSheet(f"color: {C.ACC}; background: transparent; letter-spacing: 4px;")
         lay.addWidget(self._badge)
 
         self._title = QLabel()
-        self._title.setAccessibleName("Lock screen heading")
+        self._title.setAccessibleName(t("ui.lock.heading_accessible"))
         self._title.setFont(hud_font(17, QFont.Weight.Bold))
         self._title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._title.setWordWrap(True)
@@ -82,8 +80,8 @@ class LockScreen(QWidget):
         lay.addWidget(self._title)
 
         self._view = QLabel()
-        self._view.setAccessibleName("Lock screen visual")
-        self._view.setAccessibleDescription("Optional image supplied by the active lock screen provider.")
+        self._view.setAccessibleName(t("ui.lock.visual_accessible"))
+        self._view.setAccessibleDescription(t("ui.lock.visual_description"))
         self._view.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._view.setMinimumSize(240, 180)
         self._view.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
@@ -91,7 +89,7 @@ class LockScreen(QWidget):
         lay.addWidget(self._view, 1)
 
         self._line = QLabel()
-        self._line.setAccessibleName("Lock screen message")
+        self._line.setAccessibleName(t("ui.lock.message_accessible"))
         self._line.setFont(hud_font(12, QFont.Weight.Bold))
         self._line.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._line.setWordWrap(True)
@@ -99,8 +97,8 @@ class LockScreen(QWidget):
 
         # The way back in: a link, then the key's field.
         self._other = QPushButton(t("ui.lock.other_way"))
-        self._other.setAccessibleName("Unlock using licence key")
-        self._other.setAccessibleDescription("Open the licence-key field to unlock BATMAN.")
+        self._other.setAccessibleName(t("ui.lock.other_way_accessible"))
+        self._other.setAccessibleDescription(t("ui.lock.other_way_description"))
         self._other.setFlat(True)
         self._other.setCursor(Qt.CursorShape.PointingHandCursor)
         self._other.setFont(hud_font(8))
@@ -116,8 +114,8 @@ class LockScreen(QWidget):
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(8)
         self._key = QLineEdit()
-        self._key.setAccessibleName("Licence key")
-        self._key.setAccessibleDescription("Enter the licence key for this installation. Input is hidden while typing.")
+        self._key.setAccessibleName(t("ui.lock.key_accessible"))
+        self._key.setAccessibleDescription(t("ui.lock.key_description"))
         self._key.setEchoMode(QLineEdit.EchoMode.Password)
         self._key.setPlaceholderText(t("ui.lock.licence_hint"))
         self._key.setFixedWidth(300)
@@ -126,8 +124,8 @@ class LockScreen(QWidget):
                                 f"border: 1px solid {C.BORDER_B}; border-radius: 3px; padding: 6px; }}")
         self._key.returnPressed.connect(self._try_key)
         self._go = QPushButton(t("ui.lock.unlock"))
-        self._go.setAccessibleName("Submit licence key")
-        self._go.setAccessibleDescription("Check the entered licence key and unlock BATMAN if it is valid.")
+        self._go.setAccessibleName(t("ui.lock.submit_accessible"))
+        self._go.setAccessibleDescription(t("ui.lock.submit_description"))
         self._go.setCursor(Qt.CursorShape.PointingHandCursor)
         self._go.setFont(hud_font(8, QFont.Weight.Bold))
         self._go.setFixedHeight(30)
@@ -142,7 +140,7 @@ class LockScreen(QWidget):
         lay.addWidget(self._key_row)
 
         self._key_msg = QLabel()
-        self._key_msg.setAccessibleName("Licence key validation result")
+        self._key_msg.setAccessibleName(t("ui.lock.result_accessible"))
         self._key_msg.setFont(hud_font(8))
         self._key_msg.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._key_msg.setStyleSheet(f"color: {C.RED}; background: transparent;")
@@ -165,13 +163,13 @@ class LockScreen(QWidget):
         self._state = dict(state or {})
         values = self._state.get("values") or {}
         self._title.setText(_filled(self._state.get("title") or "", values).upper())
-        self._title.setAccessibleDescription(self._title.text() or "Lock screen heading.")
+        self._title.setAccessibleDescription(self._title.text() or t("ui.lock.heading_description"))
         self._line.setText(_filled(self._state.get("line") or "", values))
-        self._line.setAccessibleDescription(self._line.text() or "Lock screen status message.")
+        self._line.setAccessibleDescription(self._line.text() or t("ui.lock.message_description"))
         tone = self._state.get("tone") or "idle"
         self._line.setAccessibleDescription(
-            f"{self._line.text()} Status tone: {tone}." if self._line.text() else f"Lock screen status tone: {tone}."
-        )
+            t("ui.lock.tone_with_text", text=self._line.text(), tone=tone) if self._line.text()
+            else t("ui.lock.tone_only", tone=tone))
         color = getattr(C, _TONE.get(tone, "TEXT"))
         self._line.setStyleSheet(f"color: {color}; background: transparent;")
         locked = bool(self._state.get("fallback"))
