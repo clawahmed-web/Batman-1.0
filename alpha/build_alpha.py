@@ -221,6 +221,7 @@ EXTRA = (
     'app/core/ambiguity_gate.py',
     # No model is fetched or started before the person has seen what it is.
     'app/core/model_consent.py',
+    'app/gui/cloud_consent_screen.py',
     # Worlds and sessions picked, exported and removed one at a time, never across.
     'app/core/world_sessions.py',
     # What a task costs and where its data goes - or plainly that the cost is unknown.

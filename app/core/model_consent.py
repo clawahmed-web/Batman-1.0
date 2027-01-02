@@ -289,3 +289,66 @@ def can_ask(model: CloudModel, *, online: bool = True, has_key: bool = True) -> 
     if not online:
         return False, "this machine is not connected, so nothing can be sent right now"
     return True, ""
+
+
+class CloudConsentRequired(RuntimeError):
+    """Raised when something would be sent off this machine without a yes for that model."""
+
+    def __init__(self, model: CloudModel, profile_id: str):
+        self.model = model
+        self.profile_id = profile_id
+        super().__init__(
+            f"{model.describe()} - nothing has been sent, and this machine needs a yes first")
+
+
+#: The hosted models this build knows how to talk to, each with what it would be given.
+GEMINI = CloudModel(
+    "gemini-live", "Google",
+    ("the words you type", "the pictures you attach", "the files you ask about"),
+)
+
+
+def gemini_model() -> CloudModel:
+    return GEMINI
+
+
+def require_cloud(model: CloudModel, *, profile_id: str) -> None:
+    """Let the send through, or stop it and say which model needs a yes.
+
+    A caller that catches nothing is still safe: the send never happens, and the message names
+    the model and what it would have taken.
+    """
+    if may_send(model, profile_id=profile_id):
+        return
+    raise CloudConsentRequired(model, profile_id)
+
+
+def configured(profile_id: str) -> list:
+    """The cloud models this build can use, with what this person has said about each."""
+    rows = []
+    for model in (GEMINI,):
+        row = cloud_consent(model, profile_id=profile_id)
+        rows.append({
+            "model": model.model_id,
+            "provider": model.provider,
+            "sends": list(model.leaves_device),
+            "state": "allowed" if row and row.get("accepted")
+            else ("refused" if row is not None else "not asked"),
+            "at": (row or {}).get("at"),
+        })
+    return rows
+
+
+def has_key() -> bool:
+    """Whether this machine holds a key for the hosted model.
+
+    Read here rather than from the client module, so the screen can say "there is no key"
+    without building a client and without importing the network stack.
+    """
+    from core.paths import config_dir
+    path = config_dir() / "api_keys.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError):
+        return False
+    return bool(str(data.get("gemini_api_key") or "").strip())
