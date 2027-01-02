@@ -13,10 +13,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (QDialog, QFileDialog, QHBoxLayout, QLabel, QPlainTextEdit,
                              QPushButton, QVBoxLayout)
 
-from core import component_update
+from core import component_update, i18n
+from core.i18n import t
 
 
 class UpdateScreen(QDialog):
@@ -26,7 +28,9 @@ class UpdateScreen(QDialog):
         super().__init__(parent)
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
-        self.setWindowTitle("CHECK AN UPDATE")
+        self.setWindowTitle(t("update.title"))
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if i18n.current() == "ar"
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(640)
         if target is None:
             from core import paths
@@ -37,36 +41,41 @@ class UpdateScreen(QDialog):
 
         layout = QVBoxLayout(self)
 
-        head = QLabel("Point this at an update bundle and it checks every file against the record "
-                      "inside it, then says what would be added, replaced or left alone. It does "
-                      "not apply the update: that replaces files, and it is not done from here.")
+        head = QLabel(t("update.head"))
         head.setWordWrap(True)
         layout.addWidget(head)
 
         row = QHBoxLayout()
-        self._choose = QPushButton("CHOOSE AN UPDATE BUNDLE...")
-        self._choose.setAccessibleName("Choose an update bundle folder")
+        self._choose = QPushButton(t("update.choose"))
+        self._choose.setAccessibleName(t("update.choose_accessible"))
         self._choose.clicked.connect(self._choose_bundle)
         row.addWidget(self._choose)
         layout.addLayout(row)
 
         self._verdict = QLabel("")
         self._verdict.setWordWrap(True)
-        self._verdict.setAccessibleName("Whether the bundle is intact")
+        self._verdict.setAccessibleName(t("update.verdict_accessible"))
         layout.addWidget(self._verdict)
 
         self._detail = QPlainTextEdit()
         self._detail.setReadOnly(True)
         self._detail.setMinimumHeight(220)
-        self._detail.setAccessibleName("What the update would change")
+        self._detail.setAccessibleName(t("update.detail_accessible"))
+        if i18n.current() == "ar":
+            # The plan is one line per fact, each starting with a file path - a right-to-left
+            # paragraph would reverse the path against its label, so only the alignment moves.
+            option = self._detail.document().defaultTextOption()
+            option.setAlignment(Qt.AlignmentFlag.AlignRight)
+            option.setTextDirection(Qt.LayoutDirection.LeftToRight)
+            self._detail.document().setDefaultTextOption(option)
         layout.addWidget(self._detail)
 
-        close_btn = QPushButton("CLOSE")
+        close_btn = QPushButton(t("update.close"))
         close_btn.clicked.connect(self.close)
         layout.addWidget(close_btn)
 
     def _choose_bundle(self) -> dict:
-        folder = QFileDialog.getExistingDirectory(self, "Which update bundle?")
+        folder = QFileDialog.getExistingDirectory(self, t("update.choose_title"))
         if not folder:
             return {"ok": False, "cancelled": True}
         return self.check(folder)
@@ -76,33 +85,31 @@ class UpdateScreen(QDialog):
         try:
             verified = component_update.verify_bundle(folder)
         except component_update.ComponentError as exc:
-            self._verdict.setText(f"Refused: {exc}")
+            self._verdict.setText(t("update.refused", error=str(exc)))
             self._detail.clear()
             return {"ok": False, "error": str(exc)}
         except OSError as exc:
-            self._verdict.setText(f"Refused: {exc}")
+            self._verdict.setText(t("update.refused", error=str(exc)))
             self._detail.clear()
             return {"ok": False, "error": str(exc)}
 
         self._bundle = verified
         if not verified["ok"]:
             self._verdict.setText(
-                f"Refused: {verified['files']} file(s) in the record, "
-                f"{len(verified['missing'])} missing and {len(verified['changed'])} changed. "
-                f"Nothing was touched.")
+                t("update.refused_counts", files=verified["files"],
+                  missing=len(verified["missing"]), changed=len(verified["changed"])))
             self._detail.setPlainText("\n".join(
-                [f"missing: {name}" for name in verified["missing"]]
-                + [f"changed: {name}" for name in verified["changed"]]))
+                [t("update.missing_line", name=name) for name in verified["missing"]]
+                + [t("update.changed_line", name=name) for name in verified["changed"]]))
             return {"ok": False, "verified": verified}
 
         self._verdict.setText(
-            f"Intact: {verified['name'] or verified['component']} "
-            f"{verified['version']}, {verified['files']} file(s), every one the size and digest "
-            f"the bundle says.")
+            t("update.intact", name=verified["name"] or verified["component"],
+              version=verified["version"], files=verified["files"]))
         try:
             update_plan = component_update.plan(self.target, folder)
         except component_update.ComponentError as exc:
-            self._verdict.setText(f"Intact, but it cannot be applied: {exc}")
+            self._verdict.setText(t("update.intact_no_apply", error=str(exc)))
             self._detail.clear()
             return {"ok": False, "verified": verified, "error": str(exc)}
         self._plan = update_plan
@@ -113,26 +120,26 @@ class UpdateScreen(QDialog):
     def describe(update_plan: dict) -> str:
         """The plan in the words a person reads before deciding."""
         lines = [
-            f"component: {update_plan['component']}",
-            f"version: {update_plan.get('from_version') or '(not installed)'} -> "
-            f"{update_plan['to_version']}",
-            f"added: {len(update_plan['added'])}",
-            f"replaced: {len(update_plan['replaced'])}",
-            f"unchanged: {len(update_plan['unchanged'])}",
+            t("update.plan_component", component=update_plan["component"]),
+            t("update.plan_version",
+              from_version=update_plan.get("from_version") or t("update.not_installed"),
+              to_version=update_plan["to_version"]),
+            t("update.plan_added", count=len(update_plan["added"])),
+            t("update.plan_replaced", count=len(update_plan["replaced"])),
+            t("update.plan_unchanged", count=len(update_plan["unchanged"])),
         ]
         if update_plan.get("absent"):
-            lines.append(f"stays as it is, not carried by this bundle: {len(update_plan['absent'])}")
+            lines.append(t("update.plan_absent", count=len(update_plan["absent"])))
         for path in update_plan["replaced"][:10]:
-            lines.append(f"  replace {path}")
+            lines.append(t("update.plan_replace_line", path=path))
         if len(update_plan["replaced"]) > 10:
-            lines.append(f"  ... and {len(update_plan['replaced']) - 10} more replaced")
+            lines.append(t("update.plan_more_replaced", count=len(update_plan["replaced"]) - 10))
         for path in update_plan["added"][:10]:
-            lines.append(f"  add     {path}")
+            lines.append(t("update.plan_add_line", path=path))
         if len(update_plan["added"]) > 10:
-            lines.append(f"  ... and {len(update_plan['added']) - 10} more added")
+            lines.append(t("update.plan_more_added", count=len(update_plan["added"]) - 10))
         lines.append("")
-        lines.append("Nothing has been applied. Applying replaces files, and it is not done "
-                     "from this screen.")
+        lines.append(t("update.plan_nothing_applied"))
         return "\n".join(lines)
 
     def verdict(self) -> str:
