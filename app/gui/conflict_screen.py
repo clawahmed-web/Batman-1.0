@@ -13,11 +13,12 @@ from __future__ import annotations
 
 import re
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout,
 )
 
-from core import conflict_manager
+from core import conflict_manager, i18n
 from core.i18n import t
 
 
@@ -58,6 +59,8 @@ class ConflictScreen(QDialog):
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("conflicts.title"))
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if i18n.current() == "ar"
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(560)
         layout = QVBoxLayout(self)
 
@@ -67,6 +70,19 @@ class ConflictScreen(QDialog):
 
         self._rows = QPlainTextEdit()
         self._rows.setReadOnly(True)
+        if i18n.current() == "ar":
+            # A row starts with the assistant's name, which is Latin, so Qt lays the whole line
+            # out left to right - the Arabic sentence around it then reads backwards. The text
+            # area's direction alone does not move a plain-text paragraph, so the document's own
+            # default alignment is set too.
+            self._rows.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+            option = self._rows.document().defaultTextOption()
+            option.setAlignment(Qt.AlignmentFlag.AlignRight)
+            # The row begins with the assistant's Latin name, so the paragraph stays left to
+            # right and only its alignment moves: forcing the paragraph itself right to left
+            # reverses the two quotes.
+            option.setTextDirection(Qt.LayoutDirection.LeftToRight)
+            self._rows.document().setDefaultTextOption(option)
         self._fixed_height = 220
         self._rows.setFixedHeight(self._fixed_height)
         layout.addWidget(self._rows)
