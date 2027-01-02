@@ -102,7 +102,7 @@ class PressingIt(unittest.TestCase):
 
         def sender(cfg):
             seen.append(cfg)
-            return "magic packet sent to home.example on UDP 9"
+            return "wake.sent_mac", {"host": "home.example", "ports": "9"}
 
         cfg = {"wake_mac": "aabbccddeeff", "wake_host": "home.example"}
         screen = WakeScreen(config=cfg, sender=sender)
@@ -118,7 +118,7 @@ class PressingIt(unittest.TestCase):
         from gui.wake_screen import WakeScreen
 
         screen = WakeScreen(config={"wake_mac": "aabbccddeeff", "wake_host": "home.example"},
-                            sender=lambda cfg: "magic packet sent to home.example on UDP 9")
+                            sender=lambda cfg: ("wake.sent_mac", {"host": "home.example", "ports": "9"}))
         text = screen.wake().lower()
         for claim in ("the computer is up", "woke", "is awake", "is on"):
             self.assertNotIn(claim, text)

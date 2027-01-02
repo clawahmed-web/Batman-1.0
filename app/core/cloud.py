@@ -399,7 +399,35 @@ def wake_configured(cfg: dict) -> bool:
                     and str(cfg.get("wake_host") or "").strip()))
 
 
-def send_wake(cfg: dict) -> str:
+#: What a wake send answered, in the words the assistant's own replies have always used. The screen
+#: shows the same key in the user's language, so the words can differ while the facts stay exact.
+_WAKE_ENGLISH = {
+    "wake.sent_url": "wake URL answered {code}",
+    "wake.sent_mac": "magic packet sent to {host} on UDP {ports}",
+    "wake.refused_url_error": "the wake URL did not accept the request ({error})",
+    "wake.refused_url_code": "the wake URL answered {code}",
+    "wake.refused_not_set_up": "waking the computer is not set up — at the computer: settings → "
+                               "CLOUD AGENT, the wake address or a wake URL",
+    "wake.refused_unresolved": "could not resolve '{host}': {error}",
+}
+
+
+class WakeRefused(RuntimeError):
+    """A wake that was not sent: the key an interface shows, with the values that key needs."""
+
+    def __init__(self, key: str, **values):
+        self.key = key
+        self.values = dict(values)
+        super().__init__(_WAKE_ENGLISH.get(key, key).format(**values))
+
+
+def wake_outcome(cfg: dict) -> tuple[str, dict]:
+    """Send the wake packet and answer with a key and its values, never a sentence.
+
+    The sentence belongs to whoever shows it: the screen in the user's language, the assistant in
+    English. Both read the same key, so the words can be translated and the facts - a code, a host,
+    the ports - stay exact.
+    """
     import urllib.request
 
     cfg = cfg or {}
@@ -411,15 +439,14 @@ def send_wake(cfg: dict) -> str:
                 code = resp.status
         except Exception as e:
             # The URL may carry a token; never echo it.
-            raise RuntimeError(f"the wake URL did not accept the request ({type(e).__name__})") from None
+            raise WakeRefused("wake.refused_url_error", error=type(e).__name__) from None
         if code >= 400:
-            raise RuntimeError(f"the wake URL answered {code}")
-        return f"wake URL answered {code}"
+            raise WakeRefused("wake.refused_url_code", code=code)
+        return "wake.sent_url", {"code": code}
 
     mac, host = str(cfg.get("wake_mac") or "").strip(), str(cfg.get("wake_host") or "").strip()
     if not mac or not host:
-        raise RuntimeError("waking the computer is not set up — at the computer: settings → "
-                           "CLOUD AGENT, the wake address or a wake URL")
+        raise WakeRefused("wake.refused_not_set_up")
     try:
         port = int(cfg.get("wake_port") or 9)
     except (TypeError, ValueError):
@@ -427,7 +454,7 @@ def send_wake(cfg: dict) -> str:
     try:
         addr = socket.gethostbyname(host)        # every time: DDNS addresses move
     except OSError as e:
-        raise RuntimeError(f"could not resolve '{host}': {e}") from None
+        raise WakeRefused("wake.refused_unresolved", host=host, error=e) from None
     ports = sorted({port, 9}) if port in (7, 9) else [port]
     packet = magic_packet(mac)
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -435,7 +462,13 @@ def send_wake(cfg: dict) -> str:
         for _ in range(3):
             for p in ports:
                 s.sendto(packet, (addr, p))
-    return f"magic packet sent to {host} on UDP {', '.join(map(str, ports))}"
+    return "wake.sent_mac", {"host": host, "ports": ", ".join(map(str, ports))}
+
+
+def send_wake(cfg: dict) -> str:
+    """The English sentence for the assistant's own replies; see wake_outcome for the key."""
+    key, values = wake_outcome(cfg)
+    return _WAKE_ENGLISH[key].format(**values)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
