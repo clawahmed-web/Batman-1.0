@@ -76,16 +76,23 @@ def decide(spec: dict, features=None) -> dict:
         "workflow_automation": "background workflows compete with the interface on Lite",
     }
     off, on = {}, {}
+    #: The same decisions again, as a key and its values, for an interface that speaks another
+    #: language. The English above is what the assistant's own replies have always said.
+    off_keys, on_keys = {}, {}
     for feature in (features or heavy):
         reason = heavy.get(feature)
         if level == LITE and reason:
             off[feature] = reason
+            off_keys[feature] = {"key": f"machine.off.{feature}", "values": {}}
         elif level == LITE:
             on[feature] = "kept on: it costs little on this machine"
+            on_keys[feature] = {"key": "machine.on.cheap", "values": {}}
         elif level == STANDARD:
             on[feature] = "on, with the heavier features limited"
+            on_keys[feature] = {"key": "machine.on.limited", "values": {}}
         else:
             on[feature] = "on"
+            on_keys[feature] = {"key": "machine.on.full", "values": {}}
     return {
         "class": level,
         "machine": machine,
@@ -93,6 +100,8 @@ def decide(spec: dict, features=None) -> dict:
                        "full_cores": FULL_CORES},
         "off": off,
         "on": on,
+        "off_keys": off_keys,
+        "on_keys": on_keys,
         "summary": _summary(level, machine, off),
     }
 
