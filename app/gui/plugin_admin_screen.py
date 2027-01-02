@@ -21,6 +21,8 @@ from core import plugin_manager, plugin_sdk
 from core.i18n import current as ui_language
 from core.i18n import t
 
+from gui.bidi import align_text_box
+
 
 class PluginAdminScreen(QDialog):
     """The installed plugins, what state each is in, and the four things that can be done."""
@@ -46,6 +48,7 @@ class PluginAdminScreen(QDialog):
         self._rows = QVBoxLayout(self._body)
         self._layout.addWidget(self._body)
         self._log = QPlainTextEdit()
+        align_text_box(self._log)
         self._log.setReadOnly(True)
         self._log.setMaximumHeight(110)
         self._log.setAccessibleName(t("plugin_admin.result_accessible"))

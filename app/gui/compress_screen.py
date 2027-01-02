@@ -26,6 +26,8 @@ from core.i18n import t
 
 KEEP_RECENT = 10
 
+from gui.bidi import align_text_box
+
 
 class CompressScreen(QDialog):
     """What a fold would keep, what it would shorten, and the archive it writes first."""
@@ -49,6 +51,7 @@ class CompressScreen(QDialog):
         layout.addWidget(self._headline)
 
         self._detail = QPlainTextEdit()
+        align_text_box(self._detail)
         self._detail.setReadOnly(True)
         self._detail.setFixedHeight(220)
         layout.addWidget(self._detail)

@@ -30,6 +30,8 @@ DROP_LIMIT = multimodal.MAX_BYTES
 kind_of = multimodal.kind_of
 file_into_workspace = multimodal.file_into
 
+from gui.bidi import align_text_box
+
 
 class WorkspaceScreen(QDialog):
     """The items in the workspace, with search and a removal that keeps the file."""
@@ -68,6 +70,7 @@ class WorkspaceScreen(QDialog):
         layout.addWidget(self._list, 1)
 
         self._detail = QPlainTextEdit()
+        align_text_box(self._detail)
         self._detail.setReadOnly(True)
         if ui_language() == "ar":
             # A sentence that starts in Arabic and carries a path reads backwards in a

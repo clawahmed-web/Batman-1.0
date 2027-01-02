@@ -45,6 +45,8 @@ def _sentence(key: str, fallback: str, **values) -> str:
         return t(key, **values)
     return fallback
 
+from gui.bidi import align_text_box
+
 
 class StatusScreen(QDialog):
     """What the app, the assistants, the models and the machine are doing right now."""
@@ -65,6 +67,7 @@ class StatusScreen(QDialog):
         layout.addWidget(self._summary)
 
         self._body = QPlainTextEdit()
+        align_text_box(self._body)
         self._body.setReadOnly(True)
         self._body.setAccessibleName(t("status.sections_accessible"))
         self._body.setAccessibleDescription(t("status.sections_description"))
