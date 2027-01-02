@@ -19,7 +19,17 @@ from PyQt6.QtWidgets import (QDialog, QLabel, QListWidget, QPlainTextEdit, QPush
                              QVBoxLayout)
 
 from core import i18n, resource_capabilities
+from gui.theme import C
 from core.i18n import lookup, t
+
+
+#: LEFT-TO-RIGHT ISOLATE and POP DIRECTIONAL ISOLATE: a Latin value inside an Arabic line.
+_LRI, _PDI = "\u2066", "\u2069"
+
+
+def _isolated(value: str) -> str:
+    """A Latin value kept together, so the separators around it stay where they belong."""
+    return f"{_LRI}{value}{_PDI}"
 
 
 def _label(kind: str, value: str) -> str:
@@ -30,10 +40,25 @@ def _label(kind: str, value: str) -> str:
 class PermissionsScreen(QDialog):
     """Every standing grant, and a way to revoke one."""
 
+    #: The list is as tall as the grants in it, the way the other screens' boxes are: three grants
+    #: do not leave half a window of empty space, and a long list stops at the ceiling and scrolls.
+    MIN_LIST = 100
+    MAX_LIST = 320
+
     def __init__(self, manager=None, parent=None):
         super().__init__(parent)
         from gui.dialog_theme import dark_sheet
-        self.setStyleSheet(dark_sheet())
+        # Two actions, two weights: taking a grant back is the one act on this screen and it is the
+        # only red thing in it; closing the window is not an act at all and stays quiet.
+        self.setStyleSheet(dark_sheet() + (
+            f"QPushButton#danger {{ color: {C.RED}; border: 1px solid {C.RED};"
+            f" background: transparent; font-weight: 600; }}"
+            f"QPushButton#danger:hover {{ background: {C.RED}; color: {C.WHITE}; }}"
+            f"QPushButton#danger:disabled {{ color: {C.TEXT_DIM}; border-color: {C.BORDER}; }}"
+            f"QPushButton#quiet {{ color: {C.TEXT_DIM}; border: 1px solid {C.BORDER};"
+            f" background: transparent; }}"
+            f"QPushButton#quiet:hover {{ color: {C.TEXT}; border-color: {C.TEXT_DIM}; }}"
+        ))
         self.setWindowTitle(t("permissions.title"))
         self._rtl = i18n.current() == "ar"
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self._rtl
@@ -56,6 +81,7 @@ class PermissionsScreen(QDialog):
         layout.addWidget(self._list, 1)
 
         self._revoke = QPushButton(t("permissions.revoke"))
+        self._revoke.setObjectName("danger")
         self._revoke.setAccessibleName(t("permissions.revoke_accessible"))
         self._revoke.setAccessibleDescription(t("permissions.revoke_description"))
         self._revoke.clicked.connect(self.revoke_selected)
@@ -71,29 +97,54 @@ class PermissionsScreen(QDialog):
         layout.addWidget(self._detail)
 
         close_btn = QPushButton(t("permissions.close"))
+        close_btn.setObjectName("quiet")
         close_btn.clicked.connect(self.close)
         layout.addWidget(close_btn)
 
         self.refresh()
 
+    def _fit_list(self) -> None:
+        """Give the list the height of its own rows, between the two limits."""
+        rows = self._list.count()
+        row = self._list.sizeHintForRow(0) if rows else self.fontMetrics().lineSpacing() + 8
+        wanted = max(rows, 1) * max(row, 20) + 2 * self._list.frameWidth() + 6
+        height = max(self.MIN_LIST, min(wanted, self.MAX_LIST))
+        if self._list.height() != height:
+            self._list.setFixedHeight(height)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._fit_list()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._fit_list()
+
     def refresh(self) -> int:
         """Read the grants again and fill the list."""
         self._list.clear()
+        self._fit_list()
         try:
             self._grants = list(self.manager.list_grants())
         except Exception as exc:                       # noqa: BLE001 — the screen says why
             self._grants = []
             self._detail.setPlainText(t("permissions.unreadable", error=exc))
+            self._fit_list()
             return 0
         if not self._grants:
             self._list.addItem(t("permissions.none"))
             self._revoke.setEnabled(False)
+            self._fit_list()
             return 0
         self._revoke.setEnabled(True)
         for grant in self._grants:
-            self._list.addItem(f"{grant['profile']} · "
-                               f"{_label('type', grant['resource_type'])} · "
-                               f"{_label('op', grant['operation'])} · {grant['resource_id']}")
+            # The profile and the path are Latin runs inside an Arabic line. Each is isolated, so
+            # the separators stay between the fields instead of drifting to the end of the line.
+            profile = _isolated(grant["profile"])
+            resource = _isolated(grant["resource_id"])
+            self._list.addItem(f"{profile} · {_label('type', grant['resource_type'])} · "
+                               f"{_label('op', grant['operation'])} · {resource}")
+        self._fit_list()
         return len(self._grants)
 
     def revoke_selected(self) -> dict:

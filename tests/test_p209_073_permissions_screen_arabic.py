@@ -233,6 +233,72 @@ class NoEnglishSentenceSurvivesInArabic(unittest.TestCase):
 
 
 @NEEDS_QT
+class TheListFitsWhatIsInIt(unittest.TestCase):
+    """Three grants do not leave half a window of empty space; a long list stops and scrolls."""
+
+    def setUp(self):
+        self._kept = []
+
+    def screen(self, manager):
+        screen, patcher = a_screen("ar", manager=manager)
+        self.addCleanup(patcher.stop)
+        self.addCleanup(screen.close)
+        self._kept.append(screen)
+        screen.show()
+        from PyQt6.QtWidgets import QApplication
+
+        QApplication.processEvents()
+        return screen
+
+    def test_three_grants_leave_the_smallest_list(self):
+        from PyQt6.QtWidgets import QApplication
+
+        screen = self.screen(AStore(ONE_GRANT))
+        QApplication.processEvents()
+        self.assertEqual(screen._list.height(), screen.MIN_LIST)
+
+    def test_many_grants_get_more_room_and_then_scroll(self):
+        from PyQt6.QtWidgets import QApplication
+
+        many = [dict(ONE_GRANT[0], resource_id=f"/tmp/file{number}.txt") for number in range(30)]
+        screen = self.screen(AStore(many))
+        QApplication.processEvents()
+        self.assertGreater(screen._list.height(), 150)
+        self.assertLessEqual(screen._list.height(), screen.MAX_LIST)
+        self.assertGreater(screen._list.verticalScrollBar().maximum(), 0)
+
+
+@NEEDS_QT
+class TheTwoActionsDoNotLookAlike(unittest.TestCase):
+    """Taking a grant back is the one act here; closing the window is not an act at all."""
+
+    def setUp(self):
+        self._kept = []
+        self.screen, patcher = a_screen("ar")
+        self._kept.append(self.screen)
+        self.addCleanup(patcher.stop)
+
+    def test_the_revoke_button_is_the_danger_one_and_close_is_quiet(self):
+        from PyQt6.QtWidgets import QPushButton
+
+        buttons = {button.objectName(): button.text() for button in self.screen.findChildren(QPushButton)}
+        self.assertIn("danger", buttons)
+        self.assertIn("quiet", buttons)
+        self.assertEqual(buttons["danger"], self.screen._revoke.text())
+        sheet = self.screen.styleSheet()
+        self.assertIn("QPushButton#danger", sheet)
+        self.assertIn("QPushButton#quiet", sheet)
+
+    def test_the_two_buttons_do_not_share_a_look(self):
+        from PyQt6.QtWidgets import QPushButton
+
+        quiet = [button for button in self.screen.findChildren(QPushButton)
+                 if button.objectName() == "quiet"]
+        self.assertTrue(quiet)
+        self.assertNotEqual(quiet[0].objectName(), self.screen._revoke.objectName())
+
+
+@NEEDS_QT
 class TheEnglishPermissionsScreenIsUnchanged(unittest.TestCase):
     def test_the_english_words_are_the_ones_it_had(self):
         screen, patcher = a_screen("en")
