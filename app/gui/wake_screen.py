@@ -13,10 +13,13 @@ from __future__ import annotations
 
 from PyQt6.QtWidgets import QDialog, QLabel, QPushButton, QVBoxLayout
 
-from core import cloud
+from PyQt6.QtCore import Qt
 
-_NOT_PROOF = ("A magic packet is never answered, so a send that works is not proof the computer "
-              "woke. The proof is the computer checking in afterwards.")
+from core import cloud, i18n
+from core.i18n import t
+
+#: The caveat under the button, by key like every other sentence on this screen.
+_NOT_PROOF = "wake.not_proof"
 
 
 class WakeScreen(QDialog):
@@ -26,7 +29,9 @@ class WakeScreen(QDialog):
         super().__init__(parent)
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
-        self.setWindowTitle("WAKE THE COMPUTER")
+        self.setWindowTitle(t("wake.title"))
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if i18n.current() == "ar"
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(540)
         self._config = config
         self._sender = sender                     # a test never opens a socket
@@ -34,26 +39,25 @@ class WakeScreen(QDialog):
 
         self._route = QLabel("")
         self._route.setWordWrap(True)
-        self._route.setAccessibleName("How this machine would be woken")
+        self._route.setAccessibleName(t("wake.route_accessible"))
         layout.addWidget(self._route)
 
-        self._wake = QPushButton("WAKE IT")
-        self._wake.setAccessibleName("Send the wake packet")
-        self._wake.setAccessibleDescription(
-            "Sends the magic packet by the route shown above. It cannot confirm the computer woke.")
+        self._wake = QPushButton(t("wake.do"))
+        self._wake.setAccessibleName(t("wake.do_accessible"))
+        self._wake.setAccessibleDescription(t("wake.do_description"))
         self._wake.clicked.connect(self.wake)
         layout.addWidget(self._wake)
 
         self._result = QLabel("")
         self._result.setWordWrap(True)
-        self._result.setAccessibleName("What the send answered")
+        self._result.setAccessibleName(t("wake.result_accessible"))
         layout.addWidget(self._result)
 
-        self._caveat = QLabel(_NOT_PROOF)
+        self._caveat = QLabel(t(_NOT_PROOF))
         self._caveat.setWordWrap(True)
         layout.addWidget(self._caveat)
 
-        close_btn = QPushButton("CLOSE")
+        close_btn = QPushButton(t("wake.close"))
         close_btn.clicked.connect(self.close)
         layout.addWidget(close_btn)
 
@@ -74,23 +78,21 @@ class WakeScreen(QDialog):
         url = str(cfg.get("wake_url") or "").strip()
         if url:
             # The URL may carry a token; say where it points, never the whole address.
-            return ("Route: the wake URL saved on this machine. It is called with a plain request; "
-                    "the address itself is not shown here because it can carry a token.")
+            return t("wake.route_url")
         mac = str(cfg.get("wake_mac") or "").strip()
         host = str(cfg.get("wake_host") or "").strip()
         if mac and host:
             try:
                 shown = cloud.normalise_mac(mac)
             except ValueError as exc:
-                return f"Route: set up, but the saved MAC is not usable — {exc}"
+                return t("wake.route_mac_bad", error=exc)
             try:
                 port = int(cfg.get("wake_port") or 9)
             except (TypeError, ValueError):
                 port = 9
-            return (f"Route: magic packet to {shown} at {host}, UDP {port}"
-                    f"{' and 9' if port == 7 else ''}.")
-        return ("Route: not set up. There is no wake URL and no MAC address with an address to send "
-                "to, so there is nothing to send. Set them at the computer: settings → CLOUD AGENT.")
+            return t("wake.route_mac", mac=shown, host=host, port=port,
+                     also=t("wake.route_also9") if port == 7 else "")
+        return t("wake.route_none")
 
     def refresh(self) -> str:
         line = self.route_line(self.settings())
@@ -106,9 +108,9 @@ class WakeScreen(QDialog):
             else:
                 answer = cloud.send_wake(cfg)
         except Exception as exc:                      # noqa: BLE001 — the screen says why
-            text = f"Not sent: {exc}"
+            text = t("wake.not_sent", error=exc)
             self._result.setText(text)
             return text
-        text = f"Sent: {answer}"
+        text = t("wake.sent", answer=answer)
         self._result.setText(text)
         return text
