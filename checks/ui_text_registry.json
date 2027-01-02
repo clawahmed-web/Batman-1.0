@@ -1,9 +1,10 @@
 {
-  "_comment": "Which screens the word audit holds to the sentence table. translated: must have no hard-coded English and Arabic for every key. pending: the debt already there, reported but not failed. A screen in neither list fails the run.",
+  "_comment": "Which screens the word audit holds to the sentence table. translated: must have no hard-coded English and Arabic for every key. pending: the debt already there, reported but not failed. A screen in neither list fails the run. A PR that moves a screen into pending must say so in its description and why - pending is a written admission of the debt, not a way to pass.",
   "translated": [
     "adult_mode_model_screen.py",
     "cloud_consent_screen.py",
-    "people_screen.py"
+    "people_screen.py",
+    "status_screen.py"
   ],
   "pending": [
     "assistant_copy_screen.py",
@@ -23,7 +24,6 @@
     "permissions_screen.py",
     "plugin_admin_screen.py",
     "quality_screen.py",
-    "status_screen.py",
     "update_screen.py",
     "wake_screen.py",
     "workflow_screen.py",
