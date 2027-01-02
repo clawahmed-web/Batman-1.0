@@ -42,8 +42,11 @@ class PermissionsScreen(QDialog):
 
     #: The list is as tall as the grants in it, the way the other screens' boxes are: three grants
     #: do not leave half a window of empty space, and a long list stops at the ceiling and scrolls.
-    MIN_LIST = 100
+    MIN_LIST = 60
     MAX_LIST = 320
+    #: The answer box fits its own line or two, so it does not sit mostly empty under the text.
+    MIN_ANSWER = 44
+    MAX_ANSWER = 200
 
     def __init__(self, manager=None, parent=None):
         super().__init__(parent)
@@ -89,7 +92,7 @@ class PermissionsScreen(QDialog):
 
         self._detail = QPlainTextEdit()
         self._detail.setReadOnly(True)
-        self._detail.setFixedHeight(90)
+        self._detail.setFixedHeight(self.MIN_ANSWER)
         self._detail.setAccessibleName(t("permissions.detail_accessible"))
         # A plain-text box keeps its own direction, so it is told separately from the dialog.
         self._detail.document().setDefaultTextOption(
@@ -112,13 +115,30 @@ class PermissionsScreen(QDialog):
         if self._list.height() != height:
             self._list.setFixedHeight(height)
 
+    def _fit_answer(self) -> None:
+        """Give the answer box the height of its own text, between the two limits."""
+        width = (self._detail.viewport().width() or self._detail.width()
+                 or max(200, self.width() - 40))
+        usable = max(60, width - 8)
+        metrics = self._detail.fontMetrics()
+        rows = 0
+        for line in (self._detail.toPlainText().splitlines() or [""]):
+            rows += 1 + metrics.horizontalAdvance(line) // usable
+        margin = int(self._detail.document().documentMargin())
+        wanted = rows * metrics.lineSpacing() + 2 * margin + 6
+        height = max(self.MIN_ANSWER, min(wanted, self.MAX_ANSWER))
+        if self._detail.height() != height:
+            self._detail.setFixedHeight(height)
+
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._fit_list()
+        self._fit_answer()
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
         self._fit_list()
+        self._fit_answer()
 
     def refresh(self) -> int:
         """Read the grants again and fill the list."""
@@ -129,6 +149,7 @@ class PermissionsScreen(QDialog):
         except Exception as exc:                       # noqa: BLE001 — the screen says why
             self._grants = []
             self._detail.setPlainText(t("permissions.unreadable", error=exc))
+            self._fit_answer()
             self._fit_list()
             return 0
         if not self._grants:
@@ -152,6 +173,7 @@ class PermissionsScreen(QDialog):
         index = self._list.currentRow()
         if index < 0 or index >= len(self._grants):
             self._detail.setPlainText(t("permissions.pick_first"))
+            self._fit_answer()
             return {"ok": False, "error": "nothing selected"}
         grant = self._grants[index]
         try:
@@ -159,14 +181,17 @@ class PermissionsScreen(QDialog):
                                           grant["operation"], grant["resource_id"])
         except Exception as exc:                       # noqa: BLE001 — the screen says why
             self._detail.setPlainText(t("permissions.not_revoked", error=exc))
+            self._fit_answer()
             return {"ok": False, "error": str(exc)}
         self.refresh()
         if not revoked:
             self._detail.setPlainText(t("permissions.already_gone"))
+            self._fit_answer()
             return {"ok": False, "error": "already gone"}
         self._detail.setPlainText(t("permissions.revoked",
                                     operation=_label("op", grant["operation"]),
                                     resource=grant["resource_id"], profile=grant["profile"]))
+        self._fit_answer()
         return {"ok": True, "grant": grant}
 
     def grants(self) -> list[dict]:

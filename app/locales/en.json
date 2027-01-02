@@ -325,7 +325,7 @@
   "permissions.already_gone": "That grant was already gone.",
   "permissions.close": "CLOSE",
   "permissions.detail_accessible": "What the revoke answered",
-  "permissions.head": "Standing grants, one resource at a time. A grant here is read-only and exact: it names one file or one folder. A one-operation approval is not kept - it is used once and gone. Revoking takes effect immediately and gives nothing back.",
+  "permissions.head": "Standing grants, one resource at a time. A grant here is read-only and exact: it covers one file or one folder. A one-operation approval is not kept - it is used once and gone. Revoking takes effect immediately and gives nothing back.",
   "permissions.list_accessible": "Standing resource grants",
   "permissions.none": "Nothing has been granted. Every resource starts refused.",
   "permissions.not_revoked": "Not revoked: {error}",
