@@ -12,6 +12,11 @@ So two things are checked for every screen file:
 * **keys with no Arabic** - a key the file asks for that ``locales/ar.json`` does not answer, so
   the Arabic interface falls back to English.
 
+What it does not see: a sentence kept in a table away from the widget and handed to it by variable
+(``LABELS = {"a": "Some English"}`` then ``QLabel(LABELS["a"])``). The gate reads the words handed
+to the widget, so a screen that builds its text elsewhere needs its own test - which is why the
+screen suites check what the screen says, not only what it is built from.
+
 Which files must be clean is a list, not a guess: ``checks/ui_text_registry.json``. A screen in
 ``translated`` must have zero of both. A screen in ``pending`` is reported and does not fail the
 run - it is the debt already there. A screen in neither list fails the run, because a new screen
@@ -50,12 +55,21 @@ def _looks_english(text: str) -> bool:
 
 
 def _literal(node) -> str | None:
-    """The text of a constant string node, or None when it is computed."""
+    """The constant part of a string node, or None when none of it is written here.
+
+    A label built as ``"KEEP " + name`` has its words in this file, so the constant side is read
+    and the computed side is skipped - the words are what the gate is about.
+    """
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
     if isinstance(node, ast.JoinedStr):
         return "".join(part.value for part in node.values
                        if isinstance(part, ast.Constant) and isinstance(part.value, str))
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left, right = _literal(node.left), _literal(node.right)
+        if left is None and right is None:
+            return None
+        return (left or "") + (right or "")
     return None
 
 

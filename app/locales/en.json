@@ -185,6 +185,7 @@
   "conflicts.refresh": "Look again",
   "conflicts.row": "{assistant}: \"{left}\"  ×  \"{right}\"",
   "conflicts.title": "Instructions that contradict each other",
+  "continuity.title": "Continue on another device",
   "copy.do": "COPY WHAT DOES NOT DIFFER",
   "copy.done": "Copied",
   "copy.from": "From",

@@ -13,6 +13,7 @@
     "browser_tabs_screen.py",
     "compress_screen.py",
     "conflict_screen.py",
+    "continuity_screen.py",
     "cost_screen.py",
     "lock_screen.py",
     "log_check_screen.py",

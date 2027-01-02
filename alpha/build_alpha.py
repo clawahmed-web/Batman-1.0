@@ -10,6 +10,7 @@ EXTRA = (
     'app/core/avatar_asset_catalog.py',
     'app/core/failure_classifier.py',
     'app/core/marketplace.py',
+    'app/gui/continuity_screen.py',
     'app/gui/marketplace_screen.py',
     'app/gui/people_screen.py',
     'app/core/persona_library.py',
