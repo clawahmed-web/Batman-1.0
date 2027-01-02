@@ -100,17 +100,32 @@ class WakeScreen(QDialog):
         return line
 
     def wake(self) -> str:
-        """Send by the configured route and show what came back, including a refusal."""
+        """Send by the configured route and show what came back, including a refusal.
+
+        What comes back is a key, not a sentence: the words are the screen's own, in the language
+        the user chose, and only the values inside them (a code, a host, the ports) stay as they are.
+        """
         cfg = self.settings()
         try:
             if self._sender is not None:
                 answer = self._sender(cfg)
             else:
-                answer = cloud.send_wake(cfg)
+                answer = cloud.wake_outcome(cfg)
+        except cloud.WakeRefused as refusal:
+            text = t(refusal.key, **refusal.values)
+            self._result.setText(text)
+            return text
         except Exception as exc:                      # noqa: BLE001 — the screen says why
             text = t("wake.not_sent", error=exc)
             self._result.setText(text)
             return text
-        text = t("wake.sent", answer=answer)
+        if isinstance(answer, tuple) and len(answer) == 2 and isinstance(answer[0], str):
+            key, values = answer
+            text = t(key, **values)
+        else:
+            # A sender of our own that answered with a sentence instead of a key. The screen has no
+            # words of its own for that, and showing the sentence would put English in an Arabic
+            # screen, so it says so and shows nothing else.
+            text = t("wake.refused_unknown_answer")
         self._result.setText(text)
         return text
