@@ -130,6 +130,16 @@ def arabic_keys() -> dict:
             if isinstance(value, str) and not key.startswith("_")}
 
 
+def missing_english(source: str) -> list:
+    """Keys the file asks for that the sentence table does not know at all.
+
+    ``t`` returns the key itself when nobody has a sentence for it, so a missing key is not a
+    fallback to English - it is the string "continuity.title" shown in the window.
+    """
+    known = english_keys()
+    return sorted(key for key in keys_used(source) | keys_referenced(source) if key not in known)
+
+
 def missing_arabic(source: str) -> list:
     """Keys the file asks for that Arabic has no sentence for."""
     have = arabic_keys()
@@ -154,7 +164,8 @@ def audit(path: Path) -> dict:
     source = path.read_text(encoding="utf-8")
     return {"file": path.name,
             "words": audit_source(source),
-            "keys_without_arabic": missing_arabic(source)}
+            "keys_without_arabic": missing_arabic(source),
+            "keys_without_english": missing_english(source)}
 
 
 def run(files=None) -> tuple:
@@ -180,6 +191,10 @@ def run(files=None) -> tuple:
             if row["keys_without_arabic"]:
                 failures.append(f"{row['file']}: {len(row['keys_without_arabic'])} key(s) with no "
                                 f"Arabic: {', '.join(row['keys_without_arabic'][:5])}")
+            if row["keys_without_english"]:
+                failures.append(f"{row['file']}: {len(row['keys_without_english'])} key(s) the table "
+                                f"does not know at all (they show as themselves): "
+                                f"{', '.join(row['keys_without_english'][:5])}")
     return rows, failures
 
 
@@ -192,7 +207,8 @@ def main(argv=None) -> int:
     for row in rows:
         state = "translated" if row["gated"] else ("pending" if row["registered"] else "UNREGISTERED")
         print(f"{row['file']}: {state}, {len(row['words'])} hard-coded, "
-              f"{len(row['keys_without_arabic'])} without Arabic")
+              f"{len(row['keys_without_arabic'])} without Arabic, "
+              f"{len(row['keys_without_english'])} unknown keys")
     if failures:
         print("\nFAILED:")
         for line in failures:

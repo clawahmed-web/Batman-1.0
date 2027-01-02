@@ -3,6 +3,7 @@
   "translated": [
     "adult_mode_model_screen.py",
     "cloud_consent_screen.py",
+    "continuity_screen.py",
     "people_screen.py",
     "plugin_admin_screen.py",
     "status_screen.py",
@@ -16,7 +17,6 @@
     "browser_tabs_screen.py",
     "compress_screen.py",
     "conflict_screen.py",
-    "continuity_screen.py",
     "cost_screen.py",
     "lock_screen.py",
     "log_check_screen.py",
