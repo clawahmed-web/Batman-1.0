@@ -1,9 +1,14 @@
 """P183: lock-screen content and unlock controls expose accessible context."""
 import ast
+import sys
 from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+# This suite reads the sentence table as well as the source, and the workflow that runs it does
+# not set PYTHONPATH - so the app is put on the path here rather than depending on the runner.
+if str(ROOT / "app") not in sys.path:
+    sys.path.insert(0, str(ROOT / "app"))
 SOURCE = (ROOT / "app" / "gui" / "lock_screen.py").read_text(encoding="utf-8")
 TREE = ast.parse(SOURCE)
 LOCK_SCREEN = next(
