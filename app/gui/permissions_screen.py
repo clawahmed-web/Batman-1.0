@@ -57,17 +57,7 @@ class PermissionsScreen(QDialog):
     def __init__(self, manager=None, parent=None):
         super().__init__(parent)
         from gui.dialog_theme import dark_sheet
-        # Two actions, two weights: taking a grant back is the one act on this screen and it is the
-        # only red thing in it; closing the window is not an act at all and stays quiet.
-        self.setStyleSheet(dark_sheet() + (
-            f"QPushButton#danger {{ color: {C.RED}; border: 1px solid {C.RED};"
-            f" background: transparent; font-weight: 600; }}"
-            f"QPushButton#danger:hover {{ background: {C.RED}; color: {C.WHITE}; }}"
-            f"QPushButton#danger:disabled {{ color: {C.TEXT_DIM}; border-color: {C.BORDER}; }}"
-            f"QPushButton#quiet {{ color: {C.TEXT_DIM}; border: 1px solid {C.BORDER};"
-            f" background: transparent; }}"
-            f"QPushButton#quiet:hover {{ color: {C.TEXT}; border-color: {C.TEXT_DIM}; }}"
-        ))
+        self.setStyleSheet(dark_sheet())
         self.setWindowTitle(t("permissions.title"))
         self._rtl = i18n.current() == "ar"
         self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self._rtl
@@ -91,6 +81,13 @@ class PermissionsScreen(QDialog):
 
         self._revoke = QPushButton(t("permissions.revoke"))
         self._revoke.setObjectName("danger")
+        # Two actions, two weights: taking a grant back is the one act on this screen and it is the
+        # only red thing in it; closing the window is not an act at all and stays quiet.
+        self._revoke.setStyleSheet(
+            f"QPushButton {{ color: {C.RED}; border: 1px solid {C.RED}; background: transparent;"
+            f" font-weight: 600; }}"
+            f"QPushButton:hover {{ background: {C.RED}; color: {C.WHITE}; }}"
+            f"QPushButton:disabled {{ color: {C.TEXT_DIM}; border-color: {C.BORDER}; }}")
         self._revoke.setAccessibleName(t("permissions.revoke_accessible"))
         self._revoke.setAccessibleDescription(t("permissions.revoke_description"))
         self._revoke.clicked.connect(self.revoke_selected)
@@ -107,6 +104,10 @@ class PermissionsScreen(QDialog):
 
         close_btn = QPushButton(t("permissions.close"))
         close_btn.setObjectName("quiet")
+        close_btn.setStyleSheet(
+            f"QPushButton {{ color: {C.TEXT_DIM}; border: 1px solid {C.BORDER};"
+            f" background: transparent; }}"
+            f"QPushButton:hover {{ color: {C.TEXT}; border-color: {C.TEXT_DIM}; }}")
         close_btn.clicked.connect(self.close)
         layout.addWidget(close_btn)
 

@@ -285,9 +285,12 @@ class TheTwoActionsDoNotLookAlike(unittest.TestCase):
         self.assertIn("danger", buttons)
         self.assertIn("quiet", buttons)
         self.assertEqual(buttons["danger"], self.screen._revoke.text())
-        sheet = self.screen.styleSheet()
-        self.assertIn("QPushButton#danger", sheet)
-        self.assertIn("QPushButton#quiet", sheet)
+        self.assertNotEqual(self.screen._revoke.styleSheet(), "",
+                            "the act of the screen has no look of its own")
+        quiet = [button for button in self.screen.findChildren(QPushButton)
+                 if button.objectName() == "quiet"][0]
+        self.assertNotEqual(quiet.styleSheet(), "")
+        self.assertNotEqual(quiet.styleSheet(), self.screen._revoke.styleSheet())
 
     def test_the_two_buttons_do_not_share_a_look(self):
         from PyQt6.QtWidgets import QPushButton
