@@ -69,10 +69,15 @@ LEVELS = ("debug", "info", "warning", "error", "critical")
 
 
 class LogGuardError(RuntimeError):
-    """A record cannot be written without breaking the rule."""
+    """What the guard could not do, with the key an interface shows when it has one."""
+
+    def __init__(self, message: str, key: str | None = None, **values):
+        self.key = key
+        self.values = dict(values)
+        super().__init__(message)
 
 
-@dataclass(frozen=True)
+@dataclass
 class Record:
     """One line of the log, after it has been made safe to write."""
 
@@ -207,7 +212,7 @@ def verify(path) -> list:
     """Read a log file back and name every line that still carries something it should not."""
     log_path = Path(path)
     if not log_path.is_file():
-        raise LogGuardError("there is no log at that path")
+        raise LogGuardError("there is no log at that path", key="log_check.refused_no_log")
     problems = []
     for number, line in enumerate(log_path.read_text(encoding="utf-8").splitlines(), start=1):
         if not line.strip():
@@ -215,13 +220,18 @@ def verify(path) -> list:
         try:
             row = json.loads(line)
         except json.JSONDecodeError:
-            problems.append({"line": number, "why": "not a log line"})
+            problems.append({"line": number, "why": "not a log line",
+                             "why_key": "log_guard.not_a_log_line", "why_values": {}})
             continue
         for key, value in row.items():
             if _is_hidden(key) and isinstance(value, str) and not value.startswith("<hidden:"):
-                problems.append({"line": number, "why": f"{key} was written in the clear"})
+                problems.append({"line": number, "why": f"{key} was written in the clear",
+                                 "why_key": "log_guard.in_the_clear",
+                                 "why_values": {"field": key}})
             if isinstance(value, str) and clean_text(value) != value:
-                problems.append({"line": number, "why": f"{key} carries a secret"})
+                problems.append({"line": number, "why": f"{key} carries a secret",
+                                 "why_key": "log_guard.carries_secret",
+                                 "why_values": {"field": key}})
     return problems
 
 
