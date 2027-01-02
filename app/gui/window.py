@@ -2732,6 +2732,9 @@ class MainWindow(QMainWindow):
         _btn("🖥  THIS MACHINE", self._open_machine,
              accessible_name="What this machine can carry",
              description="The machine's memory and cores, the class it falls in, and every feature that would be switched off with its reason.")
+        _btn("🔗  CONTINUE ELSEWHERE", self._open_continuity,
+             accessible_name="Continue on another device",
+             description="What the other device changed, which records clash, and where you were - settling one keeps the version you did not choose.")
         _btn("🛍  AUTOMATIONS", self._open_marketplace,
              accessible_name="Automation marketplace",
              description="What the catalogue offers, what each one asks for, what is installed, and what cannot be used.")
@@ -3866,6 +3869,15 @@ class MainWindow(QMainWindow):
         screen = WorkflowScreen(parent=self)
         self._workflow_screen = screen
         screen.show()
+
+    def _open_continuity(self) -> None:
+        """Show what the other device changed, and where the person was."""
+        from gui.continuity_screen import ContinuityScreen, default_states
+        local, remote = default_states()
+        screen = ContinuityScreen(local, remote, parent=self)
+        self._continuity_screen = screen
+        screen.show()
+        return None
 
     def _open_marketplace(self) -> None:
         """Show the automation catalogue: what it offers and what is already installed."""

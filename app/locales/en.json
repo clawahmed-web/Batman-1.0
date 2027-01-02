@@ -279,6 +279,7 @@
   "corner.show_tab": "SHOW THE TAB",
   "corner.no_picture": "NO PICTURE",
   "cloud.title": "Cloud models",
+  "continuity.title": "Continue on another device",
   "market.title": "Automation marketplace",
   "cloud.intro": "A hosted model answers from somewhere else. Nothing is sent until you say so, and a no is remembered.",
   "cloud.sends": "Sends",
