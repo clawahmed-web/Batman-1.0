@@ -13,10 +13,18 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QTextOption
 from PyQt6.QtWidgets import (QDialog, QLabel, QListWidget, QPlainTextEdit, QPushButton,
                              QVBoxLayout)
 
-from core import resource_capabilities
+from core import i18n, resource_capabilities
+from core.i18n import lookup, t
+
+
+def _label(kind: str, value: str) -> str:
+    """The stored type or operation, in the user's language when the table knows it."""
+    return lookup(f"permissions.{kind}.{value}") or value
 
 
 class PermissionsScreen(QDialog):
@@ -26,7 +34,10 @@ class PermissionsScreen(QDialog):
         super().__init__(parent)
         from gui.dialog_theme import dark_sheet
         self.setStyleSheet(dark_sheet())
-        self.setWindowTitle("WHAT MAY BE TOUCHED")
+        self.setWindowTitle(t("permissions.title"))
+        self._rtl = i18n.current() == "ar"
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self._rtl
+                                else Qt.LayoutDirection.LeftToRight)
         self.setMinimumWidth(640)
         if manager is None:
             from core.paths import config_dir
@@ -36,31 +47,30 @@ class PermissionsScreen(QDialog):
         self._grants: list[dict] = []
 
         layout = QVBoxLayout(self)
-        head = QLabel("Standing grants, one resource at a time. A grant here is read-only and "
-                      "exact: it names one file or one folder. A one-operation approval is not "
-                      "kept - it is used once and gone. Revoking takes effect immediately and "
-                      "gives nothing back.")
+        head = QLabel(t("permissions.head"))
         head.setWordWrap(True)
         layout.addWidget(head)
 
         self._list = QListWidget()
-        self._list.setAccessibleName("Standing resource grants")
+        self._list.setAccessibleName(t("permissions.list_accessible"))
         layout.addWidget(self._list, 1)
 
-        self._revoke = QPushButton("REVOKE THE SELECTED GRANT")
-        self._revoke.setAccessibleName("Revoke the selected grant")
-        self._revoke.setAccessibleDescription(
-            "Remove this grant. The assistant has to ask again before it touches this resource.")
+        self._revoke = QPushButton(t("permissions.revoke"))
+        self._revoke.setAccessibleName(t("permissions.revoke_accessible"))
+        self._revoke.setAccessibleDescription(t("permissions.revoke_description"))
         self._revoke.clicked.connect(self.revoke_selected)
         layout.addWidget(self._revoke)
 
         self._detail = QPlainTextEdit()
         self._detail.setReadOnly(True)
         self._detail.setFixedHeight(90)
-        self._detail.setAccessibleName("What the revoke answered")
+        self._detail.setAccessibleName(t("permissions.detail_accessible"))
+        # A plain-text box keeps its own direction, so it is told separately from the dialog.
+        self._detail.document().setDefaultTextOption(
+            QTextOption(Qt.AlignmentFlag.AlignRight if self._rtl else Qt.AlignmentFlag.AlignLeft))
         layout.addWidget(self._detail)
 
-        close_btn = QPushButton("CLOSE")
+        close_btn = QPushButton(t("permissions.close"))
         close_btn.clicked.connect(self.close)
         layout.addWidget(close_btn)
 
@@ -73,38 +83,39 @@ class PermissionsScreen(QDialog):
             self._grants = list(self.manager.list_grants())
         except Exception as exc:                       # noqa: BLE001 — the screen says why
             self._grants = []
-            self._detail.setPlainText(f"the grants cannot be read: {exc}")
+            self._detail.setPlainText(t("permissions.unreadable", error=exc))
             return 0
         if not self._grants:
-            self._list.addItem("Nothing has been granted. Every resource starts refused.")
+            self._list.addItem(t("permissions.none"))
             self._revoke.setEnabled(False)
             return 0
         self._revoke.setEnabled(True)
         for grant in self._grants:
-            self._list.addItem(f"{grant['profile']} · {grant['resource_type']} · "
-                               f"{grant['operation']} · {grant['resource_id']}")
+            self._list.addItem(f"{grant['profile']} · "
+                               f"{_label('type', grant['resource_type'])} · "
+                               f"{_label('op', grant['operation'])} · {grant['resource_id']}")
         return len(self._grants)
 
     def revoke_selected(self) -> dict:
         """Take back the selected grant, and say what was taken back."""
         index = self._list.currentRow()
         if index < 0 or index >= len(self._grants):
-            self._detail.setPlainText("Pick a grant first.")
+            self._detail.setPlainText(t("permissions.pick_first"))
             return {"ok": False, "error": "nothing selected"}
         grant = self._grants[index]
         try:
             revoked = self.manager.revoke(grant["profile"], grant["resource_type"],
                                           grant["operation"], grant["resource_id"])
         except Exception as exc:                       # noqa: BLE001 — the screen says why
-            self._detail.setPlainText(f"Not revoked: {exc}")
+            self._detail.setPlainText(t("permissions.not_revoked", error=exc))
             return {"ok": False, "error": str(exc)}
         self.refresh()
         if not revoked:
-            self._detail.setPlainText("That grant was already gone.")
+            self._detail.setPlainText(t("permissions.already_gone"))
             return {"ok": False, "error": "already gone"}
-        self._detail.setPlainText(
-            f"Revoked: {grant['operation']} on {grant['resource_id']} for {grant['profile']}. "
-            f"It has to ask again.")
+        self._detail.setPlainText(t("permissions.revoked",
+                                    operation=_label("op", grant["operation"]),
+                                    resource=grant["resource_id"], profile=grant["profile"]))
         return {"ok": True, "grant": grant}
 
     def grants(self) -> list[dict]:
