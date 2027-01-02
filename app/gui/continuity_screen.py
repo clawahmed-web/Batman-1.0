@@ -14,7 +14,8 @@ What was missing was a place to see that. This screen is that place:
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout)
+from PyQt6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout,
+                             QWidget)
 
 from core import continuity
 from core.i18n import current as ui_language
@@ -113,19 +114,30 @@ class ContinuityScreen(QDialog):
         self.local = local
         self.remote = remote
         self.settled = []
+        # The screen is a short block of text and a few buttons. A window bigger than that block
+        # would leave it stuck to the top edge with a black hole underneath, which reads as a
+        # screen that failed to draw rather than one with little to say - so the block sits in the
+        # middle of the window and the empty space is split above and below it.
         self._layout = QVBoxLayout(self)
-        self.headline = QLabel("", self)
+        self._layout.addStretch(1)
+        self.content = QWidget(self)
+        self._content_layout = QVBoxLayout(self.content)
+        self._content_layout.setContentsMargins(0, 0, 0, 0)
+        self._content_layout.setSpacing(10)
+        self._layout.addWidget(self.content)
+        self._layout.addStretch(1)
+        self.headline = QLabel("", self.content)
         self.headline.setWordWrap(True)
-        self._layout.addWidget(self.headline)
-        self.where_label = QLabel("", self)
+        self._content_layout.addWidget(self.headline)
+        self.where_label = QLabel("", self.content)
         self.where_label.setWordWrap(True)
-        self._layout.addWidget(self.where_label)
+        self._content_layout.addWidget(self.where_label)
         self.rows_box = QVBoxLayout()
-        self._layout.addLayout(self.rows_box)
+        self._content_layout.addLayout(self.rows_box)
         self.conflicts_box = QVBoxLayout()
-        self._layout.addLayout(self.conflicts_box)
-        self.status = QLabel("", self)
-        self._layout.addWidget(self.status)
+        self._content_layout.addLayout(self.conflicts_box)
+        self.status = QLabel("", self.content)
+        self._content_layout.addWidget(self.status)
         self.conflict_widgets = []
         self.row_labels = []
         self.refresh()
@@ -165,6 +177,7 @@ class ContinuityScreen(QDialog):
                 # the Arabic screen would have some lines flush right and some flush left.
                 holder.setAlignment(Qt.AlignmentFlag.AlignRight)
             self.conflicts_box.addWidget(holder)
+            self.conflicts_box.addSpacing(4)
             buttons = QHBoxLayout()
             pair = {}
             for side in ("local", "remote"):
@@ -176,6 +189,7 @@ class ContinuityScreen(QDialog):
                 buttons.addWidget(button)
                 pair[side] = button
             self.conflicts_box.addLayout(buttons)
+            self.conflicts_box.addSpacing(8)
             self.conflict_widgets.append({"label": holder, "buttons": pair, "conflict": conflict})
         return None
 
