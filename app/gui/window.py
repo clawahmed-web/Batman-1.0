@@ -2732,6 +2732,9 @@ class MainWindow(QMainWindow):
         _btn("🖥  THIS MACHINE", self._open_machine,
              accessible_name="What this machine can carry",
              description="The machine's memory and cores, the class it falls in, and every feature that would be switched off with its reason.")
+        _btn("🛍  AUTOMATIONS", self._open_marketplace,
+             accessible_name="Automation marketplace",
+             description="What the catalogue offers, what each one asks for, what is installed, and what cannot be used.")
         _btn("☁  CLOUD MODELS", self._open_cloud_consent,
              accessible_name="Cloud models",
              description="Which hosted model this build can reach, exactly what it would be sent, and the yes or no for it.")
@@ -3863,6 +3866,14 @@ class MainWindow(QMainWindow):
         screen = WorkflowScreen(parent=self)
         self._workflow_screen = screen
         screen.show()
+
+    def _open_marketplace(self) -> None:
+        """Show the automation catalogue: what it offers and what is already installed."""
+        from gui.marketplace_screen import MarketplaceScreen
+        screen = MarketplaceScreen(parent=self)
+        self._marketplace_screen = screen
+        screen.show()
+        return None
 
     def _open_cloud_consent(self) -> None:
         """Show what a hosted model would take, and record the answer for one model."""
